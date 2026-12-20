@@ -1,0 +1,39 @@
+# TestManagement
+
+Hệ thống quản lý test case tự host, làm tầng quản lý phía trên bộ skills kiểm thử `claude-testing-skills-new`. AI agent (Claude Code, Codex, Antigravity) chạy test trên máy tester và ghi kết quả về hệ thống qua MCP.
+
+## Bắt đầu phiên làm việc
+
+Repo này mang theo toàn bộ ngữ cảnh để làm tiếp trên bất kỳ máy nào: pull về là đủ, không cần gì ở thư mục người dùng.
+
+1. Đọc mục **Tiến độ** trong [README.md](README.md): đã xong gì, việc tiếp theo là gì.
+2. Đọc memory dự án bên dưới: quyết định, sở thích của người dùng, những điều không suy ra được từ mã.
+3. Khi cần chi tiết, đọc [docs/PLAN.md](docs/PLAN.md). Đây là nguồn sự thật cho phạm vi, kiến trúc, công nghệ và lộ trình.
+
+Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước khi rời máy thì dùng skill `chuyen-may`.
+
+## Trạng thái
+
+Đang lập kế hoạch và thiết kế giao diện, **chưa có mã nguồn**. Giai đoạn hiện tại và các việc tiếp theo ghi trong README, không ghi lặp ở đây.
+
+## Bản đồ repo
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `docs/PLAN.md` | Kế hoạch đầy đủ: mục tiêu, hợp đồng dữ liệu, kiến trúc, chức năng, dữ liệu, AI, công nghệ, bảo mật, lộ trình |
+| `design/mockup/` | Mã nguồn canvas mockup (`*.dc.html`), xem cách mở trong README của thư mục |
+| `.claude/rules/` | Quy ước làm việc, Claude tự nạp |
+| `.claude/skills/` | Quy trình lặp lại: `tien-do`, `mockup`, `chuyen-may` |
+| `.claude/memory/` | Memory của dự án, đi theo repo |
+
+## Memory dự án
+
+Memory của dự án nằm trong repo, ở `.claude/memory/`, không nằm trong thư mục người dùng (`~/.claude/projects/...`). Mục đích: sang máy khác pull về là có đủ.
+
+- Mỗi file một sự việc, có frontmatter `name`, `description`, `metadata.type` (`user` · `feedback` · `project` · `reference`).
+- Thêm một dòng trỏ tới file mới vào `.claude/memory/MEMORY.md`.
+- Sửa file cũ thay vì tạo bản trùng; xoá memory đã sai.
+- Không ghi vào memory những gì repo đã có (mã, plan, lịch sử git) hay bí mật.
+- Ngày tháng ghi tuyệt đối, dạng `dd-mm-yyyy`.
+
+@.claude/memory/MEMORY.md

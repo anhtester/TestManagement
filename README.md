@@ -6,6 +6,11 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 
 - Kế hoạch đầy đủ: [docs/PLAN.md](docs/PLAN.md)
 - Mockup giao diện: [design/mockup/](design/mockup/README.md)
+- Ngữ cảnh cho Claude Code: [CLAUDE.md](CLAUDE.md), cùng rule, skill và memory trong [.claude/](.claude/)
+
+## Làm tiếp trên máy khác
+
+Mọi ngữ cảnh đều nằm trong repo, kể cả memory của Claude. Trên máy mới, clone hoặc pull repo rồi mở Claude Code trong thư mục repo và hỏi "kế hoạch đến đâu rồi". Trước khi rời một máy, bảo Claude "chuyển máy" để nó ghi lại tiến độ và memory, rồi commit và push.
 
 ## Tiến độ
 
@@ -16,6 +21,7 @@ Cập nhật 20-12-2026.
 - [x] Kế hoạch: phạm vi, 12 hạng mục chức năng, kiến trúc Runner + MCP, công nghệ, môi trường chạy, bảo mật, lộ trình 6 giai đoạn
 - [x] Chọn thư viện backend và frontend
 - [x] Mockup 3 màn hình chính: kho test case, chạy test, tổng quan (có chế độ sáng và tối)
+- [x] Ngữ cảnh cho Claude Code nằm trong repo: `CLAUDE.md`, 6 rule, 3 skill (`tien-do`, `mockup`, `chuyen-may`), memory dự án
 
 Việc tiếp theo:
 
