@@ -74,21 +74,23 @@ export default function ManageTwoFactor(props: Props) {
             ) : (
                 <div className="grid justify-items-start gap-4">
                     <p className="muted">{t('settings.two_factor.disabled_text')}</p>
-                    {hasSetupData ? (
-                        <Button variant="outline" onClick={() => setShowSetupModal(true)}>
-                            <ShieldCheck />
-                            {t('settings.two_factor.continue_setup')}
-                        </Button>
-                    ) : (
-                        <Form {...enable.form()} onSuccess={() => setShowSetupModal(true)}>
-                            {({ processing }) => (
-                                <Button variant="outline" type="submit" disabled={processing}>
-                                    <ShieldCheck />
-                                    {t('settings.two_factor.enable')}
-                                </Button>
-                            )}
-                        </Form>
-                    )}
+                    <div className="form-actions w-full">
+                        {hasSetupData ? (
+                            <Button variant="outline" onClick={() => setShowSetupModal(true)}>
+                                <ShieldCheck />
+                                {t('settings.two_factor.continue_setup')}
+                            </Button>
+                        ) : (
+                            <Form {...enable.form()} onSuccess={() => setShowSetupModal(true)}>
+                                {({ processing }) => (
+                                    <Button variant="outline" type="submit" disabled={processing}>
+                                        <ShieldCheck />
+                                        {t('settings.two_factor.enable')}
+                                    </Button>
+                                )}
+                            </Form>
+                        )}
+                    </div>
                 </div>
             )}
 

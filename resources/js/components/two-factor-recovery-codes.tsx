@@ -54,17 +54,7 @@ export default function TwoFactorRecoveryCodes({
                 <p className="muted">{t('settings.recovery.description')}</p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-                <Button
-                    variant="outline"
-                    onClick={toggleCodesVisibility}
-                    aria-expanded={codesAreVisible}
-                    aria-controls="recovery-codes-section"
-                >
-                    <ToggleIcon aria-hidden="true" />
-                    {t(codesAreVisible ? 'settings.recovery.hide' : 'settings.recovery.view')}
-                </Button>
-
+            <div className="form-actions">
                 {canRegenerateCodes && (
                     <Form
                         {...regenerateRecoveryCodes.form()}
@@ -84,6 +74,15 @@ export default function TwoFactorRecoveryCodes({
                         )}
                     </Form>
                 )}
+                <Button
+                    variant="outline"
+                    onClick={toggleCodesVisibility}
+                    aria-expanded={codesAreVisible}
+                    aria-controls="recovery-codes-section"
+                >
+                    <ToggleIcon aria-hidden="true" />
+                    {t(codesAreVisible ? 'settings.recovery.hide' : 'settings.recovery.view')}
+                </Button>
             </div>
 
             {codesAreVisible && (

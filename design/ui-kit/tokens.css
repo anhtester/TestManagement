@@ -61,10 +61,12 @@
   --grad-info:    linear-gradient(135deg, var(--info-1), var(--info-2));
   --grad-danger:  linear-gradient(135deg, var(--danger-1), var(--danger-2));
   --grad-slate:   linear-gradient(135deg, var(--slate-1), var(--slate-2));
-  --glow-primary: 0 4px 12px rgba(224, 96, 4, .30);
-  --glow-info:    0 4px 12px rgba(21, 87, 168, .28);
-  --glow-danger:  0 4px 12px rgba(201, 48, 44, .28);
-  --glow-slate:   0 4px 12px rgba(15, 23, 42, .25);
+  /* Nút màu đặc: chỉ bóng xám mảnh, không quầng màu phát sáng (người dùng bỏ 21-12-2026: nút cam "nổi quá") */
+  --btn-shadow:   0 1px 2px rgba(15, 23, 42, .14);
+  --glow-primary: var(--btn-shadow);
+  --glow-info:    var(--btn-shadow);
+  --glow-danger:  var(--btn-shadow);
+  --glow-slate:   var(--btn-shadow);
   --gloss: inset 0 1px 0 rgba(255, 255, 255, .2);
   --on-solid: #FFFFFF;
 
@@ -108,7 +110,7 @@
   --accent-bg: #EAF2FD;     /* nền nhạt: mục menu, dòng đang chọn */
   --accent-line: #BBD5F7;   /* viền nhạt */
   --sel-1: #1A6FC9; --sel-2: #1557A8;   /* gradient tab / nút đang chọn, chữ trắng */
-  --glow-sel: 0 4px 12px rgba(21, 112, 205, .28);
+  --glow-sel: var(--btn-shadow);
   --focus: rgba(59, 143, 232, .3);
 
   /* Kết quả chạy test: cố định, luôn kèm icon và chữ */
@@ -153,7 +155,8 @@
   --accent-bg: #172A4D;
   --accent-line: #2B4A7E;
   --sel-1: #1A6FC9; --sel-2: #1557A8;
-  --glow-sel: 0 4px 12px rgba(0, 0, 0, .35);
+  --glow-sel: var(--btn-shadow);
+  --btn-shadow: 0 1px 2px rgba(0, 0, 0, .45);
   --focus: rgba(147, 197, 253, .32);
 
   --pass: #86EFAC;  --pass-bg: #14301F;
@@ -179,15 +182,15 @@
   ---------- Màu đang chọn do người dùng đổi (data-accent trên <html>) ----------
   Không có data-accent = Xanh dương. Cam luôn là hành động chính, không đổi.
 */
-[data-accent="teal"]   { --accent: #0F766E; --accent-bg: #E3F6F3; --accent-line: #A7E3DA; --sel-1: #0E7C73; --sel-2: #0B6B63; --glow-sel: 0 4px 12px rgba(13, 148, 136, .28); --focus: rgba(45, 212, 191, .3); }
-[data-accent="green"]  { --accent: #217E1E; --accent-bg: #EBF7EA; --accent-line: #BCE5BB; --sel-1: #24851F; --sel-2: #1B6B19; --glow-sel: 0 4px 12px rgba(38, 138, 36, .28); --focus: rgba(66, 188, 64, .28); }
-[data-accent="indigo"] { --accent: #4338CA; --accent-bg: #ECEDFE; --accent-line: #C7CCFB; --sel-1: #4F46E5; --sel-2: #3730A3; --glow-sel: 0 4px 12px rgba(67, 56, 202, .28); --focus: rgba(129, 140, 248, .32); }
-[data-accent="violet"] { --accent: #6D28D9; --accent-bg: #F1EBFE; --accent-line: #D9C8FB; --sel-1: #7C3AED; --sel-2: #5B21B6; --glow-sel: 0 4px 12px rgba(124, 58, 237, .28); --focus: rgba(167, 139, 250, .32); }
+[data-accent="teal"]   { --accent: #0F766E; --accent-bg: #E3F6F3; --accent-line: #A7E3DA; --sel-1: #0E7C73; --sel-2: #0B6B63; --focus: rgba(45, 212, 191, .3); }
+[data-accent="green"]  { --accent: #217E1E; --accent-bg: #EBF7EA; --accent-line: #BCE5BB; --sel-1: #24851F; --sel-2: #1B6B19; --focus: rgba(66, 188, 64, .28); }
+[data-accent="indigo"] { --accent: #4338CA; --accent-bg: #ECEDFE; --accent-line: #C7CCFB; --sel-1: #4F46E5; --sel-2: #3730A3; --focus: rgba(129, 140, 248, .32); }
+[data-accent="violet"] { --accent: #6D28D9; --accent-bg: #F1EBFE; --accent-line: #D9C8FB; --sel-1: #7C3AED; --sel-2: #5B21B6; --focus: rgba(167, 139, 250, .32); }
 
-[data-theme="dark"][data-accent="teal"]   { --accent: #5EEAD4; --accent-bg: #0E2F2C; --accent-line: #1F5A53; --glow-sel: 0 4px 12px rgba(0, 0, 0, .35); --focus: rgba(94, 234, 212, .32); }
-[data-theme="dark"][data-accent="green"]  { --accent: #62D160; --accent-bg: #18301D; --accent-line: #2F5A33; --glow-sel: 0 4px 12px rgba(0, 0, 0, .35); --focus: rgba(98, 209, 96, .32); }
-[data-theme="dark"][data-accent="indigo"] { --accent: #A5B4FC; --accent-bg: #22264F; --accent-line: #3B418A; --glow-sel: 0 4px 12px rgba(0, 0, 0, .35); --focus: rgba(165, 180, 252, .35); }
-[data-theme="dark"][data-accent="violet"] { --accent: #C4B5FD; --accent-bg: #2A1F4D; --accent-line: #4A3787; --glow-sel: 0 4px 12px rgba(0, 0, 0, .35); --focus: rgba(196, 181, 253, .35); }
+[data-theme="dark"][data-accent="teal"]   { --accent: #5EEAD4; --accent-bg: #0E2F2C; --accent-line: #1F5A53; --focus: rgba(94, 234, 212, .32); }
+[data-theme="dark"][data-accent="green"]  { --accent: #62D160; --accent-bg: #18301D; --accent-line: #2F5A33; --focus: rgba(98, 209, 96, .32); }
+[data-theme="dark"][data-accent="indigo"] { --accent: #A5B4FC; --accent-bg: #22264F; --accent-line: #3B418A; --focus: rgba(165, 180, 252, .35); }
+[data-theme="dark"][data-accent="violet"] { --accent: #C4B5FD; --accent-bg: #2A1F4D; --accent-line: #4A3787; --focus: rgba(196, 181, 253, .35); }
 
 /*
   ---------- Sidebar ----------

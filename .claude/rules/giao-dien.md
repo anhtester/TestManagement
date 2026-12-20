@@ -24,6 +24,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - Thông báo (toast) theo màu trạng thái như callout: thành công xanh lá, lỗi đỏ, cảnh báo vàng cam, thông tin xanh dương; nền nhạt + viền + icon đậm, chữ giữ màu thường (người dùng chốt 21-12-2026).
 - Màu đậm chỉ cho điểm nhấn nhỏ và thứ bấm được; nền, khung, thanh để trung tính ("không lòe" như LMS).
 - **Rê chuột: mọi nút chỉ đậm lại, không đổi màu** (filter brightness; nút cam dùng cặp gradient đậm hơn).
+- Nút màu đặc (cam, xanh, đỏ, slate) **không có quầng màu phát sáng**, chỉ bóng xám mảnh `--btn-shadow` (người dùng thấy nút cam "nổi quá", 21-12-2026).
 - Sáng / tối / theo hệ thống; màu sidebar tuỳ biến, chữ trên sidebar tự tính để đạt 4.5:1.
 
 ## Không dùng control của hệ điều hành
@@ -41,6 +42,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - Popover có bề rộng riêng (lịch) thì không kéo theo bề rộng ô; canh mép trái ô.
 - Tên class không trùng giữa CSS của trang và `components.css` (đã gặp: `.page` của phân trang trùng `<main class="page">`). Thêm class mới thì kiểm trùng.
 - Thanh trên cùng (`.topbar`) đứng yên khi cuộn; không có vạch gradient đầu trang (người dùng bỏ 21-12-2026).
+- **Nút hành động căn phải** ở form, thẻ, hộp thoại (`.form-actions`, `DialogFooter`): nút phụ (Huỷ, Quay lại) đứng trước, nút chính ngoài cùng bên phải, dòng "Đã lưu." đứng ngay trước nút. **Ngoại lệ**: nút nguy hiểm đứng một mình (Xoá tài khoản, Xoá ảnh, Tắt 2FA) giữ bên trái, tách khỏi nhóm nút thường; trang đăng nhập / đăng ký dùng nút rộng hết khung (người dùng chốt 21-12-2026).
 - Trang con có nút Quay lại ở đầu trang (`components/back-button.tsx`): về trang trước trong app, mở thẳng từ link thì về trang cha theo đường dẫn.
 - Bố cục hai ngăn cho danh sách / chi tiết; bàn phím là chính (Ctrl+K, phím P / F / B / S khi chạy test); mật độ chỉnh được.
 

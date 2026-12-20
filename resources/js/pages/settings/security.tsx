@@ -95,16 +95,16 @@ export default function Security(props: Props) {
                                 <InputError message={errors.password_confirmation} />
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-4">
-                                <Button disabled={processing} data-test="update-password-button">
-                                    {processing && <Spinner />}
-                                    {t('common.save')}
-                                </Button>
+                            <div className="form-actions">
                                 {recentlySuccessful && (
                                     <span className="muted" role="status">
                                         {t('common.saved')}
                                     </span>
                                 )}
+                                <Button disabled={processing} data-test="update-password-button">
+                                    {processing && <Spinner />}
+                                    {t('common.save')}
+                                </Button>
                             </div>
                         </>
                     )}

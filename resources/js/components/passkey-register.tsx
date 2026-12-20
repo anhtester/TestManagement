@@ -59,10 +59,12 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     if (!showForm) {
         return (
-            <Button variant="outline" className="w-fit" onClick={() => setShowForm(true)}>
-                <Plus />
-                {t('settings.passkeys.add')}
-            </Button>
+            <div className="form-actions">
+                <Button variant="outline" onClick={() => setShowForm(true)}>
+                    <Plus />
+                    {t('settings.passkeys.add')}
+                </Button>
+            </div>
         );
     }
 
@@ -89,11 +91,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
             {error && <InputError message={error} />}
 
-            <div className="flex flex-wrap gap-2">
-                <Button type="submit" variant="outline" disabled={isLoading || !name.trim()}>
-                    {isLoading && <Spinner />}
-                    {t('settings.passkeys.register')}
-                </Button>
+            <div className="form-actions">
                 <Button
                     type="button"
                     variant="ghost"
@@ -103,6 +101,10 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     }}
                 >
                     {t('common.cancel')}
+                </Button>
+                <Button type="submit" variant="outline" disabled={isLoading || !name.trim()}>
+                    {isLoading && <Spinner />}
+                    {t('settings.passkeys.register')}
                 </Button>
             </div>
         </form>

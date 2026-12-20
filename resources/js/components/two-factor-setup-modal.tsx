@@ -56,10 +56,6 @@ function TwoFactorSetupStep({
                 )}
             </div>
 
-            <Button className="w-full" onClick={onNextStep}>
-                {buttonText}
-            </Button>
-
             <div className="flex w-full items-center gap-3 muted" role="separator">
                 <span className="h-px flex-1 bg-[var(--border)]" />
                 <span>{t('settings.two_factor.manual')}</span>
@@ -89,6 +85,10 @@ function TwoFactorSetupStep({
                         </Button>
                     </>
                 )}
+            </div>
+
+            <div className="form-actions w-full">
+                <Button onClick={onNextStep}>{buttonText}</Button>
             </div>
         </>
     );
@@ -152,21 +152,11 @@ function TwoFactorVerificationStep({
                         <InputError message={errors?.confirmTwoFactorAuthentication?.code} />
                     </div>
 
-                    <div className="flex w-full gap-3">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="flex-1"
-                            onClick={onBack}
-                            disabled={processing}
-                        >
+                    <div className="form-actions w-full">
+                        <Button type="button" variant="outline" onClick={onBack} disabled={processing}>
                             {t('common.back')}
                         </Button>
-                        <Button
-                            type="submit"
-                            className="flex-1"
-                            disabled={processing || code.length < OTP_MAX_LENGTH}
-                        >
+                        <Button type="submit" disabled={processing || code.length < OTP_MAX_LENGTH}>
                             {t('common.confirm')}
                         </Button>
                     </div>
