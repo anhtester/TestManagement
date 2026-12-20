@@ -6,7 +6,7 @@ Hệ thống quản lý test case tự host, làm tầng quản lý phía trên 
 
 Repo này mang theo toàn bộ ngữ cảnh để làm tiếp trên bất kỳ máy nào: pull về là đủ, không cần gì ở thư mục người dùng.
 
-1. Đọc mục **Tiến độ** trong [README.md](README.md): đã xong gì, việc tiếp theo là gì.
+1. Đọc trang lộ trình [docs/roadmap.html](docs/roadmap.html) (dữ liệu nằm trong biến `ITEMS` và `LOG`): đã xong gì, đang làm gì, việc tiếp theo là gì.
 2. Đọc memory dự án bên dưới: quyết định, sở thích của người dùng, những điều không suy ra được từ mã.
 3. Khi cần chi tiết, đọc [docs/PLAN.md](docs/PLAN.md). Đây là nguồn sự thật cho phạm vi, kiến trúc, công nghệ và lộ trình.
 
@@ -14,13 +14,14 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đang lập kế hoạch và thiết kế giao diện, **chưa có mã nguồn**. Giai đoạn hiện tại và các việc tiếp theo ghi trong README, không ghi lặp ở đây.
+Đang lập kế hoạch và thiết kế giao diện, **chưa có mã nguồn**. Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây.
 
 ## Bản đồ repo
 
 | Đường dẫn | Nội dung |
 |---|---|
 | `docs/PLAN.md` | Kế hoạch đầy đủ: mục tiêu, hợp đồng dữ liệu, kiến trúc, chức năng, dữ liệu, AI, công nghệ, bảo mật, lộ trình |
+| `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |
 | `design/mockup/` | Mã nguồn canvas mockup (`*.dc.html`), xem cách mở trong README của thư mục |
 | `.claude/rules/` | Quy ước làm việc, Claude tự nạp |
 | `.claude/skills/` | Quy trình lặp lại: `tien-do`, `mockup`, `chuyen-may` |

@@ -1,0 +1,12 @@
+---
+name: lo-trinh-html
+description: Trang lộ trình docs/roadmap.html là nơi duy nhất ghi tiến độ, có bản trên claude.ai; cập nhật ngay khi bắt đầu hoặc xong một việc
+metadata:
+  type: reference
+---
+
+Trang lộ trình: `docs/roadmap.html`. Bản trên claude.ai (riêng tư, ngày 20-12-2026): <https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>, slug `e7084dfe-5bde-4669-97cf-2378500e2fe1`.
+
+Người dùng yêu cầu ngày 20-12-2026: có trang HTML liệt kê tiến độ và chức năng cụ thể, "làm đến đâu cập nhật đến đó". Vì vậy mỗi lần bắt đầu hoặc xong một việc thì sửa `ITEMS` và `LOG` trong trang, kiểm tra bằng Playwright, rồi cập nhật bản trên claude.ai bằng `publish_files`. Quy trình đầy đủ ở skill `tien-do`.
+
+Hai việc là Claude tự xếp giai đoạn, plan chưa xếp (ghi "Tạm xếp" trên trang): gói cài đặt cPanel và sao lưu, đang đặt ở giai đoạn 1. Xem [[co-chu-trang-html]].

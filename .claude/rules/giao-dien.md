@@ -1,6 +1,7 @@
 ---
 paths:
   - "design/**"
+  - "docs/**/*.html"
   - "resources/js/**"
   - "resources/css/**"
 ---
@@ -23,6 +24,8 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và trong `design/mockup/README.md
 ## Kiểm tra giao diện
 
 - **Dùng Playwright MCP mở trình duyệt rời** (các công cụ `browser_*` của Playwright MCP), không dùng khung trình duyệt tích hợp của Claude desktop.
-- **Luôn maximize cửa sổ.** Mở trang xong, nếu cửa sổ chưa full màn hình thì lấy `screen.availWidth` / `screen.availHeight` bằng `browser_evaluate` rồi `browser_resize` đúng kích thước đó.
+- **Luôn maximize cửa sổ thật.** `browser_resize` chỉ đổi viewport, không maximize; đừng dùng nó cho việc này. Cách đúng: cấu hình Playwright MCP có `--start-maximized` và `"contextOptions": {"viewport": null}`. Khi cấu hình chưa có, maximize qua CDP bằng `browser_run_code_unsafe` (`Browser.getWindowForTarget` rồi `Browser.setWindowBounds` với `windowState: 'maximized'`). Chi tiết ở memory `kiem-tra-giao-dien`.
+- Playwright chặn `file://`: phục vụ repo bằng `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
+- Trang HTML để đọc (lộ trình, báo cáo): chữ từ 16px, nội dung chính 18px.
 - Kiểm tra cả chế độ sáng và tối, và ít nhất hai màu sidebar (một nền sáng, một nền tối).
 - Chụp màn hình để đối chiếu với mockup; chú ý tone màu, cỡ chữ, khoảng cách có đúng token của UI Kit không.

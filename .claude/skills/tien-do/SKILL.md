@@ -1,29 +1,41 @@
 ---
 name: tien-do
-description: Báo cáo hoặc cập nhật tiến độ dự án TestManagement. Dùng khi người dùng hỏi "kế hoạch đến đâu rồi", "tiến độ", "làm tới đâu", "việc tiếp theo là gì", khi mở phiên mới trên máy khác, hoặc khi vừa xong một việc cần đánh dấu hoàn thành.
+description: Báo cáo hoặc cập nhật tiến độ dự án TestManagement, kể cả trang lộ trình HTML. Dùng khi người dùng hỏi "kế hoạch đến đâu rồi", "tiến độ", "làm tới đâu", "việc tiếp theo là gì", khi mở phiên mới trên máy khác, hoặc khi vừa xong, vừa bắt đầu một việc.
 ---
 
 # Tiến độ dự án
 
-Nguồn tiến độ duy nhất là mục **Tiến độ** trong `README.md`. Lộ trình ở mục 10, điểm cần xác minh ở mục 11 của `docs/PLAN.md`.
+Nguồn tiến độ duy nhất là trang **`docs/roadmap.html`**. Dữ liệu nằm trong khối `<script>` của trang:
+
+| Biến | Nội dung |
+|---|---|
+| `UPDATED` | Ngày cập nhật gần nhất, `dd-mm-yyyy` |
+| `PHASES` | 6 giai đoạn theo mục 10 của `docs/PLAN.md` |
+| `GROUPS` | "Chuẩn bị" và 12 hạng mục chức năng theo mục 4 của plan |
+| `ITEMS` | Từng việc: `p` giai đoạn, `g` hạng mục, `s` trạng thái (`done` · `doing` · `todo`), `d` ngày xong, `t` tên việc, `n` ghi chú, `l` link |
+| `LOG` | Nhật ký cập nhật, mỗi dòng một mốc, cũ trước mới sau |
+
+Bản xem trên claude.ai (riêng tư): <https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>, slug `e7084dfe-5bde-4669-97cf-2378500e2fe1`.
 
 ## Báo cáo
 
-1. Đọc mục Tiến độ trong `README.md`, mục 10 và 11 của `docs/PLAN.md`, và `.claude/memory/MEMORY.md`.
+1. Đọc `ITEMS`, `LOG` trong `docs/roadmap.html`, và `.claude/memory/MEMORY.md`.
 2. Chạy `git log --oneline -15` và `git status` để biết việc gần nhất và còn gì chưa commit.
-3. So với lộ trình: đang ở giai đoạn nào (0 đến 5), giai đoạn đó còn thiếu gì.
-4. Trả lời bằng tiếng Việt, ngắn:
-   - Một câu trạng thái chung: đang ở giai đoạn nào, đã có mã nguồn chưa.
-   - **Đã xong**: các mục chính, kèm link file.
-   - **Chưa làm**: theo thứ tự ưu tiên, nói rõ việc nào đang chờ người dùng quyết định.
+3. Trả lời bằng tiếng Việt, ngắn:
+   - Một câu trạng thái chung: đang ở giai đoạn nào, đã có mã nguồn chưa, bao nhiêu phần trăm việc đã xong.
+   - **Đã xong**, **Đang làm**, **Việc tiếp theo**: theo thứ tự trong `ITEMS`; nói rõ việc nào đang chờ người dùng quyết định.
    - Nếu còn thay đổi chưa commit, nói rõ.
+4. Đưa link trang lộ trình để người dùng xem chi tiết.
 5. Nếu có việc đang chờ người dùng, kết thúc bằng một câu hỏi về đúng việc đó.
 
-## Cập nhật
+## Cập nhật — làm đến đâu cập nhật đến đó
 
-Khi một việc vừa xong hoặc có việc mới:
+Người dùng muốn trang luôn phản ánh đúng việc đang làm. Cập nhật **ngay khi bắt đầu một việc** (`s:'doing'`) và **ngay khi xong** (`s:'done'`, `d:` ngày hôm nay), không đợi cuối phiên.
 
-1. Trong `README.md`: chuyển mục sang "Đã xong" và đánh `[x]`, thêm việc mới vào "Việc tiếp theo", sửa dòng "Cập nhật dd-mm-yyyy" và dòng **Trạng thái** nếu giai đoạn đã đổi.
-2. Nếu đã có mã nguồn hoặc giai đoạn đổi, sửa dòng trạng thái ở đầu `docs/PLAN.md`.
-3. Nếu có quyết định của người dùng hoặc ngữ cảnh mới, ghi vào `.claude/memory/` theo hướng dẫn trong `CLAUDE.md`.
-4. Hỏi người dùng trước khi commit.
+1. Sửa `ITEMS`: đổi `s`, thêm `d` khi xong. Việc mới phát sinh thì thêm dòng đúng giai đoạn và hạng mục; việc plan chưa xếp giai đoạn thì ghi `n:'Tạm xếp'`. Không xoá việc đã có; việc bỏ thì ghi chú lý do.
+2. Thêm một dòng vào cuối `LOG` (kèm mã commit nếu đã có) và sửa `UPDATED`.
+3. Nếu giai đoạn đổi hoặc đã có mã nguồn, sửa câu "Chưa có mã nguồn" trong `$('lead')` và dòng trạng thái đầu `docs/PLAN.md`, `README.md`.
+4. Kiểm tra bằng Playwright theo rule `giao-dien`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền (Playwright chặn `file://`), mở `http://127.0.0.1:8765/docs/roadmap.html`, maximize, xem cả sáng và tối. Không có lỗi script nào trong console.
+5. Cập nhật bản trên claude.ai: `get_artifact` lấy `version`, rồi `publish_files` với slug ở trên, `base_version` là version đó, `files` = `[{as:"index.html", path:"<repo>/docs/roadmap.html"}]`. Nếu `read` không còn là `owner`, truyền thêm `shared_live`.
+6. Có quyết định của người dùng hoặc ngữ cảnh mới thì ghi vào `.claude/memory/`.
+7. Hỏi người dùng trước khi commit; commit xong thì push ngay.

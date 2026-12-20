@@ -14,19 +14,7 @@ Mọi ngữ cảnh đều nằm trong repo, kể cả memory của Claude. Trên
 
 ## Tiến độ
 
-Cập nhật 20-12-2026.
+Tiến độ chi tiết theo từng giai đoạn và từng hạng mục chức năng nằm ở trang lộ trình [docs/roadmap.html](docs/roadmap.html). Trang được cập nhật ngay khi bắt đầu hoặc xong một việc.
 
-Đã xong:
-
-- [x] Kế hoạch: phạm vi, 12 hạng mục chức năng, kiến trúc Runner + MCP, công nghệ, môi trường chạy, bảo mật, lộ trình 6 giai đoạn
-- [x] Chọn thư viện backend và frontend
-- [x] Mockup 3 màn hình chính: kho test case, chạy test, tổng quan (có chế độ sáng và tối)
-- [x] Ngữ cảnh cho Claude Code nằm trong repo: `CLAUDE.md`, 6 rule, 3 skill (`tien-do`, `mockup`, `chuyen-may`), memory dự án
-- [x] Duyệt hướng giao diện của mockup. Bổ sung 3 yêu cầu bắt buộc: chuyển sáng / tối, tuỳ biến màu sidebar trái, tone màu và kích cỡ đồng nhất theo UI Kit (mục 7.3 của plan)
-
-Việc tiếp theo:
-
-- [ ] UI Kit: bảng design token (màu sáng / tối, token riêng cho sidebar, cỡ chữ, khoảng cách, bo góc, kích thước control) và các component chuẩn; có mockup trang UI Kit, nút chuyển sáng / tối và bộ chọn màu sidebar
-- [ ] Mockup các màn còn lại theo UI Kit: requirements, bug, truy vết, runner, kế hoạch
-- [ ] Giai đoạn 0: chốt schema cơ sở dữ liệu, hợp đồng ID, định dạng JSON giữa CLI và server
-- [ ] Xác minh 4 điểm ở mục 11 của plan (Antigravity headless, xác thực `claude -p`, gói MCP cho Laravel, giới hạn tải lên của hosting)
+- Xem trong repo: mở `docs/roadmap.html` bằng trình duyệt.
+- Xem trên claude.ai (riêng tư, chỉ chủ tài khoản): <https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>
