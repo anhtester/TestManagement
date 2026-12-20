@@ -139,7 +139,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 
 <script>
 {
-const UPDATED='20-12-2026';
+const UPDATED='21-12-2026';
 
 const PHASES=[
 {id:0,name:'Chốt nền',goal:'Phạm vi, UI Kit, schema, hợp đồng ID, định dạng JSON giữa CLI và server.'},
@@ -167,7 +167,7 @@ const ITEMS=[
 {p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: dropdown, chọn ngày, chọn file, ô tick, menu, hộp thoại, tooltip tự vẽ; không còn control HTML thuần'},
 {p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit song ngữ Tiếng Việt (mặc định) / English'},
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Bộ dò giao diện tools/ui-scan.js: control thuần, chữ nhỏ, chữ dính, tương phản, tràn'},
-{p:0,g:0,s:'todo',n:'Chờ người dùng',t:'Duyệt UI Kit'},
+{p:0,g:0,s:'done',d:'20-12-2026',t:'Duyệt UI Kit'},
 {p:0,g:0,s:'todo',t:'Đưa 3 mockup hiện có về đúng token của UI Kit (chữ nền 13px lên 16px)'},
 {p:0,g:0,s:'todo',t:'Mockup các màn còn lại: requirements, bug, truy vết, runner, kế hoạch'},
 {p:0,g:0,s:'todo',t:'Schema cơ sở dữ liệu'},
@@ -177,11 +177,11 @@ const ITEMS=[
 {p:0,g:11,s:'todo',t:'Xác minh gói laravel/mcp chạy HTTP không trạng thái trên shared hosting'},
 {p:0,g:12,s:'todo',t:'Xác minh giới hạn tải lên của hosting dự định dùng'},
 
-{p:1,g:1,s:'todo',t:'Khung Laravel + Inertia + React + TypeScript + Vite'},
-{p:1,g:1,s:'todo',t:'Đưa UI Kit vào mã: Tailwind theme từ token, component shadcn/ui'},
-{p:1,g:1,s:'todo',t:'Cài đặt giao diện cá nhân: ngôn ngữ, sáng / tối, màu đang chọn, màu sidebar, mật độ'},
-{p:1,g:1,s:'todo',t:'Song ngữ VI / EN: file ngôn ngữ Laravel và React, ngày và số theo ngôn ngữ'},
-{p:1,g:1,s:'todo',t:'Đăng nhập, 2FA TOTP, giới hạn số lần thử'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Khung Laravel + Inertia + React + TypeScript + Vite'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Đưa UI Kit vào mã: Tailwind theme từ token, component shadcn/ui'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Cài đặt giao diện cá nhân: ngôn ngữ, sáng / tối, màu đang chọn, màu sidebar, mật độ'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Song ngữ VI / EN: file ngôn ngữ Laravel và React, ngày và số theo ngôn ngữ'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Đăng nhập, 2FA TOTP, giới hạn số lần thử'},
 {p:1,g:1,s:'todo',t:'Vai trò Admin, Lead, Tester, Viewer theo project; kiểm tra ở tầng policy'},
 {p:1,g:1,s:'todo',t:'Audit log không sửa được'},
 {p:1,g:1,s:'todo',t:'Project, module với prefix duy nhất, nền tảng web · mobile · api, thành viên'},
@@ -242,7 +242,9 @@ const LOG=[
 {d:'20-12-2026',t:'Chốt chữ nền 16px cho cả phần mềm; xong bảng design token (design/ui-kit/tokens.css)'},
 {d:'20-12-2026',t:'Xong UI Kit: token, component, chuyển sáng tối, màu sidebar tự tính tương phản, mật độ (design/ui-kit)'},
 {d:'20-12-2026',t:'Thêm 6 màu chủ đạo hợp AI và Testing, mở rộng màu sidebar; sửa tương phản nút Chàm khi rê chuột ở chế độ tối'},
-{d:'20-12-2026',t:'Làm lại UI Kit theo AT UI kit của LMS: xanh dương mặc định, nút cam LMS, mọi control tự vẽ, song ngữ VI / EN; rà soát bằng bộ dò ở 7 khổ màn hình, sạch'}
+{d:'20-12-2026',t:'Làm lại UI Kit theo AT UI kit của LMS: xanh dương mặc định, nút cam LMS, mọi control tự vẽ, song ngữ VI / EN; rà soát bằng bộ dò ở 7 khổ màn hình, sạch'},
+{d:'20-12-2026',t:'Người dùng duyệt UI Kit; bắt đầu code giai đoạn 1 (Laravel 13, MySQL 8.4 của WAMP, mã ở gốc repo)'},
+{d:'21-12-2026',t:'Dựng khung Laravel 13 + Inertia 3 + React 19 ở gốc repo; đưa UI Kit vào mã; cài đặt giao diện lưu theo tài khoản; song ngữ VI / EN; đăng nhập, 2FA, passkey theo UI Kit. 53 test đạt, bộ dò giao diện sạch.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};

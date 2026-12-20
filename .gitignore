@@ -2,24 +2,45 @@
 .env
 .env.*
 !.env.example
+/auth.json
 
-# Phụ thuộc và bản build
+# Phụ thuộc và bản build (Laravel + Vite)
 /vendor/
-node_modules/
-/public/build/
+/node_modules/
+/public/build
 /public/hot
+/public/storage
+/public/fonts-manifest.dev.json
+/bootstrap/ssr
+
+# Mã do Wayfinder sinh ra
+/resources/js/actions
+/resources/js/routes
+/resources/js/wayfinder
 
 # Dữ liệu chạy
 /storage/*.key
+/storage/pail
 /storage/logs/
 /storage/app/evidence/
+/.phpunit.cache
+.phpunit.result.cache
 
 # Cấu hình Claude Code riêng của từng máy
+# (.claude/, CLAUDE.md đi theo repo — KHÔNG thêm dòng bỏ qua chúng như .gitignore mặc định của starter kit)
 .claude/settings.local.json
 CLAUDE.local.md
 
 # IDE / hệ điều hành
 .idea/
 .vscode/
+/.fleet
+/.nova
+/.zed
+.phpactor.json
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
 .DS_Store
 Thumbs.db

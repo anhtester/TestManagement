@@ -1,0 +1,17 @@
+---
+name: chay-app
+description: Cách chạy và kiểm tra app Laravel trên máy này — PATH PHP hỏng, MySQL của WAMP phải bật tay, chạy thử bằng SQLite tạm, bộ dò cả app
+metadata:
+  type: project
+---
+
+App dựng ngày 20/21-12-2026 ở gốc repo (Laravel 13.48, PHP 8.4, Inertia 3, React 19, Vite+ `vp`).
+
+- **PATH PHP của máy hỏng**: trỏ vào `php8.4.22` đã gỡ. Mọi lệnh `php`, `composer`, `npm run build` (Wayfinder gọi PHP) chạy kèm `export PATH="/c/wamp64/bin/php/php8.4.27.1:$PATH"`. Composer: `php /c/composer/composer.phar`. Đã đề xuất người dùng sửa PATH, chưa sửa.
+- **MySQL 8.4 của WAMP** là CSDL người dùng chọn (`.env`: `testmanagement`, root, không mật khẩu). Tới 21-12-2026 WAMP chưa bật nên **chưa tạo database, chưa migrate trên MySQL**. Bật WAMP xong: tạo database `testmanagement` utf8mb4 rồi `php artisan migrate --seed`.
+- Không có MySQL thì chạy thử bằng SQLite tạm, ghi đè biến môi trường cho riêng phiên đó (không sửa `.env`): `DB_CONNECTION=sqlite DB_DATABASE=<file tạm> SESSION_DRIVER=file CACHE_STORE=file php artisan migrate --seed` rồi `php artisan serve` cùng biến đó.
+- Test: `php artisan test` (SQLite trong bộ nhớ theo `phpunit.xml`), 53 test đạt ngày 21-12-2026.
+- Kiểm giao diện cả app: `tools/ui-scan-app.js` chạy qua `browser_run_code_unsafe` với `filename`. Playwright MCP chỉ đọc file trong repo hoặc `AppData/Local/playwright-mcp-output`, không đọc được scratchpad.
+- Bẫy đã gặp: component trong `withApp` của `createInertiaApp` (Toaster) nằm ngoài cây Inertia, gọi `usePage` sẽ trắng trang; trang Bảo mật đòi xác nhận mật khẩu trước khi vào; cookie `tm_prefs` được mã hoá nên test phải đọc bằng `getCookie(..., true)`.
+
+Liên quan: [[kiem-tra-giao-dien]], [[huong-giao-dien]].

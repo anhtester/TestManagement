@@ -1,0 +1,25 @@
+export type Locale = 'vi' | 'en';
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type Accent = 'blue' | 'green' | 'teal' | 'indigo' | 'violet';
+export type Density = 'compact' | 'default' | 'comfortable';
+
+/** Cài đặt giao diện của từng người (App\Support\Preferences). */
+export type Preferences = {
+    lang: Locale;
+    theme: ThemeMode;
+    accent: Accent;
+    /** 'default' hoặc mã màu #RRGGBB */
+    sidebar: string;
+    density: Density;
+};
+
+/** Kết quả tính màu sidebar (window.TMPrefs.deriveSidebar, partials/preferences-boot.blade.php). */
+export type SidebarPalette = {
+    bg: string;
+    text: string;
+    ratio: number;
+    mutedRatio: number;
+    activeRatio: number;
+    adjusted: boolean;
+    onDark: boolean;
+};

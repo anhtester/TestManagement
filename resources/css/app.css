@@ -1,0 +1,88 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+/*
+  UI Kit là nguồn duy nhất (design/ui-kit, rule giao-dien):
+  - tokens.css nạp vào layer base: đè được giá trị mặc định của Tailwind (vd --shadow-sm).
+  - components.css nạp vào layer components: class tiện ích của Tailwind vẫn đè được khi cần.
+  Không chép token sang đây; muốn thêm thì thêm vào UI Kit trước.
+*/
+@import '../../design/ui-kit/tokens.css' layer(base);
+@import '../../design/ui-kit/components.css' layer(components);
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+/* Chế độ tối theo data-theme của UI Kit (preferences-boot đặt cả data-theme lẫn class .dark) */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+    /* --font-sans, --font-mono, --radius-sm/md/lg trùng tên với token UI Kit: token (layer base) tự đè, không khai lại */
+
+    /* Chữ từ 16px trở lên ở mọi nơi: text-xs / text-sm cũ của starter kit cũng ra 16px */
+    --text-xs: var(--fs-body);
+    --text-xs--line-height: var(--lh-body);
+    --text-sm: var(--fs-body);
+    --text-sm--line-height: var(--lh-body);
+    --text-base: var(--fs-body);
+    --text-base--line-height: var(--lh-body);
+    --text-lg: var(--fs-lead);
+    --text-lg--line-height: var(--lh-lead);
+    --text-xl: var(--fs-h3);
+    --text-xl--line-height: var(--lh-h3);
+    --text-2xl: var(--fs-h2);
+    --text-2xl--line-height: var(--lh-h2);
+    --text-3xl: var(--fs-h1);
+    --text-3xl--line-height: var(--lh-h1);
+    --text-4xl: var(--fs-display);
+    --text-4xl--line-height: var(--lh-display);
+
+    /* Bảng màu shadcn → token UI Kit. Lưu ý trùng tên:
+       shadcn "muted" là NỀN (→ --sunken), UI Kit --muted là CHỮ PHỤ (→ muted-foreground);
+       shadcn "accent" là nền khi rê / đang chọn (→ --accent-bg), chữ của nó là --accent. */
+    --color-background: var(--bg);
+    --color-foreground: var(--text);
+    --color-card: var(--surface);
+    --color-card-foreground: var(--text);
+    --color-popover: var(--surface);
+    --color-popover-foreground: var(--text);
+    --color-primary: var(--sel-1);
+    --color-primary-foreground: var(--on-solid);
+    --color-secondary: var(--sunken);
+    --color-secondary-foreground: var(--text);
+    --color-muted: var(--sunken);
+    --color-muted-foreground: var(--muted);
+    --color-accent: var(--accent-bg);
+    --color-accent-foreground: var(--accent);
+    --color-destructive: var(--fail);
+    --color-destructive-foreground: var(--fail);
+    --color-border: var(--border);
+    --color-input: var(--border);
+    --color-ring: var(--accent);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-idle);
+
+    --color-sidebar: var(--sb-bg);
+    --color-sidebar-foreground: var(--sb-text);
+    --color-sidebar-primary: var(--sel-1);
+    --color-sidebar-primary-foreground: var(--on-solid);
+    --color-sidebar-accent: var(--sb-hover);
+    --color-sidebar-accent-foreground: var(--sb-text);
+    --color-sidebar-border: var(--sb-border);
+    --color-sidebar-ring: var(--accent);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground antialiased;
+    }
+}

@@ -14,7 +14,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đang lập kế hoạch và thiết kế giao diện, **chưa có mã nguồn**. Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây.
+Đang làm giai đoạn 1: khung Laravel + Inertia + React đã dựng ở gốc repo. Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
 
 ## Bản đồ repo
 
@@ -22,6 +22,9 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 |---|---|
 | `docs/PLAN.md` | Kế hoạch đầy đủ: mục tiêu, hợp đồng dữ liệu, kiến trúc, chức năng, dữ liệu, AI, công nghệ, bảo mật, lộ trình |
 | `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |
+| `app/`, `routes/`, `database/` | Backend Laravel 13 (Fortify, Inertia 3); cài đặt cá nhân ở `app/Support/Preferences.php` |
+| `resources/js/` | Frontend React 19 + TypeScript; component dùng class của UI Kit, chữ qua `useT()` |
+| `lang/` | Ngôn ngữ: `vi.json` / `en.json` cho giao diện React, `vi/*.php` / `en/*.php` cho validate, email |
 | `design/ui-kit/` | UI Kit cùng hệ AT UI kit của LMS: `tokens.css`, `components.css`, `theme.js`, `kit.js`, trang `index.html`; chuẩn cho mọi màn hình |
 | `tools/ui-scan.js` | Bộ dò giao diện chạy qua Playwright: control thuần, chữ nhỏ, chữ dính, tương phản, tràn |
 | `design/mockup/` | Mã nguồn canvas mockup (`*.dc.html`), xem cách mở trong README của thư mục |

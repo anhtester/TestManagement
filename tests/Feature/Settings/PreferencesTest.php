@@ -1,0 +1,149 @@
+<?php
+
+namespace Tests\Feature\Settings;
+
+use App\Models\User;
+use App\Support\Preferences;
+use App\Support\Translations;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class PreferencesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_default_language_is_vietnamese()
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('<html lang="vi"', false)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('locale', 'vi')
+                ->where('preferences.lang', 'vi')
+                ->where('preferences.accent', 'blue')
+                ->where('preferences.theme', 'system'));
+    }
+
+    public function test_guest_can_switch_language_with_a_cookie()
+    {
+        $response = $this->from(route('login'))
+            ->patch(route('preferences.update'), ['lang' => 'en']);
+
+        $response->assertRedirect(route('login'));
+        $response->assertCookie(Preferences::COOKIE);
+        $this->assertSame('en', json_decode($response->getCookie(Preferences::COOKIE)->getValue() ?? '{}', true)['lang'] ?? null);
+
+        $this->withCookie(Preferences::COOKIE, json_encode(['lang' => 'en']))
+            ->get(route('login'))
+            ->assertSee('<html lang="en"', false)
+            ->assertInertia(fn (Assert $page) => $page->where('locale', 'en'));
+    }
+
+    public function test_authenticated_user_preferences_are_saved_to_the_account()
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from(route('appearance.edit'))
+            ->patch(route('preferences.update'), [
+                'lang' => 'en',
+                'theme' => 'dark',
+                'accent' => 'teal',
+                'sidebar' => '#1e3a8a',
+                'density' => 'compact',
+            ])
+            ->assertRedirect(route('appearance.edit'));
+
+        $this->assertSame([
+            'lang' => 'en',
+            'theme' => 'dark',
+            'accent' => 'teal',
+            'sidebar' => '#1E3A8A',
+            'density' => 'compact',
+        ], $user->fresh()->preferences);
+
+        $this->actingAs($user->fresh())
+            ->get(route('appearance.edit'))
+            ->assertSee('data-theme="dark"', false)
+            ->assertSee('data-accent="teal"', false)
+            ->assertSee('data-density="compact"', false)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('settings/appearance')
+                ->where('locale', 'en')
+                ->where('preferences.sidebar', '#1E3A8A'));
+    }
+
+    public function test_partial_update_keeps_other_preferences()
+    {
+        $user = User::factory()->create(['preferences' => ['lang' => 'en', 'accent' => 'violet']]);
+
+        $this->actingAs($user)->patch(route('preferences.update'), ['density' => 'comfortable']);
+
+        $prefs = $user->fresh()->preferences;
+        $this->assertSame('en', $prefs['lang']);
+        $this->assertSame('violet', $prefs['accent']);
+        $this->assertSame('comfortable', $prefs['density']);
+    }
+
+    public function test_invalid_values_are_rejected()
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('preferences.update'), [
+                'lang' => 'fr',
+                'accent' => 'orange',
+                'sidebar' => 'red; background: url(x)',
+                'density' => 'huge',
+                'theme' => 'neon',
+            ])
+            ->assertSessionHasErrors(['lang', 'accent', 'sidebar', 'density', 'theme']);
+
+        $this->assertNull($user->fresh()->preferences);
+    }
+
+    public function test_account_preferences_win_over_cookie()
+    {
+        $user = User::factory()->create(['preferences' => ['lang' => 'vi']]);
+
+        $this->actingAs($user)
+            ->withCookie(Preferences::COOKIE, json_encode(['lang' => 'en']))
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('locale', 'vi'));
+    }
+
+    public function test_tampered_cookie_values_are_ignored()
+    {
+        $this->withCookie(Preferences::COOKIE, json_encode(['lang' => 'xx', 'sidebar' => '<script>', 'accent' => 'teal']))
+            ->get(route('login'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('preferences.lang', 'vi')
+                ->where('preferences.sidebar', 'default')
+                ->where('preferences.accent', 'teal'));
+    }
+
+    public function test_english_translations_fall_back_to_vietnamese()
+    {
+        $vi = json_decode(file_get_contents(lang_path('vi.json')), true);
+        $en = json_decode(file_get_contents(lang_path('en.json')), true);
+
+        $this->assertNotEmpty($vi);
+        $this->assertSame([], array_values(array_diff(array_keys($vi), array_keys($en))), 'Khoá có trong vi.json nhưng thiếu trong en.json');
+        $this->assertSame([], array_values(array_diff(array_keys($en), array_keys($vi))), 'Khoá có trong en.json nhưng thiếu trong vi.json');
+
+        foreach (Translations::for('en') as $key => $value) {
+            $this->assertNotSame('', trim($value), "Bản dịch rỗng: {$key}");
+        }
+    }
+
+    public function test_validation_messages_follow_the_language()
+    {
+        $this->post(route('login.store'), ['email' => '', 'password' => ''])
+            ->assertSessionHasErrors(['email' => 'Vui lòng nhập email.']);
+
+        $this->withCookie(Preferences::COOKIE, json_encode(['lang' => 'en']))
+            ->post(route('login.store'), ['email' => '', 'password' => ''])
+            ->assertSessionHasErrors(['email' => 'The email field is required.']);
+    }
+}

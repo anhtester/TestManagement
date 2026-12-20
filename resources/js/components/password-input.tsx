@@ -1,0 +1,40 @@
+import { Eye, EyeOff } from 'lucide-react';
+import type { ComponentProps, Ref } from 'react';
+import { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n';
+
+/**
+ * Ô mật khẩu có nút mắt theo UI Kit (.password): nút nằm giữa chiều cao ô,
+ * dùng được bằng bàn phím, giữ con trỏ trong ô khi bấm bằng chuột.
+ */
+export default function PasswordInput({
+    className,
+    ref,
+    ...props
+}: Omit<ComponentProps<'input'>, 'type'> & { ref?: Ref<HTMLInputElement> }) {
+    const t = useT();
+    const [showPassword, setShowPassword] = useState(false);
+    const label = t(showPassword ? 'auth.hide_password' : 'auth.show_password');
+
+    return (
+        <div className="password">
+            <Input
+                type={showPassword ? 'text' : 'password'}
+                className={className}
+                ref={ref}
+                {...props}
+            />
+            <button
+                type="button"
+                className="password__toggle"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={label}
+                aria-pressed={showPassword}
+            >
+                {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+            </button>
+        </div>
+    );
+}
