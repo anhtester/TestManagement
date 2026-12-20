@@ -22,6 +22,8 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 |---|---|
 | `docs/PLAN.md` | Kế hoạch đầy đủ: mục tiêu, hợp đồng dữ liệu, kiến trúc, chức năng, dữ liệu, AI, công nghệ, bảo mật, lộ trình |
 | `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |
+| `design/ui-kit/` | UI Kit cùng hệ AT UI kit của LMS: `tokens.css`, `components.css`, `theme.js`, `kit.js`, trang `index.html`; chuẩn cho mọi màn hình |
+| `tools/ui-scan.js` | Bộ dò giao diện chạy qua Playwright: control thuần, chữ nhỏ, chữ dính, tương phản, tràn |
 | `design/mockup/` | Mã nguồn canvas mockup (`*.dc.html`), xem cách mở trong README của thư mục |
 | `.claude/rules/` | Quy ước làm việc, Claude tự nạp |
 | `.claude/skills/` | Quy trình lặp lại: `tien-do`, `mockup`, `chuyen-may` |

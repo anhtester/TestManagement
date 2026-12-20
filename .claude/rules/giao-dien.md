@@ -4,28 +4,45 @@ paths:
   - "docs/**/*.html"
   - "resources/js/**"
   - "resources/css/**"
+  - "resources/views/**"
 ---
 
 # Giao diện
 
-Chi tiết ở mục 7.3 của `docs/PLAN.md` và trong `design/mockup/README.md`.
+Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có bảng đối chiếu với AT UI kit).
 
-- Bố cục hai ngăn: danh sách bên trái, chi tiết bên phải, không nhảy trang khi bấm vào một dòng.
-- Bàn phím là chính: Ctrl+K tìm mọi thứ; phím P / F / B / S chấm kết quả khi chạy test.
-- **UI Kit trước, màn hình sau.** Mọi màu, cỡ chữ, khoảng cách, bo góc, đổ bóng và kích thước control lấy từ design token của UI Kit. Không viết giá trị cứng (mã màu, `px` lẻ) trong màn hình; thiếu thì thêm token hoặc component vào UI Kit trước. Mục tiêu: tone màu và kích cỡ đồng nhất trên mọi trang.
-- Bộ biến màu gốc nằm ở đầu mỗi file `design/mockup/*.dc.html` (lớp `.app` và `.app.dark`); UI Kit bắt đầu từ đúng các biến này.
-- **Sáng / tối / theo hệ thống**: người dùng tự chuyển, lưu theo tài khoản. Hai chế độ dùng chung tên token, chỉ khác giá trị.
-- **Màu sidebar trái tuỳ biến**: người dùng chọn nền sidebar từ bộ màu có sẵn hoặc màu tự chọn. Chữ, icon, mục đang chọn và viền trong sidebar dùng token riêng của sidebar, tính theo nền để luôn đủ tương phản (tối thiểu WCAG AA) ở cả sáng lẫn tối.
-- Mật độ thông tin chỉnh được.
-- Phản hồi tức thì: khung chờ thay vì vòng xoay, sửa tại chỗ thay vì mở form.
-- Trạng thái Pass / Fail / Blocked / Skip luôn kèm icon và chữ, không chỉ dựa vào màu.
-- Font: Inter cho chữ, JetBrains Mono cho ID và mã, Space Grotesk cho logo, tiêu đề trang và con số lớn.
+## Nguồn chuẩn
+
+- **UI Kit trước, màn hình sau.** UI Kit ở `design/ui-kit/`: `tokens.css` là nguồn duy nhất cho token, `components.css` cho component, `theme.js` cho cài đặt cá nhân, `kit.js` cho hành vi component và từ điển VI / EN. Không viết giá trị cứng (mã màu, `px` lẻ) trong màn hình; thiếu thì thêm vào UI Kit trước, kèm mẫu trên `index.html`.
+- **Cùng hệ AT UI kit của AnhTester LMS** (`C:\wamp64\www\anhtester_lms\public\build\css\at-ui.css`, tài liệu `.claude/plans/06-ui-general.md` mục "AT UI kit" của repo đó). Khi cần một thành phần mới, xem LMS đã có chưa và làm cùng kiểu.
+- Biến màu trong `design/mockup/*.dc.html` là bản cũ (chữ 13px, chàm), không lấy làm chuẩn.
+
+## Màu và tương tác
+
+- **Cam** = hành động chính, mỗi màn hình một nút. **Xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); người dùng đổi được sang Xanh lá logo, Teal, Chàm, Tím qua `data-accent`. Đỏ = nguy hiểm, slate = xuất file. Màn hình chỉ dùng `--accent`, `--accent-bg`, `--sel-1/2`… để đổi màu đang chọn là đổi cả app.
+- Màu kết quả Pass / Fail / Blocked / Skip cố định, luôn kèm icon và chữ.
+- Màu đậm chỉ cho điểm nhấn nhỏ và thứ bấm được; nền, khung, thanh để trung tính ("không lòe" như LMS).
+- **Rê chuột: mọi nút chỉ đậm lại, không đổi màu** (filter brightness; nút cam dùng cặp gradient đậm hơn).
+- Sáng / tối / theo hệ thống; màu sidebar tuỳ biến, chữ trên sidebar tự tính để đạt 4.5:1.
+
+## Không dùng control của hệ điều hành
+
+- Dropdown = `select[data-tm-select]`, chọn ngày = `input[data-tm-date]`, chọn file = `.file`, ô tick / radio = `.check` / `.tick`, gợi ý = `[data-tip]` (không dùng thuộc tính `title`), hộp xác nhận = `dialog.modal`. Không dùng `input[type=date|color]` hay `<select>` hiện ra.
+- Popover (dropdown, lịch, menu) đặt theo toạ độ màn hình (`position: fixed`), đi theo ô khi trang cuộn, để khung có `overflow` (bảng cuộn ngang) không cắt mất. Phần tử cha không được có `transform` / `filter` — nếu có, popover sẽ bị đặt sai chỗ.
+- Mọi control dùng được bằng bàn phím: mũi tên, Enter, Esc, Tab; nhãn `<label for>` trỏ đúng ô.
+
+## Chữ và bố cục
+
+- **Chữ từ 16px trở lên ở mọi nơi**, kể cả badge, nhãn cột, chữ phụ, ô nhập. Phân cấp bằng màu, độ đậm, chữ in hoa. Trang HTML để đọc (lộ trình, báo cáo): nội dung chính 18px.
+- Không cắt chữ bằng "…": chữ dài thì xuống dòng; ô nhập tên dài dùng `textarea[data-autosize]`.
+- Hai đoạn chữ cạnh nhau phải có khoảng cách (gap); không để nhãn và số dính nhau.
+- Tên class không trùng giữa CSS của trang và `components.css` (đã gặp: `.page` của phân trang trùng `<main class="page">`). Thêm class mới thì kiểm trùng.
+- Bố cục hai ngăn cho danh sách / chi tiết; bàn phím là chính (Ctrl+K, phím P / F / B / S khi chạy test); mật độ chỉnh được.
 
 ## Kiểm tra giao diện
 
-- **Dùng Playwright MCP mở trình duyệt rời** (các công cụ `browser_*` của Playwright MCP), không dùng khung trình duyệt tích hợp của Claude desktop.
-- **Luôn maximize cửa sổ thật.** `browser_resize` chỉ đổi viewport, không maximize; đừng dùng nó cho việc này. Cách đúng: cấu hình Playwright MCP có `--start-maximized` và `"contextOptions": {"viewport": null}`. Khi cấu hình chưa có, maximize qua CDP bằng `browser_run_code_unsafe` (`Browser.getWindowForTarget` rồi `Browser.setWindowBounds` với `windowState: 'maximized'`). Chi tiết ở memory `kiem-tra-giao-dien`.
-- Playwright chặn `file://`: phục vụ repo bằng `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
-- Trang HTML để đọc (lộ trình, báo cáo): chữ từ 16px, nội dung chính 18px.
-- Kiểm tra cả chế độ sáng và tối, và ít nhất hai màu sidebar (một nền sáng, một nền tối).
-- Chụp màn hình để đối chiếu với mockup; chú ý tone màu, cỡ chữ, khoảng cách có đúng token của UI Kit không.
+- **Dùng Playwright MCP mở trình duyệt rời**, không dùng khung trình duyệt tích hợp của Claude desktop.
+- **Maximize cửa sổ thật** ngay sau lần mở trang đầu tiên của phiên, qua CDP bằng `browser_run_code_unsafe` (`Browser.getWindowForTarget` → `Browser.setWindowBounds` `windowState: 'maximized'`); cờ `--start-maximized` không có tác dụng trên máy này. `browser_resize` chỉ đổi viewport, không dùng để maximize. Thử bề rộng nhỏ trong tab riêng (`context().newPage()` + `setViewportSize`).
+- Playwright chặn `file://`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
+- **Chạy bộ dò `tools/ui-scan.js`** (cách dùng ở đầu file) sau khi tắt transition: phải sạch ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ các màu đang chọn và màu sidebar. Bộ dò bắt: control thuần, chữ < 16px, chữ dính, tương phản < 4.5:1, chữ bị cắt, tràn ngang.
+- Thử thao tác thật: mở / chọn bằng chuột và bàn phím, rê chuột, mở menu trong bảng, hộp thoại; chụp ảnh từng trạng thái mở và tự xem trước khi báo xong.

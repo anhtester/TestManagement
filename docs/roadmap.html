@@ -160,10 +160,15 @@ const ITEMS=[
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Duyệt hướng giao diện; thêm yêu cầu sáng tối, màu sidebar, UI Kit đồng nhất'},
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Đưa ngữ cảnh Claude Code vào repo: CLAUDE.md, rule, skill, memory'},
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Trang lộ trình này'},
-{p:0,g:0,s:'doing',t:'UI Kit: design token màu sáng và tối, chữ, khoảng cách, bo góc, kích thước control'},
-{p:0,g:0,s:'todo',t:'UI Kit: component chuẩn (nút, ô nhập, badge trạng thái, bảng, tab, thẻ)'},
-{p:0,g:0,s:'todo',t:'UI Kit: chuyển sáng, tối, theo hệ thống; chọn màu sidebar; chỉnh mật độ'},
-{p:0,g:0,s:'todo',t:'Đưa 3 mockup hiện có về đúng token của UI Kit'},
+{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: design token màu sáng và tối, chữ, khoảng cách, bo góc, kích thước control',l:'https://claude.ai/artifact/GfhEmjgLXQLRgTzePzhWXg'},
+{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: component chuẩn (nút, ô nhập, badge trạng thái, bảng, tab, thẻ)'},
+{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: chuyển sáng, tối, theo hệ thống; chọn màu sidebar; chỉnh mật độ'},
+{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit theo hệ AT UI kit của LMS: cam = hành động chính, xanh dương = đang chọn (đổi được 5 màu), 12 tone icon, rê chuột chỉ đậm lại',l:'https://github.com/anhtester/TestManagement/blob/main/design/ui-kit/README.md'},
+{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: dropdown, chọn ngày, chọn file, ô tick, menu, hộp thoại, tooltip tự vẽ; không còn control HTML thuần'},
+{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit song ngữ Tiếng Việt (mặc định) / English'},
+{p:0,g:0,s:'done',d:'20-12-2026',t:'Bộ dò giao diện tools/ui-scan.js: control thuần, chữ nhỏ, chữ dính, tương phản, tràn'},
+{p:0,g:0,s:'todo',n:'Chờ người dùng',t:'Duyệt UI Kit'},
+{p:0,g:0,s:'todo',t:'Đưa 3 mockup hiện có về đúng token của UI Kit (chữ nền 13px lên 16px)'},
 {p:0,g:0,s:'todo',t:'Mockup các màn còn lại: requirements, bug, truy vết, runner, kế hoạch'},
 {p:0,g:0,s:'todo',t:'Schema cơ sở dữ liệu'},
 {p:0,g:0,s:'todo',t:'Hợp đồng ID và định dạng JSON trao đổi giữa CLI và server'},
@@ -174,7 +179,8 @@ const ITEMS=[
 
 {p:1,g:1,s:'todo',t:'Khung Laravel + Inertia + React + TypeScript + Vite'},
 {p:1,g:1,s:'todo',t:'Đưa UI Kit vào mã: Tailwind theme từ token, component shadcn/ui'},
-{p:1,g:1,s:'todo',t:'Cài đặt giao diện cá nhân: sáng, tối, theo hệ thống; màu sidebar; mật độ'},
+{p:1,g:1,s:'todo',t:'Cài đặt giao diện cá nhân: ngôn ngữ, sáng / tối, màu đang chọn, màu sidebar, mật độ'},
+{p:1,g:1,s:'todo',t:'Song ngữ VI / EN: file ngôn ngữ Laravel và React, ngày và số theo ngôn ngữ'},
 {p:1,g:1,s:'todo',t:'Đăng nhập, 2FA TOTP, giới hạn số lần thử'},
 {p:1,g:1,s:'todo',t:'Vai trò Admin, Lead, Tester, Viewer theo project; kiểm tra ở tầng policy'},
 {p:1,g:1,s:'todo',t:'Audit log không sửa được'},
@@ -199,6 +205,7 @@ const ITEMS=[
 {p:2,g:4,s:'todo',t:'Nhập execution_report.md và BUG_*.md'},
 {p:2,g:7,s:'todo',t:'Bug gắn TC, REQ, run; severity, priority; lịch sử retest'},
 {p:2,g:10,s:'todo',t:'Dashboard tiến độ'},
+{p:2,g:1,s:'todo',n:'Tạm xếp',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
 
 {p:3,g:11,s:'todo',t:'MCP server đọc: tm_list_modules, tm_search_testcases, tm_get_testcase, tm_get_traceability'},
 {p:3,g:11,s:'todo',t:'MCP ghi: tm_propose_testcases, tm_create_run, tm_report_result, tm_request_upload, tm_create_bug'},
@@ -231,7 +238,11 @@ const LOG=[
 {d:'20-12-2026',t:'Mockup 3 màn chính, chọn thư viện (commit b930284)'},
 {d:'20-12-2026',t:'Đưa CLAUDE.md, rule, skill, memory vào repo (commit fa03dd4)'},
 {d:'20-12-2026',t:'Duyệt hướng giao diện, thêm yêu cầu UI Kit (commit 20a1b37)'},
-{d:'20-12-2026',t:'Tạo trang lộ trình; bắt đầu UI Kit'}
+{d:'20-12-2026',t:'Tạo trang lộ trình; bắt đầu UI Kit (commit 6cd8ee1)'},
+{d:'20-12-2026',t:'Chốt chữ nền 16px cho cả phần mềm; xong bảng design token (design/ui-kit/tokens.css)'},
+{d:'20-12-2026',t:'Xong UI Kit: token, component, chuyển sáng tối, màu sidebar tự tính tương phản, mật độ (design/ui-kit)'},
+{d:'20-12-2026',t:'Thêm 6 màu chủ đạo hợp AI và Testing, mở rộng màu sidebar; sửa tương phản nút Chàm khi rê chuột ở chế độ tối'},
+{d:'20-12-2026',t:'Làm lại UI Kit theo AT UI kit của LMS: xanh dương mặc định, nút cam LMS, mọi control tự vẽ, song ngữ VI / EN; rà soát bằng bộ dò ở 7 khổ màn hình, sạch'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};

@@ -10,6 +10,7 @@ Xây một hệ thống quản lý test case tự host, làm **tầng quản lý
 - Skills vẫn là nơi AI sinh và sửa requirements, test case, execution report, bug.
 - Hệ thống là nơi con người quản lý: phân công, chạy tay, duyệt, theo dõi tiến độ, báo cáo.
 - Từ web có thể giao việc cho AI agent (Claude Code, Codex, Antigravity) chạy test và nhận kết quả về theo từng test case.
+- **Song ngữ ngay từ đầu**: giao diện có tiếng Việt (mặc định) và English, mỗi người tự chọn. Mọi chữ trên giao diện, thông báo, email lấy từ file ngôn ngữ, không viết cứng (người dùng chốt 20-12-2026).
 
 Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quản lý design review và user guide (chỉ lưu dạng đính kèm).
 
@@ -59,7 +60,7 @@ Ba điểm then chốt:
 
 | # | Hạng mục | Nội dung chính |
 |---|---|---|
-| 1 | Nền tảng | Project (hệ thống), module + prefix, nền tảng, thành viên, phân quyền theo project, audit log, cài đặt giao diện cá nhân (sáng / tối, màu sidebar, mật độ) |
+| 1 | Nền tảng | Project (hệ thống), module + prefix, nền tảng, thành viên, phân quyền theo project, audit log, cài đặt cá nhân (ngôn ngữ VI / EN, sáng / tối, màu đang chọn, màu sidebar, mật độ) |
 | 2 | Requirements | REQ, Story, Acceptance Criteria, trạng thái và Deprecated, AMB và RISK, nhật ký thay đổi |
 | 3 | Test case | Đủ 13 cột của repo, cây module → nhóm, lọc theo tag, priority, vòng V1–V4, lịch sử phiên bản từng TC, trạng thái review |
 | 4 | Import / Export | Nhập `test_cases_*.md`, `requirements_*.md`, `execution_report.md`, `BUG_*.md`; xuất lại đúng định dạng Markdown, Excel, CSV |
@@ -194,12 +195,20 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - Bàn phím là chính: Ctrl+K tìm mọi thứ, phím tắt P / F / B / S chấm kết quả khi chạy test.
 - **UI Kit làm nền từ đầu**: mọi màu, cỡ chữ, khoảng cách, bo góc, đổ bóng và kích thước control (nút, ô nhập, dòng bảng, badge, icon) lấy từ một bộ design token duy nhất. Màn hình chỉ ghép component của UI Kit, không đặt giá trị cứng, để tone màu và kích cỡ đồng nhất trên mọi trang.
 - **Chuyển sáng / tối**: người dùng tự chọn sáng, tối hoặc theo hệ thống; lưu theo tài khoản. Hai chế độ dùng chung bộ token.
+- **Cùng hệ AT UI kit của AnhTester LMS**: **cam** = hành động chính (mỗi màn hình 1 nút), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link), đỏ = nguy hiểm, slate = xuất file. Màu đậm chỉ cho điểm nhấn nhỏ; mảng lớn để trung tính.
+- **Màu đang chọn đổi được**: Xanh dương (mặc định), Xanh lá logo, Teal, Chàm, Tím. Cam luôn giữ cho hành động chính; màu kết quả Pass / Fail / Blocked / Skip cố định.
+- **Rê chuột: mọi nút chỉ đậm lại, không đổi màu.**
+- **Không dùng control của hệ điều hành**: dropdown, chọn ngày, chọn file, ô tick, radio, tooltip đều tự vẽ theo UI Kit và dùng được bằng bàn phím.
 - **Tuỳ biến màu sidebar trái**: người dùng chọn màu nền sidebar (bộ màu có sẵn và màu tự chọn). Màu chữ, icon và mục đang chọn trong sidebar tự tính theo nền để luôn đủ tương phản, ở cả sáng lẫn tối.
 - Mật độ thông tin chỉnh được.
 - Phản hồi tức thì: khung chờ thay vì vòng xoay, sửa tại chỗ thay vì mở form.
 - Trạng thái Pass / Fail / Blocked / Skip luôn đi kèm icon và chữ, không chỉ dựa vào màu.
 
+- **Chữ từ 16px trở lên ở mọi nơi**, kể cả badge, nhãn cột, ô nhập: ô nhập dưới 16px bị điện thoại tự phóng to khi bấm vào.
+
 Mockup 3 màn hình chính (kho test case, chạy test, tổng quan): xem [design/mockup/](../design/mockup/README.md). Người dùng đã duyệt hướng giao diện này ngày 20-12-2026.
+
+UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../design/ui-kit/README.md).
 
 ## 8. Môi trường chạy
 
@@ -227,7 +236,7 @@ Mockup 3 màn hình chính (kho test case, chạy test, tổng quan): xem [desig
 | Giai đoạn | Kết quả |
 |---|---|
 | 0. Chốt nền | Phạm vi, UI Kit (bảng token và component chuẩn), schema, hợp đồng ID, định dạng JSON trao đổi giữa CLI và server |
-| 1. Lõi | UI Kit (design token + component), chuyển sáng / tối, tuỳ biến màu sidebar, đăng nhập, phân quyền, project / module, requirements và test case, nhập / xuất Markdown, REST API + token, `tm sync push` |
+| 1. Lõi | UI Kit (design token + component), song ngữ VI / EN, cài đặt giao diện cá nhân, đăng nhập, phân quyền, project / module, requirements và test case, nhập / xuất Markdown, REST API + token, `tm sync push` |
 | 2. Thực thi | Test run, chạy tay, evidence, bug, dashboard tiến độ |
 | 3. Cổng AI | MCP server, runner + hàng đợi job, `AGENTS.md` và `.agents/skills/` ở repo skills, hàng chờ duyệt |
 | 4. Automation & báo cáo | Nhận kết quả CI, mốc release / test plan / checklist, RTM trực tiếp, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |

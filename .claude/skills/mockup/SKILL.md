@@ -25,10 +25,10 @@ File `.dc.html` cần trình chạy `support.js` của canvas nên mở trực t
 Canvas được tạo từ một artifact type, nên không thay được cả trang bằng `publish_version`.
 
 1. Gọi `list_files` trên canvas trước; làm theo cách nó hướng dẫn để đọc và sửa từng file.
-2. Màn hình mới chỉ dùng token và component của UI Kit (khởi đầu từ bộ biến màu ở đầu các file hiện có, lớp `.app` và `.app.dark`), có cả sáng và tối, sidebar đổi màu được, theo rule `giao-dien`.
+2. Màn hình mới chỉ dùng token và component của UI Kit trong `design/ui-kit/` (chép biến từ `tokens.css` và lớp từ `components.css` vào `<helmet>` của artboard, không tự đặt giá trị khác), chữ từ 16px, có cả sáng và tối, sidebar đổi màu được, theo rule `giao-dien`.
 3. Dữ liệu mẫu lấy từ repo skills (hệ thống Perfex CRM) như các màn hình hiện có. Phần bịa thêm thì ghi vào mục "Dữ liệu trong mockup" của `design/mockup/README.md`.
 4. Sửa xong, chép bản mới của từng file về `design/mockup/` (cả `canvas.json` nếu vị trí đổi) để repo luôn khớp với canvas.
-5. Cập nhật bảng file trong `design/mockup/README.md` và mục Tiến độ trong `README.md` (skill `tien-do`).
+5. Cập nhật bảng file trong `design/mockup/README.md` và trang lộ trình `docs/roadmap.html` (skill `tien-do`).
 6. Hỏi người dùng trước khi commit.
 
 ## Ghi nhận góp ý

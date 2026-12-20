@@ -1,12 +1,15 @@
 ---
 name: co-chu-trang-html
-description: Trang HTML làm cho người dùng xem (lộ trình, báo cáo, tài liệu) phải có chữ 16px trở lên, phần chính 18px
+description: Mọi giao diện (trang đọc và cả phần mềm) dùng chữ từ 16px trở lên; trang đọc có nội dung chính 18px
 metadata:
   type: feedback
 ---
 
-Trang HTML Claude làm để người dùng đọc (trang lộ trình, báo cáo, tài liệu dạng trang) dùng chữ từ 16px trở lên: chữ phụ như ngày, nhãn, ghi chú là 16px; nội dung chính 18px; tiêu đề và con số lớn tăng theo.
+Chữ từ 16px trở lên ở mọi nơi:
 
-**Why:** Người dùng dặn ngày 20-12-2026 khi xem trang lộ trình: chữ 12 đến 14px quá nhỏ.
+- Trang HTML để đọc (lộ trình, báo cáo): chữ phụ như ngày, nhãn, ghi chú là 16px; nội dung chính 18px; tiêu đề và con số lớn tăng theo.
+- Giao diện phần mềm (UI Kit, mọi màn hình): chữ nền 16px, không có chữ nào nhỏ hơn 16px, kể cả badge, nhãn cột, chữ phụ. Phân cấp bằng màu, độ đậm và cỡ tiêu đề, không bằng chữ nhỏ.
 
-**How to apply:** Áp dụng cho các trang để đọc. Chưa rõ có áp dụng cho giao diện sản phẩm hay không (mockup đang dùng chữ nền 13px theo kiểu app dày thông tin); hỏi người dùng khi làm UI Kit hoặc màn hình sản phẩm. Sau khi sửa, kiểm tra không còn phần tử chữ nào dưới 16px. Xem [[kiem-tra-giao-dien]], [[lo-trinh-html]].
+**Why:** Người dùng dặn ngày 20-12-2026. Trang lộ trình chữ 12 đến 14px quá nhỏ. Với phần mềm, người dùng chọn chữ nền 16px thay vì 13px như mockup đã duyệt, vì trên điện thoại ô nhập có chữ dưới 16px sẽ bị trình duyệt tự phóng to khi bấm vào.
+
+**How to apply:** Ô nhập, select, textarea luôn 16px. Sau khi sửa giao diện, cho trình duyệt đếm để chắc không còn phần tử chữ nào dưới 16px. Ba mockup cũ dùng 13px nên phải đưa về UI Kit. Xem [[kiem-tra-giao-dien]], [[huong-giao-dien]].

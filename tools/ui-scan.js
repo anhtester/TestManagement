@@ -1,0 +1,58 @@
+/*
+  Bộ dò giao diện TestManagement — chạy trong trang qua Playwright MCP:
+    await page.addScriptTag({ path: '<repo>/tools/ui-scan.js' });
+    await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' }); // đo khi màu đang chuyển sẽ sai
+    const r = await page.evaluate(() => window.__scan());
+  Trả về: native (control HTML thuần còn hiện), small (chữ < 16px), stuck (hai đoạn chữ khác phần tử cách nhau < 2px trên cùng dòng),
+  contrast (< 4.5:1; bỏ qua chữ trên nền gradient — đo riêng), cut (bị cắt / ellipsis), overflowX (trang rộng hơn màn hình).
+  Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
+*/
+window.__scan = function () {
+  const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && !el.closest('[hidden],dialog:not([open])'); };
+  const out = { native: [], small: [], stuck: [], contrast: [], cut: [], overflowX: document.documentElement.scrollWidth > innerWidth };
+  document.querySelectorAll('select,input[type=date],input[type=file],input[type=color],input[type=checkbox],input[type=radio],[title]').forEach(el => {
+    if (!vis(el)) return;
+    if (el.matches('input[type=checkbox],input[type=radio]') && getComputedStyle(el).appearance === 'none') return;
+    if (el.matches('[title]') && !el.getAttribute('title')) return;
+    out.native.push(el.tagName + (el.type ? '[' + el.type + ']' : '') + '#' + (el.id || el.className));
+  });
+  const texts = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    const txt = n.textContent; if (!txt.trim()) continue;
+    const el = n.parentElement; if (!el || el.closest('script,style,[aria-hidden=true]') || !vis(el)) continue;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs < 16) out.small.push(el.tagName + '.' + el.className + ' ' + fs + 'px "' + txt.trim().slice(0, 30) + '"');
+    const start = txt.search(/\S/), end = txt.trimEnd().length;
+    const rg = document.createRange(); rg.setStart(n, start); rg.setEnd(n, end);
+    const rects = [...rg.getClientRects()].filter(r => r.width > 0);
+    if (rects.length) texts.push({ el, first: rects[0], last: rects[rects.length - 1], txt: txt.trim().slice(0, 24) });
+  }
+  for (let i = 0; i < texts.length; i++) for (let j = 0; j < texts.length; j++) {
+    if (i === j) continue;
+    const a = texts[i], b = texts[j];
+    if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const ra = a.last, rb = b.first;
+    const overlapY = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+    if (overlapY < Math.min(ra.height, rb.height) * 0.6) continue;
+    const gap = rb.left - ra.right;
+    if (gap >= -1 && gap < 2) out.stuck.push('"' + a.txt + '" | "' + b.txt + '" gap ' + gap.toFixed(1));
+  }
+  const parse = c => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : null; };
+  const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const bgOf = el => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none' && !e.matches('.chart-plot')) return 'gradient'; const c = parse(cs.backgroundColor); if (c && (c.length < 4 || c[3] > 0.5)) return c; } return [255, 255, 255]; };
+  new Set(texts.map(t => t.el)).forEach(el => {
+    if (el.closest(':disabled,[aria-disabled=true],.skeleton,.sr-only')) return;
+    const bg = bgOf(el); if (bg === 'gradient') return;
+    const fg = parse(getComputedStyle(el).color); const L1 = lum(fg), L2 = lum(bg);
+    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    if (ratio < 4.5) out.contrast.push(el.tagName + '.' + el.className + ' "' + el.textContent.trim().slice(0, 24) + '" ' + ratio.toFixed(2));
+  });
+  document.querySelectorAll('body *').forEach(el => {
+    if (!vis(el) || el.matches('.sr-only')) return; const cs = getComputedStyle(el);
+    if (/(hidden|clip)/.test(cs.overflowX + cs.overflowY) && !el.matches('.table,.section-card,.progress,.chart-plot,.dropdown__list,.toc,.table-wrap,.nav,.calendar__grid') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) out.cut.push(el.tagName + '.' + el.className);
+    if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) out.cut.push('ellipsis ' + el.tagName + '.' + el.className);
+  });
+  return out;
+};

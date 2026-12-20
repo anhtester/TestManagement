@@ -1,16 +1,23 @@
 ---
 name: huong-giao-dien
-description: Người dùng đã duyệt hướng giao diện của 3 mockup và thêm 3 yêu cầu: chuyển sáng tối, tuỳ biến màu sidebar, UI Kit đồng nhất từ đầu
+description: Diễn biến và lý do các quyết định giao diện ngày 20-12-2026: theo AT UI kit của LMS, xanh dương là màu đang chọn, cam LMS cho nút chính, không control thuần, song ngữ; việc còn chờ
 metadata:
   type: project
 ---
 
-Ngày 20-12-2026, người dùng duyệt hướng giao diện của 3 mockup (kho test case, chạy test, tổng quan): "đúng ý". Kèm 3 yêu cầu bắt buộc:
+Ngày 20-12-2026, theo thứ tự:
 
-1. Có chức năng chuyển giao diện sáng / tối.
-2. Màu sidebar bên trái tuỳ biến được.
-3. Tone màu và kích cỡ đồng nhất theo một UI Kit, làm từ đầu.
+1. Duyệt 3 mockup (kho test case, chạy test, tổng quan): "đúng ý". Yêu cầu: chuyển sáng / tối, màu sidebar tuỳ biến, UI Kit đồng nhất từ đầu.
+2. Chọn chữ nền 16px cho cả phần mềm (xem [[co-chu-trang-html]]).
+3. Muốn tone hợp AI và Testing, có Teal, Xanh lá, Xanh dương, Cam → rồi chỉ sang repo `C:\wamp64\www\anhtester_lms` (AT UI kit) làm chuẩn tham khảo, kèm ảnh dashboard LMS với bộ tone icon họ "thấy ưng mắt".
+4. Chọn: theo vai trò màu của AT (cam = hành động chính, màu "đang chọn" cho tab / lọc / menu) nhưng vẫn cho đổi màu đang chọn; nút có chữ phải đạt 4.5:1.
+5. "Màu chính đừng chọn xanh lá nữa, chọn xanh dương" → **xanh dương là màu đang chọn mặc định** (gửi ảnh ô icon xanh dương gradient làm mẫu).
+6. Nút cam bản đậm (`#C24E05 → #A84300`) bị chê "tối sẫm quá" → dùng đúng cam LMS `#FB8A2E → #E06004`, chữ đậm + bóng chữ (chấp nhận tương phản thấp hơn 4.5 riêng cho nút cam).
+7. "Bất kỳ button nào khi rê chuột thì sẫm lại chứ không đổi màu".
+8. Phát hiện dropdown còn là HTML thuần ("Dropdown sao dùng html thuần kìa"), gửi ảnh dropdown của LMS làm mẫu; nhắc thêm Datepicker và Upload file; yêu cầu **"rà soát hết lại để không bị sót ngay từ đầu"** và "chú ý mấy text bị dính".
+9. Phần mềm phải có tiếng Việt (mặc định) và English (xem rule `song-ngu`).
+10. Tour hướng dẫn: "nếu cần thì design luôn, còn không thì sau này" → Claude để sau, vì cần màn hình thật để trỏ vào.
 
-**Why:** Giao diện là ưu tiên của dự án (vì vậy chọn shadcn/ui thay cho Filament). Làm UI Kit trước để các màn sau không lệch tone, lệch cỡ.
+**Why:** Người dùng muốn TestManagement và AnhTester LMS cùng một hệ nhận diện, và rất để ý chi tiết (control thuần, chữ dính, màu khi rê chuột). Họ phát hiện lỗi qua ảnh chụp, nên Claude phải tự rà toàn bộ trước khi báo xong.
 
-**How to apply:** Đã ghi vào mục 7.3 và lộ trình (giai đoạn 0 và 1) của `docs/PLAN.md` và rule `giao-dien`. Việc tiếp theo về giao diện là dựng UI Kit (token + component chuẩn) trước rồi mới mockup các màn còn lại. Lưu cài đặt sáng / tối và màu sidebar theo tài khoản là giả định của Claude, người dùng chưa xác nhận. Xem [[mockup-canvas]], [[kiem-tra-giao-dien]].
+**How to apply:** Trước khi giao bất kỳ thay đổi UI nào: đối chiếu với AT UI kit, chạy `tools/ui-scan.js` đủ các khổ / chế độ / ngôn ngữ theo rule `giao-dien`, thử thao tác thật và tự xem ảnh chụp. Còn chờ người dùng: duyệt UI Kit bản AT (<https://claude.ai/artifact/GfhEmjgLXQLRgTzePzhWXg>, slug `7ee023ee-b361-4771-90ef-5022f6cef457`); xác nhận giả định "cài đặt giao diện lưu theo tài khoản". Việc kế tiếp: đưa 3 mockup cũ (13px, chàm) về UI Kit. Xem [[kiem-tra-giao-dien]], [[mockup-canvas]].
