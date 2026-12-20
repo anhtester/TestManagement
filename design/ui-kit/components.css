@@ -150,7 +150,7 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .btn-icon.btn-sm { width: var(--control-sm); }
 
 /* ---------- Ô nhập ---------- */
-.field { display: grid; gap: var(--space-2); }
+.field { display: grid; gap: var(--space-2); align-content: start; }   /* thẻ bị kéo cao thì nội dung vẫn dồn lên, nhãn sát ô */
 .label { font-weight: var(--fw-semibold); }
 .help { color: var(--muted); }
 .error-text { color: var(--fail); display: flex; align-items: center; gap: var(--space-2); }
@@ -455,10 +455,10 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .date-trigger { display: flex; align-items: center; gap: var(--space-2); text-align: left; cursor: pointer; }
 .date-trigger .dropdown__value { font-variant-numeric: tabular-nums; }
 .dropdown.is-open .date-trigger { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
-.calendar { width: 316px; padding: var(--space-3); }
+.calendar { width: 320px; min-width: 0; padding: var(--space-3); }
 .calendar__head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
 .calendar__title { flex: 1; text-align: center; font-weight: var(--fw-bold); }
-.calendar__grid { display: grid; grid-template-columns: repeat(7, 40px); gap: 2px; outline: none; }
+.calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; outline: none; }
 .calendar__dow { height: 32px; display: grid; place-items: center; color: var(--muted); font-weight: var(--fw-semibold); }
 .calendar__day {
   height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--text);
@@ -471,7 +471,7 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .calendar__foot { display: flex; justify-content: space-between; margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--border); }
 
 /* ---------- Mật khẩu có nút mắt — kit.js: .password ---------- */
-.password { position: relative; }
+.password { position: relative; align-self: start; }
 .password .input { padding-right: 48px; }
 .password__toggle {
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
@@ -497,7 +497,7 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .file.has-file { border-style: solid; border-color: var(--accent-line); background: var(--surface); }
 .file.is-invalid { border-color: var(--fail); background: var(--fail-bg); }
 .file.is-invalid .file__meta { color: var(--fail); }
-.upload-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.upload-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .upload-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .upload-item__name { overflow-wrap: anywhere; }
 .upload-item .progress { grid-column: 2 / 3; height: 6px; }

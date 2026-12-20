@@ -134,7 +134,8 @@
   function placeUp(wrap, trigger, pop) {
     var r = trigger.getBoundingClientRect();
     pop.style.position = 'fixed';
-    pop.style.minWidth = r.width + 'px';
+    /* dropdown, menu: rộng ít nhất bằng ô; lịch: rộng cố định, canh mép trái ô */
+    pop.style.minWidth = pop.classList.contains('calendar') ? '' : r.width + 'px';
     pop.style.bottom = 'auto';
     var w = pop.offsetWidth, h = pop.offsetHeight, gap = 6;
     var below = window.innerHeight - r.bottom, up = below < h + gap + 8 && r.top > below;

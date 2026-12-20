@@ -23,7 +23,7 @@
 .section > h2 { margin-bottom: var(--space-2); }
 .section > .lede { color: var(--muted); margin-bottom: var(--space-5); max-width: 88ch; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.stack { display: grid; gap: var(--space-4); }
+.stack { display: grid; gap: var(--space-4); align-content: start; }
 .grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
 .grid-4 { display: grid; gap: var(--space-5); grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1280px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -4,7 +4,8 @@
     await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' }); // đo khi màu đang chuyển sẽ sai
     const r = await page.evaluate(() => window.__scan());
   Trả về: native (control HTML thuần còn hiện), small (chữ < 16px), stuck (hai đoạn chữ khác phần tử cách nhau < 2px trên cùng dòng),
-  contrast (< 4.5:1; bỏ qua chữ trên nền gradient — đo riêng), cut (bị cắt / ellipsis), overflowX (trang rộng hơn màn hình).
+  contrast (< 4.5:1; bỏ qua chữ trên nền gradient — đo riêng), cut (bị cắt / ellipsis), overflowX (trang rộng hơn màn hình),
+  spacing (nhãn – ô – gợi ý cách nhau > 16px), offCenter (nút mắt, icon tìm, mũi tên, icon lịch lệch tâm ô > 2px).
   Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
 */
 window.__scan = function () {
@@ -53,6 +54,27 @@ window.__scan = function () {
     if (!vis(el) || el.matches('.sr-only')) return; const cs = getComputedStyle(el);
     if (/(hidden|clip)/.test(cs.overflowX + cs.overflowY) && !el.matches('.table,.section-card,.progress,.chart-plot,.dropdown__list,.toc,.table-wrap,.nav,.calendar__grid') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) out.cut.push(el.tagName + '.' + el.className);
     if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) out.cut.push('ellipsis ' + el.tagName + '.' + el.className);
+  });
+  /* Nhãn xa ô: trong .field / bộ lọc, hai phần tử liền nhau cách nhau quá 16px (thẻ bị kéo cao làm lưới chia khoảng trống) */
+  out.spacing = [];
+  document.querySelectorAll('.field, .filters__grid > div').forEach(f => {
+    if (!vis(f)) return;
+    const kids = [...f.children].filter(vis);
+    for (let i = 1; i < kids.length; i++) {
+      const gap = kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom;
+      if (gap > 16) out.spacing.push((f.querySelector('label,.label,.filter__label') || f).textContent.trim().slice(0, 24) + ' gap ' + Math.round(gap));
+    }
+  });
+  /* Lệch tâm: nút / icon nằm trong ô phải ở giữa chiều cao ô */
+  out.offCenter = [];
+  [['.password__toggle', '.password .input'], ['.input-icon > .i', '.input-icon > .input'], ['.dropdown__chev', '.dropdown__trigger, .date-trigger']].forEach(([inner, host]) => {
+    document.querySelectorAll(inner).forEach(el => {
+      if (!vis(el)) return;
+      const box = el.parentElement.querySelector(host) || el.closest(host); if (!box) return;
+      const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+      const d = (a.top + a.height / 2) - (b.top + b.height / 2);
+      if (Math.abs(d) > 2) out.offCenter.push(inner + ' lệch ' + d.toFixed(1) + 'px');
+    });
   });
   return out;
 };

@@ -36,6 +36,8 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Chữ từ 16px trở lên ở mọi nơi**, kể cả badge, nhãn cột, chữ phụ, ô nhập. Phân cấp bằng màu, độ đậm, chữ in hoa. Trang HTML để đọc (lộ trình, báo cáo): nội dung chính 18px.
 - Không cắt chữ bằng "…": chữ dài thì xuống dòng; ô nhập tên dài dùng `textarea[data-autosize]`.
 - Hai đoạn chữ cạnh nhau phải có khoảng cách (gap); không để nhãn và số dính nhau.
+- Nhãn luôn sát ô của nó: khối lưới chứa nhãn – ô – gợi ý đặt `align-content: start`, vì thẻ cùng hàng bị kéo cao bằng nhau sẽ làm lưới chia khoảng trống thừa vào giữa (đã gặp 20-12-2026). Nút / icon trong ô (mắt, kính lúp, mũi tên, lịch) nằm giữa chiều cao ô.
+- Popover có bề rộng riêng (lịch) thì không kéo theo bề rộng ô; canh mép trái ô.
 - Tên class không trùng giữa CSS của trang và `components.css` (đã gặp: `.page` của phân trang trùng `<main class="page">`). Thêm class mới thì kiểm trùng.
 - Bố cục hai ngăn cho danh sách / chi tiết; bàn phím là chính (Ctrl+K, phím P / F / B / S khi chạy test); mật độ chỉnh được.
 
@@ -44,5 +46,5 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Dùng Playwright MCP mở trình duyệt rời**, không dùng khung trình duyệt tích hợp của Claude desktop.
 - **Maximize cửa sổ thật** ngay sau lần mở trang đầu tiên của phiên, qua CDP bằng `browser_run_code_unsafe` (`Browser.getWindowForTarget` → `Browser.setWindowBounds` `windowState: 'maximized'`); cờ `--start-maximized` không có tác dụng trên máy này. `browser_resize` chỉ đổi viewport, không dùng để maximize. Thử bề rộng nhỏ trong tab riêng (`context().newPage()` + `setViewportSize`).
 - Playwright chặn `file://`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
-- **Chạy bộ dò `tools/ui-scan.js`** (cách dùng ở đầu file) sau khi tắt transition: phải sạch ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ các màu đang chọn và màu sidebar. Bộ dò bắt: control thuần, chữ < 16px, chữ dính, tương phản < 4.5:1, chữ bị cắt, tràn ngang.
+- **Chạy bộ dò `tools/ui-scan.js`** (cách dùng ở đầu file) sau khi tắt transition: phải sạch ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ các màu đang chọn và màu sidebar. Bộ dò bắt: control thuần, chữ < 16px, chữ dính, tương phản < 4.5:1, chữ bị cắt, tràn ngang, nhãn xa ô (> 16px), icon lệch tâm ô (> 2px). Gặp loại lỗi mới mà bộ dò chưa bắt được thì **thêm phép đo vào bộ dò** và thử nó trên đúng lỗi đó trước khi sửa.
 - Thử thao tác thật: mở / chọn bằng chuột và bàn phím, rê chuột, mở menu trong bảng, hộp thoại; chụp ảnh từng trạng thái mở và tự xem trước khi báo xong.
