@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Chạy test</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:var(--text)}
+button,textarea{font:inherit;cursor:pointer}
+.app{--bg:#F6F6F8;--side:#FBFBFC;--surface:#FFFFFF;--hover:#EDEDF1;--border:#E3E3E8;--text:#17171C;--muted:#5C5C68;--accent:#4338CA;--accent-bg:#ECEDFE;--solid:#4338CA;--pass:#166534;--pass-bg:#E3F4E8;--fail:#991B1B;--fail-bg:#FCE8E8;--block:#854D0E;--block-bg:#FAF0D2;--skip-bg:#ECECF0}
+.app.dark{--bg:#0D0D10;--side:#111115;--surface:#16161B;--hover:#22222A;--border:#2B2B34;--text:#EDEDF1;--muted:#A3A3AF;--accent:#A5B4FC;--accent-bg:#232552;--solid:#4F46E5;--pass:#86EFAC;--pass-bg:#11301E;--fail:#FCA5A5;--fail-bg:#3B1719;--block:#FCD34D;--block-bg:#33290E;--skip-bg:#26262D}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</helmet>
+<div class="app {{theme}}" style="min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 13px; line-height: 19px">
+
+<nav aria-label="Điều hướng chính" style="flex: 1 1 208px; box-sizing: border-box; padding: 14px 10px; background: var(--side); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px">
+<div aria-hidden="true" style="width: 24px; height: 24px; border-radius: 7px; background: var(--solid); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<div style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 15px">TestManagement</div>
+</div>
+<button style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); text-align: left">
+<span style="flex: 1; font-weight: 500">Perfex CRM</span>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)">CRM</span>
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--muted)"><path d="M6 9l6 6 6-6"/></svg>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="Dashboard.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; color: var(--muted); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Tổng quan</a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; color: var(--muted); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Requirements</a>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; color: var(--muted); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17M11 6h10M11 12h10M11 18h10"/></svg>Test case</a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; color: var(--muted); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-1.5 4L16 12H5"/></svg>Kế hoạch</a>
+<a href="Run.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; background: var(--hover); color: var(--text); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>Lần chạy</a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; color: var(--muted); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"/><path d="M12 7V4M5 9l3 2M19 9l-3 2M4 14h4M16 14h4M5 20l3-3M19 20l-3-3"/></svg><span style="flex: 1">Bug</span><span style="font-size: 11.5px; color: var(--muted)">5</span></a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; color: var(--muted); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Truy vết</a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; color: var(--muted); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Runner</a>
+</div>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px; border-top: 1px solid var(--border)">
+<div aria-hidden="true" style="width: 26px; height: 26px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">AT</div>
+<div style="display: flex; flex-direction: column; line-height: 16px"><span style="font-weight: 500">Anh Tester</span><span style="font-size: 11.5px; color: var(--muted)">Test Lead</span></div>
+</div>
+</nav>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border)">
+<div style="display: flex; align-items: center; gap: 6px; color: var(--muted)">
+<span>Perfex CRM</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Lần chạy</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: var(--text)">run_1793011272</span>
+</div>
+<button style="margin-left: auto; padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-weight: 500">Tạm dừng agent</button>
+<button style="padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-weight: 500">Kết thúc lần chạy</button>
+</header>
+
+<section style="padding: 16px 20px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 19px; line-height: 26px; font-weight: 600">Đăng nhập · 5 TC đầu</h1>
+<span style="padding: 1px 8px; border-radius: 6px; background: var(--skip-bg); font-size: 11.5px">Web</span>
+<span style="padding: 1px 8px; border-radius: 6px; background: var(--accent-bg); color: var(--accent); font-size: 11.5px; font-weight: 500">Đang chạy</span>
+<span style="margin-left: auto; color: var(--muted)">crm.anhtester.com (dùng chung) · Chrome 1600×750 · Claude Code trên may-tester-01</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<div role="img" aria-label="Tiến độ: 3 pass, 1 fail chờ xác nhận, 1 đang chờ" style="flex: 1 1 320px; display: flex; gap: 3px; height: 8px">
+<div style="flex: 1; border-radius: 4px; background: var(--pass)"></div>
+<div style="flex: 1; border-radius: 4px; background: var(--pass)"></div>
+<div style="flex: 1; border-radius: 4px; background: var(--pass)"></div>
+<div style="flex: 1; border-radius: 4px; background: var(--fail)"></div>
+<div style="flex: 1; border-radius: 4px; background: var(--hover); border: 1px solid var(--border); box-sizing: border-box"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
+<span style="color: var(--pass); font-weight: 500">3 pass</span>
+<span style="color: var(--fail); font-weight: 500">1 fail chờ xác nhận</span>
+<span style="color: var(--muted)">1 đang chờ</span>
+</div>
+</div>
+</section>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap">
+
+<aside aria-label="Hàng đợi test case" style="flex: 1 1 250px; box-sizing: border-box; padding: 14px 10px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px">
+<div style="padding: 0 8px 6px; font-size: 11.5px; font-weight: 500; color: var(--muted)">Hàng đợi · 5 test case</div>
+<button style="display: flex; gap: 8px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left"><svg class="i" viewBox="0 0 24 24" role="img" aria-label="Pass" style="margin-top: 2px; color: var(--pass)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span style="min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: var(--muted)">CRM_LOGIN_TC_001</span><span>Mở trang đăng nhập khi chưa có phiên</span></span></button>
+<button style="display: flex; gap: 8px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left"><svg class="i" viewBox="0 0 24 24" role="img" aria-label="Pass" style="margin-top: 2px; color: var(--pass)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span style="min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: var(--muted)">CRM_LOGIN_TC_002</span><span>Biểu mẫu đủ thành phần, đúng mặc định</span></span></button>
+<button style="display: flex; gap: 8px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left"><svg class="i" viewBox="0 0 24 24" role="img" aria-label="Pass" style="margin-top: 2px; color: var(--pass)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span style="min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: var(--muted)">CRM_LOGIN_TC_003</span><span>Không CAPTCHA, không đăng nhập bên thứ ba</span></span></button>
+<button aria-current="true" style="display: flex; gap: 8px; padding: 8px; border: 0; border-radius: 8px; background: var(--hover); color: var(--text); text-align: left"><svg class="i" viewBox="0 0 24 24" role="img" aria-label="Fail" style="margin-top: 2px; color: var(--fail)"><path d="M6 6l12 12M18 6L6 18"/></svg><span style="min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: var(--muted)">CRM_LOGIN_TC_004</span><span style="font-weight: 500">Bấm logo thì về trang chủ công khai</span><span style="font-size: 11.5px; color: var(--fail)">Chờ bạn xác nhận</span></span></button>
+<button style="display: flex; gap: 8px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left"><svg class="i" viewBox="0 0 24 24" role="img" aria-label="Đang chờ" style="margin-top: 2px; color: var(--muted)"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span style="min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: var(--muted)">CRM_LOGIN_TC_005</span><span>Đăng nhập bằng tài khoản Admin hợp lệ</span></span></button>
+</aside>
+
+<main style="flex: 999 1 420px; min-width: 0; box-sizing: border-box; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: var(--accent); font-weight: 500">CRM_LOGIN_TC_004</span>
+<span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: var(--muted)">REQ-LOGIN-04</span>
+<span style="padding: 1px 8px; border-radius: 6px; background: var(--skip-bg); font-size: 11.5px">Low</span>
+</div>
+<h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 17px; line-height: 24px; font-weight: 600">Bấm logo trên trang đăng nhập thì về trang chủ công khai</h2>
+<div style="color: var(--muted)">Điều kiện đầu: đang ở <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px">/admin/authentication</span></div>
+</div>
+
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px">
+<span style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--pass-bg); color: var(--pass); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" role="img" aria-label="Bước 1 đạt" style="width: 13px; height: 13px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+<div style="min-width: 0">1. Bấm vào logo ANHTESTER phía trên khối biểu mẫu</div>
+</li>
+<li style="display: flex; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px">
+<span style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fail-bg); color: var(--fail); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" role="img" aria-label="Bước 2 không đạt" style="width: 13px; height: 13px"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+<div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 8px">
+<div>2. Đợi trang chuyển xong</div>
+<div style="display: grid; grid-template-columns: 82px minmax(0, 1fr); row-gap: 4px; column-gap: 8px; font-size: 12.5px; line-height: 18px">
+<div style="color: var(--muted)">Mong đợi</div><div>Trang chuyển sang trang chủ công khai</div>
+<div style="color: var(--fail); font-weight: 500">Thực tế</div><div>Hiện form đăng nhập của cổng khách hàng, tab ghi “Please login”</div>
+</div>
+</div>
+</li>
+<li style="display: flex; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px">
+<span style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--fail-bg); color: var(--fail); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" role="img" aria-label="Bước 3 không đạt" style="width: 13px; height: 13px"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+<div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 8px">
+<div>3. Đọc URL trên thanh địa chỉ</div>
+<div style="display: grid; grid-template-columns: 82px minmax(0, 1fr); row-gap: 4px; column-gap: 8px; font-size: 12.5px; line-height: 18px">
+<div style="color: var(--muted)">Mong đợi</div><div>Dừng ở <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px">https://crm.anhtester.com/</span>, không còn ở khu /admin</div>
+<div style="color: var(--fail); font-weight: 500">Thực tế</div><div>Dừng ở <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px">/authentication/login</span></div>
+</div>
+</div>
+</li>
+</ol>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11.5px; font-weight: 500; color: var(--muted)">Bằng chứng</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button style="width: 244px; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; overflow: hidden">
+<span style="display: flex; align-items: center; justify-content: center; height: 96px; background: var(--hover); color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg></span>
+<span style="display: block; padding: 7px 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere">TC_004_logo_redirect_actual.png</span>
+</button>
+<button style="width: 244px; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; overflow: hidden">
+<span style="display: flex; align-items: center; justify-content: center; height: 96px; background: var(--hover); color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg></span>
+<span style="display: block; padding: 7px 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere">CRM_LOGIN_TC_004.webm</span>
+</button>
+</div>
+</div>
+</main>
+
+<aside aria-label="Agent và kết quả" style="flex: 1 1 330px; box-sizing: border-box; padding: 18px 20px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: var(--accent-bg); color: var(--accent); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M9 13v2M15 13v2"/></svg></span>
+<div style="display: flex; flex-direction: column; line-height: 17px"><span style="font-weight: 600">Hoạt động của agent</span><span style="font-size: 11.5px; color: var(--muted)">Claude Code · may-tester-01</span></div>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; line-height: 18px">
+<li style="color: var(--muted)">Mở /admin/authentication</li>
+<li style="color: var(--muted)">Bấm logo ANHTESTER</li>
+<li style="color: var(--muted)">Trang chuyển sang /authentication/login</li>
+<li>So với kết quả mong đợi: lệch ở bước 2 và 3</li>
+<li style="color: var(--muted)">Chụp ảnh và lưu video</li>
+<li>Tìm thấy bug đang mở cho cùng test case</li>
+<li style="font-weight: 500">Dừng lại, chờ bạn xác nhận</li>
+</ol>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg)">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="font-weight: 600">Agent đề xuất</span><span style="display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 6px; background: var(--fail-bg); color: var(--fail); font-size: 11.5px; font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M6 6l12 12M18 6L6 18"/></svg>Fail</span></div>
+<div style="font-size: 12.5px; line-height: 18px; color: var(--muted)">Trùng bug đang mở <a href="#" style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: var(--accent); overflow-wrap: anywhere">BUG_login_1787226513_TC004</a></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button style="display: flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--pass)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span style="flex: 1; text-align: left">Pass</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)">P</span></button>
+<button aria-pressed="true" style="display: flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--fail); border-radius: 8px; background: var(--fail-bg); color: var(--fail); font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span style="flex: 1; text-align: left">Fail</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px">F</span></button>
+<button style="display: flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--block)"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg><span style="flex: 1; text-align: left">Blocked</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)">B</span></button>
+<button style="display: flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--muted)"><path d="M5 5l9 7-9 7zM18 5v14"/></svg><span style="flex: 1; text-align: left">Skip</span><span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: var(--muted)">S</span></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="note" style="font-size: 11.5px; font-weight: 500; color: var(--muted)">Ghi chú</label>
+<textarea id="note" rows="2" style="box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 12.5px; line-height: 18px; resize: vertical; cursor: text">Vẫn tái hiện, giống lần chạy 20-08-2026.</textarea>
+</div>
+<button style="padding: 9px 12px; border: 1px solid var(--solid); border-radius: 8px; background: var(--solid); color: #FFFFFF; font-weight: 500">Xác nhận và sang TC kế tiếp</button>
+<button style="padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-weight: 500">Cho agent chạy lại TC này</button>
+</div>
+</aside>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: (this.props.dark ?? false) ? 'dark' : '' };
+  }
+}
+</script>
+</body>
+</html>

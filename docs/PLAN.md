@@ -155,6 +155,50 @@ Yêu cầu chạy được trên cPanel quyết định phần lớn lựa chọ
 
 Đã cân nhắc và loại: Next.js / NestJS, Go, Django. Nhanh hơn về lý thuyết nhưng cPanel hỗ trợ không ổn định.
 
+### 7.1. Thư viện backend
+
+| Việc | Thư viện |
+|---|---|
+| Framework | Laravel |
+| Đăng nhập, 2FA | Laravel Fortify |
+| Token cho API, CLI, runner | Laravel Sanctum |
+| Vai trò và quyền theo project | spatie/laravel-permission |
+| Audit log | spatie/laravel-activitylog |
+| MCP server | laravel/mcp |
+| Lưu evidence | Flysystem (có sẵn trong Laravel) |
+| Hàng đợi job | Queue của Laravel |
+
+### 7.2. Thư viện frontend
+
+Laravel và React nối với nhau bằng Inertia.js: trang viết bằng React, còn routing, đăng nhập và phân quyền do Laravel lo.
+
+| Việc | Thư viện |
+|---|---|
+| Nền | React 19, TypeScript, Vite |
+| Style | Tailwind CSS |
+| Bộ component | shadcn/ui (dựng trên Radix UI) |
+| Icon | lucide-react |
+| Bảng test case hàng nghìn dòng | TanStack Table + TanStack Virtual |
+| Biểu đồ dashboard | Recharts |
+| Bảng lệnh nhanh Ctrl+K | cmdk |
+| Form và kiểm tra dữ liệu | react-hook-form + zod |
+| Kéo thả | dnd-kit |
+| Hiển thị nội dung TC dạng Markdown | react-markdown + rehype-sanitize |
+| Thông báo, chuyển động nhẹ | sonner, Motion |
+
+Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là ưu tiên: component nằm trong mã nguồn của mình nên chỉnh được đến từng chi tiết.
+
+### 7.3. Nguyên tắc giao diện
+
+- Bố cục hai ngăn: danh sách bên trái, chi tiết bên phải, không nhảy trang khi bấm vào một dòng.
+- Bàn phím là chính: Ctrl+K tìm mọi thứ, phím tắt P / F / B / S chấm kết quả khi chạy test.
+- Sáng và tối ngay từ đầu, dùng chung một bộ biến màu.
+- Mật độ thông tin chỉnh được.
+- Phản hồi tức thì: khung chờ thay vì vòng xoay, sửa tại chỗ thay vì mở form.
+- Trạng thái Pass / Fail / Blocked / Skip luôn đi kèm icon và chữ, không chỉ dựa vào màu.
+
+Mockup 3 màn hình chính (kho test case, chạy test, tổng quan): xem [design/mockup/](../design/mockup/README.md).
+
 ## 8. Môi trường chạy
 
 | Môi trường | Cách triển khai | Giới hạn |
@@ -184,7 +228,7 @@ Yêu cầu chạy được trên cPanel quyết định phần lớn lựa chọ
 | 1. Lõi | Đăng nhập, phân quyền, project / module, requirements và test case, nhập / xuất Markdown, REST API + token, `tm sync push` |
 | 2. Thực thi | Test run, chạy tay, evidence, bug, dashboard tiến độ |
 | 3. Cổng AI | MCP server, runner + hàng đợi job, `AGENTS.md` và `.agents/skills/` ở repo skills, hàng chờ duyệt |
-| 4. Automation & báo cáo | Nhận kết quả CI, RTM trực tiếp, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |
+| 4. Automation & báo cáo | Nhận kết quả CI, mốc release / test plan / checklist, RTM trực tiếp, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |
 | 5. Mở rộng | Jira / Xray, thông báo, S3 / Redis / tìm kiếm trên VPS, SSO, sửa TC trên web kèm `tm sync pull` |
 
 Giai đoạn 1 đi một chiều (repo skills → hệ thống). Sửa test case trực tiếp trên web và đồng bộ ngược về Markdown để sang giai đoạn 5, vì đồng bộ hai chiều cần cơ chế phát hiện xung đột.
