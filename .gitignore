@@ -1,0 +1,21 @@
+# Bí mật và cấu hình máy
+.env
+.env.*
+!.env.example
+
+# Phụ thuộc và bản build
+/vendor/
+node_modules/
+/public/build/
+/public/hot
+
+# Dữ liệu chạy
+/storage/*.key
+/storage/logs/
+/storage/app/evidence/
+
+# IDE / hệ điều hành
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
