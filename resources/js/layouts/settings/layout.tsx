@@ -28,7 +28,11 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
     return (
         <div className="p-4 md:p-6">
-            <Heading title={t('settings.title')} description={t('settings.description')} back={dashboard()} />
+            <Heading
+                title={t('settings.title')}
+                description={t('settings.description')}
+                back={dashboard()}
+            />
 
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
                 <nav
@@ -45,7 +49,8 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
                                     'btn btn-ghost justify-start',
-                                    active && '!bg-[var(--accent-bg)] !text-[var(--accent)] font-semibold',
+                                    active &&
+                                        '!bg-[var(--accent-bg)] font-semibold !text-[var(--accent)]',
                                 )}
                             >
                                 {item.icon && <item.icon />}
@@ -55,7 +60,9 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     })}
                 </nav>
 
-                <div className="grid min-w-0 flex-1 gap-6 lg:max-w-4xl">{children}</div>
+                <div className="grid min-w-0 flex-1 gap-6 lg:max-w-4xl">
+                    {children}
+                </div>
             </div>
         </div>
     );

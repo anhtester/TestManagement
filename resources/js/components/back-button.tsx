@@ -2,7 +2,11 @@ import type { InertiaLinkProps } from '@inertiajs/react';
 import { router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useT } from '@/lib/i18n';
 import { toUrl } from '@/lib/utils';
 
@@ -23,7 +27,8 @@ export default function BackButton({
     const label = t('common.back');
 
     const goBack = () => {
-        const nav = (window as unknown as { navigation?: NavigationApi }).navigation;
+        const nav = (window as unknown as { navigation?: NavigationApi })
+            .navigation;
 
         if (nav?.canGoBack) {
             window.history.back();

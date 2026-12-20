@@ -31,7 +31,7 @@ export function NavUser() {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="group h-auto gap-3 py-2 data-[state=open]:bg-sidebar-accent group-data-[collapsible=icon]:justify-center"
+                            className="group h-auto gap-3 py-2 group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent"
                             data-test="sidebar-menu-button"
                         >
                             <UserInfo user={auth.user} />
@@ -39,10 +39,14 @@ export function NavUser() {
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
-                        className="w-max min-w-[max(16rem,var(--radix-dropdown-menu-trigger-width))] max-w-[calc(100vw-2rem)]"
+                        className="w-max max-w-[calc(100vw-2rem)] min-w-[max(16rem,var(--radix-dropdown-menu-trigger-width))]"
                         // thu gọn: mở sang phải, đáy menu ngang đáy nút; mở rộng: mở lên trên, canh mép trái nút
-                        side={!isMobile && state === 'collapsed' ? 'right' : 'top'}
-                        align={!isMobile && state === 'collapsed' ? 'end' : 'start'}
+                        side={
+                            !isMobile && state === 'collapsed' ? 'right' : 'top'
+                        }
+                        align={
+                            !isMobile && state === 'collapsed' ? 'end' : 'start'
+                        }
                         sideOffset={8}
                         collisionPadding={8}
                     >

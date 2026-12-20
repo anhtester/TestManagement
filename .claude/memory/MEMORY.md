@@ -4,7 +4,7 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 
 - [Người dùng](nguoi-dung.md) — tester, chủ repo skills, làm việc bằng tiếng Việt
 - [Ngữ cảnh đi theo repo](ngu-canh-di-theo-repo.md) — memory, rule, skill ghi trong repo, không ghi vào thư mục người dùng; commit xong là push ngay
-- [Trang lộ trình](lo-trinh-html.md) — docs/roadmap.html và bản trên claude.ai; làm đến đâu cập nhật đến đó
+- [Trang lộ trình](lo-trinh-html.md) — docs/roadmap.html (không cập nhật bản claude.ai nữa); làm đến đâu cập nhật đến đó
 - [Hướng giao diện](huong-giao-dien.md) — diễn biến 20-12-2026: theo AT UI kit của LMS, xanh dương mặc định, cam LMS, không control thuần, song ngữ; UI Kit chờ duyệt
 - [Kiểm tra giao diện](kiem-tra-giao-dien.md) — Playwright MCP, maximize qua CDP, bộ dò tools/ui-scan.js, các lỗi đã bắt được
 - [Cỡ chữ](co-chu-trang-html.md) — mọi giao diện chữ từ 16px, kể cả phần mềm (ô nhập không bị phóng to trên điện thoại); trang đọc nội dung chính 18px

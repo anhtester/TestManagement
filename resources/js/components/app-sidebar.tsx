@@ -21,12 +21,19 @@ import type { NavGroup } from '@/types';
 const navGroups: NavGroup[] = [
     {
         title: 'nav.group.overview',
-        items: [{ title: 'nav.dashboard', href: dashboard(), icon: LayoutGrid }],
+        items: [
+            { title: 'nav.dashboard', href: dashboard(), icon: LayoutGrid },
+        ],
     },
     {
         title: 'nav.group.account',
         items: [
-            { title: 'nav.settings', href: editProfile(), icon: Settings, match: '/settings' },
+            {
+                title: 'nav.settings',
+                href: editProfile(),
+                icon: Settings,
+                match: '/settings',
+            },
             { title: 'nav.appearance', href: editAppearance(), icon: Palette },
         ],
     },

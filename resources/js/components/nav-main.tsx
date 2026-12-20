@@ -16,7 +16,9 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
     const { isCurrentUrl, currentUrl } = useCurrentUrl();
 
     // Mục "Cài đặt" sáng cả khi ở trang con (/settings/...), trừ khi trang đó có mục riêng
-    const exact = groups.flatMap((g) => g.items).some((i) => isCurrentUrl(i.href));
+    const exact = groups
+        .flatMap((g) => g.items)
+        .some((i) => isCurrentUrl(i.href));
     const isActive = (item: NavGroup['items'][number]) =>
         isCurrentUrl(item.href) ||
         (!exact && !!item.match && currentUrl.startsWith(item.match));
@@ -41,7 +43,9 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                                         <Link
                                             href={item.href}
                                             prefetch
-                                            aria-current={active ? 'page' : undefined}
+                                            aria-current={
+                                                active ? 'page' : undefined
+                                            }
                                         >
                                             {item.icon && <item.icon />}
                                             <span>{label}</span>

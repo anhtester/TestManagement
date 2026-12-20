@@ -32,12 +32,17 @@ export default function Dashboard() {
                     {STATS.map((stat) => (
                         <div className="stat" key={stat.key}>
                             <div className="stat__top">
-                                <span className={`stat__icon ${stat.tone}`} aria-hidden="true">
+                                <span
+                                    className={`stat__icon ${stat.tone}`}
+                                    aria-hidden="true"
+                                >
                                     <stat.icon />
                                 </span>
                                 <div>
                                     <div className="stat__value">0</div>
-                                    <div className="stat__label">{t(stat.key)}</div>
+                                    <div className="stat__label">
+                                        {t(stat.key)}
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -47,7 +52,10 @@ export default function Dashboard() {
                 <div className="section-card mt-5">
                     <div className="section-card__body">
                         <div className="empty">
-                            <span className="stat__icon tone-blue" aria-hidden="true">
+                            <span
+                                className="stat__icon tone-blue"
+                                aria-hidden="true"
+                            >
                                 <FolderKanban />
                             </span>
                             <strong className="text-[var(--text)]">

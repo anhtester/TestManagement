@@ -73,7 +73,12 @@ export default function AvatarUpload({ maxKb }: { maxKb: number }) {
 
             <div className="flex flex-wrap items-center gap-5">
                 <Avatar className="size-24 flex-none rounded-full">
-                    {auth.user.avatar && <AvatarImage src={auth.user.avatar} alt={auth.user.name} />}
+                    {auth.user.avatar && (
+                        <AvatarImage
+                            src={auth.user.avatar}
+                            alt={auth.user.name}
+                        />
+                    )}
                     <AvatarFallback className="rounded-full bg-[var(--accent-bg)] text-3xl font-bold text-[var(--accent)]">
                         {getInitials(auth.user.name)}
                     </AvatarFallback>
@@ -81,7 +86,11 @@ export default function AvatarUpload({ maxKb }: { maxKb: number }) {
 
                 <div className="grid min-w-[min(100%,280px)] flex-1 content-start gap-2">
                     <label
-                        className={cn('file', drag && 'is-drag', error && 'is-invalid')}
+                        className={cn(
+                            'file',
+                            drag && 'is-drag',
+                            error && 'is-invalid',
+                        )}
                         onDragEnter={() => setDrag(true)}
                         onDragLeave={() => setDrag(false)}
                     >
@@ -105,14 +114,19 @@ export default function AvatarUpload({ maxKb }: { maxKb: number }) {
                         <span className="file__body">
                             <span className="file__title">
                                 {progress !== null
-                                    ? t('settings.avatar.uploading', { percent: progress })
+                                    ? t('settings.avatar.uploading', {
+                                          percent: progress,
+                                      })
                                     : t('settings.avatar.pick_title')}
                             </span>
                             <span className="file__meta" id="avatar-meta">
                                 {t('settings.avatar.pick_meta')}
                             </span>
                         </span>
-                        <span className="btn btn-sm file__btn" aria-hidden="true">
+                        <span
+                            className="btn btn-sm file__btn"
+                            aria-hidden="true"
+                        >
                             {t('settings.avatar.pick_button')}
                         </span>
                     </label>

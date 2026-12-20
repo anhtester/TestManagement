@@ -56,11 +56,19 @@ export default function ManageTwoFactor(props: Props) {
 
             {twoFactorEnabled ? (
                 <div className="grid justify-items-start gap-4">
-                    <span className="pill pill-teal">{t('settings.two_factor.enabled_badge')}</span>
-                    <p className="muted">{t('settings.two_factor.enabled_text')}</p>
+                    <span className="pill pill-teal">
+                        {t('settings.two_factor.enabled_badge')}
+                    </span>
+                    <p className="muted">
+                        {t('settings.two_factor.enabled_text')}
+                    </p>
                     <Form {...disable.form()}>
                         {({ processing }) => (
-                            <Button variant="destructive" type="submit" disabled={processing}>
+                            <Button
+                                variant="destructive"
+                                type="submit"
+                                disabled={processing}
+                            >
                                 {t('settings.two_factor.disable')}
                             </Button>
                         )}
@@ -73,17 +81,29 @@ export default function ManageTwoFactor(props: Props) {
                 </div>
             ) : (
                 <div className="grid justify-items-start gap-4">
-                    <p className="muted">{t('settings.two_factor.disabled_text')}</p>
+                    <p className="muted">
+                        {t('settings.two_factor.disabled_text')}
+                    </p>
                     <div className="form-actions w-full">
                         {hasSetupData ? (
-                            <Button variant="outline" onClick={() => setShowSetupModal(true)}>
+                            <Button
+                                variant="outline"
+                                onClick={() => setShowSetupModal(true)}
+                            >
                                 <ShieldCheck />
                                 {t('settings.two_factor.continue_setup')}
                             </Button>
                         ) : (
-                            <Form {...enable.form()} onSuccess={() => setShowSetupModal(true)}>
+                            <Form
+                                {...enable.form()}
+                                onSuccess={() => setShowSetupModal(true)}
+                            >
                                 {({ processing }) => (
-                                    <Button variant="outline" type="submit" disabled={processing}>
+                                    <Button
+                                        variant="outline"
+                                        type="submit"
+                                        disabled={processing}
+                                    >
                                         <ShieldCheck />
                                         {t('settings.two_factor.enable')}
                                     </Button>

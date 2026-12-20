@@ -37,13 +37,23 @@ export function UserMenuContent({ user }: Props) {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
-                    <Link className="w-full cursor-pointer" href={edit()} prefetch onClick={cleanup}>
+                    <Link
+                        className="w-full cursor-pointer"
+                        href={edit()}
+                        prefetch
+                        onClick={cleanup}
+                    >
                         <Settings />
                         {t('nav.settings')}
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                    <Link className="w-full cursor-pointer" href={editAppearance()} prefetch onClick={cleanup}>
+                    <Link
+                        className="w-full cursor-pointer"
+                        href={editAppearance()}
+                        prefetch
+                        onClick={cleanup}
+                    >
                         <Palette />
                         {t('nav.appearance')}
                     </Link>

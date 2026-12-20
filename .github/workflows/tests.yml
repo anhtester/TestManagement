@@ -13,6 +13,11 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    # CI không có MySQL: chạy migrate và test trên SQLite (biến môi trường thắng .env copy từ .env.example)
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/database.sqlite
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -22,7 +27,8 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          # composer.lock (Symfony 8) cần PHP 8.4, cùng bản với máy dev
+          php-version: '8.4'
           tools: composer:v2
           coverage: none
 
@@ -32,7 +38,9 @@ jobs:
           node-version: '22'
 
       - name: Setup Application
-        run: composer setup
+        run: |
+          touch database/database.sqlite
+          composer setup
 
       - name: Run CI Checks
         run: composer ci:check

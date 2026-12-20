@@ -39,7 +39,11 @@ export default function Security(props: Props) {
                 <Form
                     {...SecurityController.update.form()}
                     options={{ preserveScroll: true }}
-                    resetOnError={['password', 'password_confirmation', 'current_password']}
+                    resetOnError={[
+                        'password',
+                        'password_confirmation',
+                        'current_password',
+                    ]}
                     resetOnSuccess
                     onError={(errors) => {
                         if (errors.password) {
@@ -63,20 +67,28 @@ export default function Security(props: Props) {
                                     ref={currentPasswordInput}
                                     name="current_password"
                                     autoComplete="current-password"
-                                    aria-invalid={errors.current_password ? true : undefined}
+                                    aria-invalid={
+                                        errors.current_password
+                                            ? true
+                                            : undefined
+                                    }
                                 />
                                 <InputError message={errors.current_password} />
                             </div>
 
                             <div className="field">
-                                <Label htmlFor="password">{t('auth.new_password')}</Label>
+                                <Label htmlFor="password">
+                                    {t('auth.new_password')}
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     ref={passwordInput}
                                     name="password"
                                     autoComplete="new-password"
                                     passwordrules={props.passwordRules}
-                                    aria-invalid={errors.password ? true : undefined}
+                                    aria-invalid={
+                                        errors.password ? true : undefined
+                                    }
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -90,9 +102,15 @@ export default function Security(props: Props) {
                                     name="password_confirmation"
                                     autoComplete="new-password"
                                     passwordrules={props.passwordRules}
-                                    aria-invalid={errors.password_confirmation ? true : undefined}
+                                    aria-invalid={
+                                        errors.password_confirmation
+                                            ? true
+                                            : undefined
+                                    }
                                 />
-                                <InputError message={errors.password_confirmation} />
+                                <InputError
+                                    message={errors.password_confirmation}
+                                />
                             </div>
 
                             <div className="form-actions">
@@ -101,7 +119,10 @@ export default function Security(props: Props) {
                                         {t('common.saved')}
                                     </span>
                                 )}
-                                <Button disabled={processing} data-test="update-password-button">
+                                <Button
+                                    disabled={processing}
+                                    data-test="update-password-button"
+                                >
                                     {processing && <Spinner />}
                                     {t('common.save')}
                                 </Button>
@@ -117,7 +138,10 @@ export default function Security(props: Props) {
                 twoFactorEnabled={props.twoFactorEnabled}
             />
 
-            <ManagePasskeys canManagePasskeys={props.canManagePasskeys} passkeys={props.passkeys} />
+            <ManagePasskeys
+                canManagePasskeys={props.canManagePasskeys}
+                passkeys={props.passkeys}
+            />
         </>
     );
 }

@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Settings\PreferencesController;
 use App\Http\Controllers\Settings\AvatarController;
+use App\Http\Controllers\Settings\PreferencesController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;

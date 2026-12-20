@@ -30,17 +30,25 @@ export default function ConfirmPassword() {
                 separator={t('auth.confirm.separator')}
             />
 
-            <Form {...store.form()} resetOnSuccess={['password']} className="grid gap-5">
+            <Form
+                {...store.form()}
+                resetOnSuccess={['password']}
+                className="grid gap-5"
+            >
                 {({ processing, errors }) => (
                     <>
                         <div className="field">
-                            <Label htmlFor="password">{t('auth.password')}</Label>
+                            <Label htmlFor="password">
+                                {t('auth.password')}
+                            </Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
                                 autoComplete="current-password"
                                 autoFocus
-                                aria-invalid={errors.password ? true : undefined}
+                                aria-invalid={
+                                    errors.password ? true : undefined
+                                }
                             />
                             <InputError message={errors.password} />
                         </div>

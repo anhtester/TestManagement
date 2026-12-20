@@ -16,7 +16,9 @@ export function translate(
 
     if (params) {
         // thay khoá dài trước để ":count" không ăn vào ":countries"
-        for (const name of Object.keys(params).sort((a, b) => b.length - a.length)) {
+        for (const name of Object.keys(params).sort(
+            (a, b) => b.length - a.length,
+        )) {
             text = text.split(`:${name}`).join(String(params[name]));
         }
     }

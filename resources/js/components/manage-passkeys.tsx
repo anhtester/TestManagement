@@ -35,14 +35,23 @@ export default function ManagePasskeys(props: Props) {
             <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)]">
                 {passkeys.length > 0 ? (
                     passkeys.map((passkey) => (
-                        <PasskeyItem key={passkey.id} passkey={passkey} onDelete={handleDelete} />
+                        <PasskeyItem
+                            key={passkey.id}
+                            passkey={passkey}
+                            onDelete={handleDelete}
+                        />
                     ))
                 ) : (
                     <div className="empty">
-                        <span className="stat__icon tone-blue" aria-hidden="true">
+                        <span
+                            className="stat__icon tone-blue"
+                            aria-hidden="true"
+                        >
                             <KeyRound />
                         </span>
-                        <strong className="text-[var(--text)]">{t('settings.passkeys.empty_title')}</strong>
+                        <strong className="text-[var(--text)]">
+                            {t('settings.passkeys.empty_title')}
+                        </strong>
                         <span>{t('settings.passkeys.empty_text')}</span>
                     </div>
                 )}

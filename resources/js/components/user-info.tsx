@@ -15,7 +15,9 @@ export function UserInfo({
     return (
         <>
             <Avatar className="size-9 flex-none overflow-hidden rounded-full">
-                {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+                {user.avatar && (
+                    <AvatarImage src={user.avatar} alt={user.name} />
+                )}
                 <AvatarFallback className="rounded-full bg-[var(--accent-bg)] font-semibold text-[var(--accent)]">
                     {getInitials(user.name)}
                 </AvatarFallback>
@@ -23,7 +25,9 @@ export function UserInfo({
             <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="font-semibold break-words">{user.name}</span>
                 {showEmail && (
-                    <span className="break-words text-[var(--muted)]">{user.email}</span>
+                    <span className="break-words text-[var(--muted)]">
+                        {user.email}
+                    </span>
                 )}
             </span>
         </>

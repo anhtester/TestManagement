@@ -182,9 +182,9 @@ const ITEMS=[
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Cài đặt giao diện cá nhân: ngôn ngữ, sáng / tối, màu đang chọn, màu sidebar, mật độ'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Song ngữ VI / EN: file ngôn ngữ Laravel và React, ngày và số theo ngôn ngữ'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Đăng nhập, 2FA TOTP, giới hạn số lần thử, ghi nhớ đăng nhập 30 ngày; đã thử 2FA từ đầu đến cuối'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Bảo mật tải lên dùng chung: chặn exe, msi, js, script, HTML, SVG, macro theo đuôi và nội dung thật; lưu ngoài webroot; URL ký có hạn; header bảo mật'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Bảo mật tải lên dùng chung: chặn exe, msi, js, script, HTML, SVG, macro theo đuôi và nội dung thật; lưu ngoài webroot; URL ký có hạn; header bảo mật; tự dọn ảnh đại diện mồ côi mỗi ngày'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Hồ sơ người dùng đầy đủ: họ tên, email, số điện thoại, chức danh, đơn vị, giới thiệu, ảnh đại diện (hiện ở sidebar và menu tài khoản)'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Khung app: thanh trên cùng đứng yên khi cuộn, nút Quay lại ở trang con, menu tài khoản theo UI Kit'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Khung app: thanh trên cùng đứng yên khi cuộn, nút Quay lại ở trang con, menu tài khoản theo UI Kit; nút hành động căn phải, thông báo theo màu trạng thái, nút không quầng phát sáng'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Database MySQL, 3 tài khoản test ở local (admin, pm, qa)'},
 {p:1,g:1,s:'todo',t:'Vai trò Admin, Lead, Tester, Viewer theo project; kiểm tra ở tầng policy'},
 {p:1,g:1,s:'todo',t:'Audit log không sửa được'},
@@ -199,6 +199,7 @@ const ITEMS=[
 {p:1,g:4,s:'todo',t:'Xuất lại Markdown đúng định dạng, Excel, CSV'},
 {p:1,g:4,s:'todo',t:'CLI tm sync push (Node + TypeScript)'},
 {p:1,g:11,s:'todo',t:'REST API và token có phạm vi, hạn dùng, thu hồi được'},
+{p:1,g:12,s:'done',d:'21-12-2026',n:'Tạm xếp',t:'CI trên GitHub Actions: lint, định dạng, kiểm kiểu TypeScript, Pint, PHPStan, toàn bộ test (PHP 8.4, SQLite)'},
 {p:1,g:12,s:'todo',n:'Tạm xếp',t:'Gói cài đặt cho cPanel và trình cài đặt web'},
 {p:1,g:12,s:'todo',n:'Tạm xếp',t:'Sao lưu định kỳ, có thử khôi phục'},
 
@@ -251,7 +252,8 @@ const LOG=[
 {d:'21-12-2026',t:'Dựng khung Laravel 13 + Inertia 3 + React 19 ở gốc repo; đưa UI Kit vào mã; cài đặt giao diện lưu theo tài khoản; song ngữ VI / EN; đăng nhập, 2FA, passkey theo UI Kit. 53 test đạt, bộ dò giao diện sạch.'},
 {d:'21-12-2026',t:'Database MySQL testmanagement, 3 tài khoản test; trang Hồ sơ đầy đủ có ảnh đại diện.'},
 {d:'21-12-2026',t:'Bảo mật tải lên dùng chung: 10 MB / file, chặn file chạy được (exe, msi, js…), URL ký có hạn, header bảo mật.'},
-{d:'21-12-2026',t:'Sửa mất ngôn ngữ khi bấm Back; thanh trên cùng đứng yên, bỏ vạch gradient; nút Quay lại; ghi nhớ đăng nhập 30 ngày; thử 2FA TOTP từ đầu đến cuối.'}
+{d:'21-12-2026',t:'Sửa mất ngôn ngữ khi bấm Back; thanh trên cùng đứng yên, bỏ vạch gradient; nút Quay lại; ghi nhớ đăng nhập 30 ngày; thử 2FA TOTP từ đầu đến cuối.'},
+{d:'21-12-2026',t:'Sửa CI GitHub Actions (PHP 8.4, SQLite, định dạng mã); lệnh dọn ảnh mồ côi chạy hằng ngày; nút hành động căn phải, bỏ quầng phát sáng; thôi cập nhật bản lộ trình trên claude.ai.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};

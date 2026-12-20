@@ -58,14 +58,18 @@ export default function Register({ passwordRules }: Props) {
                         </div>
 
                         <div className="field">
-                            <Label htmlFor="password">{t('auth.password')}</Label>
+                            <Label htmlFor="password">
+                                {t('auth.password')}
+                            </Label>
                             <PasswordInput
                                 id="password"
                                 required
                                 autoComplete="new-password"
                                 name="password"
                                 passwordrules={passwordRules}
-                                aria-invalid={errors.password ? true : undefined}
+                                aria-invalid={
+                                    errors.password ? true : undefined
+                                }
                             />
                             <InputError message={errors.password} />
                         </div>
@@ -80,9 +84,15 @@ export default function Register({ passwordRules }: Props) {
                                 autoComplete="new-password"
                                 name="password_confirmation"
                                 passwordrules={passwordRules}
-                                aria-invalid={errors.password_confirmation ? true : undefined}
+                                aria-invalid={
+                                    errors.password_confirmation
+                                        ? true
+                                        : undefined
+                                }
                             />
-                            <InputError message={errors.password_confirmation} />
+                            <InputError
+                                message={errors.password_confirmation}
+                            />
                         </div>
 
                         <Button
@@ -95,9 +105,11 @@ export default function Register({ passwordRules }: Props) {
                             {t('auth.register.submit')}
                         </Button>
 
-                        <p className="text-center muted">
+                        <p className="muted text-center">
                             {t('auth.has_account')}{' '}
-                            <TextLink href={login()}>{t('auth.login.submit')}</TextLink>
+                            <TextLink href={login()}>
+                                {t('auth.login.submit')}
+                            </TextLink>
                         </p>
                     </>
                 )}

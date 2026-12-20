@@ -35,18 +35,28 @@ export default function DeleteUser() {
             <Alert variant="destructive">
                 <TriangleAlert />
                 <AlertTitle>{t('settings.delete.warning_title')}</AlertTitle>
-                <AlertDescription>{t('settings.delete.warning')}</AlertDescription>
+                <AlertDescription>
+                    {t('settings.delete.warning')}
+                </AlertDescription>
             </Alert>
 
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button variant="destructive" className="w-fit" data-test="delete-user-button">
+                    <Button
+                        variant="destructive"
+                        className="w-fit"
+                        data-test="delete-user-button"
+                    >
                         {t('settings.delete.title')}
                     </Button>
                 </DialogTrigger>
                 <DialogContent>
-                    <DialogTitle>{t('settings.delete.confirm_title')}</DialogTitle>
-                    <DialogDescription>{t('settings.delete.confirm_text')}</DialogDescription>
+                    <DialogTitle>
+                        {t('settings.delete.confirm_title')}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {t('settings.delete.confirm_text')}
+                    </DialogDescription>
 
                     <Form
                         {...ProfileController.destroy.form()}
@@ -58,13 +68,17 @@ export default function DeleteUser() {
                         {({ resetAndClearErrors, processing, errors }) => (
                             <>
                                 <div className="field">
-                                    <Label htmlFor="delete-password">{t('auth.password')}</Label>
+                                    <Label htmlFor="delete-password">
+                                        {t('auth.password')}
+                                    </Label>
                                     <PasswordInput
                                         id="delete-password"
                                         name="password"
                                         ref={passwordInput}
                                         autoComplete="current-password"
-                                        aria-invalid={errors.password ? true : undefined}
+                                        aria-invalid={
+                                            errors.password ? true : undefined
+                                        }
                                     />
                                     <InputError message={errors.password} />
                                 </div>
@@ -74,7 +88,9 @@ export default function DeleteUser() {
                                         <Button
                                             type="button"
                                             variant="outline"
-                                            onClick={() => resetAndClearErrors()}
+                                            onClick={() =>
+                                                resetAndClearErrors()
+                                            }
                                         >
                                             {t('common.cancel')}
                                         </Button>

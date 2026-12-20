@@ -31,7 +31,10 @@ export default function TwoFactorRecoveryCodes({
 
         if (!codesAreVisible) {
             setTimeout(() => {
-                codesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                codesSectionRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                });
             });
         }
     }, [codesAreVisible, recoveryCodesList.length, fetchRecoveryCodes]);
@@ -81,7 +84,11 @@ export default function TwoFactorRecoveryCodes({
                     aria-controls="recovery-codes-section"
                 >
                     <ToggleIcon aria-hidden="true" />
-                    {t(codesAreVisible ? 'settings.recovery.hide' : 'settings.recovery.view')}
+                    {t(
+                        codesAreVisible
+                            ? 'settings.recovery.hide'
+                            : 'settings.recovery.view',
+                    )}
                 </Button>
             </div>
 
@@ -97,17 +104,23 @@ export default function TwoFactorRecoveryCodes({
                                 role="list"
                                 aria-label={t('settings.recovery.title')}
                             >
-                                {recoveryCodesList.length ? (
-                                    recoveryCodesList.map((code, index) => (
-                                        <div key={index} role="listitem" className="select-text">
-                                            {code}
-                                        </div>
-                                    ))
-                                ) : (
-                                    Array.from({ length: 8 }, (_, index) => (
-                                        <div key={index} className="skeleton h-6" aria-hidden="true" />
-                                    ))
-                                )}
+                                {recoveryCodesList.length
+                                    ? recoveryCodesList.map((code, index) => (
+                                          <div
+                                              key={index}
+                                              role="listitem"
+                                              className="select-text"
+                                          >
+                                              {code}
+                                          </div>
+                                      ))
+                                    : Array.from({ length: 8 }, (_, index) => (
+                                          <div
+                                              key={index}
+                                              className="skeleton h-6"
+                                              aria-hidden="true"
+                                          />
+                                      ))}
                             </div>
                             <p id="regenerate-warning" className="muted">
                                 {t('settings.recovery.note')}

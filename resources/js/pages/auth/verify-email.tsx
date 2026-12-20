@@ -23,7 +23,11 @@ export default function VerifyEmail({ status }: { status?: string }) {
             <Form {...send.form()} className="grid justify-items-center gap-4">
                 {({ processing }) => (
                     <>
-                        <Button size="lg" className="w-full" disabled={processing}>
+                        <Button
+                            size="lg"
+                            className="w-full"
+                            disabled={processing}
+                        >
                             {processing && <Spinner />}
                             {t('auth.verify.resend')}
                         </Button>

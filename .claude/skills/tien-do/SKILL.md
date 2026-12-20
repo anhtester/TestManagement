@@ -15,7 +15,7 @@ Nguồn tiến độ duy nhất là trang **`docs/roadmap.html`**. Dữ liệu n
 | `ITEMS` | Từng việc: `p` giai đoạn, `g` hạng mục, `s` trạng thái (`done` · `doing` · `todo`), `d` ngày xong, `t` tên việc, `n` ghi chú, `l` link |
 | `LOG` | Nhật ký cập nhật, mỗi dòng một mốc, cũ trước mới sau |
 
-Bản xem trên claude.ai (riêng tư): <https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>, slug `e7084dfe-5bde-4669-97cf-2378500e2fe1`.
+Bản cũ trên claude.ai (<https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>) **không cập nhật nữa** từ 21-12-2026.
 
 ## Báo cáo
 
@@ -36,6 +36,6 @@ Người dùng muốn trang luôn phản ánh đúng việc đang làm. Cập nh
 2. Thêm một dòng vào cuối `LOG` (kèm mã commit nếu đã có) và sửa `UPDATED`.
 3. Nếu giai đoạn đổi hoặc đã có mã nguồn, sửa câu "Chưa có mã nguồn" trong `$('lead')` và dòng trạng thái đầu `docs/PLAN.md`, `README.md`.
 4. Kiểm tra bằng Playwright theo rule `giao-dien`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền (Playwright chặn `file://`), mở `http://127.0.0.1:8765/docs/roadmap.html`, maximize, xem cả sáng và tối. Không có lỗi script nào trong console.
-5. Cập nhật bản trên claude.ai: `get_artifact` lấy `version`, rồi `publish_files` với slug ở trên, `base_version` là version đó, `files` = `[{as:"index.html", path:"<repo>/docs/roadmap.html"}]`. Nếu `read` không còn là `owner`, truyền thêm `shared_live`.
+5. **Không** cập nhật bản trên claude.ai: người dùng bỏ bước này ngày 21-12-2026 vì mất thời gian; xem trực tiếp `docs/roadmap.html`.
 6. Có quyết định của người dùng hoặc ngữ cảnh mới thì ghi vào `.claude/memory/`.
 7. Hỏi người dùng trước khi commit; commit xong thì push ngay.

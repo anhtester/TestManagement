@@ -26,9 +26,14 @@ export function Breadcrumbs({
                         <Fragment key={index}>
                             <li>
                                 {isLast ? (
-                                    <span aria-current="page">{t(item.title)}</span>
+                                    <span aria-current="page">
+                                        {t(item.title)}
+                                    </span>
                                 ) : (
-                                    <Link href={item.href} className="text-link">
+                                    <Link
+                                        href={item.href}
+                                        className="text-link"
+                                    >
                                         {t(item.title)}
                                     </Link>
                                 )}

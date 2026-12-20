@@ -44,14 +44,18 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         </div>
 
                         <div className="field">
-                            <Label htmlFor="password">{t('auth.new_password')}</Label>
+                            <Label htmlFor="password">
+                                {t('auth.new_password')}
+                            </Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
                                 autoComplete="new-password"
                                 autoFocus
                                 passwordrules={passwordRules}
-                                aria-invalid={errors.password ? true : undefined}
+                                aria-invalid={
+                                    errors.password ? true : undefined
+                                }
                             />
                             <InputError message={errors.password} />
                         </div>
@@ -65,9 +69,15 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 name="password_confirmation"
                                 autoComplete="new-password"
                                 passwordrules={passwordRules}
-                                aria-invalid={errors.password_confirmation ? true : undefined}
+                                aria-invalid={
+                                    errors.password_confirmation
+                                        ? true
+                                        : undefined
+                                }
                             />
-                            <InputError message={errors.password_confirmation} />
+                            <InputError
+                                message={errors.password_confirmation}
+                            />
                         </div>
 
                         <Button

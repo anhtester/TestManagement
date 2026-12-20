@@ -54,13 +54,17 @@ const normHex = (value: string): string | null => {
 export default function Appearance() {
     const t = useT();
     const { preferences, update } = usePreferences();
-    const isPreset = (SIDEBAR_PRESETS as readonly string[]).includes(preferences.sidebar);
+    const isPreset = (SIDEBAR_PRESETS as readonly string[]).includes(
+        preferences.sidebar,
+    );
     const [hex, setHex] = useState(
         preferences.sidebar === 'default' ? '#1E3A8A' : preferences.sidebar,
     );
     const hexValid = normHex(hex) !== null;
     const palette =
-        preferences.sidebar !== 'default' && typeof window !== 'undefined' && window.TMPrefs
+        preferences.sidebar !== 'default' &&
+        typeof window !== 'undefined' &&
+        window.TMPrefs
             ? window.TMPrefs.deriveSidebar(preferences.sidebar)
             : null;
 
@@ -85,15 +89,24 @@ export default function Appearance() {
 
                 <div className="grid">
                     <div className="set-row">
-                        <span className="label-col" id="lb-lang">{t('preferences.language')}</span>
-                        <div className="seg" role="group" aria-labelledby="lb-lang">
+                        <span className="label-col" id="lb-lang">
+                            {t('preferences.language')}
+                        </span>
+                        <div
+                            className="seg"
+                            role="group"
+                            aria-labelledby="lb-lang"
+                        >
                             {LOCALES.map((l) => (
                                 <button
                                     key={l.id}
                                     type="button"
                                     lang={l.id}
                                     aria-pressed={preferences.lang === l.id}
-                                    onClick={() => preferences.lang !== l.id && update({ lang: l.id })}
+                                    onClick={() =>
+                                        preferences.lang !== l.id &&
+                                        update({ lang: l.id })
+                                    }
                                 >
                                     {l.label}
                                 </button>
@@ -102,8 +115,14 @@ export default function Appearance() {
                     </div>
 
                     <div className="set-row">
-                        <span className="label-col" id="lb-theme">{t('preferences.theme')}</span>
-                        <div className="seg" role="group" aria-labelledby="lb-theme">
+                        <span className="label-col" id="lb-theme">
+                            {t('preferences.theme')}
+                        </span>
+                        <div
+                            className="seg"
+                            role="group"
+                            aria-labelledby="lb-theme"
+                        >
                             {THEMES.map(({ id, icon: Icon }) => (
                                 <button
                                     key={id}
@@ -112,7 +131,10 @@ export default function Appearance() {
                                     onClick={() => update({ theme: id })}
                                     data-test={`theme-${id}`}
                                 >
-                                    <Icon className="size-5" aria-hidden="true" />
+                                    <Icon
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
                                     <span>{t(`preferences.theme.${id}`)}</span>
                                 </button>
                             ))}
@@ -120,54 +142,95 @@ export default function Appearance() {
                     </div>
 
                     <div className="set-row">
-                        <span className="label-col" id="lb-accent">{t('preferences.accent')}</span>
+                        <span className="label-col" id="lb-accent">
+                            {t('preferences.accent')}
+                        </span>
                         <div className="grid flex-[1_1_300px] content-start gap-2">
-                            <div className="swatches" role="group" aria-labelledby="lb-accent">
+                            <div
+                                className="swatches"
+                                role="group"
+                                aria-labelledby="lb-accent"
+                            >
                                 {ACCENTS.map((a) => (
                                     <button
                                         key={a.id}
                                         type="button"
                                         className="swatch-btn"
-                                        aria-pressed={preferences.accent === a.id}
+                                        aria-pressed={
+                                            preferences.accent === a.id
+                                        }
                                         onClick={() => update({ accent: a.id })}
                                         data-test={`accent-${a.id}`}
                                     >
-                                        <span className="dot" aria-hidden="true" style={{ background: a.swatch }} />
-                                        <span>{t(`preferences.accent.${a.id}`)}</span>
+                                        <span
+                                            className="dot"
+                                            aria-hidden="true"
+                                            style={{ background: a.swatch }}
+                                        />
+                                        <span>
+                                            {t(`preferences.accent.${a.id}`)}
+                                        </span>
                                     </button>
                                 ))}
                             </div>
-                            <p className="note">{t('preferences.accent_note')}</p>
+                            <p className="note">
+                                {t('preferences.accent_note')}
+                            </p>
                         </div>
                     </div>
 
                     <div className="set-row">
-                        <span className="label-col" id="lb-sidebar">{t('preferences.sidebar')}</span>
+                        <span className="label-col" id="lb-sidebar">
+                            {t('preferences.sidebar')}
+                        </span>
                         <div className="grid flex-[1_1_300px] content-start gap-3">
-                            <div className="swatches" role="group" aria-labelledby="lb-sidebar">
+                            <div
+                                className="swatches"
+                                role="group"
+                                aria-labelledby="lb-sidebar"
+                            >
                                 {SIDEBAR_PRESETS.map((id) => (
                                     <button
                                         key={id}
                                         type="button"
                                         className="swatch-btn"
-                                        aria-pressed={preferences.sidebar === id}
+                                        aria-pressed={
+                                            preferences.sidebar === id
+                                        }
                                         onClick={() => update({ sidebar: id })}
                                     >
                                         <span
-                                            className={id === 'default' ? 'dot dot-split' : 'dot'}
+                                            className={
+                                                id === 'default'
+                                                    ? 'dot dot-split'
+                                                    : 'dot'
+                                            }
                                             aria-hidden="true"
-                                            style={id === 'default' ? undefined : { background: id }}
+                                            style={
+                                                id === 'default'
+                                                    ? undefined
+                                                    : { background: id }
+                                            }
                                         />
-                                        <span>{t(`preferences.sidebar.${id === 'default' ? 'default' : id.slice(1).toLowerCase()}`)}</span>
+                                        <span>
+                                            {t(
+                                                `preferences.sidebar.${id === 'default' ? 'default' : id.slice(1).toLowerCase()}`,
+                                            )}
+                                        </span>
                                     </button>
                                 ))}
                             </div>
                             <div className="custom">
-                                <label htmlFor="sb-hex">{t('preferences.sidebar_custom')}</label>
+                                <label htmlFor="sb-hex">
+                                    {t('preferences.sidebar_custom')}
+                                </label>
                                 <span
                                     className="dot"
                                     aria-hidden="true"
-                                    style={{ background: normHex(hex) ?? 'transparent' }}
+                                    style={{
+                                        background:
+                                            normHex(hex) ?? 'transparent',
+                                    }}
                                 />
                                 <input
                                     className="input"
@@ -179,28 +242,51 @@ export default function Appearance() {
                                     aria-invalid={!hexValid}
                                     aria-describedby="sb-info"
                                     onChange={(e) => setHex(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && applyHex()}
+                                    onKeyDown={(e) =>
+                                        e.key === 'Enter' && applyHex()
+                                    }
                                 />
-                                <Button type="button" variant="outline" size="sm" disabled={!hexValid} onClick={applyHex}>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={!hexValid}
+                                    onClick={applyHex}
+                                >
                                     {t('preferences.apply')}
                                 </Button>
                             </div>
                             <p className="note" id="sb-info" aria-live="polite">
                                 {palette
-                                    ? t(isPreset ? 'preferences.sidebar_info' : 'preferences.sidebar_info_custom', {
-                                          ink: t(palette.onDark ? 'preferences.ink_light' : 'preferences.ink_dark'),
-                                          ratio: palette.ratio,
-                                          muted: palette.mutedRatio,
-                                          active: palette.activeRatio,
-                                      })
+                                    ? t(
+                                          isPreset
+                                              ? 'preferences.sidebar_info'
+                                              : 'preferences.sidebar_info_custom',
+                                          {
+                                              ink: t(
+                                                  palette.onDark
+                                                      ? 'preferences.ink_light'
+                                                      : 'preferences.ink_dark',
+                                              ),
+                                              ratio: palette.ratio,
+                                              muted: palette.mutedRatio,
+                                              active: palette.activeRatio,
+                                          },
+                                      )
                                     : t('preferences.sidebar_info_default')}
                             </p>
                         </div>
                     </div>
 
                     <div className="set-row">
-                        <span className="label-col" id="lb-density">{t('preferences.density')}</span>
-                        <div className="seg" role="group" aria-labelledby="lb-density">
+                        <span className="label-col" id="lb-density">
+                            {t('preferences.density')}
+                        </span>
+                        <div
+                            className="seg"
+                            role="group"
+                            aria-labelledby="lb-density"
+                        >
                             {DENSITIES.map((d) => (
                                 <button
                                     key={d}
@@ -212,7 +298,9 @@ export default function Appearance() {
                                 </button>
                             ))}
                         </div>
-                        <span className="note">{t('preferences.density_note')}</span>
+                        <span className="note">
+                            {t('preferences.density_note')}
+                        </span>
                     </div>
                 </div>
             </section>

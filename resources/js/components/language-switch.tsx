@@ -23,7 +23,9 @@ export default function LanguageSwitch({ className }: { className?: string }) {
                     lang={lang}
                     aria-pressed={preferences.lang === lang}
                     aria-label={t(`preferences.lang.${lang}`)}
-                    onClick={() => preferences.lang !== lang && update({ lang })}
+                    onClick={() =>
+                        preferences.lang !== lang && update({ lang })
+                    }
                     data-test={`lang-${lang}`}
                 >
                     {LABELS[lang]}

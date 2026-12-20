@@ -54,7 +54,7 @@ class UploadSecurityTest extends TestCase
             'elf binary renamed to png' => ['anh.png', "\x7FELF\x02\x01\x01".str_repeat("\x00", 64)],
             'shell script renamed to txt' => ['ghi-chu.txt', "#!/bin/bash\nrm -rf /\n"],
             'php renamed to csv' => ['data.csv', "<?php system(\$_GET['c']); ?>"],
-            'html renamed to txt' => ['note.txt', "<!DOCTYPE html><html><body><script>alert(1)</script></body></html>"],
+            'html renamed to txt' => ['note.txt', '<!DOCTYPE html><html><body><script>alert(1)</script></body></html>'],
             'svg renamed to png' => ['logo.png', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
             'php inside image' => ['anh.jpg', "\xFF\xD8\xFF\xE0".str_repeat('A', 200).'<?php echo 1; ?>'],
         ];

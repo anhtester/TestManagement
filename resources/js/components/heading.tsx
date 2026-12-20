@@ -36,7 +36,9 @@ export default function Heading({
                     <div className="page-head__title">
                         <h1>{title}</h1>
                     </div>
-                    {description && <p className="page-head__sub">{description}</p>}
+                    {description && (
+                        <p className="page-head__sub">{description}</p>
+                    )}
                 </div>
             </div>
             {action}

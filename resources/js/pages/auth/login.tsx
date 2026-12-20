@@ -20,7 +20,11 @@ type Props = {
     canRegister?: boolean;
 };
 
-export default function Login({ status, canResetPassword, canRegister = true }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    canRegister = true,
+}: Props) {
     const t = useT();
 
     return (
@@ -59,7 +63,9 @@ export default function Login({ status, canResetPassword, canRegister = true }: 
 
                         <div className="field">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <Label htmlFor="password">{t('auth.password')}</Label>
+                                <Label htmlFor="password">
+                                    {t('auth.password')}
+                                </Label>
                                 {canResetPassword && (
                                     <TextLink href={request()}>
                                         {t('auth.forgot_link')}
@@ -71,7 +77,9 @@ export default function Login({ status, canResetPassword, canRegister = true }: 
                                 name="password"
                                 required
                                 autoComplete="current-password"
-                                aria-invalid={errors.password ? true : undefined}
+                                aria-invalid={
+                                    errors.password ? true : undefined
+                                }
                             />
                             <InputError message={errors.password} />
                         </div>
@@ -93,9 +101,11 @@ export default function Login({ status, canResetPassword, canRegister = true }: 
                         </Button>
 
                         {canRegister && (
-                            <p className="text-center muted">
+                            <p className="muted text-center">
                                 {t('auth.no_account')}{' '}
-                                <TextLink href={register()}>{t('auth.sign_up')}</TextLink>
+                                <TextLink href={register()}>
+                                    {t('auth.sign_up')}
+                                </TextLink>
                             </p>
                         )}
                     </>

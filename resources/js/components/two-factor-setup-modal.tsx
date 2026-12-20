@@ -13,7 +13,11 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
+import {
+    InputOTP,
+    InputOTPGroup,
+    InputOTPSlot,
+} from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
@@ -56,7 +60,10 @@ function TwoFactorSetupStep({
                 )}
             </div>
 
-            <div className="flex w-full items-center gap-3 muted" role="separator">
+            <div
+                className="muted flex w-full items-center gap-3"
+                role="separator"
+            >
                 <span className="h-px flex-1 bg-[var(--border)]" />
                 <span>{t('settings.two_factor.manual')}</span>
                 <span className="h-px flex-1 bg-[var(--border)]" />
@@ -79,7 +86,9 @@ function TwoFactorSetupStep({
                             variant="neutral"
                             size="icon"
                             onClick={() => copy(manualSetupKey)}
-                            aria-label={t(copied ? 'common.copied' : 'common.copy')}
+                            aria-label={t(
+                                copied ? 'common.copied' : 'common.copy',
+                            )}
                         >
                             <CopyIcon />
                         </Button>
@@ -144,19 +153,39 @@ function TwoFactorVerificationStep({
                             autoFocus
                         >
                             <InputOTPGroup>
-                                {Array.from({ length: OTP_MAX_LENGTH }, (_, index) => (
-                                    <InputOTPSlot key={index} index={index} />
-                                ))}
+                                {Array.from(
+                                    { length: OTP_MAX_LENGTH },
+                                    (_, index) => (
+                                        <InputOTPSlot
+                                            key={index}
+                                            index={index}
+                                        />
+                                    ),
+                                )}
                             </InputOTPGroup>
                         </InputOTP>
-                        <InputError message={errors?.confirmTwoFactorAuthentication?.code} />
+                        <InputError
+                            message={
+                                errors?.confirmTwoFactorAuthentication?.code
+                            }
+                        />
                     </div>
 
                     <div className="form-actions w-full">
-                        <Button type="button" variant="outline" onClick={onBack} disabled={processing}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onBack}
+                            disabled={processing}
+                        >
                             {t('common.back')}
                         </Button>
-                        <Button type="submit" disabled={processing || code.length < OTP_MAX_LENGTH}>
+                        <Button
+                            type="submit"
+                            disabled={
+                                processing || code.length < OTP_MAX_LENGTH
+                            }
+                        >
                             {t('common.confirm')}
                         </Button>
                     </div>
@@ -190,9 +219,14 @@ export default function TwoFactorSetupModal({
     errors,
 }: Props) {
     const t = useT();
-    const [showVerificationStep, setShowVerificationStep] = useState<boolean>(false);
+    const [showVerificationStep, setShowVerificationStep] =
+        useState<boolean>(false);
 
-    const step = twoFactorEnabled ? 'enabled' : showVerificationStep ? 'verify' : 'enable';
+    const step = twoFactorEnabled
+        ? 'enabled'
+        : showVerificationStep
+          ? 'verify'
+          : 'enable';
     const buttonText = t(twoFactorEnabled ? 'common.close' : 'common.continue');
 
     const resetModalState = useCallback(() => {
@@ -235,10 +269,15 @@ export default function TwoFactorSetupModal({
         <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader className="grid justify-items-center text-center">
-                    <span className="stat__icon tone-blue mb-2" aria-hidden="true">
+                    <span
+                        className="stat__icon tone-blue mb-2"
+                        aria-hidden="true"
+                    >
                         <ScanLine />
                     </span>
-                    <DialogTitle>{t(`settings.two_factor.modal.${step}_title`)}</DialogTitle>
+                    <DialogTitle>
+                        {t(`settings.two_factor.modal.${step}_title`)}
+                    </DialogTitle>
                     <DialogDescription className="text-center">
                         {t(`settings.two_factor.modal.${step}_text`)}
                     </DialogDescription>

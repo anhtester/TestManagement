@@ -42,6 +42,10 @@ export default defineConfig({
     },
     lint: {
         ignorePatterns: [
+            // UI Kit, mockup, công cụ dò giao diện, tài liệu: không phải mã app
+            'design/**',
+            'tools/**',
+            'docs/**',
             'vendor/**',
             'node_modules/**',
             'public/**',
@@ -65,6 +69,13 @@ export default defineConfig({
         singleAttributePerLine: false,
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
+            // tài liệu, memory, UI Kit, mockup, trang lộ trình: viết tay, không để công cụ định dạng lại
+            '*.md',
+            '.claude/**',
+            'docs/**',
+            'design/**',
+            'tools/**',
+            'lang/**',
             '.github/**',
             'composer.json',
             'resources/js/components/ui/*',

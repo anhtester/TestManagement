@@ -60,7 +60,10 @@ export default function PasskeyVerify({
                 {error && <InputError message={error} />}
             </div>
 
-            <div className="my-5 flex items-center gap-3 muted" role="separator">
+            <div
+                className="muted my-5 flex items-center gap-3"
+                role="separator"
+            >
                 <span className="h-px flex-1 bg-[var(--border)]" />
                 <span>{separator ?? t('auth.passkey.or_email')}</span>
                 <span className="h-px flex-1 bg-[var(--border)]" />

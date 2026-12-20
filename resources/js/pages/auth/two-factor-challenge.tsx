@@ -59,8 +59,12 @@ export default function TwoFactorChallenge() {
                                 <Input
                                     name="recovery_code"
                                     type="text"
-                                    aria-label={t('auth.two_factor.recovery_placeholder')}
-                                    placeholder={t('auth.two_factor.recovery_placeholder')}
+                                    aria-label={t(
+                                        'auth.two_factor.recovery_placeholder',
+                                    )}
+                                    placeholder={t(
+                                        'auth.two_factor.recovery_placeholder',
+                                    )}
                                     autoFocus
                                     required
                                 />
@@ -78,20 +82,31 @@ export default function TwoFactorChallenge() {
                                     autoFocus
                                 >
                                     <InputOTPGroup>
-                                        {Array.from({ length: OTP_MAX_LENGTH }, (_, index) => (
-                                            <InputOTPSlot key={index} index={index} />
-                                        ))}
+                                        {Array.from(
+                                            { length: OTP_MAX_LENGTH },
+                                            (_, index) => (
+                                                <InputOTPSlot
+                                                    key={index}
+                                                    index={index}
+                                                />
+                                            ),
+                                        )}
                                     </InputOTPGroup>
                                 </InputOTP>
                                 <InputError message={errors.code} />
                             </div>
                         )}
 
-                        <Button type="submit" size="lg" className="w-full" disabled={processing}>
+                        <Button
+                            type="submit"
+                            size="lg"
+                            className="w-full"
+                            disabled={processing}
+                        >
                             {t('auth.two_factor.continue')}
                         </Button>
 
-                        <p className="text-center muted">
+                        <p className="muted text-center">
                             {t('auth.two_factor.or')}{' '}
                             <button
                                 type="button"

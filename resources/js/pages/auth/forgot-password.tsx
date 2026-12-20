@@ -50,9 +50,11 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             {t('auth.forgot.submit')}
                         </Button>
 
-                        <p className="text-center muted">
+                        <p className="muted text-center">
                             {t('auth.forgot.return')}{' '}
-                            <TextLink href={login()}>{t('auth.login.submit')}</TextLink>
+                            <TextLink href={login()}>
+                                {t('auth.login.submit')}
+                            </TextLink>
                         </p>
                     </>
                 )}

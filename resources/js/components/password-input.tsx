@@ -33,7 +33,11 @@ export default function PasswordInput({
                 aria-label={label}
                 aria-pressed={showPassword}
             >
-                {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                {showPassword ? (
+                    <EyeOff className="size-5" />
+                ) : (
+                    <Eye className="size-5" />
+                )}
             </button>
         </div>
     );

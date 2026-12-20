@@ -74,7 +74,9 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
             className="grid gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--sunken)] p-4"
         >
             <div className="field">
-                <Label htmlFor="passkey-name">{t('settings.passkeys.name')}</Label>
+                <Label htmlFor="passkey-name">
+                    {t('settings.passkeys.name')}
+                </Label>
                 <Input
                     id="passkey-name"
                     type="text"
@@ -102,7 +104,11 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                 >
                     {t('common.cancel')}
                 </Button>
-                <Button type="submit" variant="outline" disabled={isLoading || !name.trim()}>
+                <Button
+                    type="submit"
+                    variant="outline"
+                    disabled={isLoading || !name.trim()}
+                >
                     {isLoading && <Spinner />}
                     {t('settings.passkeys.register')}
                 </Button>

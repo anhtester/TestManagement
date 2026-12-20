@@ -13,7 +13,9 @@ export default function ThemeToggle() {
     const t = useT();
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const dark = resolvedAppearance === 'dark';
-    const label = t(dark ? 'preferences.switch_to_light' : 'preferences.switch_to_dark');
+    const label = t(
+        dark ? 'preferences.switch_to_light' : 'preferences.switch_to_dark',
+    );
 
     return (
         <Tooltip>

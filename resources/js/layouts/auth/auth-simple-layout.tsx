@@ -19,7 +19,10 @@ export default function AuthSimpleLayout({
     return (
         <div className="relative flex min-h-svh flex-col bg-[var(--bg)]">
             <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8">
-                <Link href={home()} className="brand text-[var(--text)] no-underline">
+                <Link
+                    href={home()}
+                    className="brand text-[var(--text)] no-underline"
+                >
                     <span className="brand-mark" aria-hidden="true">
                         <AppLogoIcon className="size-5" />
                     </span>
@@ -37,7 +40,9 @@ export default function AuthSimpleLayout({
                         {back && <BackButton fallback={back} />}
                         <div className="grid min-w-0 gap-2">
                             <h1>{title}</h1>
-                            {description && <p className="muted">{description}</p>}
+                            {description && (
+                                <p className="muted">{description}</p>
+                            )}
                         </div>
                     </div>
                     {children}
