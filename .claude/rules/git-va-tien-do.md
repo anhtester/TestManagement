@@ -1,6 +1,7 @@
 # Git và ghi tiến độ
 
-- Hỏi người dùng trước khi commit hoặc push.
+- Hỏi người dùng trước khi commit.
+- **Commit xong thì push ngay** lên `origin main`, không hỏi lại. Người dùng đã yêu cầu vậy để máy khác luôn pull được bản mới nhất.
 - Commit message bằng tiếng Anh, thể mệnh lệnh, như các commit hiện có (`Add project plan for ...`).
 - Remote: `origin` trên GitHub, nhánh chính `main`.
 - Xong một việc trong danh sách "Việc tiếp theo" của `README.md` thì đánh dấu `[x]`, cập nhật ngày, và thêm việc mới phát sinh. Làm trong cùng commit với thay đổi đó.

@@ -22,10 +22,11 @@ Cập nhật 20-12-2026.
 - [x] Chọn thư viện backend và frontend
 - [x] Mockup 3 màn hình chính: kho test case, chạy test, tổng quan (có chế độ sáng và tối)
 - [x] Ngữ cảnh cho Claude Code nằm trong repo: `CLAUDE.md`, 6 rule, 3 skill (`tien-do`, `mockup`, `chuyen-may`), memory dự án
+- [x] Duyệt hướng giao diện của mockup. Bổ sung 3 yêu cầu bắt buộc: chuyển sáng / tối, tuỳ biến màu sidebar trái, tone màu và kích cỡ đồng nhất theo UI Kit (mục 7.3 của plan)
 
 Việc tiếp theo:
 
-- [ ] Duyệt hướng giao diện của mockup
-- [ ] Mockup các màn còn lại: requirements, bug, truy vết, runner, kế hoạch
+- [ ] UI Kit: bảng design token (màu sáng / tối, token riêng cho sidebar, cỡ chữ, khoảng cách, bo góc, kích thước control) và các component chuẩn; có mockup trang UI Kit, nút chuyển sáng / tối và bộ chọn màu sidebar
+- [ ] Mockup các màn còn lại theo UI Kit: requirements, bug, truy vết, runner, kế hoạch
 - [ ] Giai đoạn 0: chốt schema cơ sở dữ liệu, hợp đồng ID, định dạng JSON giữa CLI và server
 - [ ] Xác minh 4 điểm ở mục 11 của plan (Antigravity headless, xác thực `claude -p`, gói MCP cho Laravel, giới hạn tải lên của hosting)
