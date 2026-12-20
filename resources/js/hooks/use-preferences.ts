@@ -43,6 +43,8 @@ export function usePreferences() {
                 preserveState: true,
                 // ngôn ngữ đổi thì cần bản dịch và nhãn mới từ server
                 only: patch.lang ? undefined : ['preferences'],
+                // trang đã prefetch mang cài đặt cũ: bỏ hết
+                onSuccess: () => router.flushAll(),
                 onFinish: () => {
                     local = null;
                     listeners.forEach((fn) => fn());
@@ -53,4 +55,41 @@ export function usePreferences() {
     );
 
     return { preferences: current, update } as const;
+}
+
+/**
+ * Giữ ngôn ngữ / cài đặt đúng khi trang không lấy từ server: nút Back / Forward (Inertia khôi phục
+ * props cũ từ history) hoặc trang đã prefetch trước lúc đổi cài đặt. Nếu cài đặt của trang đó khác
+ * lần mới nhất server trả về thì tải lại trang từ server. Gọi một lần trong app.tsx.
+ */
+let latest: { locale?: string; preferences?: Preferences } | null = null;
+
+const keyOf = (props: { locale?: string; preferences?: Preferences }) =>
+    JSON.stringify([props.locale, props.preferences]);
+
+/** Ghi nhận props server vừa trả (partial reload chỉ có một phần thì giữ phần còn lại). */
+const remember = (props: { locale?: string; preferences?: Preferences }) => {
+    latest = {
+        locale: props.locale ?? latest?.locale,
+        preferences: props.preferences ?? latest?.preferences,
+    };
+};
+
+export function installPreferencesSync(): void {
+    // mọi phản hồi từ server, kể cả PATCH /preferences quay về đúng trang đang đứng (không phát navigate)
+    router.on('success', (event) => remember(event.detail.page.props));
+
+    router.on('navigate', (event) => {
+        const { page, type, cached } = event.detail;
+
+        if (type === 'history' || cached) {
+            if (latest !== null && keyOf(page.props) !== keyOf(latest)) {
+                router.reload();
+            }
+
+            return;
+        }
+
+        remember(page.props);
+    });
 }

@@ -2,7 +2,12 @@ export type User = {
     id: number;
     name: string;
     email: string;
-    avatar?: string;
+    /** URL ký có hạn của ảnh đại diện (User::avatar), null khi chưa tải ảnh */
+    avatar?: string | null;
+    phone?: string | null;
+    job_title?: string | null;
+    department?: string | null;
+    bio?: string | null;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     created_at: string;

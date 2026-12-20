@@ -175,13 +175,17 @@ const ITEMS=[
 {p:0,g:11,s:'todo',t:'Xác minh lệnh headless và đường dẫn skills của Antigravity'},
 {p:0,g:8,s:'todo',t:'Xác minh claude -p chạy tự động bằng gói thuê bao hay bắt buộc API key'},
 {p:0,g:11,s:'todo',t:'Xác minh gói laravel/mcp chạy HTTP không trạng thái trên shared hosting'},
-{p:0,g:12,s:'todo',t:'Xác minh giới hạn tải lên của hosting dự định dùng'},
+{p:0,g:12,s:'done',d:'21-12-2026',t:'Giới hạn tải lên: chốt 10 MB / file, ảnh hồ sơ 2 MB; nâng giới hạn PHP cho hosting (.user.ini, .htaccess)'},
 
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Khung Laravel + Inertia + React + TypeScript + Vite'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Đưa UI Kit vào mã: Tailwind theme từ token, component shadcn/ui'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Cài đặt giao diện cá nhân: ngôn ngữ, sáng / tối, màu đang chọn, màu sidebar, mật độ'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Song ngữ VI / EN: file ngôn ngữ Laravel và React, ngày và số theo ngôn ngữ'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Đăng nhập, 2FA TOTP, giới hạn số lần thử'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Đăng nhập, 2FA TOTP, giới hạn số lần thử, ghi nhớ đăng nhập 30 ngày; đã thử 2FA từ đầu đến cuối'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Bảo mật tải lên dùng chung: chặn exe, msi, js, script, HTML, SVG, macro theo đuôi và nội dung thật; lưu ngoài webroot; URL ký có hạn; header bảo mật'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Hồ sơ người dùng đầy đủ: họ tên, email, số điện thoại, chức danh, đơn vị, giới thiệu, ảnh đại diện (hiện ở sidebar và menu tài khoản)'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Khung app: thanh trên cùng đứng yên khi cuộn, nút Quay lại ở trang con, menu tài khoản theo UI Kit'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Database MySQL, 3 tài khoản test ở local (admin, pm, qa)'},
 {p:1,g:1,s:'todo',t:'Vai trò Admin, Lead, Tester, Viewer theo project; kiểm tra ở tầng policy'},
 {p:1,g:1,s:'todo',t:'Audit log không sửa được'},
 {p:1,g:1,s:'todo',t:'Project, module với prefix duy nhất, nền tảng web · mobile · api, thành viên'},
@@ -244,7 +248,10 @@ const LOG=[
 {d:'20-12-2026',t:'Thêm 6 màu chủ đạo hợp AI và Testing, mở rộng màu sidebar; sửa tương phản nút Chàm khi rê chuột ở chế độ tối'},
 {d:'20-12-2026',t:'Làm lại UI Kit theo AT UI kit của LMS: xanh dương mặc định, nút cam LMS, mọi control tự vẽ, song ngữ VI / EN; rà soát bằng bộ dò ở 7 khổ màn hình, sạch'},
 {d:'20-12-2026',t:'Người dùng duyệt UI Kit; bắt đầu code giai đoạn 1 (Laravel 13, MySQL 8.4 của WAMP, mã ở gốc repo)'},
-{d:'21-12-2026',t:'Dựng khung Laravel 13 + Inertia 3 + React 19 ở gốc repo; đưa UI Kit vào mã; cài đặt giao diện lưu theo tài khoản; song ngữ VI / EN; đăng nhập, 2FA, passkey theo UI Kit. 53 test đạt, bộ dò giao diện sạch.'}
+{d:'21-12-2026',t:'Dựng khung Laravel 13 + Inertia 3 + React 19 ở gốc repo; đưa UI Kit vào mã; cài đặt giao diện lưu theo tài khoản; song ngữ VI / EN; đăng nhập, 2FA, passkey theo UI Kit. 53 test đạt, bộ dò giao diện sạch.'},
+{d:'21-12-2026',t:'Database MySQL testmanagement, 3 tài khoản test; trang Hồ sơ đầy đủ có ảnh đại diện.'},
+{d:'21-12-2026',t:'Bảo mật tải lên dùng chung: 10 MB / file, chặn file chạy được (exe, msi, js…), URL ký có hạn, header bảo mật.'},
+{d:'21-12-2026',t:'Sửa mất ngôn ngữ khi bấm Back; thanh trên cùng đứng yên, bỏ vạch gradient; nút Quay lại; ghi nhớ đăng nhập 30 ngày; thử 2FA TOTP từ đầu đến cuối.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};

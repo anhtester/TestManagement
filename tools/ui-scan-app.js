@@ -1,7 +1,7 @@
 /*
   Dò giao diện cả app TestManagement bằng tools/ui-scan.js — chạy qua Playwright MCP:
     browser_run_code_unsafe { filename: "<repo>/tools/ui-scan-app.js" }
-  Cần app đang chạy ở BASE và có tài khoản mẫu của DatabaseSeeder (test@example.com, mật khẩu mặc định của UserFactory).
+  Cần app đang chạy ở BASE và có tài khoản mẫu của DatabaseSeeder (database/seeders/DatabaseSeeder.php, dùng qa@example.com).
   Dò mọi trang khách + trang đã đăng nhập (kể cả Bảo mật sau bước xác nhận mật khẩu), hộp thoại xoá tài khoản, menu người dùng,
   ở 6 bề rộng × sáng / tối × VI / EN; cuối cùng trả cài đặt của tài khoản mẫu về mặc định. Trả về "clean" hoặc danh sách lỗi.
   Sửa SCAN thành đường dẫn tuyệt đối của tools/ui-scan.js trên máy đang chạy.
@@ -36,18 +36,26 @@ async (page) => {
     if (Object.keys(bad).length) results.push({ tag, url, bad });
   };
 
+  // mỗi ngữ cảnh mới là một cửa sổ mới: maximize ngay (người dùng dặn: mở là phải full maximize)
+  const maximize = async (p) => {
+    const c = await p.context().newCDPSession(p);
+    const { windowId } = await c.send('Browser.getWindowForTarget');
+    await c.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'maximized' } });
+  };
+
   for (const auth of [false, true]) {
-    const ctx = await browser.newContext({ viewport: { width: 1829, height: 900 } });
+    const ctx = await browser.newContext({ viewport: null });
     const p = await ctx.newPage();
+    await maximize(p);
     await p.goto(BASE + '/login');
     if (auth) {
-      await p.fill('#email', 'test@example.com');
-      await p.fill('#password', 'password');
+      await p.fill('#email', 'qa@example.com');
+      await p.fill('#password', '123456');
       await p.click('[data-test=login-button]');
       await p.waitForURL('**/dashboard');
       // trang Bảo mật đòi xác nhận mật khẩu trước
       await p.goto(BASE + '/settings/security');
-      await p.fill('#password', 'password');
+      await p.fill('#password', '123456');
       await p.click('[data-test=confirm-password-button]');
       await p.waitForURL('**/settings/security');
     }

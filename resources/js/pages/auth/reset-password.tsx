@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
+import { login } from '@/routes';
 import { update } from '@/routes/password';
 
 type Props = {
@@ -87,6 +88,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 }
 
 ResetPassword.layout = {
+    back: login(),
     title: 'auth.reset.title',
     description: 'auth.reset.description',
 };

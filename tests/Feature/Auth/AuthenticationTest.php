@@ -89,4 +89,32 @@ class AuthenticationTest extends TestCase
 
         $response->assertTooManyRequests();
     }
+
+    public function test_remember_me_keeps_the_user_logged_in_for_30_days()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => 'on',
+        ]);
+
+        $cookie = collect($response->headers->getCookies())
+            ->first(fn ($c) => str_starts_with($c->getName(), 'remember_web_'));
+
+        $this->assertNotNull($cookie, 'Thiếu cookie ghi nhớ đăng nhập');
+        $this->assertSame(43200, config('auth.guards.web.remember'));
+        $this->assertEqualsWithDelta(now()->addDays(30)->getTimestamp(), $cookie->getExpiresTime(), 120);
+    }
+
+    public function test_without_remember_me_no_long_lived_cookie_is_set()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+
+        $this->assertNull(collect($response->headers->getCookies())
+            ->first(fn ($c) => str_starts_with($c->getName(), 'remember_web_')));
+    }
 }

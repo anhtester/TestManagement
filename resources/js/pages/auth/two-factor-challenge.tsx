@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/input-otp';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { useT } from '@/lib/i18n';
+import { login } from '@/routes';
 import { store } from '@/routes/two-factor/login';
 
 export default function TwoFactorChallenge() {
@@ -22,10 +23,12 @@ export default function TwoFactorChallenge() {
     setLayoutProps(
         showRecoveryInput
             ? {
+                  back: login(),
                   title: 'auth.two_factor.recovery_title',
                   description: 'auth.two_factor.recovery_description',
               }
             : {
+                  back: login(),
                   title: 'auth.two_factor.code_title',
                   description: 'auth.two_factor.code_description',
               },
@@ -46,6 +49,8 @@ export default function TwoFactorChallenge() {
                 className="grid gap-5"
                 resetOnError
                 resetOnSuccess={!showRecoveryInput}
+                // mã sai: xoá ô mã để gõ lại ngay
+                onError={() => setCode('')}
             >
                 {({ errors, processing, clearErrors }) => (
                     <>

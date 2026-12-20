@@ -112,7 +112,18 @@ function TwoFactorVerificationStep({
     }, []);
 
     return (
-        <Form {...confirm.form()} onSuccess={() => onClose()} resetOnError resetOnSuccess className="w-full">
+        <Form
+            {...confirm.form()}
+            onSuccess={() => onClose()}
+            // mã sai: xoá ô mã và đặt lại con trỏ để gõ lại ngay
+            onError={() => {
+                setCode('');
+                pinInputContainerRef.current?.querySelector('input')?.focus();
+            }}
+            resetOnError
+            resetOnSuccess
+            className="w-full"
+        >
             {({
                 processing,
                 errors,
@@ -126,6 +137,7 @@ function TwoFactorVerificationStep({
                             id="otp"
                             name="code"
                             maxLength={OTP_MAX_LENGTH}
+                            value={code}
                             onChange={setCode}
                             disabled={processing}
                             pattern={REGEXP_ONLY_DIGITS}

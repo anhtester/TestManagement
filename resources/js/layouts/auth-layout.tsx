@@ -1,5 +1,6 @@
 import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
 import { useT } from '@/lib/i18n';
+import type { AuthLayoutProps } from '@/types';
 
 /**
  * title / description là KHOÁ DỊCH (vd 'auth.login.title'), khai trong Page.layout của từng trang;
@@ -8,10 +9,12 @@ import { useT } from '@/lib/i18n';
 export default function AuthLayout({
     title = '',
     description = '',
+    back,
     children,
 }: {
     title?: string;
     description?: string;
+    back?: AuthLayoutProps['back'];
     children: React.ReactNode;
 }) {
     const t = useT();
@@ -20,6 +23,7 @@ export default function AuthLayout({
         <AuthLayoutTemplate
             title={title ? t(title) : ''}
             description={description ? t(description) : ''}
+            back={back}
         >
             {children}
         </AuthLayoutTemplate>

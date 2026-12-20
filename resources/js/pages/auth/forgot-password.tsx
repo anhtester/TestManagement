@@ -62,6 +62,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 }
 
 ForgotPassword.layout = {
+    back: login(),
     title: 'auth.forgot.title',
     description: 'auth.forgot.description',
 };

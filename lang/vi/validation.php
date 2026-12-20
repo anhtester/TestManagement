@@ -175,6 +175,11 @@ return [
     ],
 
     'attributes' => [
+        'phone' => 'số điện thoại',
+        'job_title' => 'chức danh',
+        'department' => 'đơn vị',
+        'bio' => 'giới thiệu',
+        'avatar' => 'ảnh đại diện',
         'name' => 'tên',
         'email' => 'email',
         'password' => 'mật khẩu',

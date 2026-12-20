@@ -4,7 +4,7 @@ import ThemeToggle from '@/components/theme-toggle';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
-/** Thanh trên cùng theo UI Kit (.topbar): vạch thương hiệu 3px, đường dẫn, đổi ngôn ngữ + sáng tối. */
+/** Thanh trên cùng theo UI Kit (.topbar): đứng yên khi cuộn; nút thu gọn sidebar, đường dẫn, đổi ngôn ngữ + sáng tối. */
 export function AppSidebarHeader({
     breadcrumbs = [],
 }: {

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
+import { dashboard } from '@/routes';
 import { store } from '@/routes/password/confirm';
 
 export default function ConfirmPassword() {
@@ -61,6 +62,7 @@ export default function ConfirmPassword() {
 }
 
 ConfirmPassword.layout = {
+    back: dashboard(),
     title: 'auth.confirm.title',
     description: 'auth.confirm.description',
 };

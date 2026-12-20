@@ -41,6 +41,9 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // "Ghi nhớ đăng nhập": giữ đăng nhập bao lâu, tính bằng phút. Mặc định 30 ngày (người dùng chốt 21-12-2026);
+            // Laravel để trống thì là 5 năm. Đổi bằng AUTH_REMEMBER_MINUTES trong .env.
+            'remember' => (int) env('AUTH_REMEMBER_MINUTES', 43200),
         ],
     ],
 

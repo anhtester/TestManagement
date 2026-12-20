@@ -11,8 +11,8 @@ import { dashboard } from '@/routes';
 const STATS = [
     { key: 'dashboard.stat.projects', icon: FolderKanban, tone: 'tone-blue' },
     { key: 'dashboard.stat.test_cases', icon: ListChecks, tone: 'tone-teal' },
-    { key: 'dashboard.stat.runs', icon: Play, tone: 'tone-mint' },
-    { key: 'dashboard.stat.open_bugs', icon: Bug, tone: 'tone-orange' },
+    { key: 'dashboard.stat.runs', icon: Play, tone: 'tone-green' },
+    { key: 'dashboard.stat.open_bugs', icon: Bug, tone: 'tone-red' },
 ] as const;
 
 export default function Dashboard() {

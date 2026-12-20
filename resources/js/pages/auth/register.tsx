@@ -107,6 +107,7 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
+    back: login(),
     title: 'auth.register.title',
     description: 'auth.register.description',
 };

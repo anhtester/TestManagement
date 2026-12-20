@@ -85,14 +85,11 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 }
 .sb-user small { display: block; color: var(--sb-muted); font-size: var(--fs-body); }
 
-.topbar {
-  position: relative;
+.topbar { /* đứng yên ở đầu vùng nội dung khi cuộn (người dùng chốt 21-12-2026, bỏ vạch gradient) */
+  position: sticky; top: 0; z-index: 20;
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
   min-height: 64px; padding: var(--space-3) var(--space-6);
   background: var(--surface); border-bottom: 1px solid var(--border);
-}
-.topbar::before { /* vạch thương hiệu 3px: xanh lá logo → cam, đúng thứ tự chữ logo */
-  content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--grad-brand);
 }
 .crumbs { display: flex; align-items: center; gap: var(--space-2); color: var(--muted); }
 .crumbs [aria-current] { color: var(--text); font-weight: var(--fw-semibold); }

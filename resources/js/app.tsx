@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { installPreferencesSync } from '@/hooks/use-preferences';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -35,3 +36,5 @@ void createInertiaApp({
 
 // Sáng / tối, màu đang chọn, sidebar, mật độ đã được áp trước khi vẽ trang
 // (resources/views/partials/preferences-boot.blade.php).
+
+installPreferencesSync();

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandlePreferences;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['sidebar_state']);
+
+        // header bảo mật cho mọi phản hồi, kể cả file phục vụ qua URL ký
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->web(append: [
             HandlePreferences::class,

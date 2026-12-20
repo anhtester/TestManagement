@@ -5,6 +5,7 @@ import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { cn, toUrl } from '@/lib/utils';
+import { dashboard } from '@/routes';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -27,7 +28,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
     return (
         <div className="p-4 md:p-6">
-            <Heading title={t('settings.title')} description={t('settings.description')} />
+            <Heading title={t('settings.title')} description={t('settings.description')} back={dashboard()} />
 
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
                 <nav

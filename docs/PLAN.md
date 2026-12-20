@@ -221,12 +221,16 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 
 ## 9. Bảo mật
 
-- **Đăng nhập**: băm mật khẩu Argon2id, 2FA TOTP, giới hạn số lần thử, cookie phiên `HttpOnly` / `Secure` / `SameSite`.
+- **Đăng nhập**: băm mật khẩu Argon2id, 2FA TOTP, giới hạn số lần thử, cookie phiên `HttpOnly` / `Secure` / `SameSite`. "Ghi nhớ đăng nhập" giữ **30 ngày** (`AUTH_REMEMBER_MINUTES`).
 - **Phân quyền**: theo project và vai trò (Admin, Lead, Tester, Viewer); kiểm tra ở tầng policy cho cả web, REST và MCP.
 - **Token**: chỉ lưu bản băm, có phạm vi (project, quyền đọc / ghi / runner), có hạn dùng, thu hồi được, hiện lần dùng cuối.
 - **Runner**: token riêng, chỉ nhận job của project mình; job chỉ chọn workflow trong danh sách cho phép, không nhận prompt tự do từ web.
 - **Nội dung gửi cho agent là dữ liệu, không phải lệnh**: trả về có đánh dấu nguồn; nội dung AI ghi vào đi qua hàng chờ duyệt.
-- **Tệp tải lên**: kiểm tra loại thật của tệp, giới hạn dung lượng, lưu ngoài webroot, phục vụ qua URL ký có hạn.
+- **Tệp tải lên** (`config/uploads.php`, luật `App\Rules\SafeFile`, lưu bằng `App\Support\SecureUpload`, áp cho mọi chỗ nhận file):
+  - **Tối đa 10 MB / file**; ảnh hồ sơ 2 MB.
+  - **Chặn file chạy được**: chương trình và bộ cài (exe, msi, bat, ps1, dll, apk…), script (js, php, sh, py…), trang web và SVG, macro Office. Chặn theo đuôi file (xét mọi đoạn: `a.pdf.exe`, `a.php.jpg`), theo loại nội dung thật đọc từ file, và theo dấu hiệu mã chạy được trong file (`MZ`, `#!`, `<?php`, `<script`).
+  - Lưu ngoài webroot, tên file ngẫu nhiên, đuôi theo nội dung thật; chỉ phục vụ qua URL ký có hạn, kèm CSP `sandbox`. Ảnh được vẽ lại để bỏ siêu dữ liệu.
+  - Mọi phản hồi có header `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - **Hiển thị**: nội dung TC có Markdown và `<br>`, phải lọc HTML trước khi hiển thị; bật CSP.
 - **Bí mật**: bước nhập quét giá trị trông như mật khẩu, token và chặn lại; hệ thống không lưu credential của agent.
 - **Vận hành**: HTTPS bắt buộc, audit log không sửa được, sao lưu định kỳ có thử khôi phục, giới hạn tần suất gọi API.
@@ -251,7 +255,7 @@ Giai đoạn 1 đi một chiều (repo skills → hệ thống). Sửa test case
 | Lệnh headless và đường dẫn skills của Antigravity | Các nguồn hiện có mâu thuẫn nhau |
 | Chạy `claude -p` tự động bằng gói thuê bao hay bắt buộc API key | Tài liệu chính thức và hướng dẫn cộng đồng nói khác nhau; runner nên hỗ trợ cả hai |
 | Phiên bản và khả năng của gói MCP cho Laravel | Cần chạy được ở chế độ HTTP không trạng thái trên shared hosting |
-| Giới hạn tải lên của hosting dự định dùng | Quyết định cách lưu video |
+| Giới hạn tải lên của hosting dự định dùng | App chốt 10 MB / file (`public/.user.ini`, `.htaccess` nâng giới hạn PHP); còn cần xem hosting thật cho phép tới đâu, và video evidence lớn hơn 10 MB thì tải chia khúc hay lưu ngoài |
 
 ## 12. Tham khảo
 

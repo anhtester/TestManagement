@@ -1,3 +1,4 @@
+import type { InertiaLinkProps } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -18,4 +19,6 @@ export type AuthLayoutProps = {
     name?: string;
     title?: string;
     description?: string;
+    /** Trang cha cho nút Quay lại (bỏ trống ở trang gốc như Đăng nhập) */
+    back?: NonNullable<InertiaLinkProps['href']>;
 };

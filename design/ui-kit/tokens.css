@@ -81,7 +81,6 @@
   --deco-gold:   linear-gradient(135deg, #EAB308, #A16207);
   --deco-red:    linear-gradient(135deg, #F0605D, #C9302C);
   --deco-slate:  linear-gradient(135deg, #64748B, #334155);
-  --grad-brand:  linear-gradient(90deg, #42BC40 0%, #268A24 45%, #E06004 72%, #FB8A2E 100%); /* vạch 3px đầu trang */
 }
 
 [data-density="compact"]     { --row-h: 40px; --cell-px: 10px; }

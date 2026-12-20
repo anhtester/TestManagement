@@ -21,6 +21,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 
 - **Cam** = hành động chính, mỗi màn hình một nút. **Xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); người dùng đổi được sang Xanh lá logo, Teal, Chàm, Tím qua `data-accent`. Đỏ = nguy hiểm, slate = xuất file. Màn hình chỉ dùng `--accent`, `--accent-bg`, `--sel-1/2`… để đổi màu đang chọn là đổi cả app.
 - Màu kết quả Pass / Fail / Blocked / Skip cố định, luôn kèm icon và chữ.
+- Thông báo (toast) theo màu trạng thái như callout: thành công xanh lá, lỗi đỏ, cảnh báo vàng cam, thông tin xanh dương; nền nhạt + viền + icon đậm, chữ giữ màu thường (người dùng chốt 21-12-2026).
 - Màu đậm chỉ cho điểm nhấn nhỏ và thứ bấm được; nền, khung, thanh để trung tính ("không lòe" như LMS).
 - **Rê chuột: mọi nút chỉ đậm lại, không đổi màu** (filter brightness; nút cam dùng cặp gradient đậm hơn).
 - Sáng / tối / theo hệ thống; màu sidebar tuỳ biến, chữ trên sidebar tự tính để đạt 4.5:1.
@@ -39,6 +40,8 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - Nhãn luôn sát ô của nó: khối lưới chứa nhãn – ô – gợi ý đặt `align-content: start`, vì thẻ cùng hàng bị kéo cao bằng nhau sẽ làm lưới chia khoảng trống thừa vào giữa (đã gặp 20-12-2026). Nút / icon trong ô (mắt, kính lúp, mũi tên, lịch) nằm giữa chiều cao ô.
 - Popover có bề rộng riêng (lịch) thì không kéo theo bề rộng ô; canh mép trái ô.
 - Tên class không trùng giữa CSS của trang và `components.css` (đã gặp: `.page` của phân trang trùng `<main class="page">`). Thêm class mới thì kiểm trùng.
+- Thanh trên cùng (`.topbar`) đứng yên khi cuộn; không có vạch gradient đầu trang (người dùng bỏ 21-12-2026).
+- Trang con có nút Quay lại ở đầu trang (`components/back-button.tsx`): về trang trước trong app, mở thẳng từ link thì về trang cha theo đường dẫn.
 - Bố cục hai ngăn cho danh sách / chi tiết; bàn phím là chính (Ctrl+K, phím P / F / B / S khi chạy test); mật độ chỉnh được.
 
 ## Kiểm tra giao diện
