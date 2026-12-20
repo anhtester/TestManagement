@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Enums\ProjectRole;
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use App\Models\User;
+use App\Services\MembershipService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Thành viên project (docs/PLAN.md mục 9.1): PM gán người đã có tài khoản với vai trò Developer, BA, QA và
+ * bật / tắt từng quyền. PM không gán vai trò PM (chỉ Admin), không cấp quyền mình không có, không sửa quyền của mình.
+ */
+class MemberController extends Controller
+{
+    public function __construct(private MembershipService $members) {}
+
+    public function index(Request $request, Project $project): Response
+    {
+        $this->authorize('view', $project);
+        $user = $request->user();
+        $canManage = $user->can('manageMembers', $project);
+
+        $members = $project->members()->orderBy('users.name')->get()->groupBy('id')->map(function ($rows) use ($project, $canManage) {
+            $member = $rows->first();
+
+            return [
+                'id' => $member->id,
+                'name' => $member->name,
+                'email' => $member->email,
+                'avatar' => $member->avatar,
+                'job_title' => $member->job_title,
+                'disabled' => $member->disabled_at !== null,
+                'roles' => $rows->pluck('project_role')->sort()->values(),
+                'permissions' => $canManage ? $this->members->permissionMatrix($project, $member) : null,
+            ];
+        })->values();
+
+        $memberIds = $members->pluck('id');
+
+        return Inertia::render('projects/members', [
+            'project' => ProjectController::projectProps($project),
+            'can' => ProjectController::abilities($user, $project),
+            'members' => $members,
+            'roles' => array_column(ProjectRole::cases(), 'value'),
+            'permissions' => ProjectRole::adjustable(),
+            'candidates' => $canManage
+                ? User::query()->whereNull('disabled_at')->whereNotIn('id', $memberIds)->orderBy('name')->get(['id', 'name', 'email'])
+                : [],
+            'me' => $user->id,
+        ]);
+    }
+
+    public function store(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('manageMembers', $project);
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->whereNull('disabled_at')],
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => [Rule::in($this->assignableRoles($request->user(), $project))],
+        ]);
+
+        $member = User::query()->findOrFail((int) $data['user_id']);
+        abort_if($member->isMemberOf($project), 422);
+        $this->members->setRoles($project, $member, array_values(array_unique($data['roles'])), $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.member_added', ['name' => $member->name])]);
+
+        return back();
+    }
+
+    public function update(Request $request, Project $project, User $member): RedirectResponse
+    {
+        $this->guardTarget($request, $project, $member);
+        $data = $request->validate([
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => [Rule::in($this->assignableRoles($request->user(), $project))],
+        ]);
+
+        $this->members->setRoles($project, $member, array_values(array_unique($data['roles'])), $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.member_updated', ['name' => $member->name])]);
+
+        return back();
+    }
+
+    public function destroy(Request $request, Project $project, User $member): RedirectResponse
+    {
+        $this->guardTarget($request, $project, $member);
+        $this->members->setRoles($project, $member, [], $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.member_removed', ['name' => $member->name])]);
+
+        return back();
+    }
+
+    public function permission(Request $request, Project $project, User $member): RedirectResponse
+    {
+        $this->guardTarget($request, $project, $member);
+        $data = $request->validate([
+            'permission' => ['required', Rule::in(ProjectRole::adjustable())],
+            'allowed' => ['required', 'boolean'],
+        ]);
+
+        // không cấp quyền mà chính người cấp không có
+        abort_if($data['allowed'] && ! $request->user()->canInProject($project, $data['permission']), 403);
+
+        $this->members->setPermission($project, $member, $data['permission'], (bool) $data['allowed'], $request->user());
+
+        return back();
+    }
+
+    public function resetPermissions(Request $request, Project $project, User $member): RedirectResponse
+    {
+        $this->guardTarget($request, $project, $member);
+        $this->members->resetPermissions($project, $member, $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.permissions_reset', ['name' => $member->name])]);
+
+        return back();
+    }
+
+    /**
+     * PM chỉ gán Developer, BA, QA; Admin gán cả Project Manager.
+     *
+     * @return list<string>
+     */
+    private function assignableRoles(User $user, Project $project): array
+    {
+        $roles = array_column(ProjectRole::cases(), 'value');
+
+        return $user->can('assignManager', $project)
+            ? $roles
+            : array_values(array_diff($roles, [ProjectRole::ProjectManager->value]));
+    }
+
+    /** PM không sửa chính mình và không động tới PM khác; Admin thì được (nhưng không bỏ PM cuối cùng). */
+    private function guardTarget(Request $request, Project $project, User $member): void
+    {
+        $this->authorize('manageMembers', $project);
+        abort_unless($member->isMemberOf($project), 404);
+        $user = $request->user();
+        $targetIsManager = in_array(ProjectRole::ProjectManager->value, $member->rolesInProject($project), true);
+
+        if (! $user->can('assignManager', $project)) {
+            abort_if($member->id === $user->id || $targetIsManager, 403);
+        }
+
+        // mỗi project luôn còn ít nhất một PM
+        $losesManager = $request->isMethod('delete')
+            || ($request->has('roles') && ! in_array(ProjectRole::ProjectManager->value, (array) $request->input('roles'), true));
+
+        if ($targetIsManager && $losesManager) {
+            $managers = $project->members()->where('roles.name', ProjectRole::ProjectManager->value)->count();
+            abort_if($managers <= 1, 422, __('projects.last_manager'));
+        }
+    }
+}

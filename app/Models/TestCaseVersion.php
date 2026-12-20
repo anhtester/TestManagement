@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** Ảnh chụp nội dung tại một phiên bản; chỉ thêm, không sửa. */
+#[Fillable(['test_case_id', 'version', 'snapshot', 'changed_fields', 'change_source', 'ingest_batch_id', 'created_by', 'created_at'])]
+class TestCaseVersion extends Model
+{
+    public $timestamps = false;
+
+    protected function casts(): array
+    {
+        return ['snapshot' => 'array', 'changed_fields' => 'array', 'created_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+}

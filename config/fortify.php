@@ -161,7 +161,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Không có đăng ký công khai: chỉ Admin tạo tài khoản và gửi email mời (docs/PLAN.md mục 9.1)
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

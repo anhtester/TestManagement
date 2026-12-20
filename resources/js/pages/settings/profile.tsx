@@ -73,7 +73,7 @@ export default function Profile({
                 >
                     {({ processing, errors, recentlySuccessful }) => (
                         <>
-                            <div className="grid gap-5 md:grid-cols-2">
+                            <div className="grid gap-5 xl:grid-cols-2">
                                 <div className="field">
                                     <Label htmlFor="name">
                                         {t('auth.name')}
@@ -150,7 +150,7 @@ export default function Profile({
                                     <InputError message={errors.job_title} />
                                 </div>
 
-                                <div className="field md:col-span-2">
+                                <div className="field xl:col-span-2">
                                     <OptionalLabel htmlFor="department">
                                         {t('settings.profile.department')}
                                     </OptionalLabel>
@@ -170,7 +170,7 @@ export default function Profile({
                                     <InputError message={errors.department} />
                                 </div>
 
-                                <div className="field md:col-span-2">
+                                <div className="field xl:col-span-2">
                                     <OptionalLabel htmlFor="bio">
                                         {t('settings.profile.bio')}
                                     </OptionalLabel>

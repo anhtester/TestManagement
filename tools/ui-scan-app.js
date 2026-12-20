@@ -49,7 +49,7 @@ async (page) => {
     await maximize(p);
     await p.goto(BASE + '/login');
     if (auth) {
-      await p.fill('#email', 'qa@example.com');
+      await p.fill('#email', 'admin@example.com'); // Admin thấy mọi trang, kể cả quản trị
       await p.fill('#password', '123456');
       await p.click('[data-test=login-button]');
       await p.waitForURL('**/dashboard');
@@ -59,9 +59,24 @@ async (page) => {
       await p.click('[data-test=confirm-password-button]');
       await p.waitForURL('**/settings/security');
     }
+    // ghi lại cài đặt giao diện của tài khoản để trả lại nguyên trạng sau khi dò
+    const original = auth ? await p.evaluate(() => {
+      const el = document.querySelector('script[data-page]') || document.querySelector('[data-page]');
+      const raw = el ? (el.textContent && el.tagName === 'SCRIPT' ? el.textContent : el.getAttribute('data-page')) : null;
+      return raw ? JSON.parse(raw).props.preferences : null;
+    }) : null;
     const urls = auth
-      ? ['/dashboard', '/settings/profile', '/settings/security', '/settings/appearance']
-      : ['/login', '/register', '/forgot-password'];
+      ? ['/dashboard', '/settings/profile', '/settings/security', '/settings/appearance',
+         '/projects', '/projects/CRM', '/projects/CRM/members', '/projects/CRM/audit', '/projects/CRM/trash',
+         '/admin/users', '/admin/audit']
+      : ['/login', '/forgot-password'];
+    // trạng thái mở cần dò: [trang, nút mở]
+    const openStates = [
+      ['/projects', '[data-test=create-project]'],
+      ['/admin/users', '[data-test=create-user]'],
+      ['/projects/CRM/members', '[data-test^=permissions-]'],
+      ['/projects/CRM/members', '[data-test=add-member]'],
+    ];
     for (const theme of ['light', 'dark']) for (const lang of ['vi', 'en']) {
       await setPrefs(p, { theme, lang });
       for (const w of widths) {
@@ -82,10 +97,20 @@ async (page) => {
             if (Object.keys(b2).length) results.push({ tag: `${theme}/${lang}/${w}`, url: 'user-menu', bad: b2 });
             await p.keyboard.press('Escape');
           }
+          for (const [url, opener] of openStates) {
+            await scanPage(p, url, `${theme}/${lang}/${w}/open`);
+            const btn = p.locator(opener).first();
+            if (!(await btn.count())) continue;
+            await btn.click(); await p.waitForTimeout(250);
+            const r3 = await p.evaluate(() => window.__scan());
+            const b3 = Object.fromEntries(Object.entries(r3).filter(([k, v]) => Array.isArray(v) ? v.length : v));
+            if (Object.keys(b3).length) results.push({ tag: `${theme}/${lang}/${w}`, url: `${url} ${opener}`, bad: b3 });
+            await p.keyboard.press('Escape');
+          }
         }
       }
     }
-    await setPrefs(p, { theme: 'system', lang: 'vi' });
+    await setPrefs(p, original ?? { theme: 'system', lang: 'vi' });
     await ctx.close();
   }
   return results.length ? results.slice(0, 40) : 'clean';

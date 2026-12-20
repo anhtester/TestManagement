@@ -10,21 +10,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
-import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
 type Props = {
     status?: string;
     canResetPassword: boolean;
-    canRegister?: boolean;
 };
 
-export default function Login({
-    status,
-    canResetPassword,
-    canRegister = true,
-}: Props) {
+export default function Login({ status, canResetPassword }: Props) {
     const t = useT();
 
     return (
@@ -99,15 +93,6 @@ export default function Login({
                             {processing && <Spinner />}
                             {t('auth.login.submit')}
                         </Button>
-
-                        {canRegister && (
-                            <p className="muted text-center">
-                                {t('auth.no_account')}{' '}
-                                <TextLink href={register()}>
-                                    {t('auth.sign_up')}
-                                </TextLink>
-                            </p>
-                        )}
                     </>
                 )}
             </Form>

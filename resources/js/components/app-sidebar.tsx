@@ -1,5 +1,12 @@
-import { Link } from '@inertiajs/react';
-import { LayoutGrid, Palette, Settings } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    FolderKanban,
+    History,
+    LayoutGrid,
+    Palette,
+    Settings,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -18,28 +25,51 @@ import type { NavGroup } from '@/types';
  * Menu chia nhóm như UI Kit (nhãn nhóm in hoa). title là khoá dịch.
  * Các nhóm nghiệp vụ (test case, test run, bug, truy vết) thêm dần theo lộ trình.
  */
-const navGroups: NavGroup[] = [
+const baseGroups: NavGroup[] = [
     {
         title: 'nav.group.overview',
         items: [
             { title: 'nav.dashboard', href: dashboard(), icon: LayoutGrid },
-        ],
-    },
-    {
-        title: 'nav.group.account',
-        items: [
             {
-                title: 'nav.settings',
-                href: editProfile(),
-                icon: Settings,
-                match: '/settings',
+                title: 'nav.projects',
+                href: '/projects',
+                icon: FolderKanban,
+                match: '/projects',
             },
-            { title: 'nav.appearance', href: editAppearance(), icon: Palette },
         ],
     },
 ];
 
+/** Quản trị hệ thống: chỉ Admin thấy */
+const adminGroup: NavGroup = {
+    title: 'nav.group.admin',
+    items: [
+        { title: 'nav.users', href: '/admin/users', icon: Users },
+        { title: 'nav.audit', href: '/admin/audit', icon: History },
+    ],
+};
+
+const accountGroup: NavGroup = {
+    title: 'nav.group.account',
+    items: [
+        {
+            title: 'nav.settings',
+            href: editProfile(),
+            icon: Settings,
+            match: '/settings',
+        },
+        { title: 'nav.appearance', href: editAppearance(), icon: Palette },
+    ],
+};
+
 export function AppSidebar() {
+    const { auth } = usePage().props;
+    const navGroups = [
+        ...baseGroups,
+        ...(auth.user?.is_admin ? [adminGroup] : []),
+        accountGroup,
+    ];
+
     return (
         <Sidebar collapsible="icon" variant="sidebar">
             <SidebarHeader className="px-3 pt-4">

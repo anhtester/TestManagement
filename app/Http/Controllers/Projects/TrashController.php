@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use App\Models\Requirement;
+use App\Models\TestCase;
+use App\Models\User;
+use App\Models\WorkItem;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Thùng rác của project (docs/PLAN.md mục 9.3): mỗi người thấy mục mình xoá; PM và Admin thấy cả project.
+ * Phục hồi trong 30 ngày; quá hạn thì lệnh trash:purge xoá vĩnh viễn (chỉ giữ ID).
+ */
+class TrashController extends Controller
+{
+    private const TYPES = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class];
+
+    public function index(Request $request, Project $project): Response
+    {
+        $this->authorize('view', $project);
+        $user = $request->user();
+        $all = $user->can('manageTrash', $project);
+
+        $scope = fn ($query) => $query->inTrash()->where('project_id', $project->id)
+            ->when(! $all, fn ($q) => $q->where('deleted_by', $user->id))
+            ->with('deletedBy')->latest('deleted_at')->limit(500)->get();
+
+        $items = [
+            ...$scope(Requirement::query())->map(fn (Requirement $r) => $this->row('requirement', $r, $r->req_id, $r->title, $user))->all(),
+            ...$scope(TestCase::query())->map(fn (TestCase $t) => $this->row('test_case', $t, $t->tc_id, $t->scenario, $user))->all(),
+            ...$scope(WorkItem::query())->map(fn (WorkItem $w) => $this->row('work_item', $w, $project->code.'-'.$w->number, $w->title, $user))->all(),
+        ];
+
+        usort($items, fn ($a, $b) => strcmp((string) $b['deleted_at'], (string) $a['deleted_at']));
+
+        return Inertia::render('projects/trash', [
+            'project' => ProjectController::projectProps($project),
+            'can' => ProjectController::abilities($user, $project),
+            'items' => $items,
+            'days' => 30,
+        ]);
+    }
+
+    public function restore(Request $request, Project $project, string $type, int $id): RedirectResponse
+    {
+        abort_unless(isset(self::TYPES[$type]), 404);
+        /** @var Requirement|TestCase|WorkItem $item */
+        $item = self::TYPES[$type]::query()->onlyTrashed()->where('project_id', $project->id)->findOrFail($id);
+
+        // kể cả Admin cũng không phục hồi được mục đã xoá vĩnh viễn
+        abort_if($item->purged_at !== null, 410);
+        $this->authorize('restore', $item);
+
+        $item->restoreFromTrash();
+        activity('trash')->causedBy($request->user())->performedOn($item)->event('restored')->log('restored');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.restored')]);
+
+        return back();
+    }
+
+    /** @return array<string, mixed> */
+    private function row(string $type, Requirement|TestCase|WorkItem $item, string $key, ?string $title, User $user): array
+    {
+        return [
+            'type' => $type,
+            'id' => $item->id,
+            'key' => $key,
+            'title' => $title,
+            'deleted_at' => $item->deleted_at?->toIso8601String(),
+            'purge_at' => $item->purgeAt()?->toIso8601String(),
+            'deleted_by' => $item->deletedBy?->name,
+            'can_restore' => $user->can('restore', $item),
+        ];
+    }
+}

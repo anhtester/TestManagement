@@ -8,13 +8,13 @@ Chi tiết ở mục 3, 7 và 8 của `docs/PLAN.md`.
 - **Không "liên kết tài khoản AI" trên server.** Không làm tính năng đăng nhập claude.ai hay thu, lưu, trung chuyển credential của agent. Mỗi tester tự đăng nhập agent trên máy mình; hệ thống chỉ cấp token cho runner.
 - **Runner chỉ gọi ra ngoài bằng HTTP**, để server chạy được trên shared hosting không có websocket hay worker nền.
 - Server phải chạy được trên cPanel shared hosting (chỉ chắc có PHP, MySQL, cron) lẫn VPS, cùng một mã nguồn, khác nhau ở `.env`.
-- Giai đoạn 1 đồng bộ một chiều: repo skills → hệ thống. Đồng bộ hai chiều để sang giai đoạn 5.
+- Đồng bộ một chiều trước: repo skills → hệ thống (Markdown là định dạng chính, cổng AI qua API / MCP ở giai đoạn 2). Đồng bộ hai chiều (sửa TC trên web rồi kéo về Markdown) để giai đoạn 7.
 
 ## Công nghệ
 
 | Tầng | Chốt dùng |
 |---|---|
-| Backend | Laravel, PHP 8.3+, Fortify, Sanctum, spatie/laravel-permission, spatie/laravel-activitylog, laravel/mcp |
+| Backend | Laravel 13, PHP 8.4+, Fortify, Sanctum, spatie/laravel-permission, spatie/laravel-activitylog, laravel/mcp |
 | Cơ sở dữ liệu | MySQL 8 / MariaDB 10.6+ |
 | Frontend | Inertia + React 19 + TypeScript + Vite + Tailwind + shadcn/ui |
 | Thư viện giao diện | lucide-react, TanStack Table + Virtual, Recharts, cmdk, react-hook-form + zod, dnd-kit, react-markdown + rehype-sanitize, sonner, Motion |

@@ -1,12 +1,55 @@
 <?php
 
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\Projects\MemberController;
+use App\Http\Controllers\Projects\ModuleController;
+use App\Http\Controllers\Projects\ProjectController;
+use App\Http\Controllers\Projects\TrashController;
 use Illuminate\Support\Facades\Route;
 
 // Ứng dụng nội bộ: trang gốc vào thẳng Tổng quan (chưa đăng nhập thì middleware auth đưa sang trang đăng nhập)
 Route::redirect('/', '/dashboard')->name('home');
 
+// Nhận lời mời: Admin tạo tài khoản, người được mời tự đặt mật khẩu (không có đăng ký công khai)
+Route::middleware(['guest', 'throttle:10,1'])->group(function () {
+    Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
+    Route::post('invitation/{token}', [InvitationController::class, 'store'])->name('invitation.store');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+    Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+    Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+
+    Route::post('projects/{project}/modules', [ModuleController::class, 'store'])->name('projects.modules.store');
+    Route::patch('projects/{project}/modules/{module}', [ModuleController::class, 'update'])->name('projects.modules.update');
+
+    Route::get('projects/{project}/members', [MemberController::class, 'index'])->name('projects.members.index');
+    Route::post('projects/{project}/members', [MemberController::class, 'store'])->name('projects.members.store');
+    Route::patch('projects/{project}/members/{member}', [MemberController::class, 'update'])->name('projects.members.update');
+    Route::delete('projects/{project}/members/{member}', [MemberController::class, 'destroy'])->name('projects.members.destroy');
+    Route::post('projects/{project}/members/{member}/permission', [MemberController::class, 'permission'])->name('projects.members.permission');
+    Route::post('projects/{project}/members/{member}/reset', [MemberController::class, 'resetPermissions'])->name('projects.members.reset');
+
+    Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');
+
+    Route::get('projects/{project}/trash', [TrashController::class, 'index'])->name('projects.trash.index');
+    Route::post('projects/{project}/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->whereNumber('id')->name('projects.trash.restore');
+
+    // Quản trị hệ thống: chỉ Admin (UserPolicy, AuditLogController::index)
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::post('users', [UserController::class, 'store'])->name('users.store');
+        Route::post('users/{user}/resend', [UserController::class, 'resendInvitation'])->name('users.resend');
+        Route::post('users/{user}/toggle-disabled', [UserController::class, 'toggleDisabled'])->name('users.toggle-disabled');
+        Route::post('users/{user}/toggle-admin', [UserController::class, 'toggleAdmin'])->name('users.toggle-admin');
+        Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
+    });
 });
 
 require __DIR__.'/settings.php';

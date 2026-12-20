@@ -4,6 +4,8 @@ export type User = {
     email: string;
     /** URL ký có hạn của ảnh đại diện (User::avatar), null khi chưa tải ảnh */
     avatar?: string | null;
+    /** Admin: cao nhất toàn hệ thống */
+    is_admin?: boolean;
     phone?: string | null;
     job_title?: string | null;
     department?: string | null;

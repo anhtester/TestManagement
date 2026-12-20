@@ -10,8 +10,8 @@ Nguồn tiến độ duy nhất là trang **`docs/roadmap.html`**. Dữ liệu n
 | Biến | Nội dung |
 |---|---|
 | `UPDATED` | Ngày cập nhật gần nhất, `dd-mm-yyyy` |
-| `PHASES` | 6 giai đoạn theo mục 10 của `docs/PLAN.md` |
-| `GROUPS` | "Chuẩn bị" và 12 hạng mục chức năng theo mục 4 của plan |
+| `PHASES` | 8 giai đoạn (0–7) theo mục 10 của `docs/PLAN.md` |
+| `GROUPS` | "Chuẩn bị" và 13 hạng mục chức năng theo mục 4 của plan (hạng mục 13 "Quản lý công việc" thêm 21-12-2026, nằm cuối mảng) |
 | `ITEMS` | Từng việc: `p` giai đoạn, `g` hạng mục, `s` trạng thái (`done` · `doing` · `todo`), `d` ngày xong, `t` tên việc, `n` ghi chú, `l` link |
 | `LOG` | Nhật ký cập nhật, mỗi dòng một mốc, cũ trước mới sau |
 

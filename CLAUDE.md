@@ -14,7 +14,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đang làm giai đoạn 1: khung Laravel + Inertia + React đã dựng ở gốc repo. Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
+Đang làm giai đoạn 1 (Nền tảng): audit log, phân quyền, quản lý người dùng, project / thành viên. Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
 
 ## Bản đồ repo
 

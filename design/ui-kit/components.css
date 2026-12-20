@@ -310,7 +310,8 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
   background: transparent; color: var(--muted); font: var(--fw-medium) var(--fs-body)/1 var(--font-sans); cursor: pointer; white-space: nowrap;
 }
 .tab:hover { color: var(--text); }
-.tab[aria-selected="true"] { color: var(--accent); font-weight: var(--fw-semibold); border-bottom-color: var(--accent); }
+.tab[aria-selected="true"], .tab[aria-current="page"] { color: var(--accent); font-weight: var(--fw-semibold); border-bottom-color: var(--accent); }
+a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; } /* tab là link điều hướng (menu con trong project) */
 
 /* Segmented theo AT .at-tabs: rãnh xám, mục chọn nổi trắng; .seg-accent: mục chọn đổ gradient (khoảng thời gian, bộ lọc) */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--sunken); }

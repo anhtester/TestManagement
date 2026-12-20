@@ -1,0 +1,487 @@
+import { Form, Head, router } from '@inertiajs/react';
+import {
+    Ban,
+    CircleCheck,
+    Mail,
+    MoreHorizontal,
+    Shield,
+    ShieldOff,
+    UserPlus,
+} from 'lucide-react';
+import { useState } from 'react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import RolePill from '@/components/role-pill';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
+import { useInitials } from '@/hooks/use-initials';
+import { formatDate, useLocale, useT } from '@/lib/i18n';
+
+type UserRow = {
+    id: number;
+    name: string;
+    email: string;
+    avatar: string | null;
+    is_admin: boolean;
+    status: 'active' | 'invited' | 'disabled';
+    invited_at: string | null;
+    projects: { code: string; name: string; roles: string[] }[];
+    is_self: boolean;
+};
+
+type ProjectOption = { id: number; code: string; name: string };
+
+const STATUS_PILL = {
+    active: 'pill-teal',
+    invited: 'pill-amber',
+    disabled: 'pill-red',
+} as const;
+
+function CreateUserDialog({
+    projects,
+    roles,
+}: {
+    projects: ProjectOption[];
+    roles: string[];
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const [projectId, setProjectId] = useState(
+        projects[0] ? String(projects[0].id) : '',
+    );
+    const [selected, setSelected] = useState<string[]>(['qa']);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button
+                    data-test="create-user"
+                    disabled={projects.length === 0}
+                >
+                    <UserPlus />
+                    {t('admin.users.create')}
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-xl">
+                <DialogTitle>{t('admin.users.create')}</DialogTitle>
+                <DialogDescription>
+                    {t('admin.users.create_help')}
+                </DialogDescription>
+                <Form
+                    action="/admin/users"
+                    method="post"
+                    transform={(data) => ({
+                        ...data,
+                        project_id: Number(projectId),
+                        roles: selected,
+                    })}
+                    onSuccess={() => setOpen(false)}
+                    resetOnSuccess
+                    className="grid gap-5"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-5 sm:grid-cols-2">
+                                <div className="field">
+                                    <Label htmlFor="u-name">
+                                        {t('auth.name')}
+                                    </Label>
+                                    <Input
+                                        id="u-name"
+                                        name="name"
+                                        required
+                                        maxLength={255}
+                                        placeholder={t('auth.name_placeholder')}
+                                        aria-invalid={
+                                            errors.name ? true : undefined
+                                        }
+                                    />
+                                    <InputError message={errors.name} />
+                                </div>
+                                <div className="field">
+                                    <Label htmlFor="u-email">
+                                        {t('auth.email')}
+                                    </Label>
+                                    <Input
+                                        id="u-email"
+                                        name="email"
+                                        type="email"
+                                        required
+                                        maxLength={255}
+                                        placeholder="email@example.com"
+                                        aria-invalid={
+                                            errors.email ? true : undefined
+                                        }
+                                    />
+                                    <InputError message={errors.email} />
+                                </div>
+                            </div>
+                            <div className="field">
+                                <Label htmlFor="u-project">
+                                    {t('admin.users.project')}
+                                </Label>
+                                <Select
+                                    value={projectId}
+                                    onValueChange={setProjectId}
+                                >
+                                    <SelectTrigger
+                                        id="u-project"
+                                        className="w-full"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {projects.map((p) => (
+                                            <SelectItem
+                                                key={p.id}
+                                                value={String(p.id)}
+                                            >
+                                                {p.code} · {p.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.project_id} />
+                            </div>
+                            <fieldset className="field">
+                                <legend className="label mb-2">
+                                    {t('projects.roles')}
+                                </legend>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {roles.map((r) => (
+                                        <label key={r} className="check">
+                                            <Checkbox
+                                                checked={selected.includes(r)}
+                                                onCheckedChange={(c) =>
+                                                    setSelected((s) =>
+                                                        c
+                                                            ? [...s, r]
+                                                            : s.filter(
+                                                                  (x) =>
+                                                                      x !== r,
+                                                              ),
+                                                    )
+                                                }
+                                            />
+                                            <span>
+                                                <span className="font-semibold">
+                                                    {t(`roles.${r}`)}
+                                                </span>
+                                                <span className="block text-[var(--muted)]">
+                                                    {t(`roles.${r}_help`)}
+                                                </span>
+                                            </span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <InputError
+                                    message={errors.roles ?? errors['roles.0']}
+                                />
+                            </fieldset>
+                            <p className="callout callout-blue">
+                                <Mail
+                                    className="size-5 flex-none"
+                                    aria-hidden="true"
+                                />
+                                {t('admin.users.invite_note')}
+                            </p>
+                            <DialogFooter className="gap-2">
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">
+                                        {t('common.cancel')}
+                                    </Button>
+                                </DialogClose>
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        processing ||
+                                        selected.length === 0 ||
+                                        projectId === ''
+                                    }
+                                >
+                                    {processing && <Spinner />}
+                                    {t('admin.users.create_submit')}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export default function AdminUsers({
+    users,
+    projects,
+    roles,
+    filters,
+}: {
+    users: UserRow[];
+    projects: ProjectOption[];
+    roles: string[];
+    filters: { q: string };
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const getInitials = useInitials();
+    const [q, setQ] = useState(filters.q);
+    const post = (url: string) =>
+        router.post(url, {}, { preserveScroll: true });
+
+    return (
+        <>
+            <Head title={t('nav.users')} />
+            <div className="p-4 md:p-6">
+                <Heading
+                    title={t('nav.users')}
+                    description={t('admin.users.description')}
+                    action={
+                        <CreateUserDialog projects={projects} roles={roles} />
+                    }
+                />
+                <section className="card grid gap-4">
+                    {projects.length === 0 && (
+                        <p className="callout callout-amber">
+                            {t('admin.users.need_project')}
+                        </p>
+                    )}
+                    <div className="field">
+                        <Label htmlFor="user-q" className="sr-only">
+                            {t('common.search')}
+                        </Label>
+                        <Input
+                            id="user-q"
+                            type="search"
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                            onKeyDown={(e) =>
+                                e.key === 'Enter' &&
+                                router.get(
+                                    '/admin/users',
+                                    { q },
+                                    { preserveState: true, replace: true },
+                                )
+                            }
+                            placeholder={t('common.search_people')}
+                        />
+                    </div>
+                    <div className="table-wrap">
+                        <table className="table" style={{ minWidth: 760 }}>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{t('admin.users.user')}</th>
+                                    <th scope="col">
+                                        {t('admin.users.status_col')}
+                                    </th>
+                                    <th scope="col">
+                                        {t('admin.users.projects')}
+                                    </th>
+                                    <th scope="col">
+                                        <span className="sr-only">
+                                            {t('common.actions')}
+                                        </span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {users.map((u) => (
+                                    <tr key={u.id} data-test={`user-${u.id}`}>
+                                        <td>
+                                            <div className="flex items-center gap-3">
+                                                <Avatar className="size-9 flex-none rounded-full">
+                                                    {u.avatar && (
+                                                        <AvatarImage
+                                                            src={u.avatar}
+                                                            alt={u.name}
+                                                        />
+                                                    )}
+                                                    <AvatarFallback className="rounded-full bg-[var(--accent-bg)] font-semibold text-[var(--accent)]">
+                                                        {getInitials(u.name)}
+                                                    </AvatarFallback>
+                                                </Avatar>
+                                                <div className="grid min-w-0">
+                                                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                                                        {u.name}
+                                                        {u.is_admin && (
+                                                            <RolePill role="admin" />
+                                                        )}
+                                                    </span>
+                                                    <span className="break-all text-[var(--muted)]">
+                                                        {u.email}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span
+                                                className={`pill ${STATUS_PILL[u.status]}`}
+                                            >
+                                                {t(
+                                                    `admin.users.status.${u.status}`,
+                                                )}
+                                            </span>
+                                            {u.status === 'invited' &&
+                                                u.invited_at && (
+                                                    <span className="block text-[var(--muted)]">
+                                                        {t(
+                                                            'admin.users.invited_on',
+                                                            {
+                                                                date: formatDate(
+                                                                    u.invited_at,
+                                                                    locale,
+                                                                ),
+                                                            },
+                                                        )}
+                                                    </span>
+                                                )}
+                                        </td>
+                                        <td>
+                                            <div className="grid gap-1">
+                                                {u.projects.length === 0 && (
+                                                    <span className="text-[var(--muted)]">
+                                                        —
+                                                    </span>
+                                                )}
+                                                {u.projects.map((p) => (
+                                                    <div
+                                                        key={p.code}
+                                                        className="flex flex-wrap items-center gap-2"
+                                                    >
+                                                        <span className="code-chip">
+                                                            {p.code}
+                                                        </span>
+                                                        {p.roles.map((r) => (
+                                                            <RolePill
+                                                                key={r}
+                                                                role={r}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </td>
+                                        <td className="text-right">
+                                            {!u.is_self && (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger
+                                                        asChild
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label={t(
+                                                                'common.actions',
+                                                            )}
+                                                            data-test={`user-actions-${u.id}`}
+                                                        >
+                                                            <MoreHorizontal />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent
+                                                        align="end"
+                                                        collisionPadding={8}
+                                                    >
+                                                        {u.status ===
+                                                            'invited' && (
+                                                            <DropdownMenuItem
+                                                                onSelect={() =>
+                                                                    post(
+                                                                        `/admin/users/${u.id}/resend`,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Mail />
+                                                                {t(
+                                                                    'admin.users.resend',
+                                                                )}
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        <DropdownMenuItem
+                                                            onSelect={() =>
+                                                                post(
+                                                                    `/admin/users/${u.id}/toggle-admin`,
+                                                                )
+                                                            }
+                                                        >
+                                                            {u.is_admin ? (
+                                                                <ShieldOff />
+                                                            ) : (
+                                                                <Shield />
+                                                            )}
+                                                            {t(
+                                                                u.is_admin
+                                                                    ? 'admin.users.remove_admin'
+                                                                    : 'admin.users.make_admin',
+                                                            )}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            variant={
+                                                                u.status ===
+                                                                'disabled'
+                                                                    ? 'default'
+                                                                    : 'destructive'
+                                                            }
+                                                            onSelect={() =>
+                                                                post(
+                                                                    `/admin/users/${u.id}/toggle-disabled`,
+                                                                )
+                                                            }
+                                                        >
+                                                            {u.status ===
+                                                            'disabled' ? (
+                                                                <CircleCheck />
+                                                            ) : (
+                                                                <Ban />
+                                                            )}
+                                                            {t(
+                                                                u.status ===
+                                                                    'disabled'
+                                                                    ? 'admin.users.enable'
+                                                                    : 'admin.users.disable',
+                                                            )}
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </>
+    );
+}
+
+AdminUsers.layout = {
+    breadcrumbs: [{ title: 'nav.users', href: '/admin/users' }],
+};

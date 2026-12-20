@@ -1,0 +1,25 @@
+---
+name: quan-ly-cong-viec
+description: Quyết định 21-12-2026 — không dùng Jira, hệ thống tự quản lý ticket kiểu Jira (Epic/Story/Task/Subtask/Bug, Kanban); Story là gốc; Admin hệ thống + thùng rác 30 ngày; audit log làm trước
+metadata:
+  type: project
+---
+
+Người dùng chốt ngày 21-12-2026, khi đang dựng schema giai đoạn 1:
+
+- **Không dùng Jira.** Hệ thống phải tự có quản lý công việc kiểu Jira: User Story, ticket, comment từng ticket, task, subtask, assignee, status, Kanban board. Câu gốc: "Tôi không dùng Jira. Tôi muốn làm hệ thống này có chức năng tương tự… Chỗ này cần lập kế hoạch lại."
+- Loại ticket: **Epic, User Story, Task + Subtask, Bug**. Bug dùng chung loại ticket với bug sinh từ lần chạy test.
+- **User Story là gốc**: REQ và test case gắn vào Story; STORY-… của repo skills nhập vào thành ticket Story. Truy vết: Epic → Story → REQ → TC → run → Bug.
+- Trạng thái: bộ cố định trước (To Do → In Progress → In Review → Testing → Done, + Blocked), tuỳ biến theo project để sau.
+- **Kanban trước, sprint sau.**
+- **Audit log làm trước** mọi tính năng khác; không sửa / xoá được.
+- **Vai trò** (chốt 21-12-2026, thay Admin / Lead / Tester / Viewer và "Super Admin"): **Admin** cao nhất toàn hệ thống; trong project: **Project Manager, QA (Tester), Developer, BA**. Người dùng sửa: "Project Manager chứ không phải Admin". **Phục hồi**: ai xoá thì người đó phục hồi được (kể cả QA / Tester; mục AI xoá thì người sở hữu token), thêm Project Manager của project và Admin. Xoá = thùng rác; **30 ngày** sau xoá vĩnh viễn: bỏ nội dung, chỉ giữ ID + người xoá + thời điểm (ID không bao giờ cấp lại).
+- Từ ngữ: "Đang dùng / Đã xoá / Đã xoá vĩnh viễn". Người dùng **không chấp nhận từ "bia mộ"**; dùng từ dễ hiểu như vô hiệu hoá, deleted, removed.
+- **Luồng người dùng** (chốt 21-12-2026): Admin tạo tài khoản theo từng project và chỉ định Project Manager; PM gán thành viên (Dev, BA, QA…) và **phân quyền chi tiết từng tài khoản** (vai trò = bộ quyền mặc định, PM bật / tắt thêm từng quyền). Tắt đăng ký công khai. **Chỉ Admin tạo tài khoản**; PM chỉ gán người đã có. Giao tài khoản bằng **email mời** kèm link đặt mật khẩu có hạn.
+- **Requirement và test case hầu như không tạo tay trên web**: nguồn chính là tải file Markdown / Excel lên, hoặc AI đẩy thẳng qua MCP / REST API. Web cho REQ / TC tập trung xem, lọc, so sánh phiên bản, review, gắn Story. Ticket thì ngược lại: làm chủ yếu trên web. **Markdown là định dạng chính**, Excel là phụ; mẫu Excel dùng đúng tên và thứ tự cột của file MD (13 cột test case, 7 cột requirement), không thêm cột riêng.
+- **Bắt buộc có cổng để AI đẩy dữ liệu lên tự động, liên tục** (REST API + MCP, theo lô, idempotent theo TC ID / REQ ID, có nguồn gốc và audit). Người dùng chốt cách dung hoà với hàng chờ duyệt ("ý này hay"): ghi thẳng, hoàn tác theo lô; thao tác nguy hiểm vào hàng chờ duyệt; token "tin cậy" (PM / Admin đánh dấu) ghi thẳng cả thao tác nguy hiểm. Đã sửa rule bao-mat.
+- Người dùng **duyệt cả 20 đề xuất** ở `docs/PLAN.md` mục 11.1 ("OK hết"), gồm ma trận quyền 9.1, PHP 8.4, TC đã chạy thì chỉ Deprecated không xoá. Người dùng muốn: chỗ nào cần hỏi thì liệt kê ngắn để họ confirm nhanh; cái gì đã rõ thì làm luôn, không hỏi lại.
+
+**Why:** người dùng tự quản lý dự án kiểm thử, không có Jira; cần một chỗ duy nhất từ story tới bug.
+
+**How to apply:** kế hoạch chi tiết ở `docs/PLAN.md` (lập lại 21-12-2026 bằng model Fable). Khi lập kế hoạch, người dùng muốn **dùng model Fable** (agent với `model: "fable"`). Xem [[lo-trinh-html]], [[huong-giao-dien]].

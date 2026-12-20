@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Enums\ProjectRole;
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use App\Models\User;
+use App\Services\MembershipService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Project = hệ thống / namespace của repo skills. Tạo project và chỉ định PM: chỉ Admin. Sửa thông tin: PM. */
+class ProjectController extends Controller
+{
+    public function __construct(private MembershipService $members) {}
+
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        $projects = $user->accessibleProjects()->withCount(['modules', 'requirements', 'testCases'])->orderBy('code')->get();
+
+        return Inertia::render('projects/index', [
+            'projects' => $projects->map(fn (Project $p) => [
+                'code' => $p->code,
+                'name' => $p->name,
+                'namespace' => $p->namespace,
+                'description' => $p->description,
+                'modules_count' => $p->modules_count,
+                'requirements_count' => $p->requirements_count,
+                'test_cases_count' => $p->test_cases_count,
+                'members_count' => $p->members()->distinct()->count('users.id'),
+                'my_roles' => $user->rolesInProject($p),
+            ]),
+            'can' => ['create' => $user->can('create', Project::class)],
+            'users' => $user->can('create', Project::class)
+                ? User::query()->whereNull('disabled_at')->orderBy('name')->get(['id', 'name', 'email'])
+                : [],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->authorize('create', Project::class);
+
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:20', 'regex:/^[A-Z][A-Z0-9]*$/', Rule::unique('projects', 'code')],
+            'name' => ['required', 'string', 'max:255'],
+            'namespace' => ['nullable', 'string', 'max:100', 'regex:/^_[a-z0-9-]+$/'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'manager_ids' => ['required', 'array', 'min:1'], // mỗi project có ít nhất một PM
+            'manager_ids.*' => ['integer', Rule::exists('users', 'id')->whereNull('disabled_at')],
+        ]);
+
+        $project = DB::transaction(function () use ($data, $request) {
+            $project = Project::create([...collect($data)->except('manager_ids')->all(), 'created_by' => $request->user()->id]);
+
+            foreach (array_unique($data['manager_ids']) as $id) {
+                $this->members->setRoles($project, User::query()->findOrFail((int) $id), [ProjectRole::ProjectManager->value], $request->user());
+            }
+
+            return $project;
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.created', ['code' => $project->code])]);
+
+        return redirect()->route('projects.show', $project);
+    }
+
+    public function show(Request $request, Project $project): Response
+    {
+        $this->authorize('view', $project);
+        $user = $request->user();
+
+        return Inertia::render('projects/show', [
+            'project' => $this->projectProps($project),
+            'modules' => $project->modules()->withCount(['requirements', 'testCases'])->get()
+                ->map(fn ($m) => [
+                    'id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name, 'folder' => $m->folder,
+                    'description' => $m->description, 'requirements_count' => $m->requirements_count, 'test_cases_count' => $m->test_cases_count,
+                ]),
+            'can' => $this->abilities($user, $project),
+        ]);
+    }
+
+    public function update(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('update', $project);
+
+        $project->update($request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'namespace' => ['nullable', 'string', 'max:100', 'regex:/^_[a-z0-9-]+$/'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.updated')]);
+
+        return back();
+    }
+
+    /** @return array<string, mixed> */
+    public static function projectProps(Project $project): array
+    {
+        return ['code' => $project->code, 'name' => $project->name, 'namespace' => $project->namespace, 'description' => $project->description];
+    }
+
+    /** @return array<string, bool> */
+    public static function abilities(User $user, Project $project): array
+    {
+        return [
+            'update' => $user->can('update', $project),
+            'manageModules' => $user->can('manageModules', $project),
+            'manageMembers' => $user->can('manageMembers', $project),
+            'assignManager' => $user->can('assignManager', $project),
+            'viewAudit' => $user->can('viewAudit', $project),
+            'manageTrash' => $user->can('manageTrash', $project),
+        ];
+    }
+}

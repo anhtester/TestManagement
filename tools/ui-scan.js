@@ -13,6 +13,8 @@ window.__scan = function () {
   const out = { native: [], small: [], stuck: [], contrast: [], cut: [], overflowX: document.documentElement.scrollWidth > innerWidth };
   document.querySelectorAll('select,input[type=date],input[type=file],input[type=color],input[type=checkbox],input[type=radio],[title]').forEach(el => {
     if (!vis(el)) return;
+    // control ẩn cho trình đọc màn hình / form (vd <select aria-hidden> Radix chèn để gửi form): người dùng không thấy
+    if (el.closest('[aria-hidden=true]')) return;
     if (el.matches('input[type=checkbox],input[type=radio]') && getComputedStyle(el).appearance === 'none') return;
     if (el.matches('[title]') && !el.getAttribute('title')) return;
     out.native.push(el.tagName + (el.type ? '[' + el.type + ']' : '') + '#' + (el.id || el.className));

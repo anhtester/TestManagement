@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Enums;
+
+/** Trạng thái REQ trong repo skills: 🟢 Active · 🟡 Changed · 🔴 Deprecated · ⚪ / ❔ chưa kiểm chứng. */
+enum RequirementStatus: string
+{
+    case Active = 'active';
+    case Changed = 'changed';
+    case Deprecated = 'deprecated';
+    case Unverified = 'unverified';
+
+    public static function fromCell(?string $cell): self
+    {
+        $cell = (string) $cell;
+
+        return match (true) {
+            str_contains($cell, '🔴') => self::Deprecated,
+            str_contains($cell, '🟡') => self::Changed,
+            str_contains($cell, '🟢') => self::Active,
+            default => self::Unverified,
+        };
+    }
+
+    public function emoji(): string
+    {
+        return match ($this) {
+            self::Active => '🟢',
+            self::Changed => '🟡',
+            self::Deprecated => '🔴',
+            self::Unverified => '⚪',
+        };
+    }
+}

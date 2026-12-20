@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Project;
+use App\Models\User;
+
+/**
+ * Quyền trên project (docs/PLAN.md mục 9.1). Admin hệ thống vượt mọi kiểm tra (Gate::before).
+ * Tạo, xoá project và chỉ định Project Manager: chỉ Admin.
+ */
+class ProjectPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return true;
+    }
+
+    public function view(User $user, Project $project): bool
+    {
+        return $user->isMemberOf($project);
+    }
+
+    public function create(User $user): bool
+    {
+        return false; // chỉ Admin
+    }
+
+    public function update(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'project.manage');
+    }
+
+    public function delete(User $user, Project $project): bool
+    {
+        return false; // chỉ Admin
+    }
+
+    public function manageModules(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'module.manage');
+    }
+
+    /** Gán thành viên (Dev, BA, QA), đổi vai trò, bật / tắt quyền chi tiết */
+    public function manageMembers(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'member.manage');
+    }
+
+    /** Chỉ định / gỡ Project Manager: chỉ Admin */
+    public function assignManager(User $user, Project $project): bool
+    {
+        return false;
+    }
+
+    public function viewAudit(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'audit.view');
+    }
+
+    /** Xem cả thùng rác của project và phục hồi mọi mục */
+    public function manageTrash(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'trash.restore_any');
+    }
+}

@@ -1,0 +1,374 @@
+import { Form, Head } from '@inertiajs/react';
+import { Boxes, Pencil, Plus } from 'lucide-react';
+import { useState } from 'react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
+import ProjectLayout from '@/layouts/project-layout';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+
+type ModuleRow = {
+    id: number;
+    prefix: string;
+    name: string;
+    folder: string | null;
+    description: string | null;
+    requirements_count: number;
+    test_cases_count: number;
+};
+
+function ModuleDialog({
+    project,
+    module,
+}: {
+    project: ProjectSummary;
+    module?: ModuleRow;
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const editing = module !== undefined;
+    const locked =
+        editing && module.requirements_count + module.test_cases_count > 0;
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                {editing ? (
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t('projects.module_edit', {
+                            prefix: module.prefix,
+                        })}
+                    >
+                        <Pencil />
+                    </Button>
+                ) : (
+                    <Button variant="outline">
+                        <Plus />
+                        {t('projects.module_add')}
+                    </Button>
+                )}
+            </DialogTrigger>
+            <DialogContent>
+                <DialogTitle>
+                    {editing
+                        ? t('projects.module_edit', { prefix: module.prefix })
+                        : t('projects.module_add')}
+                </DialogTitle>
+                <DialogDescription>
+                    {t('projects.module_help')}
+                </DialogDescription>
+                <Form
+                    action={
+                        editing
+                            ? `/projects/${project.code}/modules/${module.id}`
+                            : `/projects/${project.code}/modules`
+                    }
+                    method={editing ? 'patch' : 'post'}
+                    onSuccess={() => setOpen(false)}
+                    options={{ preserveScroll: true }}
+                    className="grid gap-5"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="field">
+                                <Label htmlFor="prefix">
+                                    {t('projects.prefix')}
+                                </Label>
+                                <Input
+                                    id="prefix"
+                                    name="prefix"
+                                    required
+                                    maxLength={30}
+                                    defaultValue={module?.prefix}
+                                    readOnly={locked}
+                                    placeholder="LOGIN"
+                                    className="font-mono uppercase"
+                                    aria-describedby="prefix-help"
+                                    aria-invalid={
+                                        errors.prefix ? true : undefined
+                                    }
+                                />
+                                <p id="prefix-help" className="help">
+                                    {t(
+                                        locked
+                                            ? 'projects.prefix_locked'
+                                            : 'projects.prefix_help',
+                                    )}
+                                </p>
+                                <InputError message={errors.prefix} />
+                            </div>
+                            <div className="field">
+                                <Label htmlFor="module-name">
+                                    {t('projects.module_name')}
+                                </Label>
+                                <Input
+                                    id="module-name"
+                                    name="name"
+                                    required
+                                    maxLength={255}
+                                    defaultValue={module?.name}
+                                    aria-invalid={
+                                        errors.name ? true : undefined
+                                    }
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+                            <div className="field">
+                                <Label htmlFor="folder">
+                                    {t('projects.folder')}
+                                </Label>
+                                <Input
+                                    id="folder"
+                                    name="folder"
+                                    maxLength={100}
+                                    defaultValue={module?.folder ?? ''}
+                                    placeholder="login"
+                                    className="font-mono"
+                                    aria-describedby="folder-help"
+                                    aria-invalid={
+                                        errors.folder ? true : undefined
+                                    }
+                                />
+                                <p id="folder-help" className="help">
+                                    {t('projects.folder_help')}
+                                </p>
+                                <InputError message={errors.folder} />
+                            </div>
+                            <DialogFooter className="gap-2">
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">
+                                        {t('common.cancel')}
+                                    </Button>
+                                </DialogClose>
+                                <Button type="submit" disabled={processing}>
+                                    {processing && <Spinner />}
+                                    {t('common.save')}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export default function ProjectShow({
+    project,
+    modules,
+    can,
+}: {
+    project: ProjectSummary;
+    modules: ModuleRow[];
+    can: ProjectAbilities;
+}) {
+    const t = useT();
+    const locale = useLocale();
+
+    return (
+        <>
+            <Head title={`${project.code} · ${project.name}`} />
+            <ProjectLayout project={project} can={can}>
+                {can.update && (
+                    <section className="card grid gap-5">
+                        <Heading
+                            variant="small"
+                            title={t('projects.info_title')}
+                            description={t('projects.info_description')}
+                        />
+                        <Form
+                            action={`/projects/${project.code}`}
+                            method="patch"
+                            options={{ preserveScroll: true }}
+                            className="grid gap-5"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <div className="grid gap-5 md:grid-cols-2">
+                                        <div className="field">
+                                            <Label htmlFor="p-name">
+                                                {t('projects.name')}
+                                            </Label>
+                                            <Input
+                                                id="p-name"
+                                                name="name"
+                                                required
+                                                maxLength={255}
+                                                defaultValue={project.name}
+                                                aria-invalid={
+                                                    errors.name
+                                                        ? true
+                                                        : undefined
+                                                }
+                                            />
+                                            <InputError message={errors.name} />
+                                        </div>
+                                        <div className="field">
+                                            <Label htmlFor="p-namespace">
+                                                {t('projects.namespace')}
+                                            </Label>
+                                            <Input
+                                                id="p-namespace"
+                                                name="namespace"
+                                                maxLength={100}
+                                                defaultValue={
+                                                    project.namespace ?? ''
+                                                }
+                                                placeholder="_book-api"
+                                                className="font-mono"
+                                                aria-invalid={
+                                                    errors.namespace
+                                                        ? true
+                                                        : undefined
+                                                }
+                                            />
+                                            <InputError
+                                                message={errors.namespace}
+                                            />
+                                        </div>
+                                        <div className="field md:col-span-2">
+                                            <Label htmlFor="p-description">
+                                                {t('projects.description')}
+                                            </Label>
+                                            <Textarea
+                                                id="p-description"
+                                                name="description"
+                                                rows={2}
+                                                maxLength={2000}
+                                                defaultValue={
+                                                    project.description ?? ''
+                                                }
+                                            />
+                                            <InputError
+                                                message={errors.description}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="form-actions">
+                                        <Button disabled={processing}>
+                                            {processing && <Spinner />}
+                                            {t('common.save')}
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </section>
+                )}
+
+                <section className="card grid gap-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <Heading
+                            variant="small"
+                            title={t('projects.modules_title')}
+                            description={t('projects.modules_description')}
+                        />
+                        {can.manageModules && (
+                            <ModuleDialog project={project} />
+                        )}
+                    </div>
+
+                    {modules.length === 0 ? (
+                        <div className="empty">
+                            <span
+                                className="stat__icon tone-teal"
+                                aria-hidden="true"
+                            >
+                                <Boxes />
+                            </span>
+                            <strong className="text-[var(--text)]">
+                                {t('projects.modules_empty')}
+                            </strong>
+                        </div>
+                    ) : (
+                        <div className="table-wrap">
+                            <table className="table" style={{ minWidth: 640 }}>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">
+                                            {t('projects.prefix')}
+                                        </th>
+                                        <th scope="col">
+                                            {t('projects.module_name')}
+                                        </th>
+                                        <th scope="col">
+                                            {t('projects.folder')}
+                                        </th>
+                                        <th scope="col" className="text-right">
+                                            {t('projects.stat.requirements')}
+                                        </th>
+                                        <th scope="col" className="text-right">
+                                            {t('projects.stat.test_cases')}
+                                        </th>
+                                        {can.manageModules && (
+                                            <th scope="col">
+                                                <span className="sr-only">
+                                                    {t('common.actions')}
+                                                </span>
+                                            </th>
+                                        )}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {modules.map((m) => (
+                                        <tr key={m.id}>
+                                            <td>
+                                                <span className="code-chip">
+                                                    {m.prefix}
+                                                </span>
+                                            </td>
+                                            <td>{m.name}</td>
+                                            <td className="font-mono text-[var(--muted)]">
+                                                {m.folder ?? '—'}
+                                            </td>
+                                            <td className="text-right">
+                                                {formatNumber(
+                                                    m.requirements_count,
+                                                    locale,
+                                                )}
+                                            </td>
+                                            <td className="text-right">
+                                                {formatNumber(
+                                                    m.test_cases_count,
+                                                    locale,
+                                                )}
+                                            </td>
+                                            {can.manageModules && (
+                                                <td className="text-right">
+                                                    <ModuleDialog
+                                                        project={project}
+                                                        module={m}
+                                                    />
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
+            </ProjectLayout>
+        </>
+    );
+}
+
+ProjectShow.layout = {
+    breadcrumbs: [{ title: 'nav.projects', href: '/projects' }],
+};

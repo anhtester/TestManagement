@@ -2,20 +2,29 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectRole;
 use App\Support\SecureUpload;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
+use Spatie\Permission\PermissionRegistrar;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * @property int $id
@@ -27,6 +36,10 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $bio
  * @property string|null $avatar_path
  * @property-read string|null $avatar
+ * @property bool $is_admin
+ * @property CarbonInterface|null $disabled_at
+ * @property CarbonInterface|null $invited_at
+ * @property CarbonInterface|null $invitation_accepted_at
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -43,7 +56,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * Ảnh đại diện lưu ngoài webroot (disk "local"), phục vụ qua URL ký có hạn (rule bao-mat).
@@ -56,6 +69,94 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return Attribute::get(fn (): ?string => $this->avatar_path
             ? SecureUpload::url($this->avatar_path, now()->addDay()->endOfDay())
             : null);
+    }
+
+    /** Nhật ký thay đổi tài khoản; không ghi mật khẩu, khoá 2FA, cài đặt giao diện. */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'email', 'phone', 'job_title', 'department', 'avatar_path', 'is_admin', 'disabled_at'])
+            ->logOnlyDirty()->dontLogEmptyChanges()->useLogName('user');
+    }
+
+    /**
+     * Có quyền $permission trong project không. Thứ tự (docs/PLAN.md mục 9.1): Admin → được hết;
+     * quyền bị PM tắt riêng → không; quyền được bật riêng → được; còn lại theo vai trò.
+     */
+    public function canInProject(Project|int $project, string $permission): bool
+    {
+        if ($this->is_admin) {
+            return true;
+        }
+
+        if ($this->disabled_at !== null) {
+            return false;
+        }
+
+        $projectId = $project instanceof Project ? $project->id : $project;
+
+        if (! in_array($permission, ProjectRole::VIEW, true)
+            && DB::table('member_permission_denials')
+                ->where(['project_id' => $projectId, 'user_id' => $this->id, 'permission' => $permission])->exists()) {
+            return false;
+        }
+
+        $registrar = app(PermissionRegistrar::class);
+        $previous = $registrar->getPermissionsTeamId();
+        $registrar->setPermissionsTeamId($projectId);
+        $this->unsetRelation('roles')->unsetRelation('permissions');
+
+        try {
+            return $this->hasPermissionTo($permission);
+        } catch (PermissionDoesNotExist) {
+            return false;
+        } finally {
+            $registrar->setPermissionsTeamId($previous);
+            $this->unsetRelation('roles')->unsetRelation('permissions');
+        }
+    }
+
+    public function isMemberOf(Project|int $project): bool
+    {
+        return $this->rolesInProject($project) !== [];
+    }
+
+    /**
+     * Các vai trò trong project (một người có thể nhiều vai trò, quyền cộng dồn).
+     *
+     * @return list<string>
+     */
+    public function rolesInProject(Project|int $project): array
+    {
+        $projectId = $project instanceof Project ? $project->id : $project;
+
+        return array_values(DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('model_has_roles.model_type', self::class)
+            ->where('model_has_roles.model_id', $this->id)
+            ->where('model_has_roles.project_id', $projectId)
+            ->orderBy('roles.name')->pluck('roles.name')
+            ->map(fn ($name): string => (string) $name)->all());
+    }
+
+    /**
+     * Project user được vào: Admin thấy tất cả.
+     *
+     * @return Builder<Project>
+     */
+    public function accessibleProjects(): Builder
+    {
+        if ($this->is_admin) {
+            return Project::query();
+        }
+
+        return Project::query()->whereIn('id', DB::table('model_has_roles')
+            ->where('model_type', self::class)->where('model_id', $this->id)->select('project_id'));
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->disabled_at !== null;
     }
 
     protected static function booted(): void
@@ -78,6 +179,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'preferences' => 'array',
+            'is_admin' => 'boolean',
+            'disabled_at' => 'datetime',
+            'invited_at' => 'datetime',
+            'invitation_accepted_at' => 'datetime',
         ];
     }
 }

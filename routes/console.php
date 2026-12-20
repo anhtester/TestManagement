@@ -6,3 +6,6 @@ use Illuminate\Support\Facades\Schedule;
 
 // dọn ảnh đại diện mồ côi, 3 giờ sáng mỗi ngày
 Schedule::command('avatars:prune')->dailyAt('03:00')->withoutOverlapping();
+
+// xoá vĩnh viễn mục trong thùng rác quá 30 ngày (chỉ giữ ID), 3 giờ 15 sáng mỗi ngày
+Schedule::command('trash:purge')->dailyAt('03:15')->withoutOverlapping();

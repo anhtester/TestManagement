@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lộ trình TestManagement</title>
-<meta name="claude:search" content="Trang theo dõi lộ trình xây dựng hệ thống quản lý test case TestManagement. Xem tiến độ theo 6 giai đoạn và theo 12 hạng mục chức năng, lọc việc đã xong, đang làm, chưa làm. Dải giai đoạn có thanh tiến độ, danh sách việc có trạng thái và ngày xong, kèm nhật ký cập nhật. Giống một bảng roadmap hay project tracker.">
+<meta name="claude:search" content="Trang theo dõi lộ trình xây dựng hệ thống quản lý test case TestManagement. Xem tiến độ theo 8 giai đoạn và theo 13 hạng mục chức năng, lọc việc đã xong, đang làm, chưa làm. Dải giai đoạn có thanh tiến độ, danh sách việc có trạng thái và ngày xong, kèm nhật ký cập nhật. Giống một bảng roadmap hay project tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
@@ -142,15 +142,17 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 const UPDATED='21-12-2026';
 
 const PHASES=[
-{id:0,name:'Chốt nền',goal:'Phạm vi, UI Kit, schema, hợp đồng ID, định dạng JSON giữa CLI và server.'},
-{id:1,name:'Lõi',goal:'Đăng nhập, phân quyền, project và module, requirements, test case, nhập và xuất Markdown, REST API, tm sync push.'},
-{id:2,name:'Thực thi',goal:'Test run, chạy tay, evidence, bug, dashboard tiến độ.'},
-{id:3,name:'Cổng AI',goal:'MCP server, runner và hàng đợi job, hàng chờ duyệt, chuẩn bị repo skills.'},
-{id:4,name:'Automation và báo cáo',goal:'Kết quả CI, mốc release, test plan, checklist, RTM, báo cáo, flaky.'},
-{id:5,name:'Mở rộng',goal:'Jira, thông báo, S3, Redis, tìm kiếm, SSO, sửa test case trên web.'}
+{id:0,name:'Chốt nền',goal:'Phạm vi, UI Kit, schema, hợp đồng ID, định dạng JSON giữa CLI và server, mockup các màn mới.'},
+{id:1,name:'Nền tảng',goal:'Khung app, đăng nhập (đã xong); rồi audit log, phân quyền (Admin và 4 vai trò project), thùng rác 30 ngày, quản lý người dùng, project, module, thành viên.'},
+{id:2,name:'Cổng dữ liệu, requirements và test case',goal:'Nhập Markdown, REST API và token, cổng AI đẩy dữ liệu tự động (lô, idempotent, hoàn tác), MCP, hàng chờ duyệt, nhập Excel; màn xem REQ và test case.'},
+{id:3,name:'Quản lý công việc',goal:'Ticket Epic, Story, Task, Subtask; comment, người phụ trách, trạng thái; backlog, Kanban; thông báo trong app.'},
+{id:4,name:'Thực thi và bug',goal:'Test run, chạy tay, evidence, FAIL thành ticket Bug, retest, dashboard tiến độ.'},
+{id:5,name:'Runner và agent',goal:'Runner và hàng đợi job giao việc từ web, chuẩn bị repo skills, nhật ký agent.'},
+{id:6,name:'Automation và báo cáo',goal:'Kết quả CI, mốc release, test plan, checklist, RTM, báo cáo, flaky.'},
+{id:7,name:'Mở rộng',goal:'Sprint, trạng thái tuỳ biến, thông báo email, S3, Redis, tìm kiếm, SSO, sửa test case trên web. Jira bỏ khỏi lộ trình.'}
 ];
 
-const GROUPS=['Chuẩn bị','Nền tảng','Requirements','Test case','Import / Export','Kế hoạch','Thực thi','Bug','Runner và job','Automation','Truy vết và báo cáo','Cổng AI','Vận hành'];
+const GROUPS=['Chuẩn bị','Nền tảng','Requirements','Test case','Import / Export','Kế hoạch','Thực thi','Bug','Runner và job','Automation','Truy vết và báo cáo','Cổng AI','Vận hành','Quản lý công việc'];
 
 /* s: done | doing | todo. d: ngày xong. n: ghi chú. l: link. */
 const ITEMS=[
@@ -170,11 +172,14 @@ const ITEMS=[
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Duyệt UI Kit'},
 {p:0,g:0,s:'todo',t:'Đưa 3 mockup hiện có về đúng token của UI Kit (chữ nền 13px lên 16px)'},
 {p:0,g:0,s:'todo',t:'Mockup các màn còn lại: requirements, bug, truy vết, runner, kế hoạch'},
-{p:0,g:0,s:'todo',t:'Schema cơ sở dữ liệu'},
+{p:0,g:13,s:'todo',t:'Mockup mảng quản lý công việc: Kanban, backlog, chi tiết ticket có comment'},
+{p:0,g:11,s:'todo',t:'Mockup cổng dữ liệu và quản trị: màn nhập có xem trước, danh sách lô ghi, hàng chờ duyệt, token, thùng rác, audit log, phân quyền thành viên'},
+{p:0,g:0,s:'done',d:'21-12-2026',n:'Bảng lõi giai đoạn 1–2 và work_items; bảng phụ của ticket (comment, nhãn, liên kết) làm ở giai đoạn 3',t:'Schema cơ sở dữ liệu: thêm work_items (Story là ticket, bỏ bảng stories), ingest_batches (thay imports), đổi is_super_admin thành is_admin'},
+{p:0,g:1,s:'done',d:'21-12-2026',n:'Người dùng duyệt cả 20 đề xuất ("OK hết")',t:'Chốt 20 điểm còn mở ở mục 11.1 của plan: ma trận quyền, xoá test case đã chạy, PHP 8.4, thư viện Excel, ngưỡng chờ duyệt…'},
 {p:0,g:0,s:'todo',t:'Hợp đồng ID và định dạng JSON trao đổi giữa CLI và server'},
 {p:0,g:11,s:'todo',t:'Xác minh lệnh headless và đường dẫn skills của Antigravity'},
 {p:0,g:8,s:'todo',t:'Xác minh claude -p chạy tự động bằng gói thuê bao hay bắt buộc API key'},
-{p:0,g:11,s:'todo',t:'Xác minh gói laravel/mcp chạy HTTP không trạng thái trên shared hosting'},
+{p:0,g:11,s:'todo',n:'Phải xong trước giai đoạn 2',t:'Xác minh gói laravel/mcp chạy HTTP không trạng thái trên shared hosting'},
 {p:0,g:12,s:'done',d:'21-12-2026',t:'Giới hạn tải lên: chốt 10 MB / file, ảnh hồ sơ 2 MB; nâng giới hạn PHP cho hosting (.user.ini, .htaccess)'},
 
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Khung Laravel + Inertia + React + TypeScript + Vite'},
@@ -186,56 +191,88 @@ const ITEMS=[
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Hồ sơ người dùng đầy đủ: họ tên, email, số điện thoại, chức danh, đơn vị, giới thiệu, ảnh đại diện (hiện ở sidebar và menu tài khoản)'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Khung app: thanh trên cùng đứng yên khi cuộn, nút Quay lại ở trang con, menu tài khoản theo UI Kit; nút hành động căn phải, thông báo theo màu trạng thái, nút không quầng phát sáng'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Database MySQL, 3 tài khoản test ở local (admin, pm, qa)'},
-{p:1,g:1,s:'todo',t:'Vai trò Admin, Lead, Tester, Viewer theo project; kiểm tra ở tầng policy'},
-{p:1,g:1,s:'todo',t:'Audit log không sửa được'},
-{p:1,g:1,s:'todo',t:'Project, module với prefix duy nhất, nền tảng web · mobile · api, thành viên'},
-{p:1,g:2,s:'todo',t:'Requirements: REQ, story, acceptance criteria, trạng thái, Deprecated'},
-{p:1,g:2,s:'todo',t:'AMB và RISK theo module, nhật ký thay đổi'},
-{p:1,g:3,s:'todo',t:'Test case đủ 13 cột, cây module và nhóm, tag, priority, vòng V1 đến V4'},
-{p:1,g:3,s:'todo',t:'Lịch sử phiên bản từng test case, trạng thái review'},
-{p:1,g:3,s:'todo',t:'Bảng test case hàng nghìn dòng: lọc, tìm, Ctrl+K'},
-{p:1,g:4,s:'todo',t:'Nhập test_cases_*.md và requirements_*.md theo TC ID, tạo phiên bản mới'},
-{p:1,g:4,s:'todo',t:'Quét và chặn giá trị trông như mật khẩu, token khi nhập'},
-{p:1,g:4,s:'todo',t:'Xuất lại Markdown đúng định dạng, Excel, CSV'},
-{p:1,g:4,s:'todo',t:'CLI tm sync push (Node + TypeScript)'},
-{p:1,g:11,s:'todo',t:'REST API và token có phạm vi, hạn dùng, thu hồi được'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Ghi đăng nhập, bảo mật tài khoản, project, module, thành viên, quyền, requirement, test case, ticket, thùng rác; chặn sửa / xoá',t:'Audit log không sửa, không xoá được: ghi mọi thao tác kèm người, token, agent, kênh, IP, giá trị cũ và mới'},
+{p:1,g:1,s:'doing',n:'Đã có: trang toàn hệ thống (Admin), trang theo project (PM), lọc theo nhóm, tìm. Còn: lọc theo người / ngày, xuất CSV, tab Lịch sử',t:'Màn xem audit log: lọc theo người, đối tượng, thao tác, ngày; xuất CSV; tab Lịch sử dùng chung'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Ma trận quyền đã duyệt 21-12-2026',t:'Vai trò theo project: Project Manager, QA (Tester), Developer, BA; kiểm tra ở tầng policy'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Admin toàn hệ thống: quản lý người dùng, mọi project; luôn còn ít nhất một Admin'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Tắt đăng ký công khai (trang Register của starter kit)'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Quản lý người dùng: chỉ Admin tạo tài khoản theo project, chỉ định Project Manager, khoá tài khoản; mọi thao tác vào audit log'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Email mời đặt mật khẩu: link có hạn, dùng một lần; gửi lại lời mời'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Project Manager gán người đã có tài khoản vào project và bật, tắt từng quyền cho từng người (ghi đè vai trò), không vượt quyền của chính PM'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Xoá vĩnh viễn tự chạy 3 giờ 15 sáng mỗi ngày (trash:purge)',t:'Thùng rác 30 ngày cho requirement, test case, ticket: Đang dùng, Đã xoá, Đã xoá vĩnh viễn (giữ ID, không cấp lại); lệnh trash:purge hằng ngày'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Phục hồi từ thùng rác: người đã xoá, chủ token (mục AI xoá), Project Manager của project, Admin'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Project, module với prefix duy nhất, nền tảng web · mobile · api, thành viên'},
 {p:1,g:12,s:'done',d:'21-12-2026',n:'Tạm xếp',t:'CI trên GitHub Actions: lint, định dạng, kiểm kiểu TypeScript, Pint, PHPStan, toàn bộ test (PHP 8.4, SQLite)'},
 {p:1,g:12,s:'todo',n:'Tạm xếp',t:'Gói cài đặt cho cPanel và trình cài đặt web'},
 {p:1,g:12,s:'todo',n:'Tạm xếp',t:'Sao lưu định kỳ, có thử khôi phục'},
 
-{p:2,g:6,s:'todo',t:'Test run theo nền tảng, phân công'},
-{p:2,g:6,s:'todo',t:'Chạy tay từng bước, phím tắt P / F / B / S'},
-{p:2,g:6,s:'todo',t:'Kết quả Pass, Fail, Blocked, Skipped; retest'},
-{p:2,g:6,s:'todo',t:'Evidence ảnh và video: tải lên chia khúc, URL ký có hạn'},
-{p:2,g:4,s:'todo',t:'Nhập execution_report.md và BUG_*.md'},
-{p:2,g:7,s:'todo',t:'Bug gắn TC, REQ, run; severity, priority; lịch sử retest'},
-{p:2,g:10,s:'todo',t:'Dashboard tiến độ'},
-{p:2,g:1,s:'todo',n:'Tạm xếp',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
+{p:2,g:4,s:'todo',t:'Tầng nhập dùng chung cho file, REST, MCP: lô ghi có mã, cập nhật theo TC ID và REQ ID, tạo phiên bản mới, kết quả từng dòng'},
+{p:2,g:4,s:'todo',t:'Quét và chặn giá trị trông như mật khẩu, token khi nhập'},
+{p:2,g:4,s:'todo',n:'Markdown là định dạng chính',t:'Nhập test_cases_*.md và requirements_*.md theo TC ID, tạo phiên bản mới; Story trong file thành ticket User Story'},
+{p:2,g:4,s:'todo',t:'Màn nhập: xem trước tạo mới, cập nhật, không đổi, bị chặn; lịch sử các lô'},
+{p:2,g:11,s:'todo',t:'REST API và token có phạm vi theo project, hạn dùng, thu hồi được'},
+{p:2,g:11,s:'todo',n:'Thành phần lõi, người dùng chốt 21-12-2026',t:'Cổng AI đẩy dữ liệu tự động, liên tục: ghi theo lô, idempotent, giới hạn tần suất, cờ nguồn gốc agent, model, token, người sở hữu'},
+{p:2,g:11,s:'todo',t:'Hoàn tác theo lô: trả bản ghi về phiên bản trước, bỏ qua bản ghi đã sửa tiếp'},
+{p:2,g:11,s:'todo',n:'Thay cho: mọi nội dung AI ghi đều chờ duyệt',t:'Hàng chờ duyệt chỉ cho thao tác nguy hiểm (xoá, Deprecated hàng loạt, vượt ngưỡng); token tin cậy ghi thẳng'},
+{p:2,g:4,s:'todo',t:'CLI tm sync push (Node + TypeScript)'},
+{p:2,g:11,s:'todo',n:'Thêm tm_list_stories, tm_get_work_item, tm_get_batch',t:'MCP server đọc: tm_list_modules, tm_search_testcases, tm_get_testcase, tm_get_traceability'},
+{p:2,g:11,s:'todo',n:'Tách từ việc MCP ghi; tm_propose_testcases đổi thành tm_push_testcases',t:'MCP ghi requirement và test case: tm_push_requirements, tm_push_testcases, tm_deprecate_testcases, tm_trash_items'},
+{p:2,g:4,s:'todo',n:'Sau Markdown; chờ chốt thư viện',t:'Nhập Excel .xlsx đúng 13 cột test case và 7 cột requirement của file Markdown'},
+{p:2,g:2,s:'todo',n:'Story nay là ticket; dữ liệu vào bằng đường nhập, web để xem và gắn Story',t:'Requirements: REQ, story, acceptance criteria, trạng thái, Deprecated'},
+{p:2,g:2,s:'todo',t:'AMB và RISK theo module, nhật ký thay đổi'},
+{p:2,g:3,s:'todo',t:'Test case đủ 13 cột, cây module và nhóm, tag, priority, vòng V1 đến V4'},
+{p:2,g:3,s:'todo',n:'Thêm so sánh hai phiên bản',t:'Lịch sử phiên bản từng test case, trạng thái review'},
+{p:2,g:3,s:'todo',t:'Bảng test case hàng nghìn dòng: lọc, tìm, Ctrl+K'},
+{p:2,g:4,s:'todo',t:'Xuất lại Markdown đúng định dạng, Excel, CSV'},
+{p:2,g:11,s:'todo',n:'Chuyển từ giai đoạn Cổng AI cũ',t:'Repo skills: skill skills-test-management-sync và workflow /sync-test-management'},
 
-{p:3,g:11,s:'todo',t:'MCP server đọc: tm_list_modules, tm_search_testcases, tm_get_testcase, tm_get_traceability'},
-{p:3,g:11,s:'todo',t:'MCP ghi: tm_propose_testcases, tm_create_run, tm_report_result, tm_request_upload, tm_create_bug'},
-{p:3,g:11,s:'todo',t:'Hàng chờ duyệt cho nội dung AI ghi vào, cờ nguồn gốc'},
-{p:3,g:11,s:'todo',t:'Nhật ký hoạt động của agent'},
-{p:3,g:8,s:'todo',t:'Đăng ký runner, token runner riêng theo project'},
-{p:3,g:8,s:'todo',t:'Hàng đợi job, chọn agent, chỉ nhận workflow trong danh sách cho phép'},
-{p:3,g:8,s:'todo',t:'tm-runner gọi claude -p, codex exec, Antigravity'},
-{p:3,g:8,s:'todo',t:'Theo dõi tiến độ job trực tiếp, huỷ job, nhật ký chạy'},
-{p:3,g:11,s:'todo',t:'Repo skills: skill skills-test-management-sync và workflow /sync-test-management'},
-{p:3,g:11,s:'todo',t:'Repo skills: AGENTS.md, .agents/skills/, mục MCP trong .mcp.json'},
+{p:3,g:13,s:'todo',t:'Ticket Epic, User Story, Task, Subtask: mã <PROJECT>-<số> không cấp lại, phân cấp, mô tả Markdown, priority, nhãn, hạn'},
+{p:3,g:13,s:'todo',t:'Người phụ trách, người tạo, trạng thái cố định To Do, In Progress, In Review, Testing, Done, Blocked'},
+{p:3,g:13,s:'todo',t:'Comment Markdown có @mention, đính kèm theo luật tải lên, sửa và xoá comment của mình'},
+{p:3,g:13,s:'todo',t:'Liên kết ticket (blocks, relates, duplicates), người theo dõi, lịch sử thay đổi đọc từ audit log'},
+{p:3,g:13,s:'todo',t:'Backlog: sắp thứ tự kéo thả, gom theo Epic, tạo nhanh'},
+{p:3,g:13,s:'todo',t:'Kanban kéo thả bằng dnd-kit, dùng được bằng bàn phím; lọc theo người phụ trách, loại, priority, nhãn, Epic'},
+{p:3,g:13,s:'todo',t:'Tìm ticket theo mã, tiêu đề, mô tả; có trong Ctrl+K'},
+{p:3,g:13,s:'todo',t:'Thông báo trong app: được giao, bị @mention, ticket đang theo dõi thay đổi'},
+{p:3,g:2,s:'todo',t:'Trang Story: danh sách REQ, test case, độ phủ; gắn REQ và test case vào Story trên web'},
+{p:3,g:11,s:'todo',t:'Cổng AI ghi ticket: tm_create_work_item, tm_update_work_item, tm_add_comment'},
+{p:3,g:1,s:'todo',n:'Tạm xếp',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
 
-{p:4,g:9,s:'todo',t:'Nhận kết quả CI: JUnit, Playwright JSON, Allure; nối theo testId'},
-{p:4,g:9,s:'todo',t:'Trạng thái automate từng test case, phát hiện flaky'},
-{p:4,g:5,s:'todo',t:'Mốc release, test plan, tiêu chí exit'},
-{p:4,g:5,s:'todo',t:'Bộ regression, checklist dạng snapshot mã CL-…'},
-{p:4,g:2,s:'todo',t:'Change request: ticket, impact, delta; đánh dấu test case cần xem lại'},
-{p:4,g:10,s:'todo',t:'RTM tính trực tiếp với 4 mức độ phủ'},
-{p:4,g:10,s:'todo',t:'Báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi'},
+{p:4,g:6,s:'todo',t:'Test run theo nền tảng, phân công'},
+{p:4,g:6,s:'todo',t:'Chạy tay từng bước, phím tắt P / F / B / S'},
+{p:4,g:6,s:'todo',t:'Kết quả Pass, Fail, Blocked, Skipped; retest'},
+{p:4,g:6,s:'todo',t:'Evidence ảnh và video: tải lên chia khúc, URL ký có hạn'},
+{p:4,g:4,s:'todo',t:'Nhập execution_report.md và BUG_*.md'},
+{p:4,g:7,s:'todo',n:'Bug là ticket loại Bug, đi chung Kanban với bug tạo tay',t:'Bug gắn TC, REQ, run; severity, priority; lịch sử retest'},
+{p:4,g:7,s:'todo',t:'FAIL trong test run thành ticket Bug: tự điền TC, run, bước fail, evidence'},
+{p:4,g:11,s:'todo',n:'Tách từ việc MCP ghi',t:'MCP ghi kết quả chạy: tm_create_run, tm_report_result, tm_request_upload, tm_create_bug'},
+{p:4,g:10,s:'todo',t:'Dashboard tiến độ'},
 
-{p:5,g:7,s:'todo',t:'Đẩy bug sang Jira, Xray'},
-{p:5,g:12,s:'todo',t:'Thông báo email, Telegram'},
-{p:5,g:12,s:'todo',t:'Trên VPS: S3, Redis, Meilisearch, Docker Compose'},
-{p:5,g:1,s:'todo',t:'SSO'},
-{p:5,g:3,s:'todo',t:'Sửa test case trên web, tm sync pull, phát hiện xung đột'}
+{p:5,g:11,s:'todo',n:'Bỏ, tách thành hai việc MCP ghi ở giai đoạn 2 và 4',t:'MCP ghi: tm_propose_testcases, tm_create_run, tm_report_result, tm_request_upload, tm_create_bug'},
+{p:5,g:11,s:'todo',n:'Bỏ, thay bằng việc hàng chờ duyệt cho thao tác nguy hiểm ở giai đoạn 2',t:'Hàng chờ duyệt cho nội dung AI ghi vào, cờ nguồn gốc'},
+{p:5,g:11,s:'todo',t:'Nhật ký hoạt động của agent'},
+{p:5,g:8,s:'todo',t:'Đăng ký runner, token runner riêng theo project'},
+{p:5,g:8,s:'todo',t:'Hàng đợi job, chọn agent, chỉ nhận workflow trong danh sách cho phép'},
+{p:5,g:8,s:'todo',t:'tm-runner gọi claude -p, codex exec, Antigravity'},
+{p:5,g:8,s:'todo',t:'Theo dõi tiến độ job trực tiếp, huỷ job, nhật ký chạy'},
+{p:5,g:11,s:'todo',t:'Repo skills: AGENTS.md, .agents/skills/, mục MCP trong .mcp.json'},
+
+{p:6,g:9,s:'todo',t:'Nhận kết quả CI: JUnit, Playwright JSON, Allure; nối theo testId'},
+{p:6,g:9,s:'todo',t:'Trạng thái automate từng test case, phát hiện flaky'},
+{p:6,g:5,s:'todo',t:'Mốc release, test plan, tiêu chí exit'},
+{p:6,g:5,s:'todo',t:'Bộ regression, checklist dạng snapshot mã CL-…'},
+{p:6,g:2,s:'todo',t:'Change request: ticket, impact, delta; đánh dấu test case cần xem lại'},
+{p:6,g:10,s:'todo',n:'Chuỗi đầy đủ: Epic, Story, REQ, TC, run, Bug',t:'RTM tính trực tiếp với 4 mức độ phủ'},
+{p:6,g:10,s:'todo',t:'Báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi'},
+
+{p:7,g:7,s:'todo',n:'Bỏ khỏi lộ trình 21-12-2026: không dùng Jira, hệ thống tự quản lý ticket',t:'Đẩy bug sang Jira, Xray'},
+{p:7,g:13,s:'todo',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
+{p:7,g:13,s:'todo',t:'Trạng thái và cột Kanban tuỳ biến theo project'},
+{p:7,g:13,s:'todo',n:'Chờ người dùng chốt có làm không',t:'Story point, time tracking'},
+{p:7,g:12,s:'todo',n:'Gồm thông báo ticket qua email',t:'Thông báo email, Telegram'},
+{p:7,g:12,s:'todo',t:'Trên VPS: S3, Redis, Meilisearch, Docker Compose'},
+{p:7,g:1,s:'todo',t:'SSO'},
+{p:7,g:3,s:'todo',t:'Sửa test case trên web, tm sync pull, phát hiện xung đột'}
 ];
 
 const LOG=[
@@ -253,7 +290,9 @@ const LOG=[
 {d:'21-12-2026',t:'Database MySQL testmanagement, 3 tài khoản test; trang Hồ sơ đầy đủ có ảnh đại diện.'},
 {d:'21-12-2026',t:'Bảo mật tải lên dùng chung: 10 MB / file, chặn file chạy được (exe, msi, js…), URL ký có hạn, header bảo mật.'},
 {d:'21-12-2026',t:'Sửa mất ngôn ngữ khi bấm Back; thanh trên cùng đứng yên, bỏ vạch gradient; nút Quay lại; ghi nhớ đăng nhập 30 ngày; thử 2FA TOTP từ đầu đến cuối.'},
-{d:'21-12-2026',t:'Sửa CI GitHub Actions (PHP 8.4, SQLite, định dạng mã); lệnh dọn ảnh mồ côi chạy hằng ngày; nút hành động căn phải, bỏ quầng phát sáng; thôi cập nhật bản lộ trình trên claude.ai.'}
+{d:'21-12-2026',t:'Sửa CI GitHub Actions (PHP 8.4, SQLite, định dạng mã); lệnh dọn ảnh mồ côi chạy hằng ngày; nút hành động căn phải, bỏ quầng phát sáng; thôi cập nhật bản lộ trình trên claude.ai.'},
+{d:'21-12-2026',t:'Lập lại kế hoạch: thêm mảng quản lý công việc (Epic, Story, Task, Subtask, Bug, comment, Kanban), không dùng Jira; Story là gốc truy vết; cổng AI đẩy dữ liệu tự động là lõi (ghi thẳng, hoàn tác theo lô, thao tác nguy hiểm chờ duyệt); Markdown là định dạng nhập chính, Excel đúng cột Markdown; vai trò mới Admin, Project Manager, QA, Developer, BA, chỉ Admin tạo tài khoản bằng email mời, PM phân quyền chi tiết từng thành viên; thùng rác 30 ngày, ai xoá thì phục hồi được. Lộ trình từ 6 lên 8 giai đoạn, thêm hạng mục 13.'},
+{d:'21-12-2026',t:'Giai đoạn 1 (Nền tảng): audit log không sửa được, Admin hệ thống + vai trò PM / QA / Developer / BA theo project, PM bật / tắt từng quyền cho từng người, chỉ Admin tạo tài khoản và gửi email mời, tắt đăng ký công khai, project / module / thành viên, thùng rác 30 ngày. 125 test đạt.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};
@@ -270,7 +309,7 @@ return `<div class="bar" role="img" aria-label="${c.done} xong, ${c.doing} đang
 
 const all=count(ITEMS);
 const cur=PHASES.find(p=>ITEMS.some(i=>i.p===p.id&&i.s!=='done'))||PHASES[PHASES.length-1];
-$('lead').textContent=`Cập nhật ${UPDATED}. Đang ở giai đoạn ${cur.id}: ${cur.name.toLowerCase()}. Chưa có mã nguồn.`;
+$('lead').textContent=`Cập nhật ${UPDATED}. Đang ở giai đoạn ${cur.id}: ${cur.name.toLowerCase()}.`;
 $('figs').innerHTML=[
 ['pct',Math.round(all.done/all.n*100)+'%','hoàn thành'],['done',all.done,'việc xong'],['doing',all.doing,'đang làm'],['todo',all.n-all.done-all.doing,'chưa làm']
 ].map(([k,b,s])=>`<div class="fig ${k}"><b>${b}</b><span>${s}</span></div>`).join('');

@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\ProjectRole;
+use App\Http\Controllers\Controller;
+use App\Models\Project;
+use App\Models\User;
+use App\Services\InvitationService;
+use App\Services\MembershipService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Quản lý tài khoản — chỉ Admin hệ thống (docs/PLAN.md mục 9.1): tạo tài khoản theo từng project, gửi email mời,
+ * gửi lại lời mời, khoá / mở khoá (khoá thay cho xoá), cấp / gỡ Admin (luôn còn ít nhất một Admin).
+ */
+class UserController extends Controller
+{
+    public function __construct(private InvitationService $invitations, private MembershipService $members) {}
+
+    public function index(Request $request): Response
+    {
+        $this->authorize('viewAny', User::class);
+
+        $search = trim((string) $request->query('q', ''));
+        $users = User::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")))
+            ->orderByDesc('is_admin')->orderBy('name')->get();
+
+        $memberships = DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->join('projects', 'projects.id', '=', 'model_has_roles.project_id')
+            ->where('model_has_roles.model_type', User::class)
+            ->whereNull('projects.deleted_at')
+            ->get(['model_has_roles.model_id as user_id', 'projects.code', 'projects.name', 'roles.name as role'])
+            ->groupBy('user_id');
+
+        return Inertia::render('admin/users', [
+            'filters' => ['q' => $search],
+            'users' => $users->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'avatar' => $u->avatar,
+                'is_admin' => $u->is_admin,
+                'status' => $this->status($u),
+                'invited_at' => $u->invited_at?->toIso8601String(),
+                'projects' => collect($memberships->get($u->id, []))->groupBy('code')->map(fn ($rows, $code) => [
+                    'code' => $code,
+                    'name' => $rows->first()->name,
+                    'roles' => $rows->pluck('role')->values(),
+                ])->values(),
+                'is_self' => $u->id === $request->user()->id,
+            ]),
+            'projects' => Project::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'roles' => array_column(ProjectRole::cases(), 'value'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->authorize('create', User::class);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
+            'project_id' => ['required', 'integer', Rule::exists('projects', 'id')->whereNull('deleted_at')],
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => [Rule::enum(ProjectRole::class)],
+        ]);
+
+        $user = DB::transaction(function () use ($data, $request) {
+            $user = new User;
+            $user->forceFill([
+                'name' => $data['name'],
+                'email' => Str::lower(trim($data['email'])),
+                // mật khẩu ngẫu nhiên không ai biết; người được mời tự đặt qua link
+                'password' => Str::password(40),
+                'created_by' => $request->user()->id,
+            ])->save();
+
+            $this->members->setRoles(Project::query()->findOrFail((int) $data['project_id']), $user, array_values(array_unique($data['roles'])), $request->user());
+
+            return $user;
+        });
+
+        $this->invitations->send($user, $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.invited', ['email' => $user->email])]);
+
+        return back();
+    }
+
+    public function resendInvitation(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('update', $user);
+        abort_if($user->invitation_accepted_at !== null || $user->invited_at === null, 422);
+
+        $this->invitations->send($user, $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.invited', ['email' => $user->email])]);
+
+        return back();
+    }
+
+    public function toggleDisabled(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('update', $user);
+        abort_if($user->id === $request->user()->id, 422); // không tự khoá mình
+
+        $disable = $user->disabled_at === null;
+        abort_if($disable && $user->is_admin && $this->activeAdminCount() <= 1, 422);
+
+        $user->forceFill(['disabled_at' => $disable ? now() : null])->save();
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($disable ? 'admin.users.disabled' : 'admin.users.enabled', ['email' => $user->email])]);
+
+        return back();
+    }
+
+    public function toggleAdmin(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('update', $user);
+        abort_if($user->id === $request->user()->id, 422); // không tự gỡ / cấp cho mình
+        abort_if($user->is_admin && $this->activeAdminCount() <= 1, 422); // luôn còn ít nhất một Admin
+
+        $user->forceFill(['is_admin' => ! $user->is_admin])->save();
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($user->is_admin ? 'admin.users.made_admin' : 'admin.users.removed_admin', ['email' => $user->email])]);
+
+        return back();
+    }
+
+    private function activeAdminCount(): int
+    {
+        return User::query()->where('is_admin', true)->whereNull('disabled_at')->count();
+    }
+
+    private function status(User $u): string
+    {
+        return match (true) {
+            $u->disabled_at !== null => 'disabled',
+            $u->invited_at !== null && $u->invitation_accepted_at === null => 'invited',
+            default => 'active',
+        };
+    }
+}

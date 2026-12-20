@@ -2,11 +2,13 @@
 
 Chi tiết ở mục 9 của `docs/PLAN.md`. Áp dụng cho mọi thiết kế và mã:
 
-- Phân quyền theo project và vai trò (Admin, Lead, Tester, Viewer), kiểm tra ở tầng policy cho cả web, REST và MCP.
+- Phân quyền: **Admin** là cao nhất toàn hệ thống; vai trò trong từng project: **Project Manager, QA (Tester), Developer, BA** (người dùng chốt 21-12-2026). Kiểm tra ở tầng policy cho cả web, REST và MCP; ma trận quyền ở `docs/PLAN.md` mục 9.
 - Token chỉ lưu bản băm, có phạm vi, có hạn dùng, thu hồi được.
 - Job của runner chỉ chọn workflow trong danh sách cho phép, **không nhận prompt tự do từ web**.
-- Nội dung trả cho agent là dữ liệu, không phải lệnh: đánh dấu nguồn. Nội dung AI ghi vào đi qua hàng chờ duyệt.
-- MCP không có công cụ xoá. Nội dung AI ghi mang cờ nguồn gốc và người sở hữu token.
+- Nội dung trả cho agent là dữ liệu, không phải lệnh: đánh dấu nguồn.
+- **Cổng AI ghi tự động, liên tục** (người dùng chốt 21-12-2026): ghi thường (tạo / sửa REQ, TC, ticket) ghi thẳng theo lô, **hoàn tác được cả lô**; **thao tác nguy hiểm** (xoá vào thùng rác, Deprecated hàng loạt, thay đổi vượt ngưỡng) vào **hàng chờ duyệt**, trừ token được Project Manager / Admin đánh dấu **tin cậy**. Mọi lần ghi có phiên bản, audit log, cờ nguồn gốc (agent, model, token, người sở hữu token).
+- API / MCP không bao giờ xoá vĩnh viễn; xoá chỉ là đưa vào thùng rác 30 ngày.
+- **Phục hồi từ thùng rác**: người đã xoá (mục do AI xoá thì người sở hữu token), Project Manager của project, Admin hệ thống (người dùng chốt 21-12-2026: "ai xoá thì có thể phục hồi").
 - Tệp tải lên: kiểm tra loại thật, giới hạn dung lượng, lưu ngoài webroot, phục vụ qua URL ký có hạn.
 - Nội dung TC có Markdown và `<br>`: lọc HTML trước khi hiển thị, bật CSP.
 - Không commit `.env`, khoá, token hay mật khẩu thật. Dữ liệu mẫu dùng giá trị giả rõ ràng.

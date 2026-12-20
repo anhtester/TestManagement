@@ -15,6 +15,6 @@ Người dùng dặn ngày 21-12-2026: "Từ bây giờ không cần bật wamp,
 - Nếu người dùng tự bật WAMP sau đó thì dịch vụ sẽ báo trùng cổng: dừng tiến trình mysqld mình đã bật trước.
 - **Mở là phải full maximize** (người dùng nhắc lại 21-12-2026): Playwright hay mở tab mới khi tab cũ bị đóng, tab mới không giữ trạng thái maximize. Ngay sau mỗi lần mở trang để người dùng xem, maximize qua CDP trước mọi thao tác khác, rồi kiểm `outerWidth == screen.availWidth` và `outerHeight == screen.availHeight`.
 - **Cả cửa sổ phụ** (người dùng nhắc lần 3, 21-12-2026): `browser.newContext()` để đăng nhập tài khoản khác cũng mở một cửa sổ mới, người dùng nhìn thấy. Tạo bằng `newContext({ viewport: null })` rồi maximize qua CDP ngay sau `newPage()`; cần thử bề rộng nhỏ thì `setViewportSize` sau khi đã maximize. Mẫu: hàm `maximize` trong `tools/ui-scan-app.js`.
-- Tài khoản test ở local: `admin@example.com`, `pm@example.com`, `qa@example.com`, mật khẩu chung trong `database/seeders/DatabaseSeeder.php`.
+- Tài khoản test ở local (seed): `admin@example.com` là **Admin hệ thống**, `pm@example.com` là **PM** và `qa@example.com` là **QA** của project mẫu **CRM**; mật khẩu chung trong `database/seeders/DatabaseSeeder.php`. Bộ dò `tools/ui-scan-app.js` đăng nhập bằng admin và trả lại cài đặt giao diện như cũ sau khi dò.
 
 Liên quan: [[chay-app]], [[kiem-tra-giao-dien]].

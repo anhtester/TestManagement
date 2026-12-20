@@ -2,70 +2,78 @@ import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
 import { login } from '@/routes';
-import { store } from '@/routes/register';
 
-type Props = {
+/** Người được Admin mời tự đặt mật khẩu lần đầu (link có hạn 48 giờ, dùng một lần). */
+export default function AcceptInvitation({
+    token,
+    valid,
+    name,
+    email,
+    passwordRules,
+}: {
+    token: string;
+    valid: boolean;
+    name: string | null;
+    email: string | null;
     passwordRules: string;
-};
-
-export default function Register({ passwordRules }: Props) {
+}) {
     const t = useT();
+
+    if (!valid) {
+        return (
+            <>
+                <Head title={t('invite.head')} />
+                <Alert variant="warning" className="mb-4">
+                    <AlertDescription>{t('invite.invalid')}</AlertDescription>
+                </Alert>
+                <p className="text-center">
+                    <TextLink href={login()}>{t('auth.login.submit')}</TextLink>
+                </p>
+            </>
+        );
+    }
 
     return (
         <>
-            <Head title={t('auth.register.head')} />
+            <Head title={t('invite.head')} />
             <Form
-                {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
-                disableWhileProcessing
+                action={`/invitation/${token}`}
+                method="post"
+                resetOnError
                 className="grid gap-5"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="field">
-                            <Label htmlFor="name">{t('auth.name')}</Label>
-                            <Input
-                                id="name"
-                                type="text"
-                                required
-                                autoFocus
-                                autoComplete="name"
-                                name="name"
-                                placeholder={t('auth.name_placeholder')}
-                                aria-invalid={errors.name ? true : undefined}
-                            />
-                            <InputError message={errors.name} />
-                        </div>
-
+                        <p className="muted">
+                            {t('invite.welcome', { name: name ?? '' })}
+                        </p>
                         <div className="field">
                             <Label htmlFor="email">{t('auth.email')}</Label>
                             <Input
                                 id="email"
                                 type="email"
-                                required
-                                autoComplete="email"
-                                name="email"
-                                placeholder="email@example.com"
-                                aria-invalid={errors.email ? true : undefined}
+                                value={email ?? ''}
+                                autoComplete="username"
+                                readOnly
                             />
-                            <InputError message={errors.email} />
                         </div>
-
                         <div className="field">
                             <Label htmlFor="password">
-                                {t('auth.password')}
+                                {t('auth.new_password')}
                             </Label>
                             <PasswordInput
                                 id="password"
-                                required
-                                autoComplete="new-password"
                                 name="password"
+                                required
+                                autoFocus
+                                autoComplete="new-password"
                                 passwordrules={passwordRules}
                                 aria-invalid={
                                     errors.password ? true : undefined
@@ -73,44 +81,28 @@ export default function Register({ passwordRules }: Props) {
                             />
                             <InputError message={errors.password} />
                         </div>
-
                         <div className="field">
                             <Label htmlFor="password_confirmation">
                                 {t('auth.password_confirmation')}
                             </Label>
                             <PasswordInput
                                 id="password_confirmation"
+                                name="password_confirmation"
                                 required
                                 autoComplete="new-password"
-                                name="password_confirmation"
                                 passwordrules={passwordRules}
-                                aria-invalid={
-                                    errors.password_confirmation
-                                        ? true
-                                        : undefined
-                                }
-                            />
-                            <InputError
-                                message={errors.password_confirmation}
                             />
                         </div>
-
                         <Button
                             type="submit"
                             size="lg"
                             className="w-full"
-                            data-test="register-user-button"
+                            disabled={processing}
+                            data-test="accept-invitation"
                         >
                             {processing && <Spinner />}
-                            {t('auth.register.submit')}
+                            {t('invite.submit')}
                         </Button>
-
-                        <p className="muted text-center">
-                            {t('auth.has_account')}{' '}
-                            <TextLink href={login()}>
-                                {t('auth.login.submit')}
-                            </TextLink>
-                        </p>
                     </>
                 )}
             </Form>
@@ -118,8 +110,7 @@ export default function Register({ passwordRules }: Props) {
     );
 }
 
-Register.layout = {
-    back: login(),
-    title: 'auth.register.title',
-    description: 'auth.register.description',
+AcceptInvitation.layout = {
+    title: 'invite.title',
+    description: 'invite.description',
 };
