@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\URL;
+
+/**
+ * File đính kèm (ticket, comment). File nằm ngoài webroot; mở qua route có ký, có hạn, và kiểm tra người mở có trong project.
+ *
+ * @property int $id
+ * @property int $project_id
+ * @property string $attachable_type
+ * @property int $attachable_id
+ * @property string $path
+ * @property string $original_name
+ * @property string $mime
+ * @property int $size
+ * @property int|null $uploaded_by
+ */
+#[Fillable(['project_id', 'attachable_type', 'attachable_id', 'path', 'original_name', 'mime', 'size', 'uploaded_by'])]
+class Attachment extends Model
+{
+    /** Loại xem được ngay trong trình duyệt; còn lại luôn tải về */
+    public const INLINE = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'video/webm'];
+
+    /** @return MorphTo<Model, $this> */
+    public function attachable(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    /** Hạn tới cuối ngày mai: mở ticket cả ngày thì link vẫn dùng được, trình duyệt cache được ảnh */
+    public function url(Project $project): string
+    {
+        return URL::temporarySignedRoute('projects.attachments.show', now()->addDay()->endOfDay(), ['project' => $project->code, 'attachment' => $this->id], false);
+    }
+
+    /** @return array<string, mixed> */
+    public function present(Project $project, User $viewer, bool $canDelete): array
+    {
+        return [
+            'id' => $this->id, 'name' => $this->original_name, 'size' => $this->size,
+            'image' => str_starts_with($this->mime, 'image/') && in_array($this->mime, self::INLINE, true),
+            'url' => $this->url($project), 'can_delete' => $canDelete || $this->uploaded_by === $viewer->id,
+        ];
+    }
+}

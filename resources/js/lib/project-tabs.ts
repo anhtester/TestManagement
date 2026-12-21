@@ -1,13 +1,17 @@
 import {
     CircleHelp,
+    Columns3,
     FileClock,
     FileInput,
     FileText,
     History,
     KeyRound,
     LayoutGrid,
+    LayoutList,
     ListChecks,
+    ListOrdered,
     ShieldAlert,
+    SquareKanban,
     Trash2,
     Users,
 } from 'lucide-react';
@@ -28,6 +32,7 @@ export function projectTabs(
 
     return [
         ...tab('', 'projects.tab.overview', LayoutGrid),
+        ...tab('/tickets', 'projects.tab.tickets', SquareKanban),
         ...tab(
             '/requirements',
             'projects.tab.requirements',
@@ -45,6 +50,21 @@ export function projectTabs(
         ...tab('/tokens', 'projects.tab.tokens', KeyRound, can.tokens),
         ...tab('/audit', 'projects.tab.audit', History, can.viewAudit),
         ...tab('/trash', 'projects.tab.trash', Trash2),
+    ];
+}
+
+/** Ba cách xem ticket */
+export function ticketPages(code: string): ProjectPage[] {
+    const base = `/projects/${code}/tickets`;
+
+    return [
+        { href: base, label: 'tickets.board', icon: Columns3 },
+        {
+            href: `${base}/backlog`,
+            label: 'tickets.backlog',
+            icon: ListOrdered,
+        },
+        { href: `${base}/list`, label: 'tickets.list', icon: LayoutList },
     ];
 }
 

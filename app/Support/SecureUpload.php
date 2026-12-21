@@ -25,6 +25,55 @@ class SecureUpload
         return $path;
     }
 
+    /**
+     * Như store(), nhưng ảnh JPG / PNG / WebP được vẽ lại để bỏ siêu dữ liệu (EXIF, toạ độ GPS) và phần thừa kẹp trong file.
+     * Ảnh không mở được hoặc lớn hơn config('uploads.image_max_pixels') thì trả về null.
+     */
+    public static function storeClean(UploadedFile $file, string $directory): ?string
+    {
+        $mime = Str::lower((string) $file->getMimeType());
+
+        if (! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            return self::store($file, $directory);
+        }
+
+        $source = (string) $file->getRealPath();
+        [$width, $height] = @getimagesize($source) ?: [0, 0];
+
+        if ($width * $height < 1 || $width * $height > (int) config('uploads.image_max_pixels')) {
+            return null;
+        }
+
+        $image = @imagecreatefromstring((string) file_get_contents($source));
+
+        if ($image === false) {
+            return null;
+        }
+
+        // điện thoại ghi hướng ảnh trong EXIF: xoay thật trước khi bỏ EXIF
+        $exif = $mime === 'image/jpeg' && function_exists('exif_read_data') ? @exif_read_data($source) : false;
+        $angle = [3 => 180, 6 => -90, 8 => 90][$exif['Orientation'] ?? 1] ?? 0;
+
+        if ($angle !== 0) {
+            $image = imagerotate($image, $angle, 0) ?: $image;
+        }
+
+        imagepalettetotruecolor($image);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        ob_start();
+        match ($mime) {
+            'image/jpeg' => imagejpeg($image, null, 90),
+            'image/png' => imagepng($image),
+            default => imagewebp($image, null, 90),
+        };
+        $bytes = (string) ob_get_clean();
+        $path = trim($directory, '/').'/'.Str::uuid()->toString().'.'.['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime];
+        Storage::disk(config('uploads.disk'))->put($path, $bytes);
+
+        return $path;
+    }
+
     public static function url(string $path, ?\DateTimeInterface $expires = null): string
     {
         return Storage::disk(config('uploads.disk'))

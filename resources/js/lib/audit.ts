@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/i18n';
 import type { Locale } from '@/types/preferences';
 
 export type AuditChanges = {
@@ -44,6 +45,13 @@ function label(field: string, t: Translate): string {
     return text === key ? field : text;
 }
 
+/** Trạng thái và loại ticket dùng chung tên trường với requirement, test case nên dò theo giá trị */
+const VALUES: Record<string, string[]> = {
+    status: ['audit.value', 'tickets.status'],
+    type: ['tickets.type'],
+    priority: ['assets.level'],
+};
+
 function show(
     field: string,
     value: unknown,
@@ -76,7 +84,17 @@ function show(
         return formatDateTime(text, locale);
     }
 
+    if (field === 'due_date') {
+        return formatDate(text, locale);
+    }
+
     // giá trị có tên hiển thị: vai trò, quyền, trạng thái, nhóm và thao tác trong bộ lọc đã xuất
+    for (const group of VALUES[field] ?? []) {
+        if (t(`${group}.${text}`) !== `${group}.${text}`) {
+            return t(`${group}.${text}`);
+        }
+    }
+
     const prefix = {
         role: 'roles',
         roles: 'roles',
@@ -84,7 +102,6 @@ function show(
         granted: 'perm',
         revoked: 'perm',
         review_status: 'audit.value',
-        status: 'audit.value',
         log: 'audit.log',
         event: 'audit.event',
     }[field];

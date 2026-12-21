@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\BatchController;
+use App\Http\Controllers\Api\WorkItemController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,12 +19,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('projects/{project}/test-cases', [AssetController::class, 'testCases']);
         Route::get('projects/{project}/test-cases/{tcId}', [AssetController::class, 'testCase']);
         Route::get('projects/{project}/{list}', [AssetController::class, 'notes'])->whereIn('list', ['ambiguities', 'risks']);
+        Route::get('projects/{project}/work-items', [WorkItemController::class, 'index']);
+        Route::get('projects/{project}/work-items/{key}', [WorkItemController::class, 'show']);
         Route::get('projects/{project}/changes', [AssetController::class, 'changes']);
         Route::get('projects/{project}/batches/{code}', [BatchController::class, 'show']);
     });
 
     Route::middleware(['throttle:api-write', 'token:write'])->group(function () {
         Route::post('projects/{project}/batches', [BatchController::class, 'store']);
+        Route::post('projects/{project}/work-items', [WorkItemController::class, 'store']);
+        Route::patch('projects/{project}/work-items/{key}', [WorkItemController::class, 'update']);
+        Route::post('projects/{project}/work-items/{key}/comments', [WorkItemController::class, 'comment']);
         Route::post('projects/{project}/files', [BatchController::class, 'files']);
     });
 });

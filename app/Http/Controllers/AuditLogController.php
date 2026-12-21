@@ -71,13 +71,15 @@ class AuditLogController extends Controller
             ->where('subject_type', $model)->where('subject_id', $item->id)
             ->latest('id')->limit(self::HISTORY_LIMIT)->get();
 
+        $changes = AuditTrail::readableChanges($logs);
+
         return response()->json([
             'data' => $logs->map(fn (AuditLog $l) => [
                 'id' => $l->id,
                 'log' => $l->log_name,
                 'event' => $l->event ?? $l->description,
                 'causer' => $l->causer instanceof User ? $l->causer->name : null,
-                'changes' => $l->attribute_changes,
+                'changes' => $changes[$l->id],
                 'created_at' => $l->created_at?->toIso8601String(),
             ]),
         ]);
@@ -112,6 +114,7 @@ class AuditLogController extends Controller
         $filters = $this->filters($request);
         $logs = AuditTrail::withRelations(AuditTrail::filter(AuditTrail::query($project), $filters))
             ->latest('id')->paginate(50)->withQueryString();
+        $changes = AuditTrail::readableChanges($logs->items());
 
         return Inertia::render('audit/index', [
             'project' => $project ? ProjectController::projectProps($project) : null,
@@ -130,7 +133,7 @@ class AuditLogController extends Controller
                 'subject_type' => AuditTrail::subjectType($l),
                 'subject' => AuditTrail::subjectLabel($l),
                 'causer' => $l->causer instanceof User ? ['name' => $l->causer->name, 'email' => $l->causer->email] : null,
-                'changes' => $l->attribute_changes ?? null,
+                'changes' => $changes[$l->id],
                 'properties' => $l->properties->except(['user_agent'])->all(),
                 'user_agent' => $l->properties->get('user_agent'),
                 'created_at' => $l->created_at?->toIso8601String(),
@@ -163,8 +166,13 @@ class AuditLogController extends Controller
         ]);
 
         $rows = (function () use ($logs, $filters) {
-            foreach ($logs->lazyByIdDesc(500) as $log) {
-                yield $this->csvRow($log, $filters['tz']);
+            foreach ($logs->lazyByIdDesc(500)->chunk(500) as $chunk) {
+                $chunk = $chunk->collect();
+                $changes = AuditTrail::readableChanges($chunk);
+
+                foreach ($chunk as $log) {
+                    yield $this->csvRow($log, $changes[$log->id], $filters['tz']);
+                }
             }
         })();
 
@@ -173,16 +181,18 @@ class AuditLogController extends Controller
         return Csv::download($name, $headers, $rows);
     }
 
-    /** @return list<string> */
-    private function csvRow(AuditLog $log, string $tz): array
+    /**
+     * @param  array<string, mixed>|null  $changes
+     * @return list<string>
+     */
+    private function csvRow(AuditLog $log, ?array $changes, string $tz): array
     {
         $causer = $log->causer instanceof User ? $log->causer : null;
         $type = AuditTrail::subjectType($log);
-        $changes = collect($log->attribute_changes);
-        $old = (array) $changes->get('old', []);
+        $old = (array) ($changes['old'] ?? []);
         $lines = [];
 
-        foreach ((array) $changes->get('attributes', []) as $field => $value) {
+        foreach ((array) ($changes['attributes'] ?? []) as $field => $value) {
             $lines[] = $field.': '.(array_key_exists($field, $old) ? $this->json($old[$field]).' → ' : '').$this->json($value);
         }
 

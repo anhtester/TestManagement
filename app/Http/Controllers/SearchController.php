@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 use stdClass;
 
 /**
- * Ctrl+K: tìm dự án, User Story, requirement, test case, AMB, RISK trong mọi dự án người dùng được xem.
+ * Ctrl+K: tìm dự án, ticket, requirement, test case, AMB, RISK trong mọi dự án người dùng được xem.
  * Dự án đang mở đứng trước; gõ đúng mã thì mục đó đứng đầu.
  */
 class SearchController extends Controller
@@ -41,7 +41,7 @@ class SearchController extends Controller
             return response()->json(['data' => []]);
         }
 
-        $visible = ['requirement.view' => [], 'test_case.view' => []];
+        $visible = ['project.view' => [], 'requirement.view' => [], 'test_case.view' => []];
 
         foreach ($visible as $permission => $_) {
             $visible[$permission] = $this->visible($user, $projects, $permission);
@@ -51,11 +51,10 @@ class SearchController extends Controller
         $kinds = [
             'requirement' => [Requirement::query()->toBase(), 'requirement.view', 'req_id', 'title', 'requirements?open='],
             'test_case' => [TestCase::query()->toBase(), 'test_case.view', 'tc_id', 'scenario', 'test-cases?open='],
-            'work_item' => [WorkItem::query()->where('type', 'story')->whereNotNull('external_code')->toBase(), 'requirement.view', 'external_code', 'title', 'requirements?group='],
             'ambiguity' => [ModuleNote::query()->where('kind', 'ambiguity')->toBase(), 'requirement.view', 'code', 'title', 'requirements/ambiguities?open='],
             'risk' => [ModuleNote::query()->where('kind', 'risk')->toBase(), 'requirement.view', 'code', 'title', 'requirements/risks?open='],
         ];
-        $groups = ['project' => $this->projects($projects, $words)];
+        $groups = ['project' => $this->projects($projects, $words), 'work_item' => $this->tickets($projects, $visible['project.view'], $current, $words, $exact)];
 
         foreach ($kinds as $kind => [$query, $permission, $key, $title, $page]) {
             [$rows, $more] = $this->find($query, $visible[$permission], $current, $words, $exact, $key, $title);
@@ -64,8 +63,7 @@ class SearchController extends Controller
                     'key' => (string) $row->item_key,
                     'title' => mb_substr((string) $row->item_title, 0, 300),
                     'project' => $projects[$row->project_id]->code,
-                    // User Story chưa có trang riêng: mở danh sách requirement của nó
-                    'url' => "/projects/{$projects[$row->project_id]->code}/{$page}".rawurlencode((string) ($kind === 'work_item' ? $row->id : $row->item_key)),
+                    'url' => "/projects/{$projects[$row->project_id]->code}/{$page}".rawurlencode((string) $row->item_key),
                 ], $rows),
                 'more' => $more,
             ];
@@ -81,6 +79,41 @@ class SearchController extends Controller
     private function visible(User $user, Collection $projects, string $permission): array
     {
         return array_values($projects->filter(fn (Project $p) => $user->canInProject($p, $permission))->map(fn (Project $p) => $p->id)->all());
+    }
+
+    /**
+     * Ticket mọi loại: tìm theo mã, mã STORY-…, tiêu đề, mô tả.
+     *
+     * @param  Collection<int, Project>  $projects
+     * @param  list<int>  $projectIds
+     * @param  list<string>  $words
+     * @return array{items: list<array<string, string|null>>, more: bool}
+     */
+    private function tickets(Collection $projects, array $projectIds, int $current, array $words, string $exact): array
+    {
+        $rows = WorkItem::query()->toBase()->whereIn('project_id', $projectIds)
+            ->orderByRaw('case when project_id = ? then 0 else 1 end', [$current])->orderBy('project_id')->orderByDesc('number')
+            ->select(['id', 'project_id', 'number', 'external_code', 'title', 'description'])->cursor();
+        $inTitle = $inText = [];
+
+        foreach ($rows as $row) {
+            $code = $projects[$row->project_id]->code;
+            $key = "{$code}-{$row->number}";
+            $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => mb_substr((string) $row->title, 0, 300), 'project' => $code, 'url' => "/projects/{$code}/tickets/{$row->number}"];
+
+            // gõ đúng mã thì mục đó đứng đầu; khớp ở tên đứng trước khớp ở mô tả
+            if (in_array($exact, [$key, $row->external_code], true)) {
+                array_unshift($inTitle, $item);
+            } elseif (Search::matches($words, $key, $row->external_code, $row->title)) {
+                $inTitle[] = $item;
+            } elseif (count($inText) <= self::LIMIT && Search::matches($words, $key, $row->external_code, $row->title, $row->description)) {
+                $inText[] = $item;
+            }
+        }
+
+        $found = [...$inTitle, ...$inText];
+
+        return ['items' => array_slice($found, 0, self::LIMIT), 'more' => count($found) > self::LIMIT];
     }
 
     /**

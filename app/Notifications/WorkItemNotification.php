@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\User;
+use App\Models\WorkItem;
+use Illuminate\Notifications\Notification;
+
+/** Thông báo trong app về một ticket (docs/PLAN.md mục 4.1). Câu chữ dựng ở giao diện theo ngôn ngữ của người đọc. */
+class WorkItemNotification extends Notification
+{
+    /** @param  'assigned'|'mentioned'|'commented'|'status'  $kind */
+    public function __construct(private WorkItem $item, private User $actor, private string $kind, private ?int $commentId = null) {}
+
+    /** @return list<string> */
+    public function via(object $notifiable): array
+    {
+        return ['database'];
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'kind' => $this->kind,
+            'project_id' => $this->item->project_id,
+            'work_item_id' => $this->item->id,
+            'comment_id' => $this->commentId,
+            'actor' => $this->actor->name,
+            'status' => $this->kind === 'status' ? $this->item->status->value : null,
+        ];
+    }
+}

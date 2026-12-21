@@ -1,5 +1,6 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import CommandPalette from '@/components/command-palette';
+import NotificationBell from '@/components/notification-bell';
 import LanguageSwitch from '@/components/language-switch';
 import ThemeToggle from '@/components/theme-toggle';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -19,6 +20,7 @@ export function AppSidebarHeader({
             </div>
             <div className="flex flex-none items-center gap-2">
                 <CommandPalette />
+                <NotificationBell />
                 <LanguageSwitch />
                 <ThemeToggle />
             </div>

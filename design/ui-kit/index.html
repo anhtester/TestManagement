@@ -114,7 +114,7 @@
       <p>Bộ token và component chuẩn của TestManagement, cùng hệ với AT UI kit của AnhTester LMS. Không control nào dùng kiểu mặc định của trình duyệt. Chữ nhỏ nhất 16px. Giao diện có hai ngôn ngữ: tiếng Việt (mặc định) và English. Phần giải thích trên trang này là tài liệu nên chỉ viết tiếng Việt.</p>
     </div>
     <nav class="toc" aria-label="Các mục">
-      <a href="#cai-dat">Cài đặt giao diện</a><a href="#quy-uoc">Quy ước màu</a><a href="#so-lieu">Thẻ số liệu</a><a href="#man-mau">Màn mẫu</a><a href="#nut">Nút</a><a href="#o-nhap">Ô nhập</a><a href="#trang-thai">Trạng thái và nhãn</a><a href="#dieu-huong">Tab và chọn</a><a href="#chi-tiet">Cây và chi tiết</a><a href="#thong-bao">Thông báo</a><a href="#mau">Bảng màu</a><a href="#chu">Chữ</a><a href="#kich-thuoc">Kích thước</a>
+      <a href="#cai-dat">Cài đặt giao diện</a><a href="#quy-uoc">Quy ước màu</a><a href="#so-lieu">Thẻ số liệu</a><a href="#man-mau">Màn mẫu</a><a href="#ticket">Ticket</a><a href="#nut">Nút</a><a href="#o-nhap">Ô nhập</a><a href="#trang-thai">Trạng thái và nhãn</a><a href="#dieu-huong">Tab và chọn</a><a href="#chi-tiet">Cây và chi tiết</a><a href="#thong-bao">Thông báo</a><a href="#mau">Bảng màu</a><a href="#chu">Chữ</a><a href="#kich-thuoc">Kích thước</a>
     </nav>
 
     <!-- Cài đặt giao diện -->
@@ -522,6 +522,19 @@
           <div class="diff">Hiện thông báo <del>đỏ</del><ins>vàng cam</ins> ở đầu trang</div>
         </div>
       </div>
+    </section>
+
+    <!-- Ticket -->
+    <section class="section stack" id="ticket" aria-labelledby="h-tk">
+      <h2 id="h-tk">Kanban, backlog và comment</h2>
+      <p class="lede">Mỗi trạng thái một cột (<code>.kanban__col.is-*</code>), thẻ là <code>.kcard</code>. Chuột kéo cả thẻ, bàn phím dùng nút <code>.drag-handle</code>. Màn hẹp thì bảng cuộn ngang trong khung của nó.</p>
+      <div class="kanban">
+        <section class="kanban__col"><h3 class="kanban__head">To Do <span class="kanban__count">1</span></h3><ul class="kanban__list"><li class="kcard is-movable"><span class="mono muted">CRM-8</span><a class="kcard__title" href="#ticket">Danh sách khách hàng có phân trang</a><span class="muted">Chưa giao</span></li></ul></section>
+        <section class="kanban__col is-in_progress"><h3 class="kanban__head">In Progress <span class="kanban__count">1</span></h3><ul class="kanban__list"><li class="kcard is-movable"><span class="mono muted">CRM-3</span><a class="kcard__title" href="#ticket">Người dùng đăng nhập bằng email</a><span><span class="pill pill-no-dot pill-red">Gấp</span></span><span class="prio prio-high">High</span></li></ul></section>
+        <section class="kanban__col is-testing"><h3 class="kanban__head">Testing <span class="kanban__count">0</span></h3><ul class="kanban__list"><li class="kanban__empty">Chưa có ticket</li></ul></section>
+      </div>
+      <div class="backlog"><h3 class="backlog__head"><span class="mono">CRM-1</span> Đăng nhập và bảo mật <span class="kanban__count">1</span></h3><ul><li class="backlog__row"><span></span><span><span class="mono muted">CRM-3</span> <a class="kcard__title" href="#ticket">Người dùng đăng nhập bằng email</a></span></li></ul></div>
+      <div class="comment"><div class="comment__head"><strong>Nguyễn An</strong><span class="muted">20:20 21/12/2026</span></div><div class="md"><p>Nhờ <span class="mention">@Trần Minh Quân</span> xem giúp.</p></div></div>
     </section>
 
     <!-- Thông báo -->

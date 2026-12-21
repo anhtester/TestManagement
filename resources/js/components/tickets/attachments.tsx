@@ -1,0 +1,248 @@
+import { router } from '@inertiajs/react';
+import { FileText, Paperclip, Trash2, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { useLocale, useT } from '@/lib/i18n';
+import type { Locale } from '@/types/preferences';
+import type { TicketAttachment } from '@/types/ticket';
+
+export function fileSize(bytes: number, locale: Locale): string {
+    const [value, unit] =
+        bytes >= 1024 * 1024
+            ? [bytes / 1024 / 1024, 'MB']
+            : [Math.max(1, bytes / 1024), 'KB'];
+
+    return `${value.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: unit === 'MB' ? 1 : 0 })} ${unit}`;
+}
+
+/** Danh sách file đã đính kèm: ảnh có hình nhỏ, bấm là mở trong tab mới */
+export function AttachmentList({
+    project,
+    items,
+}: {
+    project: string;
+    items: TicketAttachment[];
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const [removing, setRemoving] = useState<TicketAttachment | null>(null);
+
+    if (items.length === 0) {
+        return null;
+    }
+
+    return (
+        <>
+            <ul className="upload-list">
+                {items.map((a) => (
+                    <li key={a.id} className="upload-item">
+                        {a.image ? (
+                            <img
+                                src={a.url}
+                                alt=""
+                                loading="lazy"
+                                className="size-12 rounded-md object-cover"
+                            />
+                        ) : (
+                            <FileText
+                                className="size-6 text-[var(--muted)]"
+                                aria-hidden="true"
+                            />
+                        )}
+                        <span className="upload-item__name">
+                            <a
+                                href={a.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-link"
+                            >
+                                {a.name}
+                            </a>{' '}
+                            <span className="text-[var(--muted)]">
+                                {fileSize(a.size, locale)}
+                            </span>
+                        </span>
+                        {a.can_delete ? (
+                            <Button
+                                variant="ghost-danger"
+                                size="icon-sm"
+                                aria-label={t('tickets.remove_file', {
+                                    name: a.name,
+                                })}
+                                onClick={() => setRemoving(a)}
+                            >
+                                <Trash2 />
+                            </Button>
+                        ) : (
+                            <span />
+                        )}
+                    </li>
+                ))}
+            </ul>
+            {removing && (
+                <ConfirmDialog
+                    title={t('tickets.remove_file', { name: removing.name })}
+                    description={t('tickets.remove_file_help')}
+                    confirm={t('common.delete')}
+                    onClose={() => setRemoving(null)}
+                    onConfirm={() =>
+                        router.delete(
+                            `/projects/${project}/attachments/${removing.id}`,
+                            {
+                                preserveScroll: true,
+                                onFinish: () => setRemoving(null),
+                            },
+                        )
+                    }
+                />
+            )}
+        </>
+    );
+}
+
+/** Nút chọn file; ô file thật ẩn đi, chọn được nhiều file một lần */
+export function FileButton({
+    onFiles,
+    disabled,
+    busy = false,
+}: {
+    onFiles: (files: File[]) => void;
+    disabled?: boolean;
+    busy?: boolean;
+}) {
+    const t = useT();
+    const input = useRef<HTMLInputElement>(null);
+
+    return (
+        <>
+            <input
+                ref={input}
+                type="file"
+                multiple
+                hidden
+                data-test="file-input"
+                onChange={(e) => {
+                    onFiles([...(e.target.files ?? [])]);
+                    e.target.value = ''; // chọn lại đúng file đó vẫn được
+                }}
+            />
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled || busy}
+                onClick={() => input.current?.click()}
+            >
+                {busy ? <Spinner /> : <Paperclip />}
+                {t('tickets.attach')}
+            </Button>
+        </>
+    );
+}
+
+/** File đã chọn nhưng chưa gửi */
+export function PendingFiles({
+    files,
+    onRemove,
+}: {
+    files: File[];
+    onRemove: (index: number) => void;
+}) {
+    const t = useT();
+    const locale = useLocale();
+
+    return files.length === 0 ? null : (
+        <ul className="upload-list">
+            {files.map((file, i) => (
+                <li key={`${file.name}-${i}`} className="upload-item">
+                    <FileText
+                        className="size-5 text-[var(--muted)]"
+                        aria-hidden="true"
+                    />
+                    <span className="upload-item__name">
+                        {file.name}{' '}
+                        <span className="text-[var(--muted)]">
+                            {fileSize(file.size, locale)}
+                        </span>
+                    </span>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t('tickets.remove_file', {
+                            name: file.name,
+                        })}
+                        onClick={() => onRemove(i)}
+                    >
+                        <X />
+                    </Button>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** Lỗi của từng file (files.0, files.1…) hoặc của cả lần gửi */
+export function FileErrors({ errors }: { errors: Record<string, string> }) {
+    return Object.entries(errors)
+        .filter(([key]) => key === 'files' || key.startsWith('files.'))
+        .map(([key, message]) => <InputError key={key} message={message} />);
+}
+
+/** Đính kèm của ticket: chọn file là tải lên ngay */
+export default function TicketAttachments({
+    project,
+    number,
+    items,
+    canUpload,
+}: {
+    project: string;
+    number: number;
+    items: TicketAttachment[];
+    canUpload: boolean;
+}) {
+    const t = useT();
+    const [busy, setBusy] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+
+    const upload = (files: File[]) => {
+        if (files.length === 0) {
+            return;
+        }
+
+        router.post(
+            `/projects/${project}/tickets/${number}/attachments`,
+            { files },
+            {
+                preserveScroll: true,
+                forceFormData: true,
+                onStart: () => {
+                    setBusy(true);
+                    setErrors({});
+                },
+                onError: setErrors,
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+
+    if (items.length === 0 && !canUpload) {
+        return null;
+    }
+
+    return (
+        <section className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-base font-semibold text-[var(--muted)]">
+                    {t('tickets.attachments', { count: items.length })}
+                </h3>
+                {canUpload && <FileButton onFiles={upload} busy={busy} />}
+            </div>
+            <FileErrors errors={errors} />
+            <AttachmentList project={project} items={items} />
+        </section>
+    );
+}

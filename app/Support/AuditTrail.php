@@ -32,13 +32,16 @@ class AuditTrail
             'two_factor_enabled', 'two_factor_disabled', 'two_factor_failed', 'recovery_codes_generated', 'recovery_code_used',
         ],
         'user' => ['created', 'updated', 'deleted', 'invited', 'invitation_accepted'],
-        'project' => ['created', 'updated', 'deleted', 'restored'],
+        'project' => ['created', 'updated', 'deleted', 'restored', 'label_created', 'label_updated', 'label_deleted'],
         'module' => ['created', 'updated', 'deleted', 'restored'],
         'member' => ['member_added', 'member_removed', 'member_roles_changed', 'permission_changed', 'permissions_reset'],
         'role' => ['role_created', 'role_updated', 'role_permissions_changed', 'role_deleted'],
         'requirement' => ['created', 'updated', 'deleted', 'restored', 'exported'],
         'test_case' => ['created', 'updated', 'deleted', 'restored', 'exported'],
-        'work_item' => ['created', 'updated', 'deleted', 'restored'],
+        'work_item' => [
+            'created', 'updated', 'deleted', 'restored', 'comment_added', 'comment_updated', 'comment_deleted',
+            'attachment_added', 'attachment_removed', 'link_added', 'link_removed', 'test_case_attached', 'test_case_detached',
+        ],
         'module_note' => ['created', 'updated', 'deleted', 'restored'],
         'trash' => ['restored', 'purged'],
         'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
@@ -155,6 +158,47 @@ class AuditTrail
             'causer',
             'subject' => fn (MorphTo $morph) => $morph->morphWith([WorkItem::class => ['project' => fn ($q) => $q->withTrashed()]]),
         ]);
+    }
+
+    /**
+     * Nhật ký ticket lưu số nội bộ của người phụ trách, ticket cha, module: đổi ra tên và mã để đọc được.
+     *
+     * @param  iterable<AuditLog>  $logs
+     * @return array<int, array<string, mixed>|null> id nhật ký => thay đổi
+     */
+    public static function readableChanges(iterable $logs): array
+    {
+        $changes = $places = [];
+
+        foreach ($logs as $log) {
+            $changes[$log->id] = $log->attribute_changes === null ? null : collect($log->attribute_changes)->all();
+
+            foreach ($log->subject_type === WorkItem::class ? ['attributes', 'old'] : [] as $side) {
+                foreach (['assignee_id', 'parent_id', 'module_id'] as $field) {
+                    if (is_int($value = $changes[$log->id][$side][$field] ?? null)) {
+                        $places[$field][$value][] = [$log->id, $side];
+                    }
+                }
+            }
+        }
+
+        foreach ($places as $field => $byId) {
+            $ids = array_keys($byId);
+            $names = match ($field) {
+                'assignee_id' => User::query()->whereKey($ids)->pluck('name', 'id')->all(),
+                'module_id' => Module::withTrashed()->whereKey($ids)->pluck('prefix', 'id')->all(),
+                default => WorkItem::withTrashed()->with(['project' => fn ($q) => $q->withTrashed()])->whereKey($ids)->get()
+                    ->mapWithKeys(fn (WorkItem $w) => [$w->id => $w->key()])->all(),
+            };
+
+            foreach ($byId as $id => $where) {
+                foreach ($where as [$logId, $side]) {
+                    $changes[$logId][$side][$field] = $names[$id] ?? "#{$id}";
+                }
+            }
+        }
+
+        return $changes;
     }
 
     /** Loại đối tượng: khoá dịch audit.type.* */

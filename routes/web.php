@@ -4,13 +4,18 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Projects\AttachmentController;
 use App\Http\Controllers\Projects\ImportController;
+use App\Http\Controllers\Projects\LabelController;
 use App\Http\Controllers\Projects\MemberController;
 use App\Http\Controllers\Projects\ModuleController;
 use App\Http\Controllers\Projects\NoteController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\RequirementController;
 use App\Http\Controllers\Projects\TestCaseController;
+use App\Http\Controllers\Projects\TicketCommentController;
+use App\Http\Controllers\Projects\TicketController;
 use App\Http\Controllers\Projects\TokenController;
 use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
@@ -32,6 +37,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Ctrl+K
     Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
 
+    // Chuông thông báo
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+
     Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
@@ -47,6 +56,40 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('projects/{project}/members/{member}', [MemberController::class, 'destroy'])->name('projects.members.destroy');
     Route::post('projects/{project}/members/{member}/permission', [MemberController::class, 'permission'])->name('projects.members.permission');
     Route::post('projects/{project}/members/{member}/reset', [MemberController::class, 'resetPermissions'])->name('projects.members.reset');
+
+    // Ticket: Kanban, backlog, danh sách, chi tiết. {number} là số trong mã CRM-12
+    Route::prefix('projects/{project}')->name('projects.')->group(function () {
+        Route::get('tickets', [TicketController::class, 'board'])->name('tickets.board');
+        Route::get('tickets/backlog', [TicketController::class, 'backlog'])->name('tickets.backlog');
+        Route::get('tickets/list', [TicketController::class, 'list'])->name('tickets.list');
+        Route::get('tickets/candidates', [TicketController::class, 'candidates'])->middleware('throttle:120,1')->name('tickets.candidates');
+
+        Route::middleware('throttle:120,1')->group(function () {
+            Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
+            Route::patch('tickets/{number}', [TicketController::class, 'update'])->whereNumber('number')->name('tickets.update');
+            Route::post('tickets/{number}/move', [TicketController::class, 'move'])->whereNumber('number')->name('tickets.move');
+            Route::delete('tickets/{number}', [TicketController::class, 'destroy'])->whereNumber('number')->name('tickets.destroy');
+            Route::post('tickets/{number}/watch', [TicketController::class, 'watch'])->whereNumber('number')->name('tickets.watch');
+            Route::post('tickets/{number}/links', [TicketController::class, 'link'])->whereNumber('number')->name('tickets.link');
+            Route::delete('tickets/{number}/links/{link}', [TicketController::class, 'unlink'])->whereNumber('number')->withoutScopedBindings()->name('tickets.unlink');
+            Route::post('tickets/{number}/test-cases', [TicketController::class, 'testCase'])->whereNumber('number')->name('tickets.test-cases');
+        });
+
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::post('tickets/{number}/comments', [TicketCommentController::class, 'store'])->whereNumber('number')->name('tickets.comments.store');
+            Route::patch('comments/{comment}', [TicketCommentController::class, 'update'])->withoutScopedBindings()->name('comments.update');
+            Route::delete('comments/{comment}', [TicketCommentController::class, 'destroy'])->withoutScopedBindings()->name('comments.destroy');
+            Route::post('tickets/{number}/attachments', [AttachmentController::class, 'store'])->whereNumber('number')->name('tickets.attachments.store');
+            Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->withoutScopedBindings()->name('attachments.destroy');
+        });
+
+        Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->middleware('signed:relative')->withoutScopedBindings()->name('attachments.show');
+        Route::get('tickets/{number}', [TicketController::class, 'show'])->whereNumber('number')->name('tickets.show');
+
+        Route::post('labels', [LabelController::class, 'store'])->name('labels.store');
+        Route::patch('labels/{label}', [LabelController::class, 'update'])->withoutScopedBindings()->name('labels.update');
+        Route::delete('labels/{label}', [LabelController::class, 'destroy'])->withoutScopedBindings()->name('labels.destroy');
+    });
 
     // Xem requirement, test case; ?open=<mã> mở chi tiết bên phải
     Route::get('projects/{project}/requirements', [RequirementController::class, 'index'])->name('projects.requirements.index');

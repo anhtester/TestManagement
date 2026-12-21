@@ -9,10 +9,12 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
+use App\Models\WorkItem;
+use App\WorkItems\WorkItemAccess;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Đưa requirement, test case, AMB, RISK vào thùng rác theo lô (docs/PLAN.md mục 6.2, 9.3). Không bao giờ xoá vĩnh viễn;
+ * Đưa requirement, test case, AMB, RISK, ticket vào thùng rác theo lô (docs/PLAN.md mục 6.2, 9.3). Không bao giờ xoá vĩnh viễn;
  * hoàn tác lô là lấy các mục ra lại.
  *
  * @phpstan-import-type PlannedRow from IngestService
@@ -63,12 +65,13 @@ class TrashService
 
             foreach ($items as [$row, $model]) {
                 if ($row['result'] === 'deleted') {
-                    $model?->moveToTrash($user, $origin->token?->id);
+                    $model instanceof WorkItem ? $model->trashWithSubtasks($user, $origin->token?->id) : $model?->moveToTrash($user, $origin->token?->id);
                 }
 
+                $version = $model instanceof WorkItem ? null : $model?->version;
                 $batch->items()->create([
                     'row_no' => $row['line'], 'entity_type' => $row['type'], 'entity_key' => $row['key'], 'entity_id' => $model?->id,
-                    'action' => 'delete', 'result' => $row['result'], 'version_before' => $model?->version, 'version_after' => $model?->version,
+                    'action' => 'delete', 'result' => $row['result'], 'version_before' => $version, 'version_after' => $version,
                     'message' => $row['message'],
                 ]);
             }
@@ -86,6 +89,7 @@ class TrashService
         $class = match ($item->entity_type) {
             'test_case' => TestCase::class,
             'requirement' => Requirement::class,
+            'work_item' => WorkItem::class,
             default => ModuleNote::class,
         };
         $model = $class::withTrashed()->find($item->entity_id);
@@ -105,16 +109,35 @@ class TrashService
 
     /**
      * @param  list<string>  $codes
-     * @return list<array{0: PlannedRow, 1: Requirement|TestCase|ModuleNote|null}>
+     * @return list<array{0: PlannedRow, 1: Requirement|TestCase|ModuleNote|WorkItem|null}>
      */
     private function rows(Project $project, User $user, array $codes): array
     {
         $out = [];
         $allowed = [];
+        $access = new WorkItemAccess($user, $project);
 
         foreach (array_values(array_unique($codes)) as $i => $code) {
             $row = ['type' => 'unknown', 'key' => mb_substr($code, 0, 60), 'line' => $i + 1, 'title' => '', 'result' => 'blocked', 'message' => null, 'changed' => [], 'suspect' => false, 'warnings' => []];
             $kind = null;
+
+            // CRM-12 hoặc STORY-LOGIN-01: quyền xoá tuỳ loại ticket và ai tạo
+            if (preg_match('/^(STORY(-[A-Z0-9]+)+|'.preg_quote($project->code, '/').')-\d+$/', $code)) {
+                $ticket = WorkItem::withTrashed()->forKey($project, $code)->first();
+                $message = match (true) {
+                    $ticket === null => Message::get('not_found'),
+                    $ticket->purged_at !== null => Message::get('purged'),
+                    $ticket->deleted_at !== null => Message::get('already_in_trash'),
+                    ! $access->delete($ticket) => Message::get('ticket_delete_denied'),
+                    default => null,
+                };
+                $out[] = [[
+                    ...$row, 'type' => 'work_item', 'title' => mb_substr((string) $ticket?->title, 0, 200),
+                    'result' => $message === null ? 'deleted' : 'blocked', 'message' => $message,
+                ], $ticket];
+
+                continue;
+            }
 
             foreach (self::KINDS as $pattern => $candidate) {
                 $kind ??= preg_match($pattern, $code) ? $candidate : null;

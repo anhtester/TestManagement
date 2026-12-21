@@ -21,6 +21,8 @@ Người dùng chốt ngày 21-12-2026, khi đang dựng schema giai đoạn 1:
 - **Bắt buộc có cổng để AI đẩy dữ liệu lên tự động, liên tục** (REST API + MCP, theo lô, idempotent theo TC ID / REQ ID, có nguồn gốc và audit). Người dùng chốt cách dung hoà với hàng chờ duyệt ("ý này hay"): ghi thẳng, hoàn tác theo lô; thao tác nguy hiểm vào hàng chờ duyệt; token "tin cậy" (PM / Admin đánh dấu) ghi thẳng cả thao tác nguy hiểm. Đã sửa rule bao-mat.
 - Người dùng **duyệt cả 20 đề xuất** ở `docs/PLAN.md` mục 11.1 ("OK hết"), gồm ma trận quyền 9.1, PHP 8.4, TC đã chạy thì chỉ Deprecated không xoá. Người dùng muốn: chỗ nào cần hỏi thì liệt kê ngắn để họ confirm nhanh; cái gì đã rõ thì làm luôn, không hỏi lại.
 
+- Quyền **đổi trạng thái ticket** đang theo đúng tên quyền trên màn Vai trò ("mọi ticket"), nới hơn ma trận 9.1 ở hai ô (QA / BA với Task, BA với Bug); đã báo người dùng ngày 21-12-2026, chưa có ý kiến lại.
+
 **Why:** người dùng tự quản lý dự án kiểm thử, không có Jira; cần một chỗ duy nhất từ story tới bug.
 
 **How to apply:** kế hoạch chi tiết ở `docs/PLAN.md` (lập lại 21-12-2026 bằng model Fable). Khi lập kế hoạch, người dùng muốn **dùng model Fable** (agent với `model: "fable"`). Xem [[lo-trinh-html]], [[huong-giao-dien]].

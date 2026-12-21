@@ -60,7 +60,7 @@ class AssetController extends Controller
         $stories = WorkItem::query()->where('project_id', $project->id)->where('type', 'story')->withCount('requirements')->orderBy('number')->get();
 
         return $this->content($stories->map(fn (WorkItem $s) => [
-            'code' => $s->external_code, 'ticket' => "{$project->code}-{$s->number}", 'title' => $s->title, 'status' => $s->status,
+            'code' => $s->external_code, 'ticket' => "{$project->code}-{$s->number}", 'title' => $s->title, 'status' => $s->status->value,
             'requirements' => $s->requirements_count,
         ])->all());
     }

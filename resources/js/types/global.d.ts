@@ -16,6 +16,8 @@ declare module '@inertiajs/core' {
             preferences: Preferences;
             locale: Locale;
             locales: Locale[];
+            /** Số thông báo chưa đọc */
+            unread: number;
             /** Bản dịch giao diện của ngôn ngữ đang dùng (lang/{locale}.json) */
             translations: Record<string, string>;
             [key: string]: unknown;

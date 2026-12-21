@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Mcp\Tools;
+
+use App\Enums\Priority;
+use App\Enums\WorkItemStatus;
+use App\Enums\WorkItemType;
+use App\Ingest\Payload;
+use App\Models\WorkItem;
+use App\Queries\WorkItemQuery;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
+
+#[Name('tm_search_work_items')]
+#[Description('Find tickets (epics, stories, tasks, subtasks, bugs) by words in the key, title, or description, and by type, status, priority, assignee, epic, or module. Use assignee me for the tickets of the token owner.')]
+#[IsReadOnly]
+class SearchWorkItems extends TmTool
+{
+    protected const PERMISSIONS = ['project.view'];
+
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'q' => $schema->string()->description('Words to find in the key, title, and description.'),
+            'type' => $schema->string()->enum(WorkItemType::class),
+            'status' => $schema->string()->enum(WorkItemStatus::class),
+            'priority' => $schema->string()->enum(Priority::class),
+            'assignee' => $schema->string()->enum(['me', 'none']),
+            'epic' => $schema->string()->description('The number in the epic key: 12 for CRM-12. Use none for tickets outside any epic.'),
+            'module' => $schema->string()->description('Module prefix, for example LOGIN.'),
+            'page' => $schema->integer()->min(1),
+        ];
+    }
+
+    protected function run(Request $request): array
+    {
+        $project = $this->project();
+        $page = WorkItemQuery::filtered($project, $this->user(), $this->filters($request, WorkItemQuery::rules()))
+            ->with(Payload::TICKET_RELATIONS)->orderBy('number')->paginate(self::PER_PAGE, page: max(1, (int) $request->get('page', 1)));
+
+        return $this->list($page, fn (WorkItem $item) => Payload::ticket($item, $project));
+    }
+}

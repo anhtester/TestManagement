@@ -5,9 +5,16 @@ namespace App\Ingest;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\ModuleNote;
+use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\RequirementChange;
 use App\Models\TestCase;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Models\WorkItemComment;
+use App\Models\WorkItemLink;
+use App\Queries\RequirementQuery;
+use App\WorkItems\WorkItemService;
 
 /** Bản ghi → JSON trả cho API / MCP, cùng tên trường với JSON ghi vào (JsonDocument), kèm vài trường chỉ đọc. */
 class Payload
@@ -128,6 +135,60 @@ class Payload
             'review_status' => $t->review_status->value,
             'version' => $t->version,
             'updated_at' => $t->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /** Quan hệ cần nạp sẵn cho ticket() */
+    public const TICKET_RELATIONS = ['parent', 'module', 'assignee', 'labels'];
+
+    /** @return array<string, mixed> */
+    public static function ticket(WorkItem $w, Project $project): array
+    {
+        $parent = $w->parent_id === null ? null : $w->parent;
+
+        return [
+            'key' => "{$project->code}-{$w->number}",
+            'code' => $w->external_code,
+            'type' => $w->type->value,
+            'title' => $w->title,
+            'status' => $w->status->value,
+            'priority' => $w->priority?->value,
+            'parent' => $parent === null ? null : "{$project->code}-{$parent->number}",
+            'module' => $w->module?->prefix,
+            'assignee' => $w->assignee?->name,
+            'due_date' => $w->due_date?->format('Y-m-d'),
+            'labels' => $w->labels->pluck('name')->all(),
+            'updated_at' => $w->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Một ticket đầy đủ: mô tả, ticket con, liên kết, comment; Story kèm requirement.
+     *
+     * @return array<string, mixed>
+     */
+    public static function ticketDetail(WorkItem $w, Project $project, User $viewer): array
+    {
+        $key = fn (WorkItem $other) => "{$project->code}-{$other->number}";
+        $links = WorkItemLink::query()->with(['source', 'target'])->where(fn ($q) => $q->where('source_id', $w->id)->orWhere('target_id', $w->id))->get();
+
+        return [
+            ...self::ticket($w->load(self::TICKET_RELATIONS), $project),
+            'description' => $w->description,
+            'reporter' => $w->reporter?->name,
+            'children' => $w->children->map(fn (WorkItem $c) => ['key' => $key($c), 'type' => $c->type->value, 'title' => $c->title, 'status' => $c->status->value])->all(),
+            'links' => $links->filter(fn (WorkItemLink $l) => $l->getRelation('source') !== null && $l->getRelation('target') !== null)
+                ->map(fn (WorkItemLink $l) => $l->source_id === $w->id
+                    ? ['type' => $l->type, 'key' => $key($l->target)]
+                    : ['type' => WorkItemService::inverse($l->type), 'key' => $key($l->source)])->values()->all(),
+            'comments' => $w->comments()->with('user')->orderBy('id')->get()->map(fn (WorkItemComment $c) => [
+                'author' => $c->user?->name, 'agent' => $c->agent, 'body' => $c->body, 'created_at' => $c->created_at?->toIso8601String(),
+            ])->all(),
+            ...($viewer->canInProject($project, 'requirement.view') ? [
+                'requirements' => $w->requirements()->withCount(['testCases' => RequirementQuery::inUse(...)])->orderBy('req_id')->get()->map(fn (Requirement $r) => [
+                    'req_id' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value, 'test_cases' => $r->test_cases_count,
+                ])->all(),
+            ] : []),
         ];
     }
 }

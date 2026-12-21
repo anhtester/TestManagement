@@ -13,6 +13,7 @@ use App\Models\RequirementChange;
 use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\WorkItems\WorkItemService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,7 +38,7 @@ class IngestService
         'risk' => [ModuleNote::class, 'code'],
     ];
 
-    public function __construct(private readonly TrashService $trash) {}
+    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets) {}
 
     private Project $project;
 
@@ -104,6 +105,7 @@ class IngestService
             foreach ($batch->items()->whereIn('result', ['created', 'updated', 'deleted'])->orderByDesc('id')->get() as $item) {
                 $problem = match (true) {
                     $item->result === 'deleted' => $this->trash->undo($item),
+                    isset($item->before['new']) || $item->entity_type === 'comment' => $this->tickets->revert($item, $user),
                     $item->entity_type === 'work_item' => $this->revertStory($item, $user),
                     $item->entity_type === 'change' => $this->revertChange($item),
                     default => $this->revertRecord($item, $user),
@@ -415,10 +417,8 @@ class IngestService
         ]);
 
         if ($this->write) {
-            // cấp số ticket có khoá dòng: hai người nhập cùng lúc không trùng số
-            $number = (int) DB::table('projects')->where('id', $this->project->id)->lockForUpdate()->value('next_work_item_number');
-            DB::table('projects')->where('id', $this->project->id)->update(['next_work_item_number' => $number + 1]);
-            $ticket->forceFill(['number' => $number, 'created_by' => $this->user->id, 'sort_order' => $number * 1000])->save();
+            $number = WorkItemService::nextNumber($this->project->id);
+            $ticket->forceFill(['number' => $number, 'created_by' => $this->user->id, 'reporter_id' => $this->user->id, 'sort_order' => $number * WorkItem::SORT_STEP])->save();
         }
 
         $this->stories[$story['code']] = $ticket;
@@ -725,7 +725,7 @@ class IngestService
             return Message::get('revert.story_used');
         }
 
-        $story->moveToTrash($user);
+        $story->trashWithSubtasks($user);
 
         return null;
     }

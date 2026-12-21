@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\ModuleNote;
 use App\Models\Project;
@@ -58,6 +59,14 @@ class TrashController extends Controller
         // kể cả Admin cũng không phục hồi được mục đã xoá vĩnh viễn
         abort_if($item->purged_at !== null, 410);
         $this->authorize('restore', $item);
+
+        // Subtask không đứng một mình: ticket cha còn ở thùng rác thì phục hồi cha trước
+        if ($item instanceof WorkItem && $item->type === WorkItemType::Subtask && $item->parent === null) {
+            $parent = WorkItem::withTrashed()->find($item->parent_id);
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('tickets.error.restore_parent', ['key' => $parent?->key() ?? ''])]);
+
+            return back();
+        }
 
         $item->restoreFromTrash();
         activity('trash')->causedBy($request->user())->performedOn($item)->event('restored')->log('restored');

@@ -142,7 +142,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 const UPDATED='21-12-2026';
 
 /* Giai đoạn đang làm. Việc còn sót của giai đoạn trước vẫn nằm trong danh sách, không kéo mốc này lùi lại. */
-const CURRENT=2;
+const CURRENT=3;
 
 const PHASES=[
 {id:0,name:'Chốt nền',goal:'Phạm vi, UI Kit, schema, hợp đồng ID, định dạng JSON giữa CLI và server, mockup các màn mới.'},
@@ -238,16 +238,16 @@ const ITEMS=[
 {p:2,g:4,s:'done',d:'21-12-2026',n:'Xuất đúng những mục đang lọc. Đã thử tài liệu thật: xuất rồi nhập lại không đổi mục nào',t:'Xuất lại Markdown đúng định dạng, Excel, CSV'},
 {p:2,g:11,s:'done',d:'21-12-2026',n:'Nằm trong repo skills. Đã thử bằng Claude Code thật',t:'Repo skills: skill skills-test-management-sync và workflow /sync-test-management'},
 
-{p:3,g:13,s:'todo',t:'Ticket Epic, User Story, Task, Subtask: mã <PROJECT>-<số> không cấp lại, phân cấp, mô tả Markdown, priority, nhãn, hạn'},
-{p:3,g:13,s:'todo',t:'Người phụ trách, người tạo, trạng thái cố định To Do, In Progress, In Review, Testing, Done, Blocked'},
-{p:3,g:13,s:'todo',t:'Comment Markdown có @mention, đính kèm theo luật tải lên, sửa và xoá comment của mình'},
-{p:3,g:13,s:'todo',t:'Liên kết ticket (blocks, relates, duplicates), người theo dõi, lịch sử thay đổi đọc từ audit log'},
-{p:3,g:13,s:'todo',t:'Backlog: sắp thứ tự kéo thả, gom theo Epic, tạo nhanh'},
-{p:3,g:13,s:'todo',t:'Kanban kéo thả bằng dnd-kit, dùng được bằng bàn phím; lọc theo người phụ trách, loại, priority, nhãn, Epic'},
-{p:3,g:13,s:'todo',t:'Tìm ticket theo mã, tiêu đề, mô tả; có trong Ctrl+K'},
-{p:3,g:13,s:'todo',t:'Thông báo trong app: được giao, bị @mention, ticket đang theo dõi thay đổi'},
-{p:3,g:2,s:'todo',t:'Trang Story: danh sách REQ, test case, độ phủ; gắn REQ và test case vào Story trên web'},
-{p:3,g:11,s:'todo',t:'Cổng AI ghi ticket: tm_create_work_item, tm_update_work_item, tm_add_comment'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Tab Ticket trong dự án; Subtask vào thùng rác và phục hồi cùng ticket cha',t:'Ticket Epic, User Story, Task, Subtask: mã <PROJECT>-<số> không cấp lại, phân cấp, mô tả Markdown, priority, nhãn, hạn'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Đóng Bug cần quyền riêng',t:'Người phụ trách, người tạo, trạng thái cố định To Do, In Progress, In Review, Testing, Done, Blocked'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Gõ @ là có gợi ý; chuỗi trông như mật khẩu thì hỏi lại; ảnh được vẽ lại để bỏ vị trí GPS',t:'Comment Markdown có @mention, đính kèm theo luật tải lên, sửa và xoá comment của mình'},
+{p:3,g:13,s:'done',d:'21-12-2026',t:'Liên kết ticket (blocks, relates, duplicates), người theo dõi, lịch sử thay đổi đọc từ audit log'},
+{p:3,g:13,s:'done',d:'21-12-2026',t:'Backlog: sắp thứ tự kéo thả, gom theo Epic, tạo nhanh'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Đã thử kéo bằng chuột và bàn phím; Epic chỉ hiện khi lọc đúng loại Epic',t:'Kanban kéo thả bằng dnd-kit, dùng được bằng bàn phím; lọc theo người phụ trách, loại, priority, nhãn, Epic'},
+{p:3,g:13,s:'done',d:'21-12-2026',t:'Tìm ticket theo mã, tiêu đề, mô tả; có trong Ctrl+K'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Chuông trên thanh đầu trang; số chưa đọc cập nhật mỗi lần mở trang',t:'Thông báo trong app: được giao, bị @mention, ticket đang theo dõi thay đổi'},
+{p:3,g:2,s:'done',d:'21-12-2026',n:'Nằm ngay trong chi tiết ticket loại User Story',t:'Trang Story: danh sách REQ, test case, độ phủ; gắn REQ và test case vào Story trên web'},
+{p:3,g:11,s:'done',d:'21-12-2026',n:'Thêm tm_search_work_items và REST tương ứng; chưa thử bằng agent thật',t:'Cổng AI ghi ticket: tm_create_work_item, tm_update_work_item, tm_add_comment'},
 {p:3,g:1,s:'todo',n:'Tạm xếp',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
 
 {p:4,g:6,s:'todo',t:'Test run theo nền tảng, phân công'},
@@ -315,6 +315,7 @@ const LOG=[
 {d:'21-12-2026',t:'MCP: AI agent tự tìm, đọc, ghi requirement và test case bằng 15 công cụ, cùng token và cùng luật với REST API. Tab API có sẵn lệnh kết nối cho Claude Code, Codex, Antigravity. Đã thử bằng Claude Code thật: tạo test case đánh số tiếp đúng, xoá thì dừng lại chờ duyệt. 193 test đạt (commit 03249bd).'},
 {d:'21-12-2026',t:'Lệnh tm sync push và workflow /sync-test-management trong repo skills: đẩy cả docs/ (54 file, hơn 1.700 mục, hai hệ thống) trong 4 giây, đẩy lại không đổi gì, có xem trước, tự chặn khi token không khớp dự án. 194 test đạt (commit 4c99d6b).'},
 {d:'21-12-2026',t:'Xong giai đoạn 2 (24 / 24). Nhập Excel theo mẫu; xuất Markdown, Excel, CSV theo bộ lọc đang xem, nhập lại được mà không đổi gì. 199 test đạt (commit fddf193). Tiếp theo là giai đoạn 3: ticket và Kanban.'},
+{d:'21-12-2026',t:'Giai đoạn 3: ticket Epic, User Story, Task, Subtask, Bug với Kanban kéo thả, backlog theo Epic, danh sách và bộ lọc; comment nhắc tên bằng @, đính kèm, nhãn, liên kết, theo dõi, lịch sử; chuông thông báo; Story hiện requirement và độ phủ; AI tạo, sửa, comment ticket qua MCP và REST, hoàn tác được. 213 test đạt. Còn tour hướng dẫn cho người mới (tạm xếp).'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};

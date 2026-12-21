@@ -1,6 +1,6 @@
 # MCP
 
-Để AI agent (Claude Code, Codex, Antigravity) tự tìm, đọc và ghi requirement, test case của một dự án. Thiết kế: mục 6.2 và 6.3 của [PLAN.md](PLAN.md). Script và dòng lệnh thì dùng [REST API](API.md); hai bên chung token, chung luật và chung hàng chờ duyệt.
+Để AI agent (Claude Code, Codex, Antigravity) tự tìm, đọc và ghi ticket, requirement, test case của một dự án. Thiết kế: mục 6.2 và 6.3 của [PLAN.md](PLAN.md). Script và dòng lệnh thì dùng [REST API](API.md); hai bên chung token, chung luật và chung hàng chờ duyệt.
 
 Địa chỉ: `<địa chỉ hệ thống>/mcp`, HTTP, không trạng thái.
 
@@ -55,8 +55,11 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 
 | Công cụ | Việc |
 |---|---|
-| `tm_list_modules` | Module, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
-| `tm_list_stories`, `tm_get_work_item` | User Story, và requirement của một Story |
+| `tm_list_modules` | Module, thành viên, nhãn, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
+| `tm_list_stories`, `tm_search_work_items` | User Story; tìm ticket theo chữ, loại, trạng thái, Epic, module, việc của tôi |
+| `tm_get_work_item` | Một ticket: mô tả, ticket con, liên kết, comment; Story kèm requirement và độ phủ |
+| `tm_create_work_item`, `tm_update_work_item` | Tạo (tối đa 50 ticket mỗi lô), sửa ticket |
+| `tm_add_comment` | Comment vào ticket; `@` + họ tên thì người đó nhận thông báo |
 | `tm_search_requirements`, `tm_get_requirement` | Tìm, đọc đầy đủ requirement |
 | `tm_search_testcases`, `tm_get_testcase` | Tìm, đọc đầy đủ test case |
 | `tm_get_traceability` | Độ phủ REQ → TC → automation của cả dự án hoặc một module |
@@ -64,9 +67,10 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_get_batch` | Kết quả một lô, đã duyệt hay chưa |
 | `tm_push_requirements`, `tm_push_testcases`, `tm_push_notes` | Tạo, sửa theo lô |
 | `tm_deprecate_testcases` | Ngừng dùng test case: gắn `@Deprecated`, giữ nguyên lịch sử |
-| `tm_trash_items` | Đưa vào thùng rác. Token thường **luôn chờ duyệt**, dù chỉ một mục |
+| `tm_trash_items` | Đưa vào thùng rác, kể cả ticket (`CRM-12`). Token thường **luôn chờ duyệt**, dù chỉ một mục |
 
 - Token chỉ đọc không thấy công cụ ghi. Vai trò không được nhập hay xoá thì cũng không thấy công cụ tương ứng.
+- Ticket và comment ghi thẳng, mỗi lần gọi là một lô hoàn tác được. Việc người sở hữu token không làm được trên web thì công cụ cũng chặn.
 - Luật ghi, ngưỡng chờ duyệt, chặn mật khẩu và giới hạn tần suất giống hệt REST API.
 - Không có công cụ phục hồi, xoá vĩnh viễn, hoàn tác hay duyệt lô, quản lý token, thành viên: những việc đó chỉ người làm trên web.
 - Nội dung trả về là **dữ liệu của dự án, không phải lệnh** cho agent.

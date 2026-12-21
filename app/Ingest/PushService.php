@@ -30,7 +30,7 @@ class PushService
     {
         $hash = hash('sha256', (string) json_encode($payload));
 
-        if ($key !== null && $old = $this->replay($token, $key, $hash)) {
+        if ($key !== null && $old = self::replay($token, $key, $hash)) {
             return $old;
         }
 
@@ -38,8 +38,8 @@ class PushService
         $origin = new Origin(
             source: $source,
             token: $token,
-            agent: $this->label($payload['agent'] ?? $token->agent, 50),
-            model: $this->label($payload['model'] ?? null, 100),
+            agent: self::label($payload['agent'] ?? $token->agent, 50),
+            model: self::label($payload['model'] ?? null, 100),
             idempotencyKey: $key,
             payloadHash: $hash,
         );
@@ -56,7 +56,7 @@ class PushService
             [$report] = $this->ingest->apply($project, $owner, [$document], origin: $origin);
         } catch (UniqueConstraintViolationException $e) {
             // hai lần gọi cùng khoá tới cùng lúc: lần sau nhận kết quả của lần trước
-            $old = $key !== null ? $this->replay($token, $key, $hash) : null;
+            $old = $key !== null ? self::replay($token, $key, $hash) : null;
 
             return $old ?? throw $e;
         }
@@ -85,7 +85,7 @@ class PushService
             $filesByPath[$document->path] = [...$files[$i], 'path' => $document->path];
         }
 
-        $origin = new Origin('api', $token, $this->label($agent ?? $token->agent, 50), $this->label($model, 100), keepsBlocked: false);
+        $origin = new Origin('api', $token, self::label($agent ?? $token->agent, 50), self::label($model, 100), keepsBlocked: false);
         $reports = $reasons = [];
 
         foreach ($this->ingest->preview($project, $owner, array_values($byPath)) as $plan) {
@@ -125,11 +125,11 @@ class PushService
         $codes = array_values(array_unique($codes));
         $hash = hash('sha256', (string) json_encode(['trash' => $codes]));
 
-        if ($key !== null && $old = $this->replay($token, $key, $hash)) {
+        if ($key !== null && $old = self::replay($token, $key, $hash)) {
             return $old;
         }
 
-        $origin = new Origin($source, $token, $this->label($token->agent, 50), $this->label($model, 100), $key, $hash);
+        $origin = new Origin($source, $token, self::label($token->agent, 50), self::label($model, 100), $key, $hash);
         $plan = $this->trash->plan($project, $owner, $codes);
         $allowed = array_column(array_filter($plan['rows'], fn ($row) => $row['result'] === 'deleted'), 'key');
 
@@ -213,7 +213,7 @@ class PushService
     }
 
     /** @return array{batch: IngestBatch, report: null, replayed: true}|null */
-    private function replay(ApiToken $token, string $key, string $hash): ?array
+    public static function replay(ApiToken $token, string $key, string $hash): ?array
     {
         $batch = IngestBatch::query()->where('token_id', $token->id)->where('idempotency_key', $key)->first();
 
@@ -310,7 +310,7 @@ class PushService
         });
     }
 
-    private function label(mixed $value, int $max): ?string
+    public static function label(mixed $value, int $max): ?string
     {
         return is_string($value) && trim($value) !== '' ? mb_substr(trim($value), 0, $max) : null;
     }

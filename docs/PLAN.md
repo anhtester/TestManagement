@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đã xong giai đoạn 2 (21-12-2026); giai đoạn 1 đã xong phần chính; kế tiếp là giai đoạn 3. Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đã xong phần chính của giai đoạn 1, 2 và 3 (21-12-2026); kế tiếp là giai đoạn 4. Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -204,6 +204,7 @@ Ba điểm then chốt:
 | `ingest_batch_id` | FK `ingest_batches`, null | Lô đã tạo ticket |
 | `resolved_at` | timestamp, null | Lúc vào `done` |
 | `created_by`, `updated_by`, `deleted_by` | FK `users`, null | Xoá qua API / MCP: `deleted_by` = người sở hữu token |
+| `deleted_with_id` | FK `work_items`, null | Subtask vào thùng rác cùng ticket cha nào, để phục hồi cùng lúc |
 | `created_at`, `updated_at`, `deleted_at`, `purged_at` | timestamp | Thùng rác và xoá vĩnh viễn như `requirements` |
 
 Chỉ mục: `(project_id, status, sort_order)` cho Kanban, `(project_id, type)`, `(assignee_id, status)`, `parent_id`; FULLTEXT `(title, description)`.
@@ -221,7 +222,7 @@ Chỉ mục: `(project_id, status, sort_order)` cho Kanban, `(project_id, type)`
 | `work_item_label` | `work_item_id`, `label_id` | Khoá chính kép |
 | `attachments` | `id`, `attachable_type`, `attachable_id`, `disk`, `path`, `original_name`, `mime`, `size`, `uploaded_by`, timestamps | Dùng chung cho ticket, comment, evidence |
 
-`@mention` không cần bảng riêng: phân tích khi lưu comment, sinh `notifications`. Lịch sử thay đổi của ticket đọc từ `activity_log` theo `subject`.
+`@mention` không cần bảng riêng: `@` + họ tên thành viên, phân tích khi lưu comment hoặc mô tả, sinh `notifications`. Lịch sử thay đổi của ticket đọc từ `activity_log` theo `subject`.
 
 ### 5.2. Quan hệ truy vết
 
@@ -343,7 +344,7 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 
 ### 6.3. Công cụ MCP
 
-Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket làm ở giai đoạn 3, run và bug ở giai đoạn 4, runner ở giai đoạn 5.
+Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket đã có, run và bug ở giai đoạn 4, runner ở giai đoạn 5.
 
 | Công cụ | Quyền | Mô tả |
 |---|---|---|
@@ -353,7 +354,7 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 | `tm_push_requirements` | Ghi | Thêm hoặc sửa REQ theo lô (kèm Story); trả kết quả từng dòng |
 | `tm_push_testcases` | Ghi | Thêm hoặc sửa TC theo lô; trả kết quả từng dòng. Thay cho `tm_propose_testcases` của plan gốc |
 | `tm_push_notes` | Ghi | AMB, RISK, nhật ký thay đổi |
-| `tm_create_work_item`, `tm_update_work_item`, `tm_add_comment` | Ghi | Tạo, sửa ticket, comment vào ticket |
+| `tm_create_work_item`, `tm_update_work_item`, `tm_add_comment` | Ghi | Tạo (tối đa 50 mỗi lô), sửa ticket, comment vào ticket. Đúng quyền của người sở hữu token |
 | `tm_deprecate_testcases` | Ghi | Chuyển Deprecated; đủ số mục theo ngưỡng thì chờ duyệt |
 | `tm_trash_items` | Ghi nguy hiểm | Đưa vào thùng rác. Token thường: luôn chờ duyệt, dù chỉ một mục |
 | `tm_get_batch` | Đọc | Xem trạng thái và kết quả từng dòng của một lô |
@@ -555,6 +556,7 @@ Bộ vai trò người dùng chốt 21-12-2026:
 - **Admin** là cờ trên `users` (hiện là `is_super_admin`, đổi tên thành `is_admin`), vượt mọi kiểm tra quyền (`Gate::before`). Cấp và gỡ cờ chỉ bằng lệnh console hoặc bởi Admin khác, có ghi audit log. Hệ thống luôn còn ít nhất một Admin.
 - **Vai trò và quyền chỉnh được trên web** (người dùng chốt 21-12-2026): ma trận trên là **mặc định**. Admin vào Quản trị → Vai trò và quyền để đổi quyền của từng vai trò và **tạo thêm vai trò** (Reviewer, Người duyệt, Chỉ xem…), tạo trống hoặc nhân bản; áp dụng cho mọi project. Bốn vai trò có sẵn không đổi tên, không xoá; vai trò tự tạo chỉ xoá được khi không còn ai giữ. Mọi thay đổi vào audit log.
 - **Quyền cố định**, không bật / tắt theo vai trò: thành viên nào cũng xem được project; quản lý project và thành viên chỉ thuộc Project Manager. Quyền xem requirement, test case tắt được theo vai trò; vai trò có quyền thao tác trên phần nào thì tự kèm quyền xem phần đó.
+- **Đổi trạng thái ticket** là một quyền chung cho mọi loại (`work_item.transition_any`, "Đổi trạng thái mọi ticket, kéo Kanban"): vai trò có quyền này (PM, QA, BA) chuyển được cả Task và Bug; ai cũng chuyển được ticket mình tạo hoặc được giao. Riêng **đóng Bug** cần `bug.close`. Chỗ này nới hơn ma trận ở hai ô: QA / BA với Task, BA với Bug.
 - Người không thuộc project thì không thấy project đó. Không còn vai trò chỉ xem (Viewer cũ): xem mục 11.
 - Xoá vĩnh viễn trước hạn: không ai làm trên giao diện, kể cả Admin; chỉ lệnh `trash:purge` theo hạn 30 ngày.
 - Token mang quyền của vai trò người sở hữu tại thời điểm gọi: người bị gỡ khỏi project thì token hết tác dụng với project đó.

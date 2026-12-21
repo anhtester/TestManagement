@@ -1,0 +1,154 @@
+import type { Level, Platform, RequirementStatus } from '@/types/asset';
+
+export const TICKET_TYPES = [
+    'epic',
+    'story',
+    'task',
+    'subtask',
+    'bug',
+] as const;
+
+/** Thứ tự cột Kanban */
+export const TICKET_STATUSES = [
+    'todo',
+    'in_progress',
+    'in_review',
+    'testing',
+    'done',
+    'blocked',
+] as const;
+
+export const PRIORITIES: Level[] = ['critical', 'high', 'medium', 'low'];
+
+export type TicketType = (typeof TICKET_TYPES)[number];
+export type TicketStatus = (typeof TICKET_STATUSES)[number];
+
+export type Person = { id: number; name: string; avatar: string | null };
+export type Member = { id: number; name: string };
+export type LabelColor =
+    | 'blue'
+    | 'teal'
+    | 'purple'
+    | 'indigo'
+    | 'pink'
+    | 'orange'
+    | 'amber'
+    | 'red';
+export type TicketLabel = { id: number; name: string; color: LabelColor };
+export type EpicRef = {
+    id: number;
+    number: number;
+    key: string;
+    title: string | null;
+};
+export type ModuleRef = { id: number; prefix: string; name: string };
+
+export type Card = {
+    id: number;
+    number: number;
+    key: string;
+    type: TicketType;
+    title: string | null;
+    status: TicketStatus;
+    priority: Level | null;
+    due_date: string | null;
+    assignee: Person | null;
+    parent: (EpicRef & { type: TicketType }) | null;
+    labels: TicketLabel[];
+    comments: number;
+    /** [đã xong, tổng số] */
+    subtasks: [number, number];
+    can_move: boolean;
+};
+
+export type TicketAttachment = {
+    id: number;
+    name: string;
+    size: number;
+    image: boolean;
+    url: string;
+    can_delete: boolean;
+};
+
+export type TicketDetail = Card & {
+    description: string | null;
+    external_code: string | null;
+    source: 'web' | 'import' | 'api' | 'ai';
+    agent: string | null;
+    module: ModuleRef | null;
+    reporter: Person | null;
+    created_at: string | null;
+    updated_at: string | null;
+    resolved_at: string | null;
+    watchers: string[];
+    watching: boolean;
+    attachments: TicketAttachment[];
+    children: Card[];
+    can: {
+        edit: boolean;
+        delete: boolean;
+        comment: boolean;
+        link_requirement: boolean;
+        link_test_case: boolean;
+        close: boolean;
+    };
+};
+
+export type TicketLink = {
+    id: number;
+    type: 'blocks' | 'blocked_by' | 'relates' | 'duplicates' | 'duplicated_by';
+    key: string;
+    number: number;
+    title: string | null;
+    ticket_type: TicketType;
+    status: TicketStatus;
+};
+
+export type TicketComment = {
+    id: number;
+    body: string | null;
+    author: Person | null;
+    agent: string | null;
+    source: string;
+    created_at: string | null;
+    edited_at: string | null;
+    can_edit: boolean;
+    can_delete: boolean;
+    attachments: TicketAttachment[];
+};
+
+/** Phần kiểm thử của ticket; null: không áp dụng hoặc không được xem */
+export type Testing = {
+    requirements:
+        | {
+              id: number;
+              key: string;
+              title: string | null;
+              status: RequirementStatus;
+              test_cases: number;
+          }[]
+        | null;
+    test_cases:
+        | {
+              id: number;
+              key: string;
+              title: string | null;
+              priority: Level | null;
+              platform: Platform;
+              deprecated: boolean;
+          }[]
+        | null;
+} | null;
+
+export type TicketFilters = Record<string, string>;
+
+/** Dữ liệu dùng chung của mọi màn ticket trong một project */
+export type TicketContext = {
+    filters: TicketFilters;
+    creatable: TicketType[];
+    closeBug: boolean;
+    members: Member[];
+    labels: (TicketLabel & { count: number })[];
+    epics: EpicRef[];
+    modules: ModuleRef[];
+};

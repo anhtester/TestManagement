@@ -10,6 +10,9 @@ import {
     LogIn,
     LogOut,
     Mail,
+    Link2,
+    MessageSquare,
+    Paperclip,
     Pencil,
     RotateCcw,
     ShieldAlert,
@@ -78,6 +81,18 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     token_untrusted: ['info', ShieldAlert],
     token_revoked: ['danger', KeyRound],
     logout: ['plain', LogOut],
+
+    comment_added: ['info', MessageSquare],
+    comment_updated: ['info', Pencil],
+    comment_deleted: ['danger', Trash2],
+    attachment_added: ['info', Paperclip],
+    attachment_removed: ['danger', Trash2],
+    link_added: ['info', Link2],
+    link_removed: ['warn', Link2],
+    test_case_attached: ['info', Link2],
+    test_case_detached: ['warn', Link2],
+    label_created: ['good', CirclePlus],
+    label_deleted: ['danger', Trash2],
 };
 
 /** Khoá tài khoản và cấp Admin được ghi là "sửa tài khoản": gọi đúng tên để không lẫn với sửa hồ sơ. */

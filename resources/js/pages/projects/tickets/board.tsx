@@ -1,0 +1,295 @@
+import {
+    closestCorners,
+    DndContext,
+    DragOverlay,
+    useDroppable,
+} from '@dnd-kit/core';
+import type {
+    DragEndEvent,
+    DragOverEvent,
+    UniqueIdentifier,
+} from '@dnd-kit/core';
+import {
+    arrayMove,
+    SortableContext,
+    verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { STATUS } from '@/components/tickets/pills';
+import { CardBody, SortableCard } from '@/components/tickets/ticket-card';
+import TicketToolbar from '@/components/tickets/toolbar';
+import { useTicketDrag } from '@/hooks/use-ticket-drag';
+import ProjectLayout from '@/layouts/project-layout';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import { TICKET_STATUSES } from '@/types/ticket';
+import type { Card, TicketContext, TicketStatus } from '@/types/ticket';
+
+type Column = { status: TicketStatus; total: number; cards: Card[] };
+type Order = Record<TicketStatus, number[]>;
+
+const orderOf = (columns: Column[]) =>
+    Object.fromEntries(
+        columns.map((c) => [c.status, c.cards.map((card) => card.id)]),
+    ) as Order;
+
+const isStatus = (id: UniqueIdentifier): id is TicketStatus =>
+    (TICKET_STATUSES as readonly UniqueIdentifier[]).includes(id);
+
+function BoardColumn({
+    project,
+    column,
+    cards,
+    moreUrl,
+}: {
+    project: string;
+    column: Column;
+    cards: Card[];
+    moreUrl: string;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const { setNodeRef, isOver } = useDroppable({ id: column.status });
+    const [, Icon] = STATUS[column.status];
+    // đang kéo dở thì số thẻ đổi ngay theo thao tác
+    const total = column.total + cards.length - column.cards.length;
+
+    return (
+        <section
+            className={`kanban__col is-${column.status}`}
+            aria-labelledby={`col-${column.status}`}
+            data-status={column.status}
+        >
+            <h2 id={`col-${column.status}`} className="kanban__head">
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <span>{t(`tickets.status.${column.status}`)}</span>
+                <span className="kanban__count">
+                    {formatNumber(total, locale)}
+                </span>
+            </h2>
+            <SortableContext
+                items={cards.map((c) => c.id)}
+                strategy={verticalListSortingStrategy}
+            >
+                <ul
+                    ref={setNodeRef}
+                    className="kanban__list"
+                    data-over={isOver || undefined}
+                >
+                    {cards.map((card) => (
+                        <SortableCard
+                            key={card.id}
+                            project={project}
+                            card={card}
+                        />
+                    ))}
+                    {cards.length === 0 && (
+                        <li className="kanban__empty">
+                            {t('tickets.column_empty')}
+                        </li>
+                    )}
+                </ul>
+            </SortableContext>
+            {total > cards.length && (
+                <Link href={moreUrl} className="text-link">
+                    {t('tickets.column_more', {
+                        count: formatNumber(total - cards.length, locale),
+                    })}
+                </Link>
+            )}
+        </section>
+    );
+}
+
+export default function TicketBoard({
+    project,
+    can,
+    columns,
+    ...context
+}: TicketContext & {
+    project: ProjectSummary;
+    can: ProjectAbilities;
+    columns: Column[];
+}) {
+    const t = useT();
+    /** Thứ tự đang thấy; from: dữ liệu server đã sinh ra nó. Server gửi bản mới thì bỏ bản tạm. */
+    const [view, setView] = useState({
+        from: columns,
+        order: orderOf(columns),
+    });
+    const [dragging, setDragging] = useState<number | null>(null);
+
+    if (view.from !== columns && dragging === null) {
+        setView({ from: columns, order: orderOf(columns) });
+    }
+
+    const { order } = view;
+    const cards = new Map(
+        view.from.flatMap((c) => c.cards.map((card) => [card.id, card])),
+    );
+    const setOrder = (next: Order) => setView({ ...view, order: next });
+    const statusOf = (id: UniqueIdentifier): TicketStatus | undefined =>
+        isStatus(id)
+            ? id
+            : TICKET_STATUSES.find((s) => order[s].includes(Number(id)));
+
+    const { sensors, accessibility } = useTicketDrag((id) =>
+        isStatus(id)
+            ? t(`tickets.status.${id}`)
+            : (cards.get(Number(id))?.key ?? ''),
+    );
+
+    /** Sang cột khác thì chuyển thẻ ngay để thấy chỗ sẽ thả */
+    const onDragOver = ({ active, over }: DragOverEvent) => {
+        const id = Number(active.id);
+        const from = statusOf(id);
+        const to = over ? statusOf(over.id) : undefined;
+
+        if (!from || !to || !over || from === to) {
+            return;
+        }
+
+        const at = order[to].indexOf(Number(over.id));
+        const next = [...order[to]];
+        next.splice(at < 0 ? next.length : at, 0, id);
+        setOrder({
+            ...order,
+            [from]: order[from].filter((n) => n !== id),
+            [to]: next,
+        });
+    };
+
+    const reset = () => {
+        setDragging(null);
+        setView({ from: columns, order: orderOf(columns) });
+    };
+
+    const onDragEnd = ({ active, over }: DragEndEvent) => {
+        const id = Number(active.id);
+        const card = cards.get(id);
+        const status = statusOf(id);
+
+        if (!over || !card || !status) {
+            reset();
+
+            return;
+        }
+
+        // đóng bug cần quyền riêng: báo rõ thay vì để server từ chối
+        if (
+            card.type === 'bug' &&
+            status === 'done' &&
+            card.status !== 'done' &&
+            !context.closeBug
+        ) {
+            toast.error(t('tickets.error.close_bug'));
+            reset();
+
+            return;
+        }
+
+        const list = order[status];
+        const target = list.indexOf(Number(over.id));
+        const sorted =
+            target < 0 ? list : arrayMove(list, list.indexOf(id), target);
+        const at = sorted.indexOf(id);
+        const before = view.from.find((c) => c.status === status)?.cards;
+
+        setDragging(null);
+        setOrder({ ...order, [status]: sorted });
+
+        if (
+            status === card.status &&
+            before?.map((c) => c.id).join() === sorted.join()
+        ) {
+            return;
+        }
+
+        // cột Done xếp theo lúc xong, không theo thứ tự kéo
+        const place =
+            status === 'done'
+                ? {}
+                : {
+                      above: sorted[at - 1] ?? null,
+                      below: sorted[at + 1] ?? null,
+                  };
+
+        router.post(
+            `/projects/${project.code}/tickets/${card.number}/move`,
+            { status, ...place },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['columns', 'unread'],
+                // không ghi được: trả thẻ về chỗ cũ
+                onError: reset,
+                onHttpException: reset,
+            },
+        );
+    };
+
+    const overlay = dragging === null ? undefined : cards.get(dragging);
+    const listUrl = (status: TicketStatus) =>
+        `/projects/${project.code}/tickets/list?${new URLSearchParams({
+            ...Object.fromEntries(
+                Object.entries(context.filters).filter(([, v]) => v !== ''),
+            ),
+            status,
+        })}`;
+
+    return (
+        <>
+            <Head title={`${t('projects.tab.tickets')} · ${project.code}`} />
+            <ProjectLayout project={project} can={can}>
+                <TicketToolbar
+                    project={project.code}
+                    can={can}
+                    context={context}
+                />
+                <DndContext
+                    sensors={sensors}
+                    accessibility={accessibility}
+                    collisionDetection={closestCorners}
+                    onDragStart={({ active }) => setDragging(Number(active.id))}
+                    onDragOver={onDragOver}
+                    onDragEnd={onDragEnd}
+                    onDragCancel={reset}
+                >
+                    <div className="kanban" data-test="board">
+                        {columns.map((column) => (
+                            <BoardColumn
+                                key={column.status}
+                                project={project.code}
+                                column={
+                                    view.from.find(
+                                        (c) => c.status === column.status,
+                                    ) ?? column
+                                }
+                                cards={order[column.status].flatMap(
+                                    (id) => cards.get(id) ?? [],
+                                )}
+                                moreUrl={listUrl(column.status)}
+                            />
+                        ))}
+                    </div>
+                    <DragOverlay>
+                        {overlay && (
+                            <div className="kcard is-overlay">
+                                <CardBody
+                                    project={project.code}
+                                    card={overlay}
+                                />
+                            </div>
+                        )}
+                    </DragOverlay>
+                </DndContext>
+            </ProjectLayout>
+        </>
+    );
+}
+
+TicketBoard.layout = {
+    breadcrumbs: [{ title: 'nav.projects', href: '/projects' }],
+};

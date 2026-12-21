@@ -3,14 +3,16 @@
 namespace App\Mcp\Tools;
 
 use App\Ingest\ReviewLimits;
+use App\Models\Label;
 use App\Models\Module;
+use App\WorkItems\Mentions;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('tm_list_modules')]
-#[Description('List the modules of this project with their prefix, name, and counts. Start here: every requirement and test case ID contains a module prefix. Also returns the project code, what this token may do, and the batch limits.')]
+#[Description('List the modules of this project with their prefix, name, and counts. Start here: every requirement and test case ID contains a module prefix. Also returns the project code, the members and labels to use in tickets, what this token may do, and the batch limits.')]
 #[IsReadOnly]
 class ListModules extends TmTool
 {
@@ -24,6 +26,9 @@ class ListModules extends TmTool
         return [
             'project' => ['code' => $project->code, 'name' => $project->name, 'namespace' => $project->namespace],
             'token' => ['can_write' => $token->can('write'), 'trusted' => $token->is_trusted, 'max_rows_per_batch' => config('ingest.api.max_rows'), 'approval_limits' => ReviewLimits::for($project)],
+            // để giao việc và gắn nhãn cho ticket
+            'members' => Mentions::members($project)->pluck('name')->all(),
+            'labels' => Label::query()->where('project_id', $project->id)->orderBy('name')->pluck('name')->all(),
             'modules' => $project->modules()->withCount(['requirements', 'testCases'])->get()->map(fn (Module $m) => [
                 'prefix' => $m->prefix, 'name' => $m->name, 'folder' => $m->folder, 'requirements' => $m->requirements_count, 'test_cases' => $m->test_cases_count,
             ])->all(),

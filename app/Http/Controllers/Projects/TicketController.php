@@ -1,0 +1,472 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Enums\Priority;
+use App\Enums\WorkItemStatus;
+use App\Enums\WorkItemType;
+use App\Http\Controllers\Controller;
+use App\Models\Attachment;
+use App\Models\Label;
+use App\Models\Module;
+use App\Models\Project;
+use App\Models\Requirement;
+use App\Models\TestCase;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Models\WorkItemComment;
+use App\Models\WorkItemLink;
+use App\Queries\RequirementQuery;
+use App\Queries\WorkItemQuery;
+use App\Support\Search;
+use App\WorkItems\Mentions;
+use App\WorkItems\TicketText;
+use App\WorkItems\WorkItemAccess;
+use App\WorkItems\WorkItemService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Ticket của project (docs/PLAN.md mục 4.1): Kanban, backlog, danh sách, chi tiết. Mọi thành viên xem được. */
+class TicketController extends Controller
+{
+    /** Số thẻ tối đa của một cột Kanban; còn lại xem ở Danh sách */
+    private const COLUMN_LIMIT = 100;
+
+    private const BACKLOG_LIMIT = 500;
+
+    private const PER_PAGE = 50;
+
+    public function __construct(private WorkItemService $tickets) {}
+
+    public function board(Request $request, Project $project): Response
+    {
+        [$access, $filters] = $this->open($request, $project);
+
+        return Inertia::render('projects/tickets/board', [
+            ...$this->shared($access, $filters),
+            'columns' => fn () => array_map(function (WorkItemStatus $status) use ($access, $filters): array {
+                $query = $this->visible($access, $filters)->where('status', $status);
+                $total = (clone $query)->count();
+                // cột Done dài mãi: chỉ giữ việc vừa xong
+                $query = $status === WorkItemStatus::Done
+                    ? $query->orderByDesc('resolved_at')->orderByDesc('number') : $query->orderBy('sort_order')->orderBy('number');
+
+                return ['status' => $status->value, 'total' => $total, 'cards' => $this->cards($query->limit(self::COLUMN_LIMIT), $access)];
+            }, WorkItemStatus::cases()),
+        ]);
+    }
+
+    public function backlog(Request $request, Project $project): Response
+    {
+        [$access, $filters] = $this->open($request, $project);
+        $query = fn () => $this->visible($access, $filters)->where('status', '!=', WorkItemStatus::Done);
+
+        return Inertia::render('projects/tickets/backlog', [
+            ...$this->shared($access, $filters),
+            'cards' => fn () => $this->cards($query()->orderBy('sort_order')->orderBy('number')->limit(self::BACKLOG_LIMIT), $access),
+            'total' => fn () => $query()->count(),
+        ]);
+    }
+
+    public function list(Request $request, Project $project): Response
+    {
+        [$access, $filters] = $this->open($request, $project);
+
+        return Inertia::render('projects/tickets/list', [
+            ...$this->shared($access, $filters),
+            'items' => function () use ($request, $access, $filters): array {
+                $page = WorkItemQuery::filtered($access->project, $access->user, $filters)->orderByDesc('number')
+                    ->paginate(self::PER_PAGE, ['id'])->appends($request->except('page'));
+                $cards = collect($this->cards(WorkItem::query()->whereKey(collect($page->items())->pluck('id')), $access))->keyBy('id');
+
+                return [...$page->toArray(), 'data' => collect($page->items())->map(fn (WorkItem $i) => $cards[$i->id])->all()];
+            },
+        ]);
+    }
+
+    public function show(Request $request, Project $project, int $number): Response
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        $item->load(['parent', 'module', 'assignee', 'reporter', 'labels', 'watchers', 'attachments', 'batch', 'children.assignee']);
+        $canEdit = $access->edit($item);
+
+        return Inertia::render('projects/tickets/show', [
+            ...$this->shared($access, []),
+            'ticket' => fn () => [
+                ...$this->card($item, $access),
+                'description' => $item->description,
+                'external_code' => $item->external_code,
+                'source' => $item->source,
+                'agent' => $item->batch?->agent,
+                'module' => $item->module ? ['id' => $item->module->id, 'prefix' => $item->module->prefix, 'name' => $item->module->name] : null,
+                'reporter' => $this->person($item->reporter),
+                'created_at' => $item->created_at?->toIso8601String(),
+                'updated_at' => $item->updated_at?->toIso8601String(),
+                'resolved_at' => $item->resolved_at?->toIso8601String(),
+                'watchers' => $item->watchers->sortBy('name')->map(fn (User $u) => $u->name)->values(),
+                'watching' => $item->watchers->contains('id', $access->user->id),
+                'attachments' => $item->attachments->map(fn (Attachment $a) => $a->present($project, $access->user, $canEdit)),
+                'children' => $item->children->map(fn (WorkItem $c) => $this->card($c, $access)),
+                'can' => [
+                    'edit' => $canEdit, 'delete' => $access->delete($item), 'comment' => $access->comment(),
+                    'link_requirement' => $access->has('requirement.edit'), 'link_test_case' => $access->has('test_case.edit'),
+                    'close' => $access->transition($item, WorkItemStatus::Done),
+                ],
+            ],
+            'links' => fn () => $this->links($item),
+            'comments' => fn () => $this->comments($item, $access),
+            'testing' => fn () => $this->testing($item, $access),
+            // Epic chọn được cho Story, Task, Bug; ticket cha chọn được cho Subtask thì tìm qua candidates
+            'parentOptions' => fn () => $item->type === WorkItemType::Epic || $item->type === WorkItemType::Subtask ? [] : $this->epics($project),
+        ]);
+    }
+
+    public function store(Request $request, Project $project): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $data = $request->validate([
+            'type' => ['required', Rule::enum(WorkItemType::class)],
+            'title' => ['required', 'string', 'max:500'],
+            ...$this->rules(),
+        ]);
+        abort_unless($access->create(WorkItemType::from($data['type'])), 403);
+        TicketText::check($request, ['title' => $data['title'], 'description' => $data['description'] ?? null]);
+
+        $item = $this->tickets->create($project, $request->user(), $data, $this->mentions($request));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('tickets.toast.created', ['key' => $item->key()])]);
+
+        return $request->boolean('stay') ? back() : redirect("/projects/{$project->code}/tickets/{$item->number}");
+    }
+
+    /** Sửa một hoặc nhiều trường; chỉ gửi trường cần sửa. Người chỉ được đổi trạng thái thì gửi mỗi status. */
+    public function update(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        $data = $request->validate(['title' => ['sometimes', 'required', 'string', 'max:500'], ...$this->rules()]);
+
+        abort_unless(array_diff(array_keys($data), ['status', 'mentions']) === [] || $access->edit($item), 403);
+        abort_unless(! isset($data['status']) || $access->transition($item, WorkItemStatus::from($data['status'])), 403);
+        TicketText::check($request, array_intersect_key($data, ['title' => 1, 'description' => 1]));
+
+        $this->tickets->update($item, $request->user(), $data, $this->mentions($request));
+
+        return back();
+    }
+
+    /** Kéo thả trên Kanban hoặc backlog. above, below: id hai ticket nằm sát nó sau khi thả. */
+    public function move(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        $inProject = Rule::exists('work_items', 'id')->where('project_id', $project->id);
+        $data = $request->validate([
+            'status' => ['required', Rule::enum(WorkItemStatus::class)],
+            'above' => ['nullable', 'integer', $inProject],
+            'below' => ['nullable', 'integer', $inProject],
+        ]);
+        $status = WorkItemStatus::from($data['status']);
+        abort_unless($access->transition($item, $status), 403);
+
+        $this->tickets->move($item, $request->user(), $status, isset($data['above']) ? (int) $data['above'] : null, isset($data['below']) ? (int) $data['below'] : null);
+
+        return back();
+    }
+
+    public function destroy(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        abort_unless($access->delete($item), 403);
+
+        $item->trashWithSubtasks($request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('tickets.toast.deleted', ['key' => $item->key()])]);
+
+        return redirect("/projects/{$project->code}/tickets");
+    }
+
+    public function watch(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->access($request, $project);
+        $item = $this->find($project, $number);
+        $request->validate(['watch' => ['required', 'boolean']]);
+        $request->boolean('watch') ? $this->tickets->watch($item, [$request->user()->id]) : $item->watchers()->detach($request->user()->id);
+
+        return back();
+    }
+
+    public function link(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        abort_unless($access->edit($item), 403);
+        $data = $request->validate([
+            'type' => ['required', Rule::in([...WorkItemLink::TYPES, 'blocked_by', 'duplicated_by'])],
+            'target' => ['required', 'integer'],
+        ]);
+        $target = WorkItem::query()->where('project_id', $project->id)->findOrFail((int) $data['target']);
+        $forward = in_array($data['type'], WorkItemLink::TYPES, true);
+
+        $forward ? $this->tickets->link($item, $target, $data['type'], $request->user())
+            : $this->tickets->link($target, $item, $data['type'] === 'blocked_by' ? 'blocks' : 'duplicates', $request->user());
+
+        return back();
+    }
+
+    public function unlink(Request $request, Project $project, int $number, WorkItemLink $link): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        abort_if($link->source_id !== $item->id && $link->target_id !== $item->id, 404);
+        abort_unless($access->edit($item), 403);
+        $this->tickets->unlink($link, $request->user());
+
+        return back();
+    }
+
+    /** Gắn, gỡ test case chưa có requirement */
+    public function testCase(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        abort_unless($access->has('test_case.edit') && $item->type !== WorkItemType::Epic, 403);
+        $data = $request->validate(['test_case' => ['required', 'integer'], 'attach' => ['required', 'boolean']]);
+        $case = TestCase::query()->where('project_id', $project->id)->findOrFail((int) $data['test_case']);
+        $this->tickets->testCase($item, $case, $request->boolean('attach'), $request->user());
+
+        return back();
+    }
+
+    /** Ô tìm để gắn: ticket, requirement, test case. Trả tối đa 20 mục. */
+    public function candidates(Request $request, Project $project): JsonResponse
+    {
+        $access = $this->access($request, $project);
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(['ticket', 'parent', 'requirement', 'test_case'])],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        [$query, $column, $title] = match ($data['kind']) {
+            'requirement' => [Requirement::query()->toBase(), 'req_id', 'title'],
+            'test_case' => [TestCase::query()->where('is_deprecated', false)->toBase(), 'tc_id', 'scenario'],
+            'parent' => [WorkItem::query()->whereIn('type', WorkItemType::Subtask->parents())->toBase(), 'number', 'title'],
+            default => [WorkItem::query()->toBase(), 'number', 'title'],
+        };
+        abort_unless($access->has(['requirement' => 'requirement.view', 'test_case' => 'test_case.view'][$data['kind']] ?? 'project.view'), 403);
+
+        $words = Search::words($data['q'] ?? '');
+        $found = [];
+        $column === 'number' ? $query->orderByDesc('number') : $query->orderByRaw("length({$column})")->orderBy($column);
+
+        foreach ($query->where('project_id', $project->id)->select(['id', "{$column} as item_key", "{$title} as item_title"])->cursor() as $row) {
+            $key = $column === 'number' ? "{$project->code}-{$row->item_key}" : (string) $row->item_key;
+
+            if (Search::matches($words, $key, $row->item_title)) {
+                $found[] = ['id' => (int) $row->id, 'key' => $key, 'title' => mb_substr((string) $row->item_title, 0, 300)];
+            }
+
+            if (count($found) === 20) {
+                break;
+            }
+        }
+
+        return response()->json(['data' => $found]);
+    }
+
+    private function access(Request $request, Project $project): WorkItemAccess
+    {
+        $this->authorize('view', $project);
+
+        return new WorkItemAccess($request->user(), $project);
+    }
+
+    private function find(Project $project, int $number): WorkItem
+    {
+        return WorkItem::query()->where('project_id', $project->id)->where('number', $number)->firstOrFail()->setRelation('project', $project);
+    }
+
+    /** @return array{0: WorkItemAccess, 1: array<string, string>} */
+    private function open(Request $request, Project $project): array
+    {
+        $access = $this->access($request, $project);
+        $data = $request->validate([...WorkItemQuery::rules(), 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
+        $keys = array_keys(WorkItemQuery::rules());
+
+        return [$access, array_map(fn (string $key) => (string) ($data[$key] ?? ''), array_combine($keys, $keys))];
+    }
+
+    /**
+     * Epic không phải việc để kéo: chỉ hiện trên Kanban, backlog khi lọc đúng loại Epic.
+     *
+     * @param  array<string, string>  $filters
+     * @return Builder<WorkItem>
+     */
+    private function visible(WorkItemAccess $access, array $filters): Builder
+    {
+        return WorkItemQuery::filtered($access->project, $access->user, [...$filters, 'status' => ''])
+            ->when($filters['type'] === '', fn ($q) => $q->where('type', '!=', WorkItemType::Epic));
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return array<string, mixed>
+     */
+    private function shared(WorkItemAccess $access, array $filters): array
+    {
+        $project = $access->project;
+
+        return [
+            'project' => ProjectController::projectProps($project),
+            'can' => ProjectController::abilities($access->user, $project),
+            'filters' => $filters,
+            'creatable' => fn () => $access->creatable(),
+            'closeBug' => fn () => $access->has('bug.close'),
+            'members' => fn () => Mentions::members($project)->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name]),
+            'labels' => fn () => Label::query()->where('project_id', $project->id)->withCount('workItems')->orderBy('name')->get()
+                ->map(fn (Label $l) => ['id' => $l->id, 'name' => $l->name, 'color' => $l->color, 'count' => $l->work_items_count]),
+            'epics' => fn () => $this->epics($project),
+            'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function epics(Project $project): array
+    {
+        return WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Epic)->orderBy('number')->get(['id', 'number', 'title'])
+            ->map(fn (WorkItem $e) => ['id' => $e->id, 'number' => $e->number, 'key' => "{$project->code}-{$e->number}", 'title' => $e->title])->all();
+    }
+
+    /**
+     * @param  Builder<WorkItem>  $query
+     * @return list<array<string, mixed>>
+     */
+    private function cards(Builder $query, WorkItemAccess $access): array
+    {
+        $items = $query->with(['parent', 'assignee', 'labels'])
+            ->withCount(['comments', 'children as subtasks_count' => fn ($q) => $q->where('type', WorkItemType::Subtask),
+                'children as subtasks_done' => fn ($q) => $q->where('type', WorkItemType::Subtask)->where('status', WorkItemStatus::Done)])
+            // mô tả có thể rất dài, thẻ không cần
+            ->get(['id', 'project_id', 'number', 'type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by']);
+
+        return array_values($items->map(fn (WorkItem $i) => $this->card($i, $access))->all());
+    }
+
+    /** @return array<string, mixed> */
+    private function card(WorkItem $item, WorkItemAccess $access): array
+    {
+        $code = $access->project->code;
+        $parent = $item->parent_id === null ? null : $item->parent;
+
+        return [
+            'id' => $item->id,
+            'number' => $item->number,
+            'key' => "{$code}-{$item->number}",
+            'type' => $item->type->value,
+            'title' => $item->title,
+            'status' => $item->status->value,
+            'priority' => $item->priority?->value,
+            'due_date' => $item->due_date?->format('Y-m-d'),
+            'assignee' => $this->person($item->assignee),
+            'parent' => $parent === null ? null : ['id' => $parent->id, 'number' => $parent->number, 'key' => "{$code}-{$parent->number}", 'title' => $parent->title, 'type' => $parent->type->value],
+            'labels' => $item->relationLoaded('labels') ? $item->labels->map(fn (Label $l) => ['id' => $l->id, 'name' => $l->name, 'color' => $l->color])->all() : [],
+            'comments' => (int) $item->getAttribute('comments_count'),
+            'subtasks' => [(int) $item->getAttribute('subtasks_done'), (int) $item->getAttribute('subtasks_count')],
+            'can_move' => $access->transition($item),
+        ];
+    }
+
+    /** @return array{id: int, name: string, avatar: string|null}|null */
+    private function person(?User $user): ?array
+    {
+        return $user === null ? null : ['id' => $user->id, 'name' => $user->name, 'avatar' => $user->avatar];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function links(WorkItem $item): array
+    {
+        $links = WorkItemLink::query()->with(['source', 'target'])
+            ->where(fn ($q) => $q->where('source_id', $item->id)->orWhere('target_id', $item->id))->orderBy('id')->get();
+        $code = $item->project->code;
+
+        // ticket bên kia đang ở thùng rác thì ẩn đi, phục hồi là hiện lại
+        return array_values($links->filter(fn (WorkItemLink $l) => $l->getRelation('source') !== null && $l->getRelation('target') !== null)
+            ->map(function (WorkItemLink $l) use ($item, $code): array {
+                $forward = $l->source_id === $item->id;
+                $other = $forward ? $l->target : $l->source;
+
+                return [
+                    'id' => $l->id, 'type' => $forward ? $l->type : WorkItemService::inverse($l->type),
+                    'key' => "{$code}-{$other->number}", 'number' => $other->number, 'title' => $other->title,
+                    'ticket_type' => $other->type->value, 'status' => $other->status->value,
+                ];
+            })->all());
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function comments(WorkItem $item, WorkItemAccess $access): array
+    {
+        $viewer = $access->user;
+
+        return array_values($item->comments()->with(['user', 'attachments'])->orderBy('id')->get()->map(fn (WorkItemComment $c) => [
+            'id' => $c->id, 'body' => $c->body, 'author' => $this->person($c->user), 'agent' => $c->agent, 'source' => $c->source,
+            'created_at' => $c->created_at?->toIso8601String(), 'edited_at' => $c->edited_at?->toIso8601String(),
+            'can_edit' => $c->user_id === $viewer->id && $access->comment(),
+            'can_delete' => ($c->user_id === $viewer->id && $access->comment()) || $access->has('comment.moderate'),
+            'attachments' => $c->attachments->map(fn (Attachment $a) => $a->present($access->project, $viewer, false))->all(),
+        ])->all());
+    }
+
+    /**
+     * Requirement, test case, độ phủ của Story (docs/PLAN.md mục 4.1). Epic, Subtask không có phần này.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function testing(WorkItem $item, WorkItemAccess $access): ?array
+    {
+        if (in_array($item->type, [WorkItemType::Epic, WorkItemType::Subtask], true)) {
+            return null;
+        }
+
+        $seesCases = $access->has('test_case.view');
+
+        return [
+            'requirements' => $item->type === WorkItemType::Story && $access->has('requirement.view')
+                ? $item->requirements()->withCount(['testCases' => RequirementQuery::inUse(...)])->orderByRaw('length(req_id)')->orderBy('req_id')->get()
+                    ->map(fn (Requirement $r) => ['id' => $r->id, 'key' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value, 'test_cases' => $r->test_cases_count])->all()
+                : null,
+            'test_cases' => $seesCases
+                ? $item->testCases()->orderByRaw('length(tc_id)')->orderBy('tc_id')->get(['test_cases.id', 'tc_id', 'scenario', 'priority', 'platform', 'is_deprecated'])
+                    ->map(fn (TestCase $t) => ['id' => $t->id, 'key' => $t->tc_id, 'title' => $t->scenario, 'priority' => $t->priority?->value, 'platform' => $t->platform->value, 'deprecated' => $t->is_deprecated])->all()
+                : null,
+        ];
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function rules(): array
+    {
+        return [
+            'description' => ['sometimes', 'nullable', 'string', 'max:50000'],
+            'status' => ['sometimes', 'required', Rule::enum(WorkItemStatus::class)],
+            'priority' => ['sometimes', 'nullable', Rule::enum(Priority::class)],
+            'parent_id' => ['sometimes', 'nullable', 'integer'],
+            'module_id' => ['sometimes', 'nullable', 'integer'],
+            'assignee_id' => ['sometimes', 'nullable', 'integer'],
+            'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'labels' => ['sometimes', 'array', 'max:20'],
+            'labels.*' => ['integer'],
+            'mentions' => ['sometimes', 'array', 'max:50'],
+            'mentions.*' => ['integer'],
+        ];
+    }
+
+    /** @return list<int> */
+    private function mentions(Request $request): array
+    {
+        return array_values(array_map(intval(...), (array) $request->input('mentions', [])));
+    }
+}

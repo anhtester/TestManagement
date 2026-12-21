@@ -12,6 +12,10 @@ return [
     // Ảnh đại diện: 2 MB
     'avatar_max_kb' => 2048,
 
+    // Đính kèm của ticket, comment: số file mỗi lần gửi, và cỡ ảnh vẽ lại được mà không hết bộ nhớ trên hosting
+    'attachments_per_request' => 10,
+    'image_max_pixels' => 24_000_000,
+
     // Đĩa lưu: "local" = storage/app/private, ngoài webroot, chỉ phục vụ qua URL ký có hạn
     'disk' => 'local',
 

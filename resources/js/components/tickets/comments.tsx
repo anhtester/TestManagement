@@ -1,0 +1,305 @@
+import { router, useForm } from '@inertiajs/react';
+import { Bot, Pencil, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import InputError from '@/components/input-error';
+import Markdown from '@/components/markdown';
+import {
+    AttachmentList,
+    FileButton,
+    FileErrors,
+    PendingFiles,
+} from '@/components/tickets/attachments';
+import MentionTextarea from '@/components/tickets/mention-textarea';
+import { PersonLabel } from '@/components/tickets/pills';
+import SecretWarning from '@/components/tickets/secret-warning';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { formatDateTime } from '@/lib/audit';
+import { useLocale, useT } from '@/lib/i18n';
+import type { Member, TicketComment } from '@/types/ticket';
+
+type Draft = { body: string; mentions: number[]; files: File[] };
+
+/** Ô viết hoặc sửa comment. Ctrl+Enter gửi. */
+function CommentForm({
+    url,
+    method,
+    initial,
+    members,
+    onDone,
+}: {
+    url: string;
+    method: 'post' | 'patch';
+    initial: string;
+    members: Member[];
+    onDone?: () => void;
+}) {
+    const t = useT();
+    const form = useForm<Draft>({ body: initial, mentions: [], files: [] });
+    const errors = form.errors as Record<string, string | undefined>;
+    const editing = method === 'patch';
+    const id = editing ? `edit-${url}` : 'new-comment';
+    const empty = form.data.body.trim() === '' && form.data.files.length === 0;
+
+    const submit = (accept = false) => {
+        if (empty || form.processing) {
+            return;
+        }
+
+        form.transform(({ files, ...data }) => ({
+            ...data,
+            ...(files.length ? { files } : {}),
+            ...(accept ? { accept_secret: true } : {}),
+        }));
+        form[method](url, {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                onDone?.();
+            },
+        });
+    };
+
+    return (
+        <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+                e.preventDefault();
+                submit();
+            }}
+            onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    submit();
+                }
+            }}
+        >
+            <div className="field">
+                <Label htmlFor={id}>
+                    {t(
+                        editing
+                            ? 'tickets.edit_comment'
+                            : 'tickets.write_comment',
+                    )}
+                </Label>
+                <MentionTextarea
+                    id={id}
+                    rows={3}
+                    maxLength={20000}
+                    members={members}
+                    value={form.data.body}
+                    placeholder={t('tickets.comment_placeholder')}
+                    aria-invalid={errors.body ? true : undefined}
+                    onChange={(body) => form.setData('body', body)}
+                    onMention={(member) =>
+                        form.setData((data) => ({
+                            ...data,
+                            mentions: [...data.mentions, member],
+                        }))
+                    }
+                />
+                <InputError message={errors.body} />
+            </div>
+            <PendingFiles
+                files={form.data.files}
+                onRemove={(i) =>
+                    form.setData(
+                        'files',
+                        form.data.files.filter((_, n) => n !== i),
+                    )
+                }
+            />
+            <FileErrors errors={form.errors as Record<string, string>} />
+            <SecretWarning
+                message={errors.secret}
+                disabled={form.processing}
+                onAccept={() => submit(true)}
+            />
+            <div className="form-actions">
+                {!editing && (
+                    <span className="mr-auto">
+                        <FileButton
+                            disabled={form.processing}
+                            onFiles={(files) =>
+                                form.setData('files', [
+                                    ...form.data.files,
+                                    ...files,
+                                ])
+                            }
+                        />
+                    </span>
+                )}
+                {editing && (
+                    <Button
+                        type="button"
+                        variant="neutral"
+                        size="sm"
+                        onClick={onDone}
+                    >
+                        {t('common.cancel')}
+                    </Button>
+                )}
+                <Button
+                    size="sm"
+                    disabled={form.processing || empty}
+                    data-test="send-comment"
+                >
+                    {form.processing && <Spinner />}
+                    {t(editing ? 'common.save' : 'tickets.send')}
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+function Comment({
+    project,
+    comment,
+    members,
+}: {
+    project: string;
+    comment: TicketComment;
+    members: Member[];
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const [editing, setEditing] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const url = `/projects/${project}/comments/${comment.id}`;
+
+    return (
+        <li id={`comment-${comment.id}`} className="comment">
+            <div className="comment__head">
+                <strong className="font-semibold">
+                    <PersonLabel person={comment.author} />
+                </strong>
+                {comment.source !== 'web' && (
+                    <span className="pill pill-no-dot pill-indigo">
+                        <Bot className="size-4 shrink-0" aria-hidden="true" />
+                        {comment.agent ?? 'AI'}
+                    </span>
+                )}
+                <time
+                    className="text-[var(--muted)]"
+                    dateTime={comment.created_at ?? undefined}
+                >
+                    {formatDateTime(comment.created_at, locale)}
+                </time>
+                {comment.edited_at && (
+                    <span className="text-[var(--muted)]">
+                        {t('tickets.edited')}
+                    </span>
+                )}
+                {!editing && (comment.can_edit || comment.can_delete) && (
+                    <span className="ml-auto flex gap-1">
+                        {comment.can_edit && (
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={t('tickets.edit_comment')}
+                                onClick={() => setEditing(true)}
+                            >
+                                <Pencil />
+                            </Button>
+                        )}
+                        {comment.can_delete && (
+                            <Button
+                                variant="ghost-danger"
+                                size="icon-sm"
+                                aria-label={t('tickets.delete_comment')}
+                                onClick={() => setDeleting(true)}
+                            >
+                                <Trash2 />
+                            </Button>
+                        )}
+                    </span>
+                )}
+            </div>
+            {editing ? (
+                <CommentForm
+                    url={url}
+                    method="patch"
+                    initial={comment.body ?? ''}
+                    members={members}
+                    onDone={() => setEditing(false)}
+                />
+            ) : (
+                comment.body && (
+                    <Markdown
+                        text={comment.body}
+                        mentions={members.map((m) => m.name)}
+                    />
+                )
+            )}
+            <AttachmentList project={project} items={comment.attachments} />
+            {deleting && (
+                <ConfirmDialog
+                    title={t('tickets.delete_comment')}
+                    description={t('tickets.delete_comment_help')}
+                    confirm={t('common.delete')}
+                    onClose={() => setDeleting(false)}
+                    onConfirm={() =>
+                        router.delete(url, {
+                            preserveScroll: true,
+                            onFinish: () => setDeleting(false),
+                        })
+                    }
+                />
+            )}
+        </li>
+    );
+}
+
+export default function TicketComments({
+    project,
+    number,
+    comments,
+    members,
+    canComment,
+}: {
+    project: string;
+    number: number;
+    comments: TicketComment[];
+    members: Member[];
+    canComment: boolean;
+}) {
+    const t = useT();
+
+    // mở từ thông báo: đưa mắt tới đúng comment
+    useEffect(() => {
+        if (window.location.hash.startsWith('#comment-')) {
+            document
+                .getElementById(window.location.hash.slice(1))
+                ?.scrollIntoView({ block: 'center' });
+        }
+    }, []);
+
+    return (
+        <div className="grid gap-5">
+            {comments.length === 0 ? (
+                <p className="muted">{t('tickets.no_comments')}</p>
+            ) : (
+                <ol className="grid gap-4" data-test="comments">
+                    {comments.map((c) => (
+                        <Comment
+                            key={c.id}
+                            project={project}
+                            comment={c}
+                            members={members}
+                        />
+                    ))}
+                </ol>
+            )}
+            {canComment && (
+                <CommentForm
+                    url={`/projects/${project}/tickets/${number}/comments`}
+                    method="post"
+                    initial=""
+                    members={members}
+                />
+            )}
+        </div>
+    );
+}

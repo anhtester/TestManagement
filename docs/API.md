@@ -21,6 +21,8 @@ curl -H "Authorization: Bearer $TM_TOKEN" -H "Accept: application/json" https://
 | `GET /me` | Dự án, quyền, hạn dùng của token, giới hạn mỗi lô, ngưỡng chờ duyệt | |
 | `GET /projects/{mã}/modules` | Module kèm số requirement, test case | |
 | `GET /projects/{mã}/stories` | User Story | |
+| `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, số), `epic` (số của Epic, `none`), `label`, `module` |
+| `GET /projects/{mã}/work-items/{CRM-12}` | Một ticket kèm ticket con, liên kết, comment | |
 | `GET /projects/{mã}/requirements` | Danh sách requirement | `module` `platform` `status` `covered=yes\|no` `q` |
 | `GET /projects/{mã}/requirements/{REQ ID}` | Một requirement, kèm TC ID đang phủ | |
 | `GET /projects/{mã}/test-cases` | Danh sách test case | `module` `platform` `priority` `tag` `round` `state=active\|deprecated` `q` |
@@ -183,3 +185,15 @@ Một dòng lỗi không làm hỏng cả lô: xem `result` và `message` của 
 | `409` | `Idempotency-Key` đã dùng cho nội dung khác |
 | `413`, `422` | Lô quá lớn, hoặc sai khung JSON |
 | `429` | Gọi quá nhanh, chờ theo `Retry-After` |
+
+## Ticket và comment
+
+| Gọi | Việc |
+|---|---|
+| `POST /projects/{mã}/work-items` | Tạo, tối đa 50 ticket mỗi lô: `{"items": [{"type": "task", "title": "Vẽ form"}]}` |
+| `PATCH /projects/{mã}/work-items/{CRM-12}` | Sửa; chỉ gửi trường cần đổi, gửi `null` để xoá trống |
+| `POST /projects/{mã}/work-items/{CRM-12}/comments` | Comment: `{"body": "Đã xong"}` |
+
+- Trường: `type` (`epic`, `story`, `task`, `subtask`, `bug`, chỉ khi tạo), `title`, `description` (Markdown), `status` (`todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`), `priority`, `parent` (mã Epic; Subtask thì mã ticket cha), `module` (prefix), `assignee` (họ tên hoặc email thành viên), `due_date` (`yyyy-mm-dd`), `labels` (tên nhãn đã có).
+- Kết quả trả về theo lô như ở trên; mã ticket mới nằm ở `results[].key`. `Idempotency-Key` dùng được cho cả ba.
+- Token làm được đúng những gì người sở hữu làm được trên web. Ghi thẳng, hoàn tác được trên web; ticket đã có người sửa tiếp thì hoàn tác bỏ qua.
