@@ -60,6 +60,8 @@ function Button({
     <Comp
       data-slot="button"
       className={cn(buttonVariants({ variant, size }), className)}
+      // có thao tác riêng thì không bao giờ gửi form đang chứa nó (nút Bộ lọc trong form Tạo lần chạy)
+      {...(!asChild && props.onClick ? { type: "button" } : {})}
       {...props}
     />
   )

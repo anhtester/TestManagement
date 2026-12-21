@@ -67,6 +67,7 @@ export default function Profile({
                 />
 
                 <Form
+                    noValidate
                     {...ProfileController.update.form()}
                     options={{ preserveScroll: true }}
                     className="grid gap-5"

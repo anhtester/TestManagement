@@ -20,7 +20,11 @@ export default function VerifyEmail({ status }: { status?: string }) {
                 </Alert>
             )}
 
-            <Form {...send.form()} className="grid justify-items-center gap-4">
+            <Form
+                noValidate
+                {...send.form()}
+                className="grid justify-items-center gap-4"
+            >
                 {({ processing }) => (
                     <>
                         <Button

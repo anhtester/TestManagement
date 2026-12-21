@@ -172,6 +172,7 @@ function Content({ project, ticket, context }: Props) {
 
     return (
         <form
+            noValidate
             className="grid gap-5"
             onSubmit={(e) => {
                 e.preventDefault();

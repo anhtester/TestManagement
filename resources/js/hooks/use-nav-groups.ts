@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import {
+    BookOpen,
     DatabaseBackup,
     FolderKanban,
     History,
@@ -28,6 +29,12 @@ const baseGroups: NavGroup[] = [
                 href: '/projects',
                 icon: FolderKanban,
                 match: '/projects',
+            },
+            {
+                title: 'nav.guide',
+                href: '/guides/api',
+                icon: BookOpen,
+                match: '/guides',
             },
         ],
     },

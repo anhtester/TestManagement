@@ -6,6 +6,7 @@ import {
     ListPlus,
     Pencil,
     RotateCcw,
+    Search,
     Trash2,
     UserRound,
 } from 'lucide-react';
@@ -43,7 +44,6 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -121,6 +121,7 @@ function EditDialog({
                 <DialogTitle>{t('runs.edit', { key: run.key })}</DialogTitle>
                 <DialogDescription>{t('runs.edit_help')}</DialogDescription>
                 <form
+                    noValidate
                     className="grid gap-5"
                     onSubmit={(e) => {
                         e.preventDefault();
@@ -273,13 +274,12 @@ function Queue({
 
     return (
         <aside className="card run__queue" aria-label={t('runs.queue')}>
-            <div className="field">
-                <Label htmlFor="queue-q" className="sr-only">
-                    {t('common.search')}
-                </Label>
+            <div className="input-icon">
+                <Search className="i" aria-hidden="true" />
                 <Input
                     id="queue-q"
                     type="search"
+                    aria-label={t('common.search')}
                     value={q}
                     placeholder={t('assets.search_test_cases')}
                     onChange={(e) => setQ(e.target.value)}

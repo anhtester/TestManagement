@@ -44,6 +44,7 @@ export default function AcceptInvitation({
         <>
             <Head title={t('invite.head')} />
             <Form
+                noValidate
                 action={`/invitation/${token}`}
                 method="post"
                 resetOnError

@@ -22,6 +22,7 @@ export default function NotificationSettings({
         <>
             <Head title={t('settings.nav.notifications')} />
             <form
+                noValidate
                 className="card grid gap-5"
                 onSubmit={(e) => {
                     e.preventDefault();

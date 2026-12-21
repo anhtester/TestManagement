@@ -23,7 +23,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                 </Alert>
             )}
 
-            <Form {...email.form()} className="grid gap-5">
+            <Form noValidate {...email.form()} className="grid gap-5">
                 {({ processing, errors }) => (
                     <>
                         <div className="field">

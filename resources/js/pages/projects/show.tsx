@@ -77,6 +77,7 @@ function ModuleDialog({
                     <CodeText text={t('projects.module_help')} />
                 </DialogDescription>
                 <Form
+                    noValidate
                     action={
                         editing
                             ? `/projects/${project.code}/modules/${module.id}`
@@ -224,6 +225,7 @@ export default function ProjectShow({
                             description={t('projects.info_description')}
                         />
                         <Form
+                            noValidate
                             action={`/projects/${project.code}`}
                             method="patch"
                             options={{ preserveScroll: true }}
@@ -263,12 +265,23 @@ export default function ProjectShow({
                                                 }
                                                 placeholder="_book-api"
                                                 className="font-mono"
+                                                aria-describedby="p-namespace-help"
                                                 aria-invalid={
                                                     errors.namespace
                                                         ? true
                                                         : undefined
                                                 }
                                             />
+                                            <p
+                                                id="p-namespace-help"
+                                                className="help"
+                                            >
+                                                <CodeText
+                                                    text={t(
+                                                        'projects.namespace_help',
+                                                    )}
+                                                />
+                                            </p>
                                             <InputError
                                                 message={errors.namespace}
                                             />

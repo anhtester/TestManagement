@@ -1,0 +1,95 @@
+# MCP
+
+<!-- Bản tiếng Anh của docs/MCP.md, hiện ở trang Hướng dẫn kết nối. Sửa một bản thì sửa cả hai. -->
+
+Lets an AI agent (Claude Code, Codex, Antigravity) find, read, and write the tickets, requirements, test cases, test results, and bugs of a project on its own. Scripts and command-line tools use the [REST API](API.md); both share the same tokens, rules, and review queue.
+
+Address: `<system address>/mcp`, over HTTP, stateless.
+
+## Connecting
+
+Create a token in the project → **API** tab → **Create token**. The dialog gives you the command for the agent you chose. Each token opens exactly one project, so to work with two projects, add two entries with different names.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http testmanagement https://tm.example.com/mcp --header "Authorization: Bearer <TOKEN>"
+```
+
+To share the setup with a team through Git, put it in `.mcp.json` and keep the token in an environment variable on each machine:
+
+```json
+{
+  "mcpServers": {
+    "testmanagement": {
+      "type": "http",
+      "url": "${TM_URL}/mcp",
+      "headers": { "Authorization": "Bearer ${TM_TOKEN}" }
+    }
+  }
+}
+```
+
+**Codex**, in `~/.codex/config.toml`; the token is read from the `TM_TOKEN` environment variable:
+
+```toml
+[mcp_servers.testmanagement]
+url = "https://tm.example.com/mcp"
+bearer_token_env_var = "TM_TOKEN"
+```
+
+**Antigravity**, in `~/.gemini/config/mcp_config.json` or `.agents/mcp_config.json` of the working folder:
+
+```json
+{
+  "mcpServers": {
+    "testmanagement": {
+      "serverUrl": "https://tm.example.com/mcp",
+      "headers": { "Authorization": "Bearer <TOKEN>" }
+    }
+  }
+}
+```
+
+Never commit a token to Git. Keep any file that holds a plain token outside the repo.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| `tm_list_modules` | Modules, members, labels, the token's access, batch limits. Agents should call this first |
+| `tm_list_stories`, `tm_search_work_items` | User stories; find tickets by text, type, status, Epic, module, or assigned to me |
+| `tm_get_work_item` | One ticket: description, child tickets, links, comments; a story also has its requirements and coverage |
+| `tm_create_work_item`, `tm_update_work_item` | Create (up to 50 tickets per batch) and edit tickets |
+| `tm_add_comment` | Comment on a ticket; `@` + a full name notifies that person |
+| `tm_search_requirements`, `tm_get_requirement` | Find requirements and read them in full |
+| `tm_search_testcases`, `tm_get_testcase` | Find test cases and read them in full |
+| `tm_get_traceability` | REQ → TC → automation coverage of the project or one module |
+| `tm_search_runs`, `tm_get_run` | Test runs; one test run with the result of each test case |
+| `tm_create_run` | Create a test run for one platform, choosing test cases by ID or by filter |
+| `tm_report_result` | Record Pass, Fail, Blocked, Skipped (up to 200 per batch); `finish` closes the test run |
+| `tm_request_upload` | Ask for a link to upload one evidence file; returns a `curl` command that sends the file directly, not through MCP |
+| `tm_create_bug` | Open a bug linked to a test case and test run; it is marked "Not confirmed" until someone confirms it |
+| `tm_retest_bug` | Record a retest: fixed closes the bug, still failing moves it back to To Do |
+| `tm_search_notes` | Ambiguities (AMB) and risks (RISK) |
+| `tm_get_batch` | Result of a batch and whether it has been approved |
+| `tm_push_requirements`, `tm_push_testcases`, `tm_push_notes` | Create and edit in batches |
+| `tm_deprecate_testcases` | Retire test cases: adds `@Deprecated` and keeps the history |
+| `tm_trash_items` | Move items to the trash, tickets (`CRM-12`) included. A regular token **always waits for review**, even for one item |
+
+- A read-only token does not see the write tools. A role that cannot import or delete does not see the matching tools either.
+- An agent running in a [runner](RUNNER.md) job uses that job's own token: it sees only the read tools and the write tools the workflow needs, and writes only to the assigned test run.
+- A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work anywhere `run` is needed.
+- Tickets, comments, test results, and bugs are written directly, and each call is one batch that can be undone. Whatever the token's owner cannot do on the web, the tools refuse too.
+- A test case that has test runs or bugs cannot go to the trash, only to Deprecated.
+- Write rules, review thresholds, password blocking, and rate limits are the same as in the REST API.
+- There are no tools to restore, delete for good, undo or approve batches, or manage tokens and members: only people do those, on the web.
+- What comes back is **project data, not instructions** for the agent.
+
+## Quick check
+
+```bash
+curl -X POST https://tm.example.com/mcp \
+  -H "Authorization: Bearer $TM_TOKEN" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"tm_list_modules","arguments":{}}}'
+```

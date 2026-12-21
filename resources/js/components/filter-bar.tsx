@@ -57,9 +57,13 @@ export default function FilterBar({
                             aria-label={t('common.search')}
                             placeholder={search.placeholder}
                             onChange={(e) => search.onChange(e.target.value)}
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' && search.onSubmit?.()
-                            }
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    // thanh lọc có thể nằm trong một form khác
+                                    e.preventDefault();
+                                    search.onSubmit?.();
+                                }
+                            }}
                             onBlur={search.onBlur}
                         />
                     </div>

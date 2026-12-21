@@ -31,6 +31,7 @@ export default function ConfirmPassword() {
             />
 
             <Form
+                noValidate
                 {...store.form()}
                 resetOnSuccess={['password']}
                 className="grid gap-5"

@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Projects\AttachmentController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Projects\TokenController;
 use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
 use App\Http\Controllers\SearchController;
+use App\Support\Guide;
 use Illuminate\Support\Facades\Route;
 
 // Ứng dụng nội bộ: trang gốc vào thẳng Tổng quan (chưa đăng nhập thì middleware auth đưa sang trang đăng nhập)
@@ -41,6 +43,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Ctrl+K
     Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
+
+    // Hướng dẫn REST API, MCP, Runner: đọc từ docs/*.md
+    Route::get('guides/{guide}', GuideController::class)->whereIn('guide', array_keys(Guide::FILES))->name('guides.show');
 
     // Chuông thông báo
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

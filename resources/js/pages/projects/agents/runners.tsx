@@ -15,6 +15,7 @@ import { agentName, RunnerStatePill } from '@/components/agents/pills';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import CopyBox from '@/components/copy-box';
+import GuideLink from '@/components/guide-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -160,7 +161,7 @@ function RunnerForm({
                     {t(runner ? 'runners.edit' : 'runners.add')}
                 </DialogTitle>
                 <DialogDescription>{t('runners.help')}</DialogDescription>
-                <form className="grid gap-5" onSubmit={submit}>
+                <form noValidate className="grid gap-5" onSubmit={submit}>
                     <div className="field">
                         <Label htmlFor="runner-name">{t('runners.name')}</Label>
                         <Input
@@ -296,6 +297,7 @@ export default function Runners({
                         title={t('runners.title')}
                         description={t('runners.help')}
                     />
+                    <GuideLink guide="runner" />
                     {runners.length === 0 ? (
                         <div className="empty">
                             <span

@@ -12,6 +12,7 @@ import type { FormEvent } from 'react';
 import AgentSetup, { AGENTS } from '@/components/agent-setup';
 import ConfirmDialog from '@/components/confirm-dialog';
 import CopyBox from '@/components/copy-box';
+import GuideLink from '@/components/guide-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import ReviewLimits from '@/components/review-limits';
@@ -137,7 +138,7 @@ function CreateDialog({
                         </DialogFooter>
                     </>
                 ) : (
-                    <form onSubmit={submit} className="grid gap-5">
+                    <form noValidate onSubmit={submit} className="grid gap-5">
                         <DialogDescription>
                             {t('tokens.help')}
                         </DialogDescription>
@@ -471,6 +472,7 @@ export default function Tokens({
                         description={t('tokens.setup_help')}
                     />
                     <AgentSetup url={mcpUrl} />
+                    <GuideLink guide="mcp" />
                 </section>
                 <ReviewLimits
                     project={project.code}
@@ -487,6 +489,7 @@ export default function Tokens({
                     <CopyBox
                         text={`curl -H "Authorization: Bearer <TOKEN>" -H "Accept: application/json" ${apiUrl}/me`}
                     />
+                    <GuideLink guide="api" />
                 </section>
             </ProjectLayout>
             {creating && (

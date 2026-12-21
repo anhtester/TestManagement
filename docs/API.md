@@ -1,6 +1,8 @@
 # REST API
 
-Dành cho AI agent, dòng lệnh và script đẩy requirement, test case, AMB, RISK vào hệ thống. Thiết kế: mục 6.2 của [PLAN.md](PLAN.md). Địa chỉ gốc: `<địa chỉ hệ thống>/api/v1`.
+<!-- Hiện ở trang Hướng dẫn kết nối trong app; bản tiếng Anh: docs/en/API.md. Sửa một bản thì sửa cả hai. Thiết kế: mục 6.2 của docs/PLAN.md. -->
+
+Dành cho AI agent, dòng lệnh và script đẩy requirement, test case, AMB, RISK vào hệ thống. Địa chỉ gốc: `<địa chỉ hệ thống>/api/v1`.
 
 ## Token
 

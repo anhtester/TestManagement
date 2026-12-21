@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Check, Undo2, X } from 'lucide-react';
+import { Check, Search, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 import BatchStatus, { useBatchName } from '@/components/batch-status';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -201,14 +201,16 @@ export default function ImportShow({
                             value={filter}
                             onChange={setFilter}
                         />
-                        <Input
-                            type="search"
-                            className="w-full sm:max-w-xs"
-                            aria-label={t('imports.search')}
-                            placeholder={t('imports.search')}
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                        />
+                        <div className="input-icon w-full sm:max-w-xs">
+                            <Search className="i" aria-hidden="true" />
+                            <Input
+                                type="search"
+                                aria-label={t('imports.search')}
+                                placeholder={t('imports.search')}
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                            />
+                        </div>
                     </div>
                     {shown.length === 0 ? (
                         <div className="empty">{t('common.no_results')}</div>

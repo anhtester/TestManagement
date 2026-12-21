@@ -23,6 +23,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
             <Head title={t('auth.reset.head')} />
 
             <Form
+                noValidate
                 {...update.form()}
                 transform={(data) => ({ ...data, token, email })}
                 resetOnSuccess={['password', 'password_confirmation']}

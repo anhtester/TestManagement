@@ -60,6 +60,7 @@ export default function TwoFactorRecoveryCodes({
             <div className="form-actions">
                 {canRegenerateCodes && (
                     <Form
+                        noValidate
                         {...regenerateRecoveryCodes.form()}
                         options={{ preserveScroll: true }}
                         onSuccess={fetchRecoveryCodes}

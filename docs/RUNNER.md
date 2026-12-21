@@ -1,6 +1,8 @@
 # Runner
 
-Giao lần chạy test từ web cho AI agent (Claude Code, Codex, Antigravity) trên máy tester. Thiết kế: mục 6.4 của [PLAN.md](PLAN.md). Mã của runner nằm ở repo skills, `scripts/test-management/tm-runner.mjs`.
+<!-- Hiện ở trang Hướng dẫn kết nối trong app; bản tiếng Anh: docs/en/RUNNER.md. Sửa một bản thì sửa cả hai. Thiết kế: mục 6.4 của docs/PLAN.md. -->
+
+Giao lần chạy test từ web cho AI agent (Claude Code, Codex, Antigravity) trên máy tester. Mã của runner nằm ở repo skills, `scripts/test-management/tm-runner.mjs`.
 
 ## Cài đặt
 

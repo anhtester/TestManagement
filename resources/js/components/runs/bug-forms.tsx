@@ -93,6 +93,7 @@ function BugForm({
 
     return (
         <form
+            noValidate
             className="grid gap-5"
             onSubmit={(e) => {
                 e.preventDefault();
@@ -273,6 +274,7 @@ function RetestForm({
 
     return (
         <form
+            noValidate
             className="grid gap-5"
             onSubmit={(e) => {
                 e.preventDefault();

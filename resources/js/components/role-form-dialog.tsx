@@ -59,6 +59,7 @@ export default function RoleFormDialog({
                     )}
                 </DialogDescription>
                 <Form
+                    noValidate
                     action={
                         editing ? `/admin/roles/${editing.id}` : '/admin/roles'
                     }

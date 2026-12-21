@@ -9,6 +9,7 @@ use App\Models\Requirement;
 use App\Models\TestCase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -18,6 +19,7 @@ class ModuleController extends Controller
     public function store(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('manageModules', $project);
+        $this->uppercasePrefix($request);
 
         $project->modules()->create($request->validate([
             'prefix' => ['required', 'string', 'max:30', 'regex:/^[A-Z][A-Z0-9]*$/', Rule::unique('modules')->where('project_id', $project->id)],
@@ -35,6 +37,7 @@ class ModuleController extends Controller
     {
         $this->authorize('manageModules', $project);
         abort_unless($module->project_id === $project->id, 404);
+        $this->uppercasePrefix($request);
 
         $hasData = Requirement::withTrashed()->where('module_id', $module->id)->exists()
             || TestCase::withTrashed()->where('module_id', $module->id)->exists();
@@ -54,5 +57,11 @@ class ModuleController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.module_saved')]);
 
         return back();
+    }
+
+    /** Ô nhập hiện chữ in hoa dù người dùng gõ chữ thường */
+    private function uppercasePrefix(Request $request): void
+    {
+        $request->merge(['prefix' => Str::upper(trim((string) $request->string('prefix')))]);
     }
 }

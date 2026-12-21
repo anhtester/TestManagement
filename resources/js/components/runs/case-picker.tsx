@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LevelDot } from '@/components/asset-pills';
+import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import LoadState from '@/components/load-state';
 import Markdown from '@/components/markdown';
 import { OutcomeBadge } from '@/components/runs/pills';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useJson } from '@/hooks/use-json';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { OUTCOMES } from '@/types/run';
@@ -157,6 +156,10 @@ export default function CasePicker({
     const set = (next: Partial<typeof EMPTY>) =>
         setFilters((f) => ({ ...f, ...next }));
 
+    const active = Object.entries(filters).filter(
+        ([key, value]) => key !== 'q' && value !== '',
+    ).length;
+
     // tìm sau khi ngừng gõ
     useEffect(() => {
         const timer = setTimeout(() => setFilters((f) => ({ ...f, q })), 350);
@@ -176,18 +179,25 @@ export default function CasePicker({
 
     return (
         <div className="grid gap-4">
-            <div className="field">
-                <Label htmlFor="case-q">{t('common.search')}</Label>
-                <Input
-                    id="case-q"
-                    type="search"
-                    value={q}
-                    maxLength={100}
-                    placeholder={t('assets.search_test_cases')}
-                    onChange={(e) => setQ(e.target.value)}
-                />
-            </div>
-            <div className="filters__grid items-start">
+            <FilterBar
+                id="cases"
+                search={{
+                    id: 'case-q',
+                    value: q,
+                    placeholder: t('assets.search_test_cases'),
+                    onChange: setQ,
+                    onSubmit: () => set({ q }),
+                }}
+                active={active}
+                onClear={
+                    active > 0 || q !== ''
+                        ? () => {
+                              setQ('');
+                              setFilters(EMPTY);
+                          }
+                        : undefined
+                }
+            >
                 <FilterSelect
                     id="case-module"
                     searchable
@@ -242,7 +252,7 @@ export default function CasePicker({
                         onChange={(tag) => set({ tag })}
                     />
                 )}
-            </div>
+            </FilterBar>
             <CaseList key={url} url={url} value={value} onChange={onChange} />
             <p className="muted" aria-live="polite" data-test="chosen">
                 {t('runs.chosen', { count: formatNumber(value.size, locale) })}

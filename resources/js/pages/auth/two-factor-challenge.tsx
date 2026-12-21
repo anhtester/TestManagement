@@ -45,6 +45,7 @@ export default function TwoFactorChallenge() {
             <Head title={t('auth.two_factor.head')} />
 
             <Form
+                noValidate
                 {...store.form()}
                 className="grid gap-5"
                 resetOnError

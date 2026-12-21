@@ -62,7 +62,7 @@ export default function ManageTwoFactor(props: Props) {
                     <p className="muted">
                         {t('settings.two_factor.enabled_text')}
                     </p>
-                    <Form {...disable.form()}>
+                    <Form noValidate {...disable.form()}>
                         {({ processing }) => (
                             <Button
                                 variant="destructive"
@@ -95,6 +95,7 @@ export default function ManageTwoFactor(props: Props) {
                             </Button>
                         ) : (
                             <Form
+                                noValidate
                                 {...enable.form()}
                                 onSuccess={() => setShowSetupModal(true)}
                             >

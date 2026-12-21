@@ -64,6 +64,7 @@ function CommentForm({
 
     return (
         <form
+            noValidate
             className="grid gap-3"
             onSubmit={(e) => {
                 e.preventDefault();

@@ -75,6 +75,7 @@ export default function RunCreate({
             <Head title={`${t('runs.create')} · ${project.code}`} />
             <ProjectLayout project={project} can={can} back={base}>
                 <form
+                    noValidate
                     className="grid gap-6"
                     onSubmit={(e) => {
                         e.preventDefault();

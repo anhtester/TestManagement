@@ -104,6 +104,7 @@ function LabelForm({
 
     return (
         <form
+            noValidate
             className="grid gap-4"
             onSubmit={(e) => {
                 e.preventDefault();

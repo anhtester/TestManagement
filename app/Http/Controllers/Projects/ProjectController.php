@@ -12,6 +12,7 @@ use App\Services\MembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -49,6 +50,8 @@ class ProjectController extends Controller
     {
         $this->authorize('create', Project::class);
 
+        // ô nhập hiện chữ in hoa dù người dùng gõ chữ thường
+        $request->merge(['code' => Str::upper(trim((string) $request->string('code')))]);
         $data = $request->validate([
             'code' => ['required', 'string', 'max:20', 'regex:/^[A-Z][A-Z0-9]*$/', Rule::unique('projects', 'code')],
             'name' => ['required', 'string', 'max:255'],
@@ -56,7 +59,7 @@ class ProjectController extends Controller
             'description' => ['nullable', 'string', 'max:2000'],
             'manager_ids' => ['required', 'array', 'min:1'], // mỗi project có ít nhất một PM
             'manager_ids.*' => ['integer', Rule::exists('users', 'id')->whereNull('disabled_at')],
-        ]);
+        ], ['code.regex' => __('projects.code_format')], ['code' => __('projects.code_name')]);
 
         $project = DB::transaction(function () use ($data, $request) {
             $project = Project::create([...collect($data)->except('manager_ids')->all(), 'created_by' => $request->user()->id]);

@@ -77,6 +77,7 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
                     <CodeText text={t('projects.create_description')} />
                 </DialogDescription>
                 <Form
+                    noValidate
                     action="/projects"
                     method="post"
                     transform={(data) => ({ ...data, manager_ids: managers })}
@@ -173,13 +174,18 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
                                 <p className="help mb-2">
                                     {t('projects.managers_help')}
                                 </p>
-                                <Input
-                                    type="search"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder={t('common.search_people')}
-                                    aria-label={t('common.search_people')}
-                                />
+                                <div className="input-icon">
+                                    <Search className="i" aria-hidden="true" />
+                                    <Input
+                                        type="search"
+                                        value={search}
+                                        onChange={(e) =>
+                                            setSearch(e.target.value)
+                                        }
+                                        placeholder={t('common.search_people')}
+                                        aria-label={t('common.search_people')}
+                                    />
+                                </div>
                                 <div className="mt-2 grid max-h-56 gap-1 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--border)] p-2">
                                     {shown.map((u) => (
                                         <label

@@ -88,6 +88,7 @@ function QuickCreate({
 
     return (
         <form
+            noValidate
             className="grid gap-2 p-3"
             onSubmit={(e) => {
                 e.preventDefault();

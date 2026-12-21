@@ -70,6 +70,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     return (
         <form
+            noValidate
             onSubmit={handleSubmit}
             className="grid gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--sunken)] p-4"
         >

@@ -100,11 +100,12 @@ function CreateUserDialog({
                     {t('admin.users.create_help')}
                 </DialogDescription>
                 <Form
+                    noValidate
                     action="/admin/users"
                     method="post"
                     transform={(data) => ({
                         ...data,
-                        project_id: Number(projectId),
+                        project_id: Number(projectId) || null,
                         roles: selected,
                     })}
                     onSuccess={() => toggle(false)}

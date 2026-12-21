@@ -103,7 +103,7 @@ function StartForm({
     };
 
     return (
-        <form className="grid gap-5" onSubmit={submit}>
+        <form noValidate className="grid gap-5" onSubmit={submit}>
             <div className="grid items-start gap-5 sm:grid-cols-2">
                 <div className="field">
                     <Label htmlFor="job-runner">{t('jobs.runner')}</Label>

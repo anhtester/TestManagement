@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { FileClock, FileInput, SearchX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Fact } from '@/components/asset-browser';
+import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import Pager from '@/components/pager';
@@ -9,8 +10,6 @@ import type { Paginated } from '@/components/pager';
 import RequirementTabs from '@/components/requirement-tabs';
 import TemplateLinks from '@/components/template-links';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -152,23 +151,25 @@ export default function Changes({
                     </section>
                 ) : (
                     <section className="card grid gap-4">
-                        <div className="grid items-start gap-3 sm:grid-cols-2">
-                            <div className="field">
-                                <Label htmlFor="change-q">
-                                    {t('common.search')}
-                                </Label>
-                                <Input
-                                    id="change-q"
-                                    type="search"
-                                    value={q}
-                                    maxLength={100}
-                                    placeholder={t('notes.search_changes')}
-                                    onChange={(e) => setQ(e.target.value)}
-                                    onKeyDown={(e) =>
-                                        e.key === 'Enter' && apply({ q })
-                                    }
-                                />
-                            </div>
+                        <FilterBar
+                            id="changes"
+                            search={{
+                                id: 'change-q',
+                                value: q,
+                                placeholder: t('notes.search_changes'),
+                                onChange: setQ,
+                                onSubmit: () => apply({ q }),
+                            }}
+                            active={filters.module ? 1 : 0}
+                            onClear={
+                                filters.module !== '' || q !== ''
+                                    ? () => {
+                                          setQ('');
+                                          apply({ module: '', q: '' });
+                                      }
+                                    : undefined
+                            }
+                        >
                             <FilterSelect
                                 id="change-module"
                                 searchable
@@ -180,7 +181,7 @@ export default function Changes({
                                 }))}
                                 onChange={(module) => apply({ module })}
                             />
-                        </div>
+                        </FilterBar>
                         <p className="muted" aria-live="polite">
                             {t('assets.total', {
                                 count: formatNumber(items.total, locale),

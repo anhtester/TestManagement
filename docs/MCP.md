@@ -1,6 +1,8 @@
 # MCP
 
-Để AI agent (Claude Code, Codex, Antigravity) tự tìm, đọc và ghi ticket, requirement, test case, kết quả chạy và bug của một dự án. Thiết kế: mục 6.2 và 6.3 của [PLAN.md](PLAN.md). Script và dòng lệnh thì dùng [REST API](API.md); hai bên chung token, chung luật và chung hàng chờ duyệt.
+<!-- Hiện ở trang Hướng dẫn kết nối trong app; bản tiếng Anh: docs/en/MCP.md. Sửa một bản thì sửa cả hai. Thiết kế: mục 6.2 và 6.3 của docs/PLAN.md. -->
+
+Để AI agent (Claude Code, Codex, Antigravity) tự tìm, đọc và ghi ticket, requirement, test case, kết quả chạy và bug của một dự án. Script và dòng lệnh thì dùng [REST API](API.md); hai bên chung token, chung luật và chung hàng chờ duyệt.
 
 Địa chỉ: `<địa chỉ hệ thống>/mcp`, HTTP, không trạng thái.
 

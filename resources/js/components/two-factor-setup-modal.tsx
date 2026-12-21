@@ -122,6 +122,7 @@ function TwoFactorVerificationStep({
 
     return (
         <Form
+            noValidate
             {...confirm.form()}
             onSuccess={() => onClose()}
             // mã sai: xoá ô mã và đặt lại con trỏ để gõ lại ngay

@@ -312,7 +312,7 @@ class JsonDocument extends Document
 
         // tên trường giữ nguyên như trong JSON để bên gọi tìm đúng chỗ
         $names = array_combine(array_keys($rules), array_keys($rules));
-        $error = Validator::make($row, $rules, [], $names)->errors()->first();
+        $error = Validator::make($row, $rules, ['code.regex' => __('ingest.story_format')], $names)->errors()->first();
 
         return $error === '' ? null : $error;
     }

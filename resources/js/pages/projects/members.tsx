@@ -136,10 +136,11 @@ function AddMemberDialog({
                     {t('projects.member_add_help')}
                 </DialogDescription>
                 <Form
+                    noValidate
                     action={`/projects/${project.code}/members`}
                     method="post"
                     transform={() => ({
-                        user_id: Number(userId),
+                        user_id: Number(userId) || null,
                         roles: selected,
                     })}
                     onSuccess={() => setOpen(false)}
@@ -250,6 +251,7 @@ function EditRolesDialog({
                     {member.name} · {member.email}
                 </DialogDescription>
                 <Form
+                    noValidate
                     action={`/projects/${project.code}/members/${member.id}`}
                     method="patch"
                     transform={() => ({ roles: selected })}

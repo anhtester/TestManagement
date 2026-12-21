@@ -430,6 +430,7 @@ export default function RunItemPanel({
                         </div>
                         {needsForm && (
                             <form
+                                noValidate
                                 className="grid gap-4"
                                 onSubmit={(e) => {
                                     e.preventDefault();
