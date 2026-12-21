@@ -431,7 +431,7 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - **UI Kit làm nền từ đầu**: mọi màu, cỡ chữ, khoảng cách, bo góc, đổ bóng và kích thước control (nút, ô nhập, dòng bảng, badge, icon) lấy từ một bộ design token duy nhất. Màn hình chỉ ghép component của UI Kit, không đặt giá trị cứng, để tone màu và kích cỡ đồng nhất trên mọi trang.
 - **Chuyển sáng / tối**: người dùng tự chọn sáng, tối hoặc theo hệ thống; lưu theo tài khoản. Hai chế độ dùng chung bộ token.
 - **Cùng hệ AT UI kit của AnhTester LMS**: **nút chính** xanh da trời `#008AEE` = hành động chính (mỗi màn hình 1 nút; người dùng đổi được màu, thay cam LMS từ 21-12-2026), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link), đỏ = nguy hiểm, slate = xuất file. Màu đậm chỉ cho điểm nhấn nhỏ; mảng lớn để trung tính.
-- **Màu đang chọn đổi được**: Xanh dương (mặc định), Xanh lá logo, Teal, Chàm, Tím. Màu nút chính chọn riêng: Xanh da trời (mặc định), Cam, Xanh lá, Teal, Chàm, Tím; màu kết quả Pass / Fail / Blocked / Skip cố định.
+- **Màu đang chọn đổi được**: Xanh dương (mặc định), Xanh lá logo, Teal, Chàm, Tím. Màu nút chính chọn riêng: Xanh da trời (mặc định) và 10 màu khác; màu kết quả Pass / Fail / Blocked / Skip cố định.
 - **Rê chuột: mọi nút chỉ đậm lại, không đổi màu.**
 - **Không dùng control của hệ điều hành**: dropdown, chọn ngày, chọn file, ô tick, radio, tooltip đều tự vẽ theo UI Kit và dùng được bằng bàn phím.
 - **Tuỳ biến màu sidebar trái**: người dùng chọn màu nền sidebar (bộ màu có sẵn và màu tự chọn). Màu chữ, icon và mục đang chọn trong sidebar tự tính theo nền để luôn đủ tương phản, ở cả sáng lẫn tối.

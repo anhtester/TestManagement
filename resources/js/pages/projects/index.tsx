@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { FolderKanban, Plus } from 'lucide-react';
+import { FolderKanban, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { matches } from '@/lib/search';
 
 type ProjectRow = {
     code: string;
@@ -41,12 +42,7 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
     const [managers, setManagers] = useState<number[]>([]);
     const [search, setSearch] = useState('');
     const shown = useMemo(
-        () =>
-            users.filter((u) =>
-                `${u.name} ${u.email}`
-                    .toLowerCase()
-                    .includes(search.trim().toLowerCase()),
-            ),
+        () => users.filter((u) => matches(search, u.name, u.email)),
         [users, search],
     );
 
@@ -237,6 +233,10 @@ export default function ProjectsIndex({
 }) {
     const t = useT();
     const locale = useLocale();
+    const [query, setQuery] = useState('');
+    const shown = projects.filter((p) =>
+        matches(query, p.code, p.name, p.namespace, p.description),
+    );
 
     return (
         <>
@@ -276,65 +276,110 @@ export default function ProjectsIndex({
                         </div>
                     </div>
                 ) : (
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        {projects.map((p) => (
-                            <Link
-                                key={p.code}
-                                href={`/projects/${p.code}`}
-                                className="card grid content-start gap-3 text-[var(--text)] no-underline transition-shadow hover:shadow-[var(--shadow-lg)]"
-                                data-test={`project-${p.code}`}
-                            >
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="code-chip">{p.code}</span>
-                                    <strong className="text-lg">
-                                        {p.name}
-                                    </strong>
-                                </div>
-                                {p.description && (
-                                    <p className="muted">{p.description}</p>
-                                )}
-                                <dl className="grid gap-y-1">
-                                    {(
-                                        [
-                                            [
-                                                'projects.stat.modules',
-                                                p.modules_count,
-                                            ],
-                                            [
-                                                'projects.stat.members',
-                                                p.members_count,
-                                            ],
-                                            [
-                                                'projects.stat.requirements',
-                                                p.requirements_count,
-                                            ],
-                                            [
-                                                'projects.stat.test_cases',
-                                                p.test_cases_count,
-                                            ],
-                                        ] as const
-                                    ).map(([key, value]) => (
-                                        <div
-                                            key={key}
-                                            className="flex items-baseline justify-between gap-2"
-                                        >
-                                            <dt className="muted">{t(key)}</dt>
-                                            <dd className="font-semibold">
-                                                {formatNumber(value, locale)}
-                                            </dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                                {p.my_roles.length > 0 && (
-                                    <div className="flex flex-wrap gap-2">
-                                        {p.my_roles.map((r) => (
-                                            <RolePill key={r} role={r} />
-                                        ))}
+                    <>
+                        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <div className="input-icon w-full sm:max-w-md">
+                                <Search className="i" aria-hidden="true" />
+                                <Input
+                                    type="search"
+                                    data-test="project-search"
+                                    aria-label={t('projects.search')}
+                                    placeholder={t('projects.search')}
+                                    value={query}
+                                    onChange={(e) => setQuery(e.target.value)}
+                                />
+                            </div>
+                            <span role="status" className="muted">
+                                {t('projects.search_count', {
+                                    shown: formatNumber(shown.length, locale),
+                                    total: formatNumber(
+                                        projects.length,
+                                        locale,
+                                    ),
+                                })}
+                            </span>
+                        </div>
+                        {shown.length === 0 && (
+                            <div className="empty">
+                                <strong className="text-[var(--text)]">
+                                    {t('projects.search_empty')}
+                                </strong>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setQuery('')}
+                                >
+                                    {t('audit.clear')}
+                                </Button>
+                            </div>
+                        )}
+                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                            {shown.map((p) => (
+                                <Link
+                                    key={p.code}
+                                    href={`/projects/${p.code}`}
+                                    className="card grid content-start gap-3 text-[var(--text)] no-underline transition-shadow hover:shadow-[var(--shadow-lg)]"
+                                    data-test={`project-${p.code}`}
+                                >
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="code-chip">
+                                            {p.code}
+                                        </span>
+                                        <strong className="text-lg">
+                                            {p.name}
+                                        </strong>
                                     </div>
-                                )}
-                            </Link>
-                        ))}
-                    </div>
+                                    {p.description && (
+                                        <p className="muted">{p.description}</p>
+                                    )}
+                                    <dl className="grid gap-y-1">
+                                        {(
+                                            [
+                                                [
+                                                    'projects.stat.modules',
+                                                    p.modules_count,
+                                                ],
+                                                [
+                                                    'projects.stat.members',
+                                                    p.members_count,
+                                                ],
+                                                [
+                                                    'projects.stat.requirements',
+                                                    p.requirements_count,
+                                                ],
+                                                [
+                                                    'projects.stat.test_cases',
+                                                    p.test_cases_count,
+                                                ],
+                                            ] as const
+                                        ).map(([key, value]) => (
+                                            <div
+                                                key={key}
+                                                className="flex items-baseline justify-between gap-2"
+                                            >
+                                                <dt className="muted">
+                                                    {t(key)}
+                                                </dt>
+                                                <dd className="font-semibold">
+                                                    {formatNumber(
+                                                        value,
+                                                        locale,
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                    {p.my_roles.length > 0 && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {p.my_roles.map((r) => (
+                                                <RolePill key={r} role={r} />
+                                            ))}
+                                        </div>
+                                    )}
+                                </Link>
+                            ))}
+                        </div>
+                    </>
                 )}
             </div>
         </>

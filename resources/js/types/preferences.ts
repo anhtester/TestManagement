@@ -1,7 +1,18 @@
 export type Locale = 'vi' | 'en';
 export type ThemeMode = 'light' | 'dark' | 'system';
 /** Màu nút chính (tokens.css, [data-primary]) */
-export type Primary = 'blue' | 'orange' | Exclude<Accent, 'blue'>;
+export type Primary =
+    | 'blue'
+    | 'cyan'
+    | 'teal'
+    | 'green'
+    | 'amber'
+    | 'orange'
+    | 'red'
+    | 'pink'
+    | 'violet'
+    | 'indigo'
+    | 'emerald';
 export type Accent = 'blue' | 'green' | 'teal' | 'indigo' | 'violet';
 export type Density = 'compact' | 'default' | 'comfortable';
 

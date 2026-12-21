@@ -97,7 +97,7 @@ class PreferencesTest extends TestCase
         $this->actingAs($user)
             ->patch(route('preferences.update'), [
                 'lang' => 'fr',
-                'primary' => 'red',
+                'primary' => 'neon',
                 'accent' => 'orange',
                 'sidebar' => 'red; background: url(x)',
                 'density' => 'huge',

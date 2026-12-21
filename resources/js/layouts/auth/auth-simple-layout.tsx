@@ -37,7 +37,7 @@ export default function AuthSimpleLayout({
             <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-12 sm:pt-12">
                 <div className="card w-full max-w-[460px] p-6 sm:p-8">
                     <div className="mb-6 flex items-start gap-3">
-                        {back && <BackButton fallback={back} />}
+                        {back && <BackButton href={back} />}
                         <div className="grid min-w-0 gap-2">
                             <h1>{title}</h1>
                             {description && (

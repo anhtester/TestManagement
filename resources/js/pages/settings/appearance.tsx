@@ -18,11 +18,16 @@ import type {
 /** Màu nút chính (khớp Preferences::PRIMARIES và tokens.css [data-primary]). */
 const PRIMARIES: { id: Primary; swatch: string }[] = [
     { id: 'blue', swatch: '#008AEE' },
-    { id: 'orange', swatch: '#F07519' },
-    { id: 'green', swatch: '#009766' },
-    { id: 'teal', swatch: '#0E7C73' },
-    { id: 'indigo', swatch: '#4F46E5' },
-    { id: 'violet', swatch: '#7C3AED' },
+    { id: 'cyan', swatch: '#009FC2' },
+    { id: 'teal', swatch: '#009B86' },
+    { id: 'green', swatch: '#1AA53D' },
+    { id: 'amber', swatch: '#DA8A11' },
+    { id: 'orange', swatch: '#E36311' },
+    { id: 'red', swatch: '#E2362E' },
+    { id: 'pink', swatch: '#DC2A8F' },
+    { id: 'violet', swatch: '#7C38E1' },
+    { id: 'indigo', swatch: '#3C53DF' },
+    { id: 'emerald', swatch: '#009469' },
 ];
 
 /** Màu đang chọn (khớp Preferences::ACCENTS và tokens.css [data-accent]). */

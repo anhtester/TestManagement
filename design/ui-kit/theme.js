@@ -2,7 +2,7 @@
   TestManagement UI Kit — cài đặt giao diện của từng người dùng.
   - Giao diện: light | dark | system (theo hệ điều hành, tự đổi khi hệ điều hành đổi).
   - Màu sidebar: 'default' (theo sáng / tối) hoặc một mã màu #RRGGBB.
-  - Màu nút chính: blue (Xanh da trời, mặc định) | orange (cam LMS) | green | teal | indigo | violet.
+  - Màu nút chính: blue (Xanh da trời, mặc định) và 10 màu khác, xem PRIMARIES.
   - Màu đang chọn: blue (Xanh dương, mặc định) | green (Xanh lá logo) | teal | indigo | violet.
   - Mật độ: compact | default | comfortable.
   - Ngôn ngữ: vi (mặc định) | en. Đặt lang trên <html>; chữ giao diện do kit.js đổi theo.
@@ -19,11 +19,16 @@
   /* Màu nút chính (tokens.css, [data-primary]) */
   var PRIMARIES = [
     { id: 'blue', name: 'Xanh da trời', swatch: '#008AEE' },
-    { id: 'orange', name: 'Cam', swatch: '#F07519' },
-    { id: 'green', name: 'Xanh lá', swatch: '#009766' },
-    { id: 'teal', name: 'Teal', swatch: '#0E7C73' },
-    { id: 'indigo', name: 'Chàm', swatch: '#4F46E5' },
-    { id: 'violet', name: 'Tím', swatch: '#7C3AED' }
+    { id: 'cyan', name: 'Xanh lơ', swatch: '#009FC2' },
+    { id: 'teal', name: 'Teal', swatch: '#009B86' },
+    { id: 'green', name: 'Xanh lá', swatch: '#1AA53D' },
+    { id: 'amber', name: 'Vàng cam', swatch: '#DA8A11' },
+    { id: 'orange', name: 'Cam', swatch: '#E36311' },
+    { id: 'red', name: 'Đỏ', swatch: '#E2362E' },
+    { id: 'pink', name: 'Hồng', swatch: '#DC2A8F' },
+    { id: 'violet', name: 'Tím', swatch: '#7C38E1' },
+    { id: 'indigo', name: 'Chàm', swatch: '#3C53DF' },
+    { id: 'emerald', name: 'Xanh ngọc', swatch: '#009469' }
   ];
   /* Màu "đang chọn" (tab, chip, mục menu, nút phụ) */
   var ACCENTS = [

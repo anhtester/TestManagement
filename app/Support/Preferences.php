@@ -23,7 +23,7 @@ class Preferences
     public const ACCENTS = ['blue', 'green', 'teal', 'indigo', 'violet'];
 
     /** Màu nút chính (tokens.css, [data-primary]). blue = xanh da trời, mặc định */
-    public const PRIMARIES = ['blue', 'orange', 'green', 'teal', 'indigo', 'violet'];
+    public const PRIMARIES = ['blue', 'cyan', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'violet', 'indigo', 'emerald'];
 
     public const DENSITIES = ['compact', 'default', 'comfortable'];
 

@@ -3,21 +3,13 @@ import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useT } from '@/lib/i18n';
+import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 
 export type ComboboxOption = { value: string; label: string };
 
 /** Nhiều hơn số này thì dropdown có ô tìm (cùng ngưỡng với design/ui-kit/kit.js) */
 const SEARCH_FROM = 8;
-
-/** Bỏ dấu và hoa thường: gõ "dang nhap" vẫn ra "Đăng nhập" */
-function plain(text: string): string {
-    return text
-        .normalize('NFD')
-        .replace(/\p{M}/gu, '')
-        .replace(/đ/gi, 'd')
-        .toLowerCase();
-}
 
 /**
  * Dropdown có ô tìm kiếm theo UI Kit (kit.js, select[data-tm-select]). Dùng cho danh sách dài hoặc danh sách

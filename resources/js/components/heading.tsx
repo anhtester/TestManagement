@@ -4,7 +4,7 @@ import BackButton from '@/components/back-button';
 /**
  * Đầu trang (.page-head của UI Kit) hoặc đầu mục nhỏ (variant small).
  * title / description đã dịch sẵn; action là nút ở bên phải (tối đa một nút chính mỗi màn hình).
- * back: trang cha để nút Quay lại về khi không có trang trước (trang gốc như Tổng quan thì bỏ trống).
+ * back: trang cha, có thì hiện nút Quay lại. Trang nằm sẵn trên menu trái thì bỏ trống.
  */
 export default function Heading({
     title,
@@ -31,7 +31,7 @@ export default function Heading({
     return (
         <header className="page-head mb-6">
             <div className="flex min-w-0 items-start gap-3">
-                {back && <BackButton fallback={back} />}
+                {back && <BackButton href={back} />}
                 <div className="min-w-0">
                     <div className="page-head__title">
                         <h1>{title}</h1>

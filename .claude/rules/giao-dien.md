@@ -19,7 +19,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 
 ## Màu và tương tác
 
-- **Nút chính** = hành động chính, mỗi màn hình một nút: mặc định **xanh da trời phẳng `#008AEE`** (người dùng chọn 21-12-2026, thay cam LMS), đổi được trong trang Giao diện qua `data-primary` (cam, xanh lá, teal, chàm, tím). **Xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); người dùng đổi được sang Xanh lá logo, Teal, Chàm, Tím qua `data-accent`. Đỏ = nguy hiểm, slate = xuất file. Màn hình chỉ dùng `--accent`, `--accent-bg`, `--sel-1/2`… để đổi màu đang chọn là đổi cả app.
+- **Nút chính** = hành động chính, mỗi màn hình một nút: mặc định **xanh da trời phẳng `#008AEE`** (người dùng chọn 21-12-2026, thay cam LMS), đổi được trong trang Giao diện qua `data-primary` (11 màu, `Preferences::PRIMARIES`). **Xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); người dùng đổi được sang Xanh lá logo, Teal, Chàm, Tím qua `data-accent`. Đỏ = nguy hiểm, slate = xuất file. Màn hình chỉ dùng `--accent`, `--accent-bg`, `--sel-1/2`… để đổi màu đang chọn là đổi cả app.
 - **Màu nút theo ý nghĩa** (người dùng chốt 21-12-2026): Lưu / Tạo / Thêm = nút chính (`default`); Duyệt / Xác nhận / Phục hồi = xanh lá (`success`, `ghost-success`); Xoá / Gỡ / Khoá = đỏ (`destructive`, `ghost-danger`); Huỷ / Đóng / Quay lại = xám viền nhẹ (`neutral`); Xuất file = `slate`. Đổi màu nút chính chỉ ảnh hưởng nhóm đầu. Nút đặc dùng **màu phẳng** theo phần mềm người dùng đang xài: xanh da trời `#008AEE`, xanh lá `#009766`, đỏ `#E0222C`.
 - Màu kết quả Pass / Fail / Blocked / Skip cố định, luôn kèm icon và chữ.
 - **Thao tác nguy hiểm phải có màu riêng, kèm icon** (người dùng yêu cầu 21-12-2026): đỏ = xoá, gỡ, khoá, đăng nhập sai, tắt 2FA; vàng cam = đổi quyền, mật khẩu, xuất dữ liệu; xanh lá = tạo, phục hồi, đăng nhập; xám = đăng xuất. Bảng màu thao tác ở `components/audit-event.tsx`.
@@ -46,7 +46,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - Tên class không trùng giữa CSS của trang và `components.css` (đã gặp: `.page` của phân trang trùng `<main class="page">`). Thêm class mới thì kiểm trùng.
 - Thanh trên cùng (`.topbar`) đứng yên khi cuộn; không có vạch gradient đầu trang (người dùng bỏ 21-12-2026).
 - **Nút hành động căn phải** ở form, thẻ, hộp thoại (`.form-actions`, `DialogFooter`): nút phụ (Huỷ, Quay lại) đứng trước, nút chính ngoài cùng bên phải, dòng "Đã lưu." đứng ngay trước nút. **Ngoại lệ**: nút nguy hiểm đứng một mình (Xoá tài khoản, Xoá ảnh, Tắt 2FA) giữ bên trái, tách khỏi nhóm nút thường; trang đăng nhập / đăng ký dùng nút rộng hết khung (người dùng chốt 21-12-2026).
-- Trang con có nút Quay lại ở đầu trang (`components/back-button.tsx`): về trang trước trong app, mở thẳng từ link thì về trang cha theo đường dẫn.
+- Trang con có nút Quay lại ở đầu trang (`components/back-button.tsx`): **luôn về trang cha**, không theo lịch sử tab (người dùng chốt 21-12-2026: ở project bấm Quay lại phải ra danh sách project). Trang không có trang cha (nằm sẵn trên menu trái: Tổng quan, Project, Cài đặt, các trang Quản trị) thì không có nút.
 - Bố cục hai ngăn cho danh sách / chi tiết; bàn phím là chính (Ctrl+K, phím P / F / B / S khi chạy test); mật độ chỉnh được.
 
 ## Kiểm tra giao diện
