@@ -1,0 +1,326 @@
+<?php
+
+namespace Tests\Feature\Projects;
+
+use App\Models\IngestBatch;
+use App\Models\Project;
+use App\Models\Requirement;
+use App\Models\TestCase as TestCaseModel;
+use App\Models\User;
+use App\Models\WorkItem;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ProjectFixtures;
+use Tests\TestCase;
+
+/** Nhập Markdown của repo skills: theo ID, có phiên bản, chặn từng dòng, hoàn tác theo lô (docs/PLAN.md mục 2.2, 6.2). */
+class ImportTest extends TestCase
+{
+    use ProjectFixtures, RefreshDatabase;
+
+    private const SUMMARY = <<<'MD'
+        # Đặc tả Yêu cầu — Module Đăng nhập (`LOGIN`)
+
+        ## 10. Phân rã Epic / Story
+
+        | Story ID | Tên Story | REQ bao phủ | Số REQ |
+        |---|---|---|---|
+        | STORY-LOGIN-01 | Giao diện trang đăng nhập | REQ-LOGIN-01 → 02 · **05** | 3 |
+        | STORY-LOGIN-02 | Đăng nhập thành công | REQ-LOGIN-03 | 1 |
+        MD;
+
+    /** @param  list<string>  $extra */
+    private function requirements(string $title = 'Mở trang đăng nhập', array $extra = []): string
+    {
+        return implode("\n", [
+            '# Đặc tả Yêu cầu — Module Đăng nhập (`LOGIN`) · Nền tảng **Web**', '',
+            '### 3.1. Trang đăng nhập (STORY-LOGIN-01)', '',
+            '| REQ ID | Tên yêu cầu | Mô tả | Acceptance Criteria | Trạng thái | Cập nhật lần cuối | Nguồn |',
+            '|---|---|---|---|---|---|---|',
+            "| REQ-LOGIN-01 | {$title} | Thấy biểu mẫu | Tab ghi `CRM \\| Login` | 🟢 | — | DOM |",
+            '| REQ-LOGIN-02 | Ô Email | Có ô Email | Có `input#email` | 🟡 | 18-08-2026 · rà soát | DOM |',
+            ...$extra,
+        ]);
+    }
+
+    /** @param  list<string>  $rows */
+    private function tcFile(array $rows, string $title = '# Test Cases — `LOGIN` · Web — 2 TC'): string
+    {
+        return implode("\n", [
+            $title, '', '## Nhóm A — Giao diện (Vòng 2 · UI)', '',
+            '| TC ID | REQ ID | Module | Risk Level | Test Scenario | Pre-Condition | Test Steps | Test Data | Expected Result | Priority | Automation | Auto Type | Tags |',
+            '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+            ...$rows,
+        ]);
+    }
+
+    private function tc(string $id = 'CRM_LOGIN_TC_001', string $scenario = 'Mở trang', string $data = '—', string $tags = '@Smoke, @Login', string $priority = 'High'): string
+    {
+        return "| {$id} | REQ-LOGIN-01, REQ-LOGIN-02 | LOGIN | Critical | {$scenario} | — | 1. Mở trang<br>2. Nhìn | {$data} | Thấy biểu mẫu | {$priority} | Yes | UI | {$tags} |";
+    }
+
+    /** @param  array<string, string>  $files */
+    private function import(User $user, array $files, bool $accept = false, string $code = 'CRM'): void
+    {
+        $this->actingAs($user)->post("/projects/{$code}/imports", $this->payload($files, $accept))
+            ->assertSessionHasNoErrors()->assertRedirect("/projects/{$code}/imports");
+    }
+
+    /**
+     * @param  array<string, string>  $files
+     * @return array<string, mixed>
+     */
+    private function payload(array $files, bool $accept = false): array
+    {
+        return [
+            'files' => array_map(fn ($path, $content) => ['path' => $path, 'content' => $content], array_keys($files), $files),
+            'accept_suspects' => $accept,
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $files
+     * @return list<array<string, mixed>>
+     */
+    private function preview(User $user, array $files, bool $accept = false): array
+    {
+        return $this->actingAs($user)->postJson('/projects/CRM/imports/preview', $this->payload($files, $accept))->assertOk()->json('files');
+    }
+
+    /** @return array{0: Project, 1: User} */
+    private function setUpProject(): array
+    {
+        $project = $this->project();
+
+        return [$project, $this->member($project, ['project_manager'])];
+    }
+
+    public function test_imports_stories_requirements_and_test_cases_and_links_them()
+    {
+        [$project, $pm] = $this->setUpProject();
+        // cố ý đưa test case trước: hệ thống tự sắp Story → requirement → test case
+        $this->import($pm, [
+            'test_cases_login_web.md' => $this->tcFile([$this->tc()]),
+            'requirements_login_web.md' => $this->requirements(),
+            'REQUIREMENTS_LOGIN_SUMMARY.md' => self::SUMMARY,
+        ]);
+
+        $module = $project->modules()->sole();
+        $this->assertSame(['LOGIN', 'Đăng nhập', 'login'], [$module->prefix, $module->name, $module->folder]);
+
+        $story = WorkItem::query()->where('external_code', 'STORY-LOGIN-01')->sole();
+        $this->assertSame('Giao diện trang đăng nhập', $story->title); // tên chuẩn ở bảng Story, không phải tiêu đề mục
+        $this->assertSame([1, 2], WorkItem::query()->orderBy('number')->pluck('number')->all());
+
+        $req = Requirement::query()->where('req_id', 'REQ-LOGIN-01')->sole();
+        $this->assertSame($story->id, $req->story_id);
+        $this->assertSame('Tab ghi `CRM | Login`', $req->acceptance_criteria); // \| trong bảng là dấu | thật
+        $this->assertSame('18-08-2026 · rà soát', Requirement::query()->where('req_id', 'REQ-LOGIN-02')->sole()->status_note);
+
+        $tc = TestCaseModel::query()->sole();
+        $this->assertSame(['A', 'V2', 'critical', 'web'], [$tc->group_code, $tc->round, $tc->risk_level->value, $tc->platform->value]);
+        $this->assertSame(['@Smoke', '@Login'], $tc->tags);
+        $this->assertCount(2, $tc->requirements);
+        $this->assertSame(1, $tc->versions()->count());
+        $this->assertDatabaseHas('activity_log', ['log_name' => 'ingest', 'event' => 'batch_applied', 'causer_id' => $pm->id]);
+    }
+
+    public function test_reimport_updates_by_id_and_skips_unchanged_rows()
+    {
+        [, $pm] = $this->setUpProject();
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements()]);
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements()]);
+        $this->assertSame(1, IngestBatch::query()->count()); // không đổi gì thì không để lại lô rỗng
+
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements('Tên mới')]);
+
+        $this->assertSame(2, Requirement::query()->count());
+        $req = Requirement::query()->where('req_id', 'REQ-LOGIN-01')->sole();
+        $this->assertSame(['Tên mới', 2], [$req->title, $req->version]);
+        $this->assertSame(['title'], $req->versions()->first()->changed_fields);
+        $this->assertSame(1, Requirement::query()->where('req_id', 'REQ-LOGIN-02')->sole()->version);
+        $this->assertSame(['created' => 0, 'updated' => 1, 'unchanged' => 2, 'blocked' => 0], IngestBatch::query()->latest('id')->first()->stats);
+    }
+
+    public function test_preview_writes_nothing_and_matches_what_import_does()
+    {
+        [$project, $pm] = $this->setUpProject();
+        $files = [
+            'REQUIREMENTS_LOGIN_SUMMARY.md' => self::SUMMARY,
+            'requirements_login_web.md' => $this->requirements(),
+            'test_cases_login_web.md' => $this->tcFile([$this->tc(), $this->tc('CRM_LOGIN_TC_002', priority: 'Urgent')]),
+            'README.md' => "# Ghi chú\n\n| A | B |\n|---|---|\n| 1 | 2 |",
+        ];
+        $reports = collect($this->preview($pm, $files))->keyBy('path');
+
+        $this->assertSame([0, 0, 0, 0], [$project->modules()->count(), WorkItem::query()->count(), Requirement::query()->count(), IngestBatch::query()->count()]);
+        $this->assertSame('ignored', $reports['README.md']['status']);
+        $this->assertSame(['LOGIN'], $reports['REQUIREMENTS_LOGIN_SUMMARY.md']['new_modules']);
+        $this->assertSame(['created' => 1, 'updated' => 0, 'unchanged' => 0, 'blocked' => 1], $reports['test_cases_login_web.md']['stats']);
+        $this->assertStringContainsString('Urgent', $reports['test_cases_login_web.md']['rows'][1]['message']);
+
+        $this->import($pm, $files);
+        $batch = IngestBatch::query()->where('kind', 'test_cases')->sole();
+        $this->assertSame($reports['test_cases_login_web.md']['stats'], $batch->stats);
+        $this->assertSame(1, TestCaseModel::query()->count()); // dòng lỗi không làm hỏng dòng đúng
+    }
+
+    public function test_blocks_ids_of_other_systems_duplicates_and_trashed_items()
+    {
+        [, $pm] = $this->setUpProject();
+        $this->import($pm, ['test_cases_login_web.md' => $this->tcFile([$this->tc()])]);
+        TestCaseModel::query()->sole()->moveToTrash($pm);
+
+        [$file] = $this->preview($pm, ['test_cases_login_web.md' => $this->tcFile([
+            $this->tc(), $this->tc('BK_LOGIN_TC_001'), $this->tc('CRM_LOGIN_TC_005'), $this->tc('CRM_LOGIN_TC_005'), $this->tc('TC-1'),
+        ])]);
+
+        $this->assertSame(['blocked', 'blocked', 'created', 'blocked', 'blocked'], array_column($file['rows'], 'result'));
+        $this->assertStringContainsString('thùng rác', $file['rows'][0]['message']);
+        $this->assertStringContainsString('hệ thống khác', $file['rows'][1]['message']);
+        $this->assertStringContainsString('Trùng mã', $file['rows'][3]['message']);
+    }
+
+    public function test_secrets_are_never_imported_and_suspected_passwords_need_confirmation()
+    {
+        [, $pm] = $this->setUpProject();
+        $github = 'ghp_'.str_repeat('a1B2', 9); // giá trị giả, đúng hình thái token
+        $files = ['test_cases_login_web.md' => $this->tcFile([
+            $this->tc('CRM_LOGIN_TC_001', data: "Token {$github}"),
+            $this->tc('CRM_LOGIN_TC_002', data: 'Password: `Kx9mLq2vRt`'),
+            $this->tc('CRM_LOGIN_TC_003', data: 'Password: `SaiMatKhau_123`<br>Password: `ADMIN_PASSWORD`<br>Password: `<mật khẩu>`'),
+        ])];
+
+        [$file] = $this->preview($pm, $files);
+        $this->assertSame(['blocked', 'blocked', 'created'], array_column($file['rows'], 'result'));
+        $this->assertSame([false, true, false], array_column($file['rows'], 'suspect'));
+        $this->assertStringNotContainsString($github, json_encode($file));
+        $this->assertStringNotContainsString('Kx9mLq2vRt', json_encode($file));
+
+        // xác nhận là dữ liệu thử: mật khẩu nghi ngờ được nhập, token thật vẫn bị chặn
+        $this->import($pm, $files, accept: true);
+        $this->assertSame(['CRM_LOGIN_TC_002', 'CRM_LOGIN_TC_003'], TestCaseModel::query()->orderBy('tc_id')->pluck('tc_id')->all());
+    }
+
+    public function test_reverting_a_batch_restores_old_content_and_trashes_new_items()
+    {
+        [, $pm] = $this->setUpProject();
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements()]);
+        $extra = ['| REQ-LOGIN-03 | Yêu cầu mới | x | y | 🟢 | — | DOM |'];
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements('Tên sai', $extra)]);
+        $batch = IngestBatch::query()->latest('id')->first();
+
+        $this->actingAs($pm)->post("/projects/CRM/imports/{$batch->code}/revert")->assertRedirect();
+
+        $req = Requirement::query()->where('req_id', 'REQ-LOGIN-01')->sole();
+        $this->assertSame(['Mở trang đăng nhập', 3], [$req->title, $req->version]); // phiên bản mới, không xoá lịch sử
+        $this->assertSame('revert', $req->versions()->first()->change_source);
+        $this->assertNotNull(Requirement::withTrashed()->where('req_id', 'REQ-LOGIN-03')->sole()->deleted_at);
+        $this->assertSame('reverted', $batch->fresh()->status);
+        $this->actingAs($pm)->post("/projects/CRM/imports/{$batch->code}/revert")->assertStatus(422);
+
+        // sửa file rồi nhập lại: mục vào thùng rác vì hoàn tác thì sống lại, không bị kẹt
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements('Tên đúng', $extra)]);
+        $this->assertNull(Requirement::withTrashed()->where('req_id', 'REQ-LOGIN-03')->sole()->deleted_at);
+    }
+
+    public function test_revert_keeps_items_that_were_changed_later()
+    {
+        [, $pm] = $this->setUpProject();
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements()]);
+        $first = IngestBatch::query()->sole();
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements('Sửa sau')]);
+
+        $this->actingAs($pm)->post("/projects/CRM/imports/{$first->code}/revert");
+
+        $this->assertSame('Sửa sau', Requirement::query()->where('req_id', 'REQ-LOGIN-01')->sole()->title);
+        $this->assertNotNull(Requirement::withTrashed()->where('req_id', 'REQ-LOGIN-02')->sole()->deleted_at);
+        // Story còn requirement chưa bị hoàn tác thì giữ lại
+        $this->assertNull(WorkItem::withTrashed()->where('external_code', 'STORY-LOGIN-01')->sole()->deleted_at);
+        $this->assertSame(2, $first->items()->where('result', 'revert_skipped')->count());
+    }
+
+    public function test_test_cases_imported_first_are_linked_when_requirements_arrive()
+    {
+        [, $pm] = $this->setUpProject();
+        $this->import($pm, ['test_cases_login_web.md' => $this->tcFile([$this->tc()])]);
+        $this->assertCount(0, TestCaseModel::query()->sole()->requirements);
+
+        $this->import($pm, ['requirements_login_web.md' => $this->requirements()]);
+        $this->assertCount(2, TestCaseModel::query()->sole()->requirements);
+    }
+
+    public function test_choosing_the_whole_docs_folder_only_takes_this_project()
+    {
+        [, $pm] = $this->setUpProject();
+        $reports = collect($this->preview($pm, [
+            'docs/requirements/login/web/requirements_login_web.md' => $this->requirements(),
+            'docs/requirements/_book-api/user/web/requirements_user_web.md' => $this->requirements(),
+        ]))->keyBy('path');
+
+        $this->assertSame('ready', $reports['docs/requirements/login/web/requirements_login_web.md']['status']);
+        $this->assertSame('ignored', $reports['docs/requirements/_book-api/user/web/requirements_user_web.md']['status']);
+    }
+
+    public function test_unknown_platform_and_missing_columns_are_reported()
+    {
+        [, $pm] = $this->setUpProject();
+        [$file] = $this->preview($pm, ['login.md' => $this->tcFile([$this->tc()], '# Test case đăng nhập')]);
+        $this->assertTrue($file['needs_platform']);
+        $this->assertSame('blocked', $file['rows'][0]['result']);
+
+        $response = $this->actingAs($pm)->postJson('/projects/CRM/imports/preview', ['files' => [
+            ['path' => 'login.md', 'content' => $this->tcFile([$this->tc()], '# Test case đăng nhập'), 'platform' => 'mobile'],
+        ]]);
+        $this->assertSame('created', $response->json('files.0.rows.0.result'));
+
+        [$file] = $this->preview($pm, ['test_cases_x_web.md' => "| TC ID | Test Steps | Expected Result |\n|---|---|---|\n| CRM_X_TC_001 | a | b |"]);
+        $this->assertStringContainsString('Priority', $file['errors'][0]);
+    }
+
+    public function test_permissions_follow_the_role()
+    {
+        $project = $this->project();
+        $dev = $this->member($project, ['developer']);
+        $ba = $this->member($project, ['ba']); // nhập requirement, không nhập test case, không tạo module
+        $qa = $this->member($project, ['qa']);
+        $files = ['requirements_login_web.md' => $this->requirements(), 'test_cases_login_web.md' => $this->tcFile([$this->tc()])];
+
+        $this->actingAs($dev)->get('/projects/CRM/imports/new')->assertForbidden();
+        $this->actingAs($dev)->postJson('/projects/CRM/imports/preview', $this->payload($files))->assertForbidden();
+
+        $reports = collect($this->preview($ba, $files))->keyBy('path');
+        $this->assertSame('denied', $reports['test_cases_login_web.md']['status']);
+        $this->assertStringContainsString('LOGIN', $reports['requirements_login_web.md']['rows'][0]['message']);
+
+        $project->modules()->create(['prefix' => 'LOGIN', 'name' => 'Đăng nhập']);
+        $this->import($ba, $files);
+        $this->assertSame([2, 0], [Requirement::query()->count(), TestCaseModel::query()->count()]);
+
+        // lô của người khác: không thấy, không hoàn tác được
+        $batch = IngestBatch::query()->sole();
+        $this->actingAs($qa)->get("/projects/CRM/imports/{$batch->code}")->assertForbidden();
+        $this->actingAs($qa)->post("/projects/CRM/imports/{$batch->code}/revert")->assertForbidden();
+        $this->actingAs($ba)->get("/projects/CRM/imports/{$batch->code}")->assertOk();
+        $this->project('ERP');
+        $this->actingAs($this->admin())->get("/projects/ERP/imports/{$batch->code}")->assertNotFound();
+    }
+
+    public function test_rejects_files_that_are_not_markdown_text()
+    {
+        [, $pm] = $this->setUpProject();
+        $this->actingAs($pm)->postJson('/projects/CRM/imports/preview', $this->payload(['a.exe' => 'x']))->assertJsonValidationErrors('files.0.path');
+        $this->actingAs($pm)->postJson('/projects/CRM/imports/preview', $this->payload(['a.md' => "MZ\0x"]))->assertJsonValidationErrors('files');
+        $this->actingAs($pm)->postJson('/projects/CRM/imports/preview', ['files' => []])->assertJsonValidationErrors('files');
+    }
+
+    public function test_deprecated_tag_marks_the_test_case_and_keeps_it()
+    {
+        [, $pm] = $this->setUpProject();
+        $this->import($pm, ['test_cases_login_web.md' => $this->tcFile([$this->tc()])]);
+        $this->import($pm, ['test_cases_login_web.md' => $this->tcFile([$this->tc(tags: '@Smoke, @Deprecated')])]);
+
+        $tc = TestCaseModel::query()->sole();
+        $this->assertTrue($tc->is_deprecated);
+        $this->assertSame(2, $tc->version);
+    }
+}

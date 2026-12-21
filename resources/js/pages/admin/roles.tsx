@@ -9,19 +9,13 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import RoleFormDialog, { roleInUrl } from '@/components/role-form-dialog';
 import RolePill from '@/components/role-pill';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -66,47 +60,6 @@ function CheckAll({
             />
             <span>{label}</span>
         </label>
-    );
-}
-
-/** Hộp hỏi lại trước khi làm việc không quay lại được */
-function ConfirmDialog({
-    title,
-    description,
-    confirm,
-    disabled,
-    onConfirm,
-    onClose,
-}: {
-    title: string;
-    description: string;
-    confirm: string;
-    disabled?: boolean;
-    onConfirm: () => void;
-    onClose: () => void;
-}) {
-    const t = useT();
-
-    return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <DialogTitle>{title}</DialogTitle>
-                <DialogDescription>{description}</DialogDescription>
-                <DialogFooter className="gap-2">
-                    <Button variant="neutral" onClick={onClose}>
-                        {t('common.cancel')}
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        data-test="confirm"
-                        disabled={disabled}
-                        onClick={onConfirm}
-                    >
-                        {confirm}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
     );
 }
 

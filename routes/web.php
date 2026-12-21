@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\Projects\ImportController;
 use App\Http\Controllers\Projects\MemberController;
 use App\Http\Controllers\Projects\ModuleController;
 use App\Http\Controllers\Projects\ProjectController;
@@ -40,6 +41,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');
     Route::get('projects/{project}/audit/export', [AuditLogController::class, 'exportProject'])->middleware('throttle:10,1')->name('projects.audit.export');
     Route::get('projects/{project}/history/{type}/{id}', [AuditLogController::class, 'history'])->whereNumber('id')->name('projects.history');
+
+    // Nhập Markdown của repo skills; mỗi file là một lô, hoàn tác được
+    Route::get('projects/{project}/imports', [ImportController::class, 'index'])->name('projects.imports.index');
+    Route::get('projects/{project}/imports/new', [ImportController::class, 'create'])->name('projects.imports.create');
+    Route::post('projects/{project}/imports/preview', [ImportController::class, 'preview'])->middleware('throttle:60,1')->name('projects.imports.preview');
+    Route::post('projects/{project}/imports', [ImportController::class, 'store'])->middleware('throttle:30,1')->name('projects.imports.store');
+    Route::get('projects/{project}/imports/{batch:code}', [ImportController::class, 'show'])->withoutScopedBindings()->name('projects.imports.show');
+    Route::post('projects/{project}/imports/{batch:code}/revert', [ImportController::class, 'revert'])->withoutScopedBindings()->name('projects.imports.revert');
 
     Route::get('projects/{project}/trash', [TrashController::class, 'index'])->name('projects.trash.index');
     Route::post('projects/{project}/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->whereNumber('id')->name('projects.trash.restore');

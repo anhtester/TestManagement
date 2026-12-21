@@ -11,5 +11,6 @@ export type ProjectAbilities = {
     manageMembers: boolean;
     assignManager: boolean;
     viewAudit: boolean;
+    import: boolean;
     manageTrash: boolean;
 };

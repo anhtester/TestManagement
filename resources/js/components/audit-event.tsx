@@ -3,6 +3,7 @@ import {
     CircleCheck,
     CirclePlus,
     Download,
+    FileInput,
     KeyRound,
     LogIn,
     LogOut,
@@ -65,6 +66,8 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     user_unlocked: ['good', CircleCheck],
 
     invited: ['info', Mail],
+    batch_applied: ['info', FileInput],
+    batch_reverted: ['warn', RotateCcw],
     logout: ['plain', LogOut],
 };
 

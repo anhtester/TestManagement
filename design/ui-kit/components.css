@@ -308,6 +308,7 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 /* ---------- Tab, chọn đoạn ---------- */
 .tabs { display: flex; gap: var(--space-6); border-bottom: 1px solid var(--border); overflow-x: auto; }
 .tab {
+  flex: none; /* nhiều tab thì thanh tab cuộn ngang, không ép chữ đè lên nhau */
   min-height: var(--control-lg); padding: 0; border: 0; border-bottom: 2px solid transparent;
   background: transparent; color: var(--muted); font: var(--fw-medium) var(--fs-body)/1 var(--font-sans); cursor: pointer; white-space: nowrap;
 }

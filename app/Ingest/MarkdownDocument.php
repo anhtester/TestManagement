@@ -1,0 +1,406 @@
+<?php
+
+namespace App\Ingest;
+
+use App\Enums\Automation;
+use App\Enums\Platform;
+use App\Enums\Priority;
+use App\Enums\RequirementStatus;
+use App\Enums\RiskLevel;
+
+/**
+ * Một file Markdown của repo skills → story, requirement, test case (docs/PLAN.md mục 2.2).
+ * Nhận theo CỘT của bảng, không theo tên file: requirement còn nằm ở stories/story_*.md và file index,
+ * test case còn nằm ở parts/part_*.md. File không có bảng nào hợp thì isEmpty() = true.
+ *
+ * @phpstan-import-type Table from MarkdownTables
+ *
+ * @phpstan-type Entry array{type: string, key: string, line: int, title: string, story: string|null, attributes: array<string, mixed>, error: string|null, warnings: list<string>}
+ */
+class MarkdownDocument
+{
+    private const TEST_CASE_COLUMNS = [
+        'TC ID', 'REQ ID', 'Module', 'Risk Level', 'Test Scenario', 'Pre-Condition', 'Test Steps', 'Test Data',
+        'Expected Result', 'Priority', 'Automation', 'Auto Type', 'Tags',
+    ];
+
+    private const REQUIREMENT_COLUMNS = [
+        'REQ ID', 'Tên yêu cầu', 'Mô tả', 'Acceptance Criteria', 'Trạng thái', 'Cập nhật lần cuối', 'Nguồn',
+    ];
+
+    private const STORY = '/\bSTORY(?:-[A-Z0-9]+)+-\d+\b/';
+
+    /** @var list<Entry> */
+    public array $requirements = [];
+
+    /** @var list<Entry> */
+    public array $testCases = [];
+
+    /**
+     * Story xuất hiện trong file. canonical = tên lấy từ bảng "Phân rã Epic / Story"; tên ở tiêu đề mục chỉ dùng
+     * khi chưa có Story đó, vì mỗi nền tảng đặt tiêu đề một kiểu.
+     *
+     * @var array<string, array{code: string, title: string, line: int, canonical: bool}>
+     */
+    public array $stories = [];
+
+    /** @var array<string, string> REQ ID => mã Story, từ cột "REQ bao phủ" của bảng Story */
+    public array $storyOfRequirement = [];
+
+    /** @var list<string> */
+    public array $errors = [];
+
+    public ?Platform $platform;
+
+    /** @var array{prefix: string, name: string}|null Module ghi ở tiêu đề file */
+    public ?array $module = null;
+
+    public function __construct(public readonly string $path, string $markdown, ?Platform $platform = null)
+    {
+        $title = preg_match('/^#\s+(.+)$/mu', $markdown, $m) ? trim($m[1]) : '';
+
+        if (preg_match('/Module\s+(.+?)\s*\(`([A-Z][A-Z0-9]*)`\)/u', $title, $m)) {
+            $this->module = ['name' => $m[1], 'prefix' => $m[2]];
+        }
+
+        $this->platform = $platform ?? $this->detectPlatform($title, $markdown);
+
+        foreach (MarkdownTables::read($markdown) as $table) {
+            $headers = $table['headers'];
+
+            match (true) {
+                in_array('TC ID', $headers, true) && in_array('Test Steps', $headers, true) => $this->readTestCases($table),
+                in_array('REQ ID', $headers, true) && in_array('Acceptance Criteria', $headers, true) => $this->readRequirements($table),
+                in_array('Story ID', $headers, true) && in_array('Tên Story', $headers, true) => $this->readStories($table),
+                default => null,
+            };
+        }
+    }
+
+    public function isEmpty(): bool
+    {
+        return $this->requirements === [] && $this->testCases === [] && $this->stories === [] && $this->errors === [];
+    }
+
+    /** Thư mục namespace trong đường dẫn: docs/requirements/_book-api/user/… → _book-api. Bỏ qua thư mục hệ thống. */
+    public function namespace(): ?string
+    {
+        return preg_match('~(?:^|/)(?:requirements|testcases)/(_[a-z0-9-]+)/~', $this->path, $m)
+            && ! in_array($m[1], ['_discovery', '_release'], true) ? $m[1] : null;
+    }
+
+    /** Có biết chắc file nằm ở nhánh nào của docs/ không (chọn cả thư mục), để so với namespace của project */
+    public function hasDocsPath(): bool
+    {
+        return (bool) preg_match('~(?:^|/)(?:requirements|testcases)/~', $this->path);
+    }
+
+    /** Tên thư mục module trong repo skills: …/customers/web/x.md → customers */
+    public function folder(): ?string
+    {
+        if (preg_match('~(?:requirements|testcases)/(?:_[a-z0-9-]+/)?([a-z0-9-]+)/~', $this->path, $m)) {
+            return $m[1];
+        }
+
+        return preg_match('~requirements_([a-z0-9-]+)_(?:web|mobile|api)\.md$|REQUIREMENTS_([A-Z0-9_]+)_SUMMARY\.md$~', $this->path, $m)
+            ? str_replace('_', '-', strtolower($m[2] ?? $m[1]))
+            : null;
+    }
+
+    private function detectPlatform(string $title, string $markdown): ?Platform
+    {
+        $meta = preg_match('/^\|\s*\*{0,2}Nền tảng\*{0,2}\s*\|\s*\*{0,2}([^|·]+)/mu', $markdown, $m) ? $m[1] : '';
+        $name = basename($this->path);
+
+        foreach ([
+            preg_match('/·\s*(?:Nền tảng\s*)?\*{0,2}(Web|Mobile|API)\b/u', $title, $m) ? $m[1] : '',
+            preg_match('/(?:^|_)(web|mobile|api)(?:_|\.md$)/', $name, $m) ? $m[1] : '',
+            preg_match('~/(web|mobile|api)/~', $this->path, $m) ? $m[1] : '',
+            // file index ghi mọi nền tảng ở dòng này nên không dùng để đoán
+            str_contains($name, '_SUMMARY') ? '' : (preg_match('/^(Web|Mobile|Android|iOS|API)\b/u', trim($meta), $m) ? $m[1] : ''),
+        ] as $candidate) {
+            if ($found = self::platform($candidate)) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    /** Android, iOS đều là mobile (hợp đồng repo skills: chỉ có web · mobile · api) */
+    private static function platform(string $label): ?Platform
+    {
+        return match (strtolower(trim($label))) {
+            'web' => Platform::Web,
+            'mobile', 'android', 'ios' => Platform::Mobile,
+            'api' => Platform::Api,
+            default => null,
+        };
+    }
+
+    /** @param  Table  $table */
+    private function readTestCases(array $table): void
+    {
+        if ($this->missingColumns($table, self::TEST_CASE_COLUMNS)) {
+            return;
+        }
+
+        [$groupCode, $groupName, $round] = $this->group($table['headings']);
+
+        foreach ($table['rows'] as $row) {
+            $c = $row['cells'];
+            $id = MarkdownTables::plain($c['TC ID'] ?? '');
+            $error = $row['error'];
+            $attributes = [];
+
+            if ($error === null) {
+                $error = $this->platform === null ? Message::get('no_platform') : null;
+                $tags = self::tags($c['Tags']);
+                $attributes = [
+                    'tc_id' => $id,
+                    'platform' => $this->platform?->value,
+                    'group_code' => $groupCode,
+                    'group_name' => $groupName,
+                    'req_ids' => self::requirementIds($c['REQ ID']),
+                    'risk_level' => $this->choice(RiskLevel::fromLabel(MarkdownTables::plain($c['Risk Level'])), 'Risk Level', $c, $error),
+                    'scenario' => $c['Test Scenario'],
+                    'pre_condition' => $c['Pre-Condition'],
+                    'steps' => $c['Test Steps'],
+                    'test_data' => $c['Test Data'],
+                    'expected_result' => $c['Expected Result'],
+                    'priority' => $this->choice(Priority::fromLabel(MarkdownTables::plain($c['Priority'])), 'Priority', $c, $error),
+                    'automation' => $this->choice(Automation::fromLabel(MarkdownTables::plain($c['Automation'])), 'Automation', $c, $error),
+                    'auto_type' => mb_substr(MarkdownTables::plain($c['Auto Type']), 0, 10),
+                    'tags' => $tags,
+                    'round' => $round,
+                    'is_deprecated' => in_array('@Deprecated', $tags, true),
+                ];
+
+                if (! preg_match('/^[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+$/', $id)) {
+                    $error = Message::get('bad_tc_id');
+                } elseif ($c['Test Scenario'] === '') {
+                    $error = Message::get('empty_cell', ['column' => 'Test Scenario']);
+                }
+            }
+
+            $this->testCases[] = $this->entry('test_case', $id, $row, $c['Test Scenario'] ?? '', null, $attributes, $error);
+        }
+    }
+
+    /** @param  Table  $table */
+    private function readRequirements(array $table): void
+    {
+        if ($this->missingColumns($table, self::REQUIREMENT_COLUMNS)) {
+            return;
+        }
+
+        $story = $this->storyInHeadings($table['headings'], $table['line']);
+
+        foreach ($table['rows'] as $row) {
+            $c = $row['cells'];
+            $id = MarkdownTables::plain($c['REQ ID'] ?? '');
+            $error = $row['error'];
+            $attributes = [];
+
+            if ($error === null) {
+                $updated = trim($c['Cập nhật lần cuối']);
+                $attributes = [
+                    'req_id' => $id,
+                    'title' => mb_substr($c['Tên yêu cầu'], 0, 500),
+                    'description' => $c['Mô tả'],
+                    'acceptance_criteria' => $c['Acceptance Criteria'],
+                    'status' => RequirementStatus::fromCell($c['Trạng thái'])->value,
+                    'status_note' => in_array($updated, ['', '—', '-'], true) ? null : mb_substr($updated, 0, 255),
+                    'source' => $c['Nguồn'],
+                    'platforms' => $this->platforms($c['Nền tảng'] ?? null),
+                ];
+
+                if (! preg_match('/^REQ(-[A-Z0-9]+)+-\d+$/', $id)) {
+                    $error = Message::get('bad_req_id');
+                } elseif ($attributes['title'] === '') {
+                    $error = Message::get('empty_cell', ['column' => 'Tên yêu cầu']);
+                }
+            }
+
+            $this->requirements[] = $this->entry('requirement', $id, $row, $c['Tên yêu cầu'] ?? '', $story, $attributes, $error);
+        }
+    }
+
+    /** @param  Table  $table */
+    private function readStories(array $table): void
+    {
+        foreach ($table['rows'] as $row) {
+            $code = MarkdownTables::plain($row['cells']['Story ID'] ?? '');
+
+            if ($row['error'] !== null || ! preg_match(self::STORY, $code, $m) || $m[0] !== $code) {
+                continue;
+            }
+
+            $this->stories[$code] = [
+                'code' => $code, 'title' => mb_substr(MarkdownTables::plain($row['cells']['Tên Story']), 0, 500),
+                'line' => $row['line'], 'canonical' => true,
+            ];
+
+            $base = 'REQ-'.substr($code, 6, (int) strrpos($code, '-') - 6).'-';
+
+            foreach (self::numbers($row['cells']['REQ bao phủ'] ?? '') as $number) {
+                $this->storyOfRequirement[$base.$number] = $code;
+            }
+        }
+    }
+
+    /**
+     * "REQ-LOGIN-01 → 05 · **36** · **37**" → 01, 02, 03, 04, 05, 36, 37 (giữ số chữ số như trong tài liệu).
+     *
+     * @return list<string>
+     */
+    private static function numbers(string $cell): array
+    {
+        $cell = (string) preg_replace('/\([^)]*\)/u', '', MarkdownTables::plain($cell));
+        $numbers = [];
+        preg_match_all('/(?:REQ(?:-[A-Z0-9]*[A-Z][A-Z0-9]*)+-)?(\d+)(?:\s*(?:→|->|–)\s*(?:REQ(?:-[A-Z0-9]*[A-Z][A-Z0-9]*)+-)?(\d+))?/u', $cell, $matches, PREG_SET_ORDER);
+
+        foreach ($matches as $m) {
+            $to = (int) ($m[2] ?? $m[1]);
+
+            for ($n = (int) $m[1]; $n <= min($to, (int) $m[1] + 999); $n++) {
+                $numbers[] = str_pad((string) $n, strlen($m[1]), '0', STR_PAD_LEFT);
+            }
+        }
+
+        return $numbers;
+    }
+
+    /** @param  array<int, string>  $headings */
+    private function storyInHeadings(array $headings, int $line): ?string
+    {
+        krsort($headings);
+
+        foreach ($headings as $heading) {
+            if (preg_match(self::STORY, $heading, $m)) {
+                $title = preg_replace(['/\(?`?'.preg_quote($m[0], '/').'`?\)?/', '/^\s*[\d.]+\s+/', '/^\s*—\s*/u'], '', $heading);
+                $this->stories[$m[0]] ??= [
+                    'code' => $m[0], 'title' => mb_substr(MarkdownTables::plain((string) $title), 0, 500), 'line' => $line, 'canonical' => false,
+                ];
+
+                return $m[0];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Nhóm và vòng của test case: "Nhóm H — Hành vi ô nhập (Vòng 2 · UI Behavior)", "Vòng 1 — Smoke", "3. `POST /api/login`".
+     *
+     * @param  array<int, string>  $headings
+     * @return array{0: string|null, 1: string|null, 2: string|null}
+     */
+    private function group(array $headings): array
+    {
+        $title = $headings[1] ?? '';
+        unset($headings[1]);
+        krsort($headings);
+        $round = null;
+
+        foreach ($headings as $heading) {
+            if ($round === null && preg_match('/Vòng\s*([1-4])/u', $heading, $m)) {
+                $round = 'V'.$m[1];
+            }
+        }
+
+        // cả file là một vòng: "… Part 01 — Vòng 1 Smoke"
+        if ($round === null && preg_match_all('/Vòng\s*([1-4])/u', $title, $m) && count(array_unique($m[1])) === 1) {
+            $round = 'V'.$m[1][0];
+        }
+
+        $heading = MarkdownTables::plain((string) reset($headings));
+
+        if (preg_match('/^Nhóm\s+([A-Z]{1,3}\d?)\s*[—–-]\s*(.+)$/u', $heading, $m)) {
+            return [$m[1], mb_substr($m[2], 0, 255), $round];
+        }
+
+        $name = trim((string) preg_replace('/^(?:Vòng\s*[1-4]\s*[—–-]\s*|[\d.]+\s+)/u', '', $heading));
+
+        return [null, $name === '' ? null : mb_substr($name, 0, 255), $round];
+    }
+
+    /** @return list<string> */
+    private static function requirementIds(string $cell): array
+    {
+        preg_match_all('/\bREQ(?:-[A-Z0-9]+)+-\d+\b/', $cell, $m);
+
+        return array_values(array_unique($m[0]));
+    }
+
+    /** @return list<string> */
+    private static function tags(string $cell): array
+    {
+        preg_match_all('/@[\p{L}\d_-]+/u', $cell, $m);
+
+        return array_values(array_unique($m[0]));
+    }
+
+    /** @return list<string>|null */
+    private function platforms(?string $cell): ?array
+    {
+        if ($cell === null) {
+            return $this->platform ? [$this->platform->value] : null;
+        }
+
+        $found = array_filter(array_map(self::platform(...), preg_split('/[·,\/]+/u', MarkdownTables::plain($cell)) ?: []));
+        $values = array_values(array_unique(array_map(fn (Platform $p) => $p->value, $found)));
+        sort($values);
+
+        return $values ?: null;
+    }
+
+    /**
+     * Giá trị ngoài danh sách thì báo lỗi dòng, không âm thầm bỏ trống.
+     *
+     * @param  array<string, string>  $cells
+     */
+    private function choice(RiskLevel|Priority|Automation|null $value, string $column, array $cells, ?string &$error): ?string
+    {
+        if ($value === null) {
+            $error ??= Message::get('bad_value', ['column' => $column, 'value' => mb_substr($cells[$column], 0, 30)]);
+        }
+
+        return $value?->value;
+    }
+
+    /**
+     * @param  Table  $table
+     * @param  list<string>  $columns
+     */
+    private function missingColumns(array $table, array $columns): bool
+    {
+        $missing = array_diff($columns, $table['headers']);
+
+        if ($missing !== []) {
+            // sai tên cột thì báo, không đoán (docs/PLAN.md mục 2.2)
+            $this->errors[] = Message::get('missing_columns', ['line' => $table['line'], 'columns' => implode(', ', $missing)]);
+        }
+
+        return $missing !== [];
+    }
+
+    /**
+     * @param  array{line: int, repaired: bool}  $row
+     * @param  array<string, mixed>  $attributes
+     * @return Entry
+     */
+    private function entry(string $type, string $key, array $row, string $title, ?string $story, array $attributes, ?string $error): array
+    {
+        return [
+            'type' => $type,
+            'key' => mb_substr($key, 0, 60),
+            'line' => $row['line'],
+            'title' => mb_substr(MarkdownTables::plain($title), 0, 200),
+            'story' => $story,
+            'attributes' => $attributes,
+            'error' => $error,
+            'warnings' => $row['repaired'] ? [Message::get('repaired_pipe')] : [],
+        ];
+    }
+}

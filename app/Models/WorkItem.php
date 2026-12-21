@@ -21,6 +21,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $type
  * @property string|null $external_code
  * @property string|null $title
+ * @property int|null $module_id
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property int|null $deleted_by

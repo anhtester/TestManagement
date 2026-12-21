@@ -14,7 +14,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đang làm giai đoạn 1 (Nền tảng): audit log, phân quyền, quản lý người dùng, project / thành viên. Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
+Đang làm giai đoạn 2 (Cổng dữ liệu, requirements và test case); giai đoạn 1 đã xong phần chính. Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
 
 ## Bản đồ repo
 
@@ -23,6 +23,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `docs/PLAN.md` | Kế hoạch đầy đủ: mục tiêu, hợp đồng dữ liệu, kiến trúc, chức năng, dữ liệu, AI, công nghệ, bảo mật, lộ trình |
 | `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |
 | `app/`, `routes/`, `database/` | Backend Laravel 13 (Fortify, Inertia 3); cài đặt cá nhân ở `app/Support/Preferences.php` |
+| `app/Ingest/` | Cổng nhập dùng chung: đọc Markdown, quét bí mật, ghi theo lô, hoàn tác |
 | `resources/js/` | Frontend React 19 + TypeScript; component dùng class của UI Kit, chữ qua `useT()` |
 | `lang/` | Ngôn ngữ: `vi.json` / `en.json` cho giao diện React, `vi/*.php` / `en/*.php` cho validate, email |
 | `design/ui-kit/` | UI Kit cùng hệ AT UI kit của LMS: `tokens.css`, `components.css`, `theme.js`, `kit.js`, trang `index.html`; chuẩn cho mọi màn hình |

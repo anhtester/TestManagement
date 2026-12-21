@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đang code giai đoạn 1 (khung app, đăng nhập, hồ sơ đã xong). Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đang code giai đoạn 2 (giai đoạn 1 đã xong phần chính; phần nhập Markdown đã xong). Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -69,6 +69,16 @@ Requirement và test case vào hệ thống bằng ba đường, **cùng một b
 | Tải file Markdown — **định dạng chính** | `test_cases_*.md`, `requirements_*.md`, `REQUIREMENTS_<MODULE>_SUMMARY.md` đúng như repo skills sinh ra | Tối đa 10 MB / file. Làm trước |
 | Tải file Excel — phụ | `.xlsx` theo mẫu tải được từ hệ thống. Không nhận `.xls`, `.xlsm` (macro) | Tối đa 10 MB / file. Làm sau Markdown |
 | AI / CLI đẩy | JSON theo lô qua REST API (`tm sync push`) hoặc MCP | Ghi thẳng, hoàn tác được theo lô; thao tác nguy hiểm chờ duyệt (mục 6.2) |
+
+**Quy tắc khi nhập Markdown** (mã ở `app/Ingest/`):
+
+- Nhận theo **cột của bảng**, không theo tên file: requirement còn nằm ở `stories/story_*.md` và file index, test case còn nằm ở `parts/part_*.md`. Chọn cả thư mục `docs/` thì chỉ lấy phần có namespace của project.
+- Tên Story lấy từ bảng "Phân rã Epic / Story"; tên ở tiêu đề mục chỉ dùng khi chưa có Story đó, vì mỗi nền tảng đặt tiêu đề một kiểu.
+- Module chưa có thì tạo theo prefix, nếu người nhập có quyền quản lý module.
+- Mỗi file là một lô. Nhập lại mà không có gì đổi thì không tạo lô.
+- Token, khoá: luôn chặn. Chuỗi trông như mật khẩu: chặn, trừ khi người tải file xác nhận là dữ liệu thử (test case đăng nhập cố ý ghi mật khẩu sai). API và MCP không có bước xác nhận này.
+- Mục ở thùng rác vì có người xoá thì bị chặn; ở thùng rác vì lô tạo ra nó bị hoàn tác thì nhập lại được.
+- Risk Level nhận thêm `Critical`, vì tài liệu thật có dùng.
 
 **Mẫu Excel dùng đúng cột của file Markdown: cùng tên, cùng thứ tự, không thêm cột riêng** (người dùng chốt 21-12-2026). Sai tên cột thì báo lỗi, không đoán.
 

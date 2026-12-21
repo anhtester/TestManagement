@@ -1,0 +1,50 @@
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { useT } from '@/lib/i18n';
+
+/** Hộp hỏi lại trước khi làm việc nguy hiểm hoặc không quay lại được. Hiện khi được vẽ ra. */
+export default function ConfirmDialog({
+    title,
+    description,
+    confirm,
+    disabled,
+    onConfirm,
+    onClose,
+}: {
+    title: string;
+    description: string;
+    confirm: string;
+    disabled?: boolean;
+    onConfirm: () => void;
+    onClose: () => void;
+}) {
+    const t = useT();
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent>
+                <DialogTitle>{title}</DialogTitle>
+                <DialogDescription>{description}</DialogDescription>
+                <DialogFooter className="gap-2">
+                    <Button variant="neutral" onClick={onClose}>
+                        {t('common.cancel')}
+                    </Button>
+                    <Button
+                        variant="destructive"
+                        data-test="confirm"
+                        disabled={disabled}
+                        onClick={onConfirm}
+                    >
+                        {confirm}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

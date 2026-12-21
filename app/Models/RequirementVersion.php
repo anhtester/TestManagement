@@ -6,7 +6,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Ảnh chụp nội dung tại một phiên bản; chỉ thêm, không sửa. */
+/**
+ * Ảnh chụp nội dung tại một phiên bản; chỉ thêm, không sửa.
+ *
+ * @property int $version
+ * @property array<string, mixed> $snapshot
+ * @property list<string>|null $changed_fields
+ * @property string $change_source
+ */
 #[Fillable(['requirement_id', 'version', 'snapshot', 'changed_fields', 'change_source', 'ingest_batch_id', 'created_by', 'created_at'])]
 class RequirementVersion extends Model
 {

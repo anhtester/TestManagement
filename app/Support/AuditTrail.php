@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AuditLog;
+use App\Models\IngestBatch;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -37,6 +38,7 @@ class AuditTrail
         'test_case' => ['created', 'updated', 'deleted', 'restored'],
         'work_item' => ['created', 'updated', 'deleted', 'restored'],
         'trash' => ['restored', 'purged'],
+        'ingest' => ['batch_applied', 'batch_reverted'],
         'audit' => ['exported'],
     ];
 
@@ -67,6 +69,9 @@ class AuditTrail
 
         return $query->where(function (Builder $q) use ($project): void {
             $q->where(fn ($w) => $w->where('subject_type', Project::class)->where('subject_id', $project->id));
+
+            $q->orWhere(fn ($w) => $w->where('subject_type', IngestBatch::class)
+                ->whereIn('subject_id', IngestBatch::query()->where('project_id', $project->id)->select('id')));
 
             foreach ([Module::class, ...array_values(self::PROJECT_ITEMS)] as $model) {
                 $q->orWhere(fn ($w) => $w->where('subject_type', $model)
@@ -155,6 +160,7 @@ class AuditTrail
             Requirement::class => 'requirement',
             TestCase::class => 'test_case',
             WorkItem::class => 'work_item',
+            IngestBatch::class => 'ingest',
             default => null,
         };
     }
@@ -177,6 +183,7 @@ class AuditTrail
             $subject instanceof Requirement => $subject->req_id,
             $subject instanceof TestCase => $subject->tc_id,
             $subject instanceof WorkItem => $subject->key(),
+            $subject instanceof IngestBatch => basename((string) $subject->file_name),
             // vai trò đã xoá: lấy tên đã ghi trong nhật ký; tài khoản đã xoá hẳn: chỉ còn số
             default => (string) ($log->properties->get('name') ?? $log->properties->get('role') ?? '#'.$log->subject_id),
         };

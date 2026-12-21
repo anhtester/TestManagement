@@ -1,15 +1,11 @@
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    ChevronLeft,
-    ChevronRight,
-    Download,
-    FilterX,
-    History,
-} from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { Download, FilterX, History } from 'lucide-react';
 import { useState } from 'react';
 import AuditEvent, { isDangerous } from '@/components/audit-event';
 import AuditLines from '@/components/audit-lines';
 import Heading from '@/components/heading';
+import Pager from '@/components/pager';
+import type { Paginated } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -33,17 +29,6 @@ type LogRow = {
     properties: Record<string, unknown>;
     user_agent: string | null;
     created_at: string | null;
-};
-
-type Paginated<T> = {
-    data: T[];
-    current_page: number;
-    last_page: number;
-    total: number;
-    from: number | null;
-    to: number | null;
-    prev_page_url: string | null;
-    next_page_url: string | null;
 };
 
 type Filters = {
@@ -388,40 +373,7 @@ export default function AuditIndex({
                 </div>
             )}
 
-            {logs.last_page > 1 && (
-                <div className="pager">
-                    <span className="pager__info">
-                        {t('audit.pager', {
-                            from: logs.from ?? 0,
-                            to: logs.to ?? 0,
-                            total: logs.total,
-                        })}
-                    </span>
-                    <div className="pager__pages">
-                        <Link
-                            className="pager__page"
-                            href={logs.prev_page_url ?? '#'}
-                            aria-disabled={!logs.prev_page_url}
-                            aria-label={t('common.prev')}
-                            preserveScroll
-                        >
-                            <ChevronLeft className="size-4" />
-                        </Link>
-                        <span className="pager__page" aria-current="page">
-                            {logs.current_page}
-                        </span>
-                        <Link
-                            className="pager__page"
-                            href={logs.next_page_url ?? '#'}
-                            aria-disabled={!logs.next_page_url}
-                            aria-label={t('common.next')}
-                            preserveScroll
-                        >
-                            <ChevronRight className="size-4" />
-                        </Link>
-                    </div>
-                </div>
-            )}
+            <Pager page={logs} />
         </section>
     );
 

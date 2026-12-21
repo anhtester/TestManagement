@@ -58,6 +58,12 @@ class ProjectPolicy
         return $user->canInProject($project, 'audit.view');
     }
 
+    /** Nhập requirement hoặc test case (file, API / MCP) */
+    public function import(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'requirement.import') || $user->canInProject($project, 'test_case.import');
+    }
+
     /** Xem cả thùng rác của project và phục hồi mọi mục */
     public function manageTrash(User $user, Project $project): bool
     {

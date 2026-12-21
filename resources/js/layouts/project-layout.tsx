@@ -1,5 +1,5 @@
 import { Link, setLayoutProps } from '@inertiajs/react';
-import { History, LayoutGrid, Trash2, Users } from 'lucide-react';
+import { FileInput, History, LayoutGrid, Trash2, Users } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -11,14 +11,17 @@ export default function ProjectLayout({
     project,
     can,
     action,
+    back = '/projects',
     children,
 }: PropsWithChildren<{
     project: ProjectSummary;
     can: ProjectAbilities;
     action?: React.ReactNode;
+    /** Trang cha: mặc định là danh sách project; trang con của một tab thì là tab đó */
+    back?: string;
 }>) {
     const t = useT();
-    const { isCurrentUrl } = useCurrentUrl();
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const base = `/projects/${project.code}`;
 
     // đường dẫn: Project › CRM (mã project không dịch)
@@ -42,6 +45,12 @@ export default function ProjectLayout({
             show: true,
         },
         {
+            href: `${base}/imports`,
+            label: t('projects.tab.imports'),
+            icon: FileInput,
+            show: true,
+        },
+        {
             href: `${base}/audit`,
             label: t('projects.tab.audit'),
             icon: History,
@@ -60,12 +69,16 @@ export default function ProjectLayout({
             <Heading
                 title={`${project.code} · ${project.name}`}
                 description={project.description ?? undefined}
-                back="/projects"
+                back={back}
                 action={action}
             />
             <nav className="tabs mb-6" aria-label={project.name}>
                 {tabs.map((tab) => {
-                    const active = isCurrentUrl(tab.href);
+                    // tab có trang con (nhập dữ liệu) vẫn sáng khi đang ở trang con
+                    const active =
+                        tab.href === base
+                            ? isCurrentUrl(tab.href)
+                            : isCurrentOrParentUrl(tab.href);
 
                     return (
                         <Link

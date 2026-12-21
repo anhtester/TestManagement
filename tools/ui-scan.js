@@ -3,7 +3,7 @@
     await page.addScriptTag({ path: '<repo>/tools/ui-scan.js' });
     await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' }); // đo khi màu đang chuyển sẽ sai
     const r = await page.evaluate(() => window.__scan());
-  Trả về: native (control HTML thuần còn hiện), small (chữ < 16px), stuck (hai đoạn chữ khác phần tử cách nhau < 2px trên cùng dòng),
+  Trả về: native (control HTML thuần còn hiện), small (chữ < 16px), stuck (hai đoạn chữ khác phần tử cách nhau < 2px trên cùng dòng), overlap (hai đoạn chữ đè lên nhau),
   contrast (< 4.5:1; bỏ qua chữ trên nền gradient — đo riêng), cut (bị cắt / ellipsis), overflowX (trang rộng hơn màn hình),
   spacing (nhãn – ô – gợi ý cách nhau > 16px), offCenter (nút mắt, icon tìm, mũi tên, icon lịch lệch tâm ô > 2px).
   Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
@@ -11,7 +11,7 @@
 window.__scan = function () {
   // checkVisibility: bỏ qua nội dung của <details> đang đóng (có kích thước nhưng người dùng không thấy)
   const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && (!el.checkVisibility || el.checkVisibility()) && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && !el.closest('[hidden],dialog:not([open])'); };
-  const out = { native: [], small: [], stuck: [], contrast: [], cut: [], overflowX: document.documentElement.scrollWidth > innerWidth };
+  const out = { native: [], small: [], stuck: [], overlap: [], contrast: [], cut: [], overflowX: document.documentElement.scrollWidth > innerWidth };
   document.querySelectorAll('select,input[type=date],input[type=file],input[type=color],input[type=checkbox],input[type=radio],[title]').forEach(el => {
     if (!vis(el)) return;
     // control ẩn cho trình đọc màn hình / form (vd <select aria-hidden> Radix chèn để gửi form): người dùng không thấy
@@ -20,6 +20,7 @@ window.__scan = function () {
     if (el.matches('[title]') && !el.getAttribute('title')) return;
     out.native.push(el.tagName + (el.type ? '[' + el.type + ']' : '') + '#' + (el.id || el.className));
   });
+  const layer = el => { for (let e = el; e; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return e; return null; };
   const texts = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
@@ -42,6 +43,8 @@ window.__scan = function () {
     if (overlapY < Math.min(ra.height, rb.height) * 0.6) continue;
     const gap = rb.left - ra.right;
     if (gap >= -1 && gap < 2) out.stuck.push('"' + a.txt + '" | "' + b.txt + '" gap ' + gap.toFixed(1));
+    // hai đoạn chữ đè lên nhau thật: cùng một lớp hiển thị (không phải menu, lịch, hộp thoại, thanh dính nổi đè lên trang)
+    if (gap < -3 && ra.right < rb.right && !a.el.closest('.sr-only') && !b.el.closest('.sr-only') && layer(a.el) === layer(b.el) && !a.el.contains(b.el) && !b.el.contains(a.el)) out.overlap.push('"' + a.txt + '" x "' + b.txt + '" ' + gap.toFixed(1));
   }
   const parse = c => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : null; };
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };

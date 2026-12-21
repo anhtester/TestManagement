@@ -26,6 +26,20 @@ trait HasVersions
     }
 
     /**
+     * Các trường sẽ đổi nếu gán $attributes; không đụng tới bản ghi.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return list<string>
+     */
+    public function changedBy(array $attributes): array
+    {
+        $before = $this->versionSnapshot();
+        $after = (clone $this)->fill($attributes)->versionSnapshot();
+
+        return array_values(array_filter(static::VERSIONED_FIELDS, fn ($f) => json_encode($after[$f]) !== json_encode($before[$f])));
+    }
+
+    /**
      * Gán nội dung mới; có thay đổi thì tăng phiên bản và lưu ảnh chụp. Trả về: created | updated | unchanged.
      *
      * @param  array<string, mixed>  $attributes

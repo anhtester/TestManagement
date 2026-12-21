@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Ingest;
+
+/**
+ * Đọc bảng Markdown kèm tiêu đề mục chứa nó. Không biết gì về requirement hay test case.
+ *
+ * @phpstan-type Row array{line: int, cells: array<string, string>, error: string|null, repaired: bool}
+ * @phpstan-type Table array{line: int, headers: list<string>, headings: array<int, string>, rows: list<Row>}
+ */
+class MarkdownTables
+{
+    /** @return list<Table> */
+    public static function read(string $markdown): array
+    {
+        $lines = preg_split('/\R/u', $markdown) ?: [];
+        $tables = [];
+        $headings = [];
+        $table = null;
+        $fenced = false;
+
+        foreach ($lines as $i => $raw) {
+            $line = trim($raw);
+
+            if (preg_match('/^(```|~~~)/', $line)) {
+                $fenced = ! $fenced;
+            }
+
+            if ($fenced || ! str_starts_with($line, '|')) {
+                if ($table !== null) {
+                    $tables[] = $table;
+                    $table = null;
+                }
+
+                if (! $fenced && preg_match('/^(#{1,6})\s+(.*)$/u', $line, $m)) {
+                    $level = strlen($m[1]);
+                    // mục mới đóng mọi mục con của mục cùng cấp trước đó
+                    $headings = array_filter($headings, fn (int $l) => $l < $level, ARRAY_FILTER_USE_KEY);
+                    $headings[$level] = trim($m[2]);
+                }
+
+                continue;
+            }
+
+            // dòng tiêu đề cột = dòng có dòng gạch ngang ngay sau; hai bảng viết liền nhau vẫn tách đúng
+            if (isset($lines[$i + 1]) && self::isSeparator($lines[$i + 1])) {
+                if ($table !== null) {
+                    $tables[] = $table;
+                }
+
+                $table = [
+                    'line' => $i + 1,
+                    'headers' => array_map(self::plain(...), self::split($line)),
+                    'headings' => $headings,
+                    'rows' => [],
+                ];
+
+                continue;
+            }
+
+            if ($table !== null && ! self::isSeparator($line)) {
+                $table['rows'][] = self::row($line, $i + 1, $table['headers']);
+            }
+        }
+
+        if ($table !== null) {
+            $tables[] = $table;
+        }
+
+        return $tables;
+    }
+
+    /** Bỏ dấu đậm, nghiêng, code, gạch ngang của một ô ngắn (mã, tên cột, trạng thái) */
+    public static function plain(string $cell): string
+    {
+        return trim((string) preg_replace('/\*\*|__|~~|`|(?<![\w*])\*(?!\*)|(?<!\*)\*(?![\w*])/u', '', $cell));
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @return Row
+     */
+    private static function row(string $line, int $number, array $headers): array
+    {
+        $cells = self::split($line);
+        $repaired = false;
+
+        // dấu | nằm trong `code` mà quên viết \|: coi cả đoạn code là một khối rồi thử lại
+        if (count($cells) !== count($headers)) {
+            $again = self::split($line, codeIsAtomic: true);
+
+            if (count($again) === count($headers)) {
+                [$cells, $repaired] = [$again, true];
+            }
+        }
+
+        $ok = count($cells) === count($headers);
+
+        return [
+            'line' => $number,
+            // lệch cột thì vẫn trả ô đầu để người dùng biết là dòng nào
+            'cells' => $ok ? array_combine($headers, $cells) : [$headers[0] => $cells[0] ?? ''],
+            'error' => $ok ? null : Message::get('columns_mismatch', ['got' => count($cells), 'want' => count($headers)]),
+            'repaired' => $repaired,
+        ];
+    }
+
+    private static function isSeparator(string $line): bool
+    {
+        return (bool) preg_match('/^\s*\|(\s*:?-+:?\s*\|)+\s*$/', $line);
+    }
+
+    /** @return list<string> */
+    private static function split(string $line, bool $codeIsAtomic = false): array
+    {
+        $line = trim($line);
+
+        if (! $codeIsAtomic) {
+            $line = (string) preg_replace('/^\||(?<!\\\\)\|$/', '', $line);
+
+            return array_map(fn (string $c) => str_replace('\\|', '|', trim($c)), preg_split('/(?<!\\\\)\|/', $line) ?: []);
+        }
+
+        $cells = [''];
+        $inCode = false;
+        $length = strlen($line);
+
+        // mọi ký tự cần xét đều là ASCII nên duyệt theo byte không làm hỏng chữ tiếng Việt
+        for ($i = str_starts_with($line, '|') ? 1 : 0; $i < $length; $i++) {
+            $char = $line[$i];
+
+            if ($char === '\\' && ($line[$i + 1] ?? '') === '|') {
+                $cells[count($cells) - 1] .= '|';
+                $i++;
+
+                continue;
+            }
+
+            if ($char === '`') {
+                $inCode = ! $inCode;
+            }
+
+            if ($char === '|' && ! $inCode) {
+                $cells[] = '';
+
+                continue;
+            }
+
+            $cells[count($cells) - 1] .= $char;
+        }
+
+        // dấu | cuối dòng sinh thêm một ô rỗng
+        if (count($cells) > 1 && trim($cells[count($cells) - 1]) === '') {
+            array_pop($cells);
+        }
+
+        return array_map(trim(...), $cells);
+    }
+}
