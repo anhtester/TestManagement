@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ExternalLink, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { Fact } from '@/components/asset-browser';
 import { DeprecatedPill, PlatformLabel } from '@/components/asset-pills';
 import { FlakyPill, formatDuration } from '@/components/automation/pills';
 import CodeText from '@/components/code-text';
@@ -128,16 +129,11 @@ export default function AutomationShow({
                         <ResultBar stats={stats} />
                         <OutcomeLegend stats={stats} />
                     </div>
-                    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <dl className="facts facts-roomy">
                         {facts.map(([label, value]) => (
-                            <div key={label} className="grid content-start">
-                                <dt className="text-[var(--muted)]">
-                                    {t(label)}
-                                </dt>
-                                <dd className="m-0 [overflow-wrap:anywhere]">
-                                    {value}
-                                </dd>
-                            </div>
+                            <Fact key={label} label={t(label)}>
+                                {value}
+                            </Fact>
                         ))}
                     </dl>
                 </section>

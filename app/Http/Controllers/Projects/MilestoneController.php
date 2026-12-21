@@ -1,0 +1,250 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Enums\Platform;
+use App\Models\Milestone;
+use App\Models\Module;
+use App\Models\Project;
+use App\Models\TestCase;
+use App\Models\TestRun;
+use App\Planning\ExitCriteria;
+use App\Reports\ReleaseReport;
+use App\TestRuns\TestRunService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Mốc release kèm test plan: phạm vi, tiêu chí exit chốt trước, ngoại lệ, quyết định go / no-go (docs/PLAN.md mục 4, hạng mục 5). */
+class MilestoneController extends PlanController
+{
+    public function index(Request $request, Project $project): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $milestones = Milestone::query()->where('project_id', $project->id)
+            ->orderByRaw("case status when 'active' then 0 when 'planned' then 1 else 2 end")->orderByRaw('due_on is null')->orderByDesc('due_on')->orderByDesc('id')->get();
+
+        return Inertia::render('projects/plans/index', [
+            ...$this->shared($request, $project),
+            'milestones' => $milestones->map(function (Milestone $m) use ($project): array {
+                // mốc đã xong giữ số lúc quyết định, không tính lại
+                $report = $m->status === 'done' && $m->decision_snapshot !== null ? $m->decision_snapshot : self::summary(ReleaseReport::build($project, $m));
+
+                return [...self::props($m), 'report' => $report];
+            }),
+        ]);
+    }
+
+    public function create(Request $request, Project $project): Response
+    {
+        $this->authorize('managePlans', $project);
+
+        return $this->form($request, $project, null);
+    }
+
+    public function edit(Request $request, Project $project, string $slug): Response
+    {
+        $this->authorize('managePlans', $project);
+
+        return $this->form($request, $project, $this->find($project, $slug));
+    }
+
+    public function store(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('managePlans', $project);
+        $milestone = new Milestone(['project_id' => $project->id]);
+        $this->save($request, $project, $milestone);
+        $this->toast('plans.toast.created', ['name' => $milestone->name]);
+
+        return redirect("/projects/{$project->code}/plans/{$milestone->slug}");
+    }
+
+    public function update(Request $request, Project $project, string $slug): RedirectResponse
+    {
+        $this->authorize('managePlans', $project);
+        $milestone = $this->find($project, $slug);
+        $this->save($request, $project, $milestone);
+        $this->toast('plans.toast.saved', ['name' => $milestone->name]);
+
+        return redirect("/projects/{$project->code}/plans/{$milestone->slug}");
+    }
+
+    public function show(Request $request, Project $project, string $slug): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $m = $this->find($project, $slug)->load(['creator', 'decider']);
+        $modules = $project->modules()->get()->keyBy('id');
+        $runs = TestRun::query()->where('milestone_id', $m->id)->latest('id')->limit(20)->get();
+        $stats = TestRunService::stats(array_values(array_map(intval(...), $runs->modelKeys())));
+
+        return Inertia::render('projects/plans/show', [
+            ...$this->shared($request, $project),
+            'milestone' => [
+                ...self::props($m), 'description' => $m->description, 'objectives' => $m->objectives, 'out_of_scope' => $m->out_of_scope, 'creator' => $m->creator?->name,
+                'criteria_changed_at' => $m->criteria_changed_at?->toIso8601String(), 'decision_note' => $m->decision_note, 'decided_by' => $m->decider?->name,
+                'decided_at' => $m->decided_at?->toIso8601String(), 'decision_snapshot' => $m->decision_snapshot,
+                'scope' => array_values(array_filter(array_map(fn (array $p) => ($module = $modules->get($p['module_id'])) === null ? null
+                    : ['module' => ['prefix' => $module->prefix, 'name' => $module->name], 'platform' => $p['platform']], $m->scope ?? []))),
+            ],
+            'report' => fn () => ReleaseReport::build($project, $m),
+            'runs' => $runs->map(fn (TestRun $r) => [
+                'number' => $r->number, 'key' => "{$project->code}-R{$r->number}", 'name' => $r->name, 'status' => $r->status, 'platform' => $r->platform->value,
+                'date' => ($r->started_at ?? $r->created_at)?->toIso8601String(), 'stats' => $stats[$r->id],
+            ]),
+            'decide' => $request->user()->can('decideRelease', $project),
+        ]);
+    }
+
+    /** Duyệt ngoại lệ cho một tiêu chí chưa đạt, hoặc chấm tiêu chí riêng của dự án */
+    public function verdict(Request $request, Project $project, string $slug): RedirectResponse
+    {
+        $m = $this->find($project, $slug);
+        $data = $request->validate([
+            'id' => ['required', Rule::in(array_column($m->criteria ?? ExitCriteria::defaults(), 'id'))],
+            'action' => ['required', Rule::in(['waive', 'unwaive', 'met', 'not_met', 'pending'])],
+            'note' => [Rule::requiredIf($request->input('action') === 'waive'), 'nullable', 'string', 'max:2000'],
+        ]);
+        // ngoại lệ là chấp nhận rủi ro: chỉ người được quyết định release
+        $this->authorize(in_array($data['action'], ['waive', 'unwaive'], true) ? 'decideRelease' : 'managePlans', $project);
+        $this->checkText($request, ['note' => $data['note'] ?? null]);
+        $verdicts = $m->verdicts ?? [];
+        $own = $verdicts[$data['id']] ?? [];
+
+        match ($data['action']) {
+            'waive' => $own['waiver'] = ['note' => $data['note'], 'by' => $request->user()->name, 'at' => now()->toIso8601String()],
+            'unwaive' => $own['waiver'] = null,
+            'pending' => $own['manual'] = null,
+            default => $own['manual'] = $data['action'],
+        };
+        $verdicts[$data['id']] = array_filter($own, fn ($v) => $v !== null);
+        $m->forceFill(['verdicts' => array_filter($verdicts) ?: null, 'updated_by' => $request->user()->id])->save();
+        activity('milestone')->causedBy($request->user())->performedOn($m)->event('criterion_'.$data['action'])
+            ->withChanges(['attributes' => array_filter(['criterion' => $data['id'], 'note' => $data['note'] ?? null])])->log('criterion_'.$data['action']);
+
+        return back();
+    }
+
+    /** Ghi quyết định go / no-go, kèm số liệu lúc đó để sau này đối chiếu */
+    public function decide(Request $request, Project $project, string $slug): RedirectResponse
+    {
+        $this->authorize('decideRelease', $project);
+        $m = $this->find($project, $slug);
+        $data = $request->validate([
+            'decision' => ['nullable', Rule::in(Milestone::DECISIONS)],
+            // GO mà không nói rủi ro nào được chấp nhận thì sau này không ai biết đã cảnh báo hay chưa
+            'note' => ['required_with:decision', 'nullable', 'string', 'max:5000'],
+            'finish' => ['boolean'],
+        ]);
+        $this->checkText($request, ['note' => $data['note'] ?? null]);
+        $decision = $data['decision'] ?? null;
+        $m->forceFill([
+            'decision' => $decision, 'decision_note' => $decision === null ? null : $data['note'], 'decided_by' => $decision === null ? null : $request->user()->id,
+            'decided_at' => $decision === null ? null : now(), 'decision_snapshot' => $decision === null ? null : self::summary(ReleaseReport::build($project, $m)),
+            'updated_by' => $request->user()->id, ...(($data['finish'] ?? false) ? ['status' => 'done'] : []),
+        ])->save();
+        $this->toast('plans.toast.saved', ['name' => $m->name]);
+
+        return back();
+    }
+
+    public function destroy(Request $request, Project $project, string $slug): RedirectResponse
+    {
+        $this->authorize('managePlans', $project);
+        $m = $this->find($project, $slug);
+        $m->moveToTrash($request->user());
+        $this->toast('runs.toast.deleted', ['key' => $m->name]);
+
+        return redirect("/projects/{$project->code}/plans");
+    }
+
+    private function save(Request $request, Project $project, Milestone $milestone): void
+    {
+        $slug = trim((string) $request->string('slug'));
+        $request->merge(['slug' => Str::lower($slug !== '' ? $slug : self::slug((string) $request->string('name')))]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9]+([._-][a-z0-9]+)*$/', Rule::unique('milestones', 'slug')->where('project_id', $project->id)->ignore($milestone->id)],
+            'version' => ['nullable', 'string', 'max:100'],
+            'status' => ['required', Rule::in(Milestone::STATUSES)],
+            'starts_on' => ['nullable', 'date_format:Y-m-d'],
+            'due_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'description' => ['nullable', 'string', 'max:20000'],
+            'objectives' => ['nullable', 'string', 'max:20000'],
+            'out_of_scope' => ['nullable', 'string', 'max:20000'],
+            'scope' => ['present', 'array', 'list', 'max:500'],
+            'scope.*.module_id' => ['required', 'integer'],
+            'scope.*.platform' => ['required', Rule::enum(Platform::class)],
+            ...ExitCriteria::rules(),
+        ]);
+        $this->checkText($request, array_intersect_key($data, array_flip(['name', 'description', 'objectives', 'out_of_scope'])));
+        $modules = $project->modules()->pluck('id')->flip();
+
+        if (array_filter($data['scope'], fn (array $p) => ! $modules->has($p['module_id'])) !== []) {
+            throw ValidationException::withMessages(['scope' => __('tickets.error.module')]);
+        }
+
+        $data['criteria'] = ExitCriteria::normalize($data['criteria']);
+
+        // đổi ngưỡng khi đã bắt đầu chạy là việc phải nêu trong báo cáo (skills-test-summary-reporter)
+        if ($milestone->exists && $milestone->status !== 'planned' && $data['criteria'] != ($milestone->criteria ?? ExitCriteria::defaults())) {
+            $milestone->criteria_changed_at = now();
+        }
+
+        $milestone->fill($data);
+        $milestone->forceFill(['updated_by' => $request->user()->id, 'created_by' => $milestone->created_by ?? $request->user()->id])->save();
+    }
+
+    /** "Release 2.0" → release_2.0 (mã mốc của repo skills) */
+    private static function slug(string $name): string
+    {
+        return mb_substr(trim((string) preg_replace('/[^a-z0-9.]+/', '_', Str::lower(Str::ascii($name))), '_.'), 0, 60);
+    }
+
+    private function form(Request $request, Project $project, ?Milestone $m): Response
+    {
+        $pairs = TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->toBase()
+            ->selectRaw('module_id, platform, count(*) as total')->groupBy('module_id', 'platform')->get();
+
+        return Inertia::render('projects/plans/edit', [
+            ...$this->shared($request, $project),
+            'modules' => $project->modules()->get()->map(fn (Module $x) => [
+                'id' => $x->id, 'prefix' => $x->prefix, 'name' => $x->name, 'cases' => $pairs->where('module_id', $x->id)->pluck('total', 'platform')->map(fn ($n) => (int) $n),
+            ]),
+            'milestone' => $m === null ? null : [
+                ...self::props($m), 'description' => $m->description, 'objectives' => $m->objectives, 'out_of_scope' => $m->out_of_scope, 'scope' => $m->scope ?? [],
+            ],
+            'criteria' => $m->criteria ?? ExitCriteria::defaults(),
+        ]);
+    }
+
+    private function find(Project $project, string $slug): Milestone
+    {
+        return Milestone::query()->where('project_id', $project->id)->where('slug', $slug)->firstOrFail();
+    }
+
+    /** @return array<string, mixed> */
+    private static function props(Milestone $m): array
+    {
+        return [
+            ...$m->only(['id', 'slug', 'name', 'version', 'status', 'decision']),
+            'starts_on' => $m->starts_on?->format('Y-m-d'), 'due_on' => $m->due_on?->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $report
+     * @return array<string, mixed>
+     */
+    private static function summary(array $report): array
+    {
+        return [
+            'recommendation' => $report['recommendation'], 'total' => $report['total'], 'rate' => $report['rate'], 'bugs' => $report['bugs']['total'],
+            'units' => count($report['units']), 'units_run' => $report['units_run'], 'criteria' => count($report['criteria']),
+            'met' => count(array_filter($report['criteria'], fn (array $c) => $c['status'] === 'met')),
+        ];
+    }
+}

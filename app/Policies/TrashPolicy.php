@@ -3,10 +3,13 @@
 namespace App\Policies;
 
 use App\Models\AutomationRun;
+use App\Models\Checklist;
+use App\Models\Milestone;
 use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
 
@@ -17,7 +20,7 @@ use App\Models\WorkItem;
  */
 class TrashPolicy
 {
-    public function restore(User $user, Requirement|TestCase|WorkItem|ModuleNote|TestRun|AutomationRun $item): bool
+    public function restore(User $user, Requirement|TestCase|WorkItem|ModuleNote|TestRun|AutomationRun|Milestone|TestSuite|Checklist $item): bool
     {
         if ($item->purged_at !== null || $item->deleted_at === null) {
             return false;

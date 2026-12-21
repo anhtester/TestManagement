@@ -64,7 +64,10 @@ class ReportDocument extends TableDocument
 
         [$attributes['started_at'], $attributes['finished_at']] = self::period($info['Bắt đầu → Kết thúc'] ?? '');
         $attributes['note'] = self::cell($info['Phạm vi'] ?? '');
+        // lần chạy checklist: mã mục CL-smoke_20261014-03 đứng ở cột TC ID, không cộng vào kết quả bộ test case
+        $checklist = preg_match('/\bCL-[^\s`|]+/u', MarkdownTables::plain(($info['Loại nguồn'] ?? '').' '.($info['Mã checklist'] ?? '')), $m) ? $m[0] : null;
         $this->run = [
+            'checklist' => $checklist,
             'code' => mb_substr($code, 0, 120), 'line' => $lines['run'] ?? 1,
             'name' => mb_substr(trim((string) preg_replace('/^(?:Execution|Retest) Report\s*[—–-]\s*/iu', '', $title)), 0, 255),
             'attributes' => $attributes,
@@ -73,7 +76,7 @@ class ReportDocument extends TableDocument
 
         foreach ($tables as $table) {
             if (in_array('TC ID', $table['headers'], true) && in_array('Kết quả', $table['headers'], true)) {
-                array_push($this->results, ...array_map(fn (array $row) => $this->result($row, $details, $blocked), $table['rows']));
+                array_push($this->results, ...array_map(fn (array $row) => $this->result($row, $details, $blocked, $checklist !== null), $table['rows']));
             }
         }
     }
@@ -84,7 +87,7 @@ class ReportDocument extends TableDocument
      * @param  array<string, array<string, string>>  $blocked
      * @return array{key: string, line: int, title: string, attributes: array<string, string|null>, error: string|null}
      */
-    private function result(array $row, array $details, array $blocked): array
+    private function result(array $row, array $details, array $blocked, bool $isChecklist): array
     {
         $c = $row['cells'];
         $id = self::caseId($c['TC ID'] ?? '');
@@ -99,7 +102,7 @@ class ReportDocument extends TableDocument
         ]);
 
         return [
-            'key' => mb_substr($id, 0, 60), 'line' => $row['line'],
+            'key' => mb_substr($id, 0, $isChecklist ? 120 : 60), 'line' => $row['line'],
             'title' => mb_substr(MarkdownTables::plain($c['Test Scenario'] ?? $c['Hạng mục kiểm tra'] ?? ''), 0, 200),
             'attributes' => [
                 'result' => $outcome?->value,
@@ -108,7 +111,7 @@ class ReportDocument extends TableDocument
                 'note' => $note === [] ? null : implode("\n\n", $note),
             ],
             'error' => $row['error'] ?? match (true) {
-                ! preg_match('/^[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+$/', $id) => Message::get('bad_tc_id'),
+                ! preg_match($isChecklist ? '/^CL-.+-\d{2,3}$/u' : '/^[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+$/', $id) => Message::get('bad_tc_id'),
                 $outcome === null => Message::get('bad_value', ['column' => 'Kết quả', 'value' => mb_substr($c['Kết quả'] ?? '', 0, 30)]),
                 default => null,
             },

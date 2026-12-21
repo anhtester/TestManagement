@@ -21,7 +21,10 @@ export type HistoryType =
     | 'work_item'
     | 'module_note'
     | 'test_run'
-    | 'automation_run';
+    | 'automation_run'
+    | 'milestone'
+    | 'test_suite'
+    | 'checklist';
 
 type HistoryRow = {
     id: number;

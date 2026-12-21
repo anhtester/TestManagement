@@ -168,8 +168,9 @@ Ba điểm then chốt:
 | `AMB-…`, `RISK-…` | `module_notes` (`kind` = `ambiguity` · `risk`) + `module_note_versions` | Đánh số riêng từng module, mã không cấp lại; gắn Story hoặc Epic ở giai đoạn 3 |
 | Bảng "Nhật ký Thay đổi" của module | `requirement_changes` | Dòng không có mã: nhận ra bằng ngày, nguồn, REQ ảnh hưởng, loại |
 | Dòng bảng test case | `test_cases` + `test_case_versions` | Nhiều-nhiều với requirements; lưu nền tảng, nhóm, vòng, tags |
-| Checklist | `checklists` + `checklist_items` | Snapshot, không sửa tại chỗ |
-| Mốc release, test plan | `milestones`, `test_plans` | Tiêu chí exit có cấu trúc |
+| Checklist | `checklists` + `checklist_items`, `checklist_runs` + `checklist_results` | Mã `CL-…`, snapshot, không sửa tại chỗ. Mỗi lần rà một `checklist_runs`; mục chưa rà thì mượn kết quả test case liên quan. Nhập được `checklist_*.md` và execution report của checklist |
+| Mốc release, test plan | `milestones` | Một mốc một plan nên chung một bảng (đổi 22-12-2026): phạm vi module × nền tảng, tiêu chí exit có ngưỡng, ngoại lệ, quyết định go / no-go kèm số liệu lúc quyết định. `slug` là mã mốc của repo skills. `test_runs.milestone_id` gắn lần chạy vào mốc |
+| Bộ test chạy lại | `test_suites` + `test_case_test_suite` | Mỗi bộ một nền tảng, dùng để tạo lần chạy |
 | `run_<timestamp>` | `test_runs` + `test_results` | Mỗi run một nền tảng, mã hiển thị `<PROJECT>-R<số>`, mã gốc ở `external_code`. Lịch sử chấm nằm ở audit log của run |
 | `evidence/`, `video/` | `attachments` | Đa hình: gắn vào kết quả từng TC, ticket, comment |
 | `BUG_<module>_<ts>_<TC_ID>` | `work_items` (`type = bug`) + `bug_details` + `bug_retests` | Mã gốc lưu ở `external_code`. Evidence chỉ liên kết, không nhân bản |
@@ -548,6 +549,8 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Test case | Review (duyệt) | ✔ | ✔ | — | ✔ |
 | Test run | Xem kết quả, evidence | ✔ | ✔ | ✔ | ✔ |
 | Test run | Tạo, phân công, chấm kết quả, tải evidence | ✔ | ✔ | — | — |
+| Kế hoạch | Tạo, sửa mốc release, tiêu chí exit, bộ test, checklist; chấm tiêu chí riêng | ✔ | ✔ | — | — |
+| Kế hoạch | Quyết định go / no-go, duyệt ngoại lệ tiêu chí | ✔ | — | — | — |
 | Runner | Đăng ký runner của mình; giao job cho agent (cần cả quyền chấm kết quả); xem job và nhật ký chạy thì theo quyền xem test case | ✔ | ✔ | — | — |
 | Runner | Gỡ runner, dừng job của người khác (theo quyền quản lý token) | ✔ | — | — | — |
 | Token API / MCP | Tạo, thu hồi token của mình (quyền không vượt vai trò của mình) | ✔ | ✔ | ✔ | ✔ |

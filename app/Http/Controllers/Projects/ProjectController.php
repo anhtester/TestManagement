@@ -145,6 +145,7 @@ class ProjectController extends Controller
             'viewRequirements' => $user->can('viewRequirements', $project),
             'viewTestCases' => $user->can('viewTestCases', $project),
             'manageRuns' => $user->can('manageRuns', $project),
+            'managePlans' => $user->can('managePlans', $project),
             'manageRunners' => $user->can('manageRunners', $project),
             'runJobs' => $user->can('runJobs', $project),
             'viewAudit' => $user->can('viewAudit', $project),

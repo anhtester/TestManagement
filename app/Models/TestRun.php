@@ -24,6 +24,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $number
  * @property string|null $external_code
  * @property int|null $module_id
+ * @property int|null $milestone_id
  * @property int|null $retest_of_id
  * @property string|null $name
  * @property Platform $platform
@@ -45,7 +46,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property CarbonInterface|null $purged_at
  */
 #[Fillable([
-    'project_id', 'number', 'external_code', 'module_id', 'retest_of_id', 'name', 'platform', 'status', 'environment', 'build',
+    'project_id', 'number', 'external_code', 'module_id', 'milestone_id', 'retest_of_id', 'name', 'platform', 'status', 'environment', 'build',
     'device', 'executor', 'note', 'started_at', 'finished_at', 'source', 'ingest_batch_id',
 ])]
 class TestRun extends Model
@@ -82,6 +83,12 @@ class TestRun extends Model
     public function module(): BelongsTo
     {
         return $this->belongsTo(Module::class);
+    }
+
+    /** @return BelongsTo<Milestone, $this> */
+    public function milestone(): BelongsTo
+    {
+        return $this->belongsTo(Milestone::class);
     }
 
     /** @return BelongsTo<TestRun, $this> */

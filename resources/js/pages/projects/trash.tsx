@@ -1,19 +1,14 @@
 import { Head, router } from '@inertiajs/react';
 import { ArchiveRestore, Trash2 } from 'lucide-react';
 import { HistoryDialog } from '@/components/history-list';
+import type { HistoryType } from '@/components/history-list';
 import { Button } from '@/components/ui/button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 type TrashItem = {
-    type:
-        | 'requirement'
-        | 'test_case'
-        | 'work_item'
-        | 'module_note'
-        | 'test_run'
-        | 'automation_run';
+    type: HistoryType;
     id: number;
     key: string;
     title: string | null;

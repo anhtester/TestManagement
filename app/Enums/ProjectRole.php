@@ -44,7 +44,7 @@ enum ProjectRole: string
         ],
         'requirement' => ['requirement.view', 'requirement.edit', 'requirement.import', 'requirement.delete'],
         'test_case' => ['test_case.view', 'test_case.edit', 'test_case.import', 'test_case.delete', 'test_case.review'],
-        'execution' => ['test_run.manage', 'runner.manage'],
+        'execution' => ['test_run.manage', 'runner.manage', 'plan.manage', 'release.decide'],
         'ai' => ['token.create', 'token.trust', 'batch.review', 'batch.revert_any'],
         'control' => ['audit.view', 'trash.restore_any'],
     ];
@@ -60,7 +60,7 @@ enum ProjectRole: string
                 ...$common, 'work_item.transition_any', 'bug.edit', 'bug.close', 'bug.delete',
                 'requirement.edit', 'requirement.import', 'requirement.delete',
                 'test_case.edit', 'test_case.import', 'test_case.delete', 'test_case.review',
-                'test_run.manage', 'runner.manage',
+                'test_run.manage', 'runner.manage', 'plan.manage',
             ],
             self::Developer => $common,
             self::Ba => [
@@ -86,7 +86,7 @@ enum ProjectRole: string
             'work_item.transition_any', 'comment.create', 'comment.moderate',
             'requirement.edit', 'requirement.import', 'requirement.delete',
             'test_case.edit', 'test_case.import', 'test_case.delete', 'test_case.review',
-            'test_run.manage', 'runner.manage', 'token.create', 'token.trust',
+            'test_run.manage', 'runner.manage', 'plan.manage', 'release.decide', 'token.create', 'token.trust',
             'batch.review', 'batch.revert_any', 'audit.view', 'trash.restore_any',
         ];
     }

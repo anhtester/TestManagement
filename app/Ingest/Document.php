@@ -12,7 +12,7 @@ use App\Enums\Platform;
  * required: trường phải có khi tạo mới mà dòng này thiếu.
  *
  * @phpstan-type Entry array{type: string, key: string, line: int, title: string, story: string|null, attributes: array<string, mixed>, error: string|null, warnings: list<string>, required: list<string>}
- * @phpstan-type RunInfo array{code: string, line: int, name: string, attributes: array<string, string|null>, error: string|null}
+ * @phpstan-type RunInfo array{code: string, line: int, name: string, attributes: array<string, string|null>, error: string|null, checklist?: string|null}
  * @phpstan-type ResultEntry array{key: string, line: int, title: string, attributes: array<string, string|null>, error: string|null}
  * @phpstan-type BugEntry array{key: string, line: int, title: string, tc_id: string|null, runs: list<string>, attributes: array<string, string|null>, retests: list<array<string, string|null>>, error: string|null}
  * @phpstan-type Change array{line: int, module: string|null, title: string, attributes: array<string, string|null>, error: string|null}
@@ -41,6 +41,9 @@ abstract class Document
     /** @var array<string, string> REQ ID => mã Story */
     public array $storyOfRequirement = [];
 
+    /** @var array{code: string, line: int, type: string|null, title: string, scope: string|null, items: list<array{line: int, no: int, error: string|null, attributes: array<string, mixed>}>, error: string|null}|null checklist_*.md */
+    public ?array $checklist = null;
+
     /** @var RunInfo|null lần chạy của execution_report.md */
     public ?array $run = null;
 
@@ -64,7 +67,7 @@ abstract class Document
     public function isEmpty(): bool
     {
         return $this->requirements === [] && $this->testCases === [] && $this->stories === []
-            && $this->notes === [] && $this->changes === [] && $this->run === null && $this->bugs === [] && $this->bugStatuses === [] && $this->errors === [];
+            && $this->notes === [] && $this->changes === [] && $this->run === null && $this->checklist === null && $this->bugs === [] && $this->bugStatuses === [] && $this->errors === [];
     }
 
     /** Thư mục hệ thống trong repo skills (_book-api), để so với namespace của project */

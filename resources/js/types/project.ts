@@ -13,6 +13,7 @@ export type ProjectAbilities = {
     viewRequirements: boolean;
     viewTestCases: boolean;
     manageRuns: boolean;
+    managePlans: boolean;
     manageRunners: boolean;
     runJobs: boolean;
     viewAudit: boolean;

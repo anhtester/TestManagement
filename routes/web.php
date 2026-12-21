@@ -10,16 +10,19 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Projects\AttachmentController;
 use App\Http\Controllers\Projects\AutomationController;
+use App\Http\Controllers\Projects\ChecklistController;
 use App\Http\Controllers\Projects\ImportController;
 use App\Http\Controllers\Projects\JobController;
 use App\Http\Controllers\Projects\LabelController;
 use App\Http\Controllers\Projects\MemberController;
+use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\ModuleController;
 use App\Http\Controllers\Projects\NoteController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\RequirementController;
 use App\Http\Controllers\Projects\RunController;
 use App\Http\Controllers\Projects\RunnerController;
+use App\Http\Controllers\Projects\SuiteController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TicketCommentController;
 use App\Http\Controllers\Projects\TicketController;
@@ -115,6 +118,35 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('runs/{number}/results/{result}', [RunController::class, 'record'])->whereNumber(['number', 'result'])->name('runs.record');
             Route::delete('runs/{number}/results/{result}', [RunController::class, 'removeCase'])->whereNumber(['number', 'result'])->name('runs.remove-case');
             Route::post('runs/{number}/results/{result}/evidence', [RunController::class, 'evidence'])->whereNumber(['number', 'result'])->name('runs.evidence');
+        });
+
+        // Kế hoạch: bộ test, checklist, rồi mốc release ({slug} là mã mốc, đứng sau cùng vì nhận mọi chữ)
+        Route::prefix('plans')->name('plans.')->group(function () {
+            Route::get('suites', [SuiteController::class, 'index'])->name('suites.index');
+            Route::get('suites/new', [SuiteController::class, 'create'])->name('suites.create');
+            Route::post('suites', [SuiteController::class, 'store'])->name('suites.store');
+            Route::get('suites/{suite}/edit', [SuiteController::class, 'edit'])->whereNumber('suite')->name('suites.edit');
+            Route::patch('suites/{suite}', [SuiteController::class, 'update'])->whereNumber('suite')->name('suites.update');
+            Route::delete('suites/{suite}', [SuiteController::class, 'destroy'])->whereNumber('suite')->name('suites.destroy');
+
+            Route::get('checklists', [ChecklistController::class, 'index'])->name('checklists.index');
+            Route::get('checklists/new', [ChecklistController::class, 'create'])->name('checklists.create');
+            Route::post('checklists', [ChecklistController::class, 'store'])->name('checklists.store');
+            Route::get('checklists/{checklist}', [ChecklistController::class, 'show'])->whereNumber('checklist')->name('checklists.show');
+            Route::delete('checklists/{checklist}', [ChecklistController::class, 'destroy'])->whereNumber('checklist')->name('checklists.destroy');
+            Route::post('checklists/{checklist}/runs', [ChecklistController::class, 'start'])->whereNumber('checklist')->name('checklists.start');
+            Route::patch('checklists/{checklist}/runs/{run}', [ChecklistController::class, 'record'])->whereNumber(['checklist', 'run'])->middleware('throttle:240,1')->name('checklists.record');
+            Route::post('checklists/{checklist}/runs/{run}/finish', [ChecklistController::class, 'finish'])->whereNumber(['checklist', 'run'])->name('checklists.finish');
+
+            Route::get('', [MilestoneController::class, 'index'])->name('index');
+            Route::get('new', [MilestoneController::class, 'create'])->name('create');
+            Route::post('', [MilestoneController::class, 'store'])->name('store');
+            Route::get('{slug}', [MilestoneController::class, 'show'])->name('show');
+            Route::get('{slug}/edit', [MilestoneController::class, 'edit'])->name('edit');
+            Route::patch('{slug}', [MilestoneController::class, 'update'])->name('update');
+            Route::delete('{slug}', [MilestoneController::class, 'destroy'])->name('destroy');
+            Route::post('{slug}/criteria', [MilestoneController::class, 'verdict'])->name('verdict');
+            Route::post('{slug}/decision', [MilestoneController::class, 'decide'])->name('decide');
         });
 
         // Automation: kết quả CI, trạng thái automate từng test case. {number} là số trong mã CRM-A12

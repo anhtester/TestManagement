@@ -1,0 +1,398 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { CirclePlay, Gavel, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { PlatformLabel } from '@/components/asset-pills';
+import ConfirmDialog from '@/components/confirm-dialog';
+import { HistoryDialog } from '@/components/history-list';
+import InputError from '@/components/input-error';
+import Markdown from '@/components/markdown';
+import {
+    MilestoneStatusPill,
+    RecommendationPill,
+} from '@/components/plans/pills';
+import ReleaseReport from '@/components/plans/release-report';
+import {
+    OutcomeLegend,
+    ResultBar,
+    RunStatusPill,
+} from '@/components/runs/pills';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import ProjectLayout from '@/layouts/project-layout';
+import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import type { Platform } from '@/types/asset';
+import type {
+    Decision,
+    Milestone,
+    MilestoneSummary,
+    ReleaseReportData,
+} from '@/types/plan';
+import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import type { RunStats } from '@/types/run';
+
+type Detail = Milestone & {
+    description: string | null;
+    objectives: string | null;
+    out_of_scope: string | null;
+    creator: string | null;
+    criteria_changed_at: string | null;
+    decision_note: string | null;
+    decided_by: string | null;
+    decided_at: string | null;
+    decision_snapshot: MilestoneSummary | null;
+    scope: { module: { prefix: string; name: string }; platform: Platform }[];
+};
+
+const DECISIONS: Decision[] = ['go', 'conditional', 'no_go'];
+
+function DecideDialog({
+    url,
+    milestone,
+    suggested,
+    onClose,
+}: {
+    url: string;
+    milestone: Detail;
+    suggested: Decision | null;
+    onClose: () => void;
+}) {
+    const t = useT();
+    const [decision, setDecision] = useState<Decision | null>(
+        milestone.decision ?? suggested,
+    );
+    const [note, setNote] = useState(milestone.decision_note ?? '');
+    const [finish, setFinish] = useState(milestone.status === 'done');
+    const [errors, setErrors] = useState<Record<string, string>>({});
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent>
+                <DialogTitle>{t('plans.decide')}</DialogTitle>
+                <DialogDescription>{t('plans.decide_help')}</DialogDescription>
+                <div className="grid gap-5">
+                    <div
+                        className="flex flex-wrap gap-2"
+                        role="group"
+                        aria-label={t('plans.decide')}
+                    >
+                        {DECISIONS.map((value) => (
+                            <button
+                                key={value}
+                                type="button"
+                                className="chip"
+                                aria-pressed={decision === value}
+                                data-test={`decide-${value}`}
+                                onClick={() => setDecision(value)}
+                            >
+                                {t(`plans.recommend.${value}`)}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="field">
+                        <Label htmlFor="decide-note">
+                            {t('plans.decision_note')}
+                        </Label>
+                        <Textarea
+                            id="decide-note"
+                            rows={4}
+                            maxLength={5000}
+                            value={note}
+                            placeholder={t('plans.decision_placeholder')}
+                            aria-invalid={errors.note ? true : undefined}
+                            onChange={(e) => setNote(e.target.value)}
+                        />
+                        <InputError message={errors.note ?? errors.secret} />
+                    </div>
+                    <label className="check">
+                        <Checkbox
+                            checked={finish}
+                            onCheckedChange={(on) => setFinish(on === true)}
+                        />
+                        <span>{t('plans.finish')}</span>
+                    </label>
+                </div>
+                <DialogFooter className="gap-2">
+                    <Button variant="neutral" onClick={onClose}>
+                        {t('common.cancel')}
+                    </Button>
+                    <Button
+                        variant="success"
+                        data-test="save-decision"
+                        disabled={decision === null}
+                        onClick={() =>
+                            router.post(
+                                url,
+                                { decision, note, finish },
+                                {
+                                    preserveScroll: true,
+                                    onSuccess: onClose,
+                                    onError: setErrors,
+                                },
+                            )
+                        }
+                    >
+                        {t('plans.decide_confirm')}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export default function MilestoneShow({
+    project,
+    can,
+    milestone: m,
+    report,
+    runs,
+    decide,
+}: {
+    project: ProjectSummary;
+    can: ProjectAbilities;
+    milestone: Detail;
+    report: ReleaseReportData;
+    runs: {
+        number: number;
+        key: string;
+        name: string | null;
+        status: 'open' | 'done';
+        platform: Platform;
+        date: string | null;
+        stats: RunStats;
+    }[];
+    decide: boolean;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const root = `/projects/${project.code}`;
+    const base = `${root}/plans`;
+    const [deciding, setDeciding] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const texts = [
+        ['objectives', m.objectives],
+        ['out_of_scope', m.out_of_scope],
+        ['description', m.description],
+    ].filter(([, text]) => text) as [string, string][];
+    const dates = [
+        m.version,
+        m.starts_on &&
+            t('plans.from', { date: formatDate(m.starts_on, locale) }),
+        m.due_on && t('plans.due', { date: formatDate(m.due_on, locale) }),
+    ].filter(Boolean);
+
+    return (
+        <>
+            <Head title={`${m.name} · ${project.code}`} />
+            <ProjectLayout project={project} can={can} back={base}>
+                <section className="card grid gap-5">
+                    <header className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="grid min-w-0 gap-2">
+                            <span className="flex flex-wrap items-center gap-2">
+                                <span className="code-chip">{m.slug}</span>
+                                <MilestoneStatusPill status={m.status} />
+                            </span>
+                            <h2 className="[overflow-wrap:anywhere]">
+                                {m.name}
+                            </h2>
+                            {dates.length > 0 && (
+                                <span className="text-[var(--muted)]">
+                                    {dates.join(' · ')}
+                                </span>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <HistoryDialog
+                                projectCode={project.code}
+                                type="milestone"
+                                id={m.id}
+                                itemKey={m.name}
+                            />
+                            {can.managePlans && (
+                                <>
+                                    <Button
+                                        variant="ghost-danger"
+                                        size="sm"
+                                        data-test="delete-milestone"
+                                        onClick={() => setDeleting(true)}
+                                    >
+                                        <Trash2 />
+                                        {t('common.delete')}
+                                    </Button>
+                                    <Button variant="outline" size="sm" asChild>
+                                        <Link
+                                            href={`${base}/${m.slug}/edit`}
+                                            data-test="edit-milestone"
+                                        >
+                                            <Pencil />
+                                            {t('plans.edit')}
+                                        </Link>
+                                    </Button>
+                                </>
+                            )}
+                            {can.manageRuns && (
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link
+                                        href={`${root}/runs/new?milestone=${m.id}`}
+                                    >
+                                        <CirclePlay />
+                                        {t('runs.create')}
+                                    </Link>
+                                </Button>
+                            )}
+                            {decide && (
+                                <Button
+                                    size="sm"
+                                    variant="success"
+                                    data-test="decide"
+                                    onClick={() => setDeciding(true)}
+                                >
+                                    <Gavel />
+                                    {t('plans.decide')}
+                                </Button>
+                            )}
+                        </div>
+                    </header>
+                    {m.decision && (
+                        <div className="callout" data-test="decision">
+                            <div className="grid gap-2">
+                                <span className="flex flex-wrap items-center gap-3">
+                                    <strong>{t('plans.decision')}</strong>
+                                    <RecommendationPill value={m.decision} />
+                                    <span className="text-[var(--muted)]">
+                                        {[
+                                            m.decided_by,
+                                            m.decided_at &&
+                                                formatDate(
+                                                    m.decided_at,
+                                                    locale,
+                                                ),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </span>
+                                </span>
+                                <span className="whitespace-pre-line">
+                                    {m.decision_note}
+                                </span>
+                                {m.decision_snapshot && (
+                                    <span className="text-[var(--muted)]">
+                                        {t('plans.snapshot', {
+                                            met: m.decision_snapshot.met,
+                                            total: m.decision_snapshot.criteria,
+                                            rate:
+                                                m.decision_snapshot.rate ===
+                                                null
+                                                    ? '—'
+                                                    : `${formatNumber(m.decision_snapshot.rate, locale)}%`,
+                                            bugs: m.decision_snapshot.bugs,
+                                        })}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                    <div className="grid gap-2">
+                        <strong>{t('plans.scope')}</strong>
+                        {m.scope.length === 0 ? (
+                            <span className="text-[var(--muted)]">
+                                {t('plans.scope_all')}
+                            </span>
+                        ) : (
+                            <span className="flex flex-wrap gap-2">
+                                {m.scope.map((p) => (
+                                    <span
+                                        key={`${p.module.prefix}-${p.platform}`}
+                                        className="tag"
+                                    >
+                                        {p.module.name} ·{' '}
+                                        {t(`assets.platform.${p.platform}`)}
+                                    </span>
+                                ))}
+                            </span>
+                        )}
+                    </div>
+                    {texts.map(([label, text]) => (
+                        <div key={label} className="grid gap-1">
+                            <strong>{t(`plans.${label}`)}</strong>
+                            <Markdown text={text} />
+                        </div>
+                    ))}
+                </section>
+
+                <ReleaseReport
+                    project={project.code}
+                    slug={m.slug}
+                    report={report}
+                    canDecide={decide}
+                    canManage={can.managePlans}
+                />
+
+                {runs.length > 0 && (
+                    <section className="card grid gap-5">
+                        <h3>{t('plans.runs')}</h3>
+                        <ul className="grid gap-5">
+                            {runs.map((r) => (
+                                <li key={r.number} className="grid gap-2">
+                                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <span className="code-chip">
+                                            {r.key}
+                                        </span>
+                                        <RunStatusPill status={r.status} />
+                                        <PlatformLabel platform={r.platform} />
+                                        {r.date && (
+                                            <span className="text-[var(--muted)]">
+                                                {formatDate(r.date, locale)}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <Link
+                                        className="text-link"
+                                        href={`${root}/runs/${r.number}`}
+                                    >
+                                        {r.name}
+                                    </Link>
+                                    <ResultBar stats={r.stats} />
+                                    <OutcomeLegend stats={r.stats} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+            </ProjectLayout>
+            {deciding && (
+                <DecideDialog
+                    url={`${base}/${m.slug}/decision`}
+                    milestone={m}
+                    suggested={
+                        report.recommendation === 'no_data'
+                            ? null
+                            : report.recommendation
+                    }
+                    onClose={() => setDeciding(false)}
+                />
+            )}
+            {deleting && (
+                <ConfirmDialog
+                    title={t('plans.delete_title', { name: m.name })}
+                    description={t('plans.delete_help')}
+                    confirm={t('common.delete')}
+                    onClose={() => setDeleting(false)}
+                    onConfirm={() => router.delete(`${base}/${m.slug}`)}
+                />
+            )}
+        </>
+    );
+}
+
+MilestoneShow.layout = {
+    breadcrumbs: [{ title: 'nav.projects', href: '/projects' }],
+};

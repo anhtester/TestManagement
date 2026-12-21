@@ -4,6 +4,7 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import CasePicker from '@/components/runs/case-picker';
 import RunFields from '@/components/runs/run-fields';
+import MilestoneSelect from '@/components/plans/milestone-select';
 import type { RunValues } from '@/components/runs/run-fields';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { Platform } from '@/types/asset';
+import type { MilestoneRef } from '@/types/plan';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { Member, ModuleRef } from '@/types/ticket';
 
@@ -26,6 +28,7 @@ const PLATFORMS = [
 type Draft = RunValues & {
     platform: Platform;
     assignee_id: number | null;
+    milestone_id: number | null;
     test_cases: number[];
 };
 
@@ -37,6 +40,8 @@ export default function RunCreate({
     tags,
     recent,
     max,
+    milestones,
+    preset,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -45,6 +50,11 @@ export default function RunCreate({
     tags: string[];
     recent: Partial<Record<'environment' | 'device' | 'build', string[]>>;
     max: number;
+    milestones: MilestoneRef[];
+    /** Mở từ bộ test hoặc từ mốc release: điền sẵn */
+    preset: Partial<
+        Pick<Draft, 'name' | 'platform' | 'test_cases' | 'milestone_id'>
+    > | null;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -58,7 +68,9 @@ export default function RunCreate({
         device: '',
         note: '',
         assignee_id: null,
+        milestone_id: null,
         test_cases: [],
+        ...preset,
     });
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -160,6 +172,12 @@ export default function RunCreate({
                                 />
                                 <InputError message={errors.assignee_id} />
                             </div>
+                            <MilestoneSelect
+                                value={data.milestone_id}
+                                milestones={milestones}
+                                error={errors.milestone_id}
+                                onChange={(id) => setData('milestone_id', id)}
+                            />
                         </div>
                     </section>
                     <section className="card grid gap-5">

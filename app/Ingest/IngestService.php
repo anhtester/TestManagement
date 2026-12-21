@@ -14,6 +14,7 @@ use App\Models\RequirementChange;
 use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Planning\ChecklistIngest;
 use App\WorkItems\WorkItemService;
 use Illuminate\Support\Facades\DB;
 
@@ -39,7 +40,7 @@ class IngestService
         'risk' => [ModuleNote::class, 'code'],
     ];
 
-    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation) {}
+    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation, private readonly ChecklistIngest $checklists) {}
 
     private Project $project;
 
@@ -109,6 +110,7 @@ class IngestService
             foreach ($batch->items()->whereIn('result', ['created', 'updated', 'deleted'])->orderByDesc('id')->get() as $item) {
                 $problem = match (true) {
                     $item->result === 'deleted' => $this->trash->undo($item),
+                    str_starts_with($item->entity_type, 'checklist') => $this->checklists->revert($item, $user),
                     $item->entity_type === 'automation_run' => $this->automation->revert($item, $user),
                     in_array($item->entity_type, ['test_run', 'test_result'], true) => $this->runs->revert($item, $user),
                     isset($item->before['new']) || $item->entity_type === 'comment' => $this->tickets->revert($item, $user),
@@ -175,7 +177,7 @@ class IngestService
         // bảng Story trước (có tên chuẩn), rồi requirement, test case, lần chạy, sau cùng là bug trỏ tới lần chạy
         $rank = fn (Document $d) => match (true) {
             $d->bugs !== [] => 4,
-            $d->run !== null => 3,
+            $d->run !== null => 3, // sau checklist: lần rà trỏ tới checklist
             $d->storyOfRequirement !== [] => 0,
             $d->requirements !== [] => 1,
             default => 2,
@@ -264,7 +266,11 @@ class IngestService
             $items[] = $this->change($change, $d, $batch, $occurrences);
         }
 
-        if ($d->run !== null || $d->bugs !== []) {
+        array_push($items, ...$this->checklists->checklist($this->project, $this->user, $d, $this->write, $this->acceptSuspects, $batch));
+
+        if (($d->run['checklist'] ?? null) !== null) {
+            array_push($items, ...$this->checklists->run($this->project, $this->user, $d, $this->write, $this->acceptSuspects, $batch));
+        } elseif ($d->run !== null || $d->bugs !== []) {
             $this->execution->begin($this->project, $this->user, $this->write, $this->acceptSuspects, $batch, array_keys($this->seen));
             array_push($items, ...$this->execution->run($d), ...$this->execution->bugs($d, $this->bugStatuses));
         }
@@ -291,6 +297,7 @@ class IngestService
     {
         return match (true) {
             $d->run !== null => 'execution_report',
+            $d->checklist !== null => 'checklist',
             $d->bugs !== [], $d->bugStatuses !== [] => 'bugs',
             $d->testCases !== [] => 'test_cases',
             $d->requirements !== [] => 'requirements',
@@ -324,7 +331,7 @@ class IngestService
 
         $needs = array_keys(array_filter([
             'requirement.import' => $aboutRequirements, 'test_case.import' => $d->testCases !== [],
-            'test_run.manage' => $d->run !== null, 'bug.edit' => $d->bugs !== [],
+            'plan.manage' => $d->checklist !== null, 'test_run.manage' => $d->run !== null, 'bug.edit' => $d->bugs !== [],
         ]));
 
         foreach ($needs as $permission) {

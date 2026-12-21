@@ -3,6 +3,7 @@
 namespace App\TestRuns;
 
 use App\Enums\TestOutcome;
+use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestResult;
@@ -19,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 class TestRunService
 {
-    public const FIELDS = ['name', 'environment', 'build', 'device', 'note', 'module_id'];
+    public const FIELDS = ['name', 'environment', 'build', 'device', 'note', 'module_id', 'milestone_id'];
 
     /** Trường của một kết quả sửa được */
     public const RESULT_FIELDS = ['result', 'failed_step', 'actual', 'note', 'step_results'];
@@ -35,6 +36,8 @@ class TestRunService
     public function create(Project $project, User $user, array $data, array $caseIds = [], array $origin = ['source' => 'web']): TestRun
     {
         return DB::transaction(function () use ($project, $user, $data, $caseIds, $origin): TestRun {
+            $this->checkMilestone($project, $data);
+
             if (($data['module_id'] ?? null) !== null && ! $project->modules()->whereKey($data['module_id'])->exists()) {
                 throw ValidationException::withMessages(['module_id' => __('tickets.error.module')]);
             }
@@ -58,6 +61,7 @@ class TestRunService
     /** @param  array<string, mixed>  $data */
     public function update(TestRun $run, User $user, array $data): void
     {
+        $this->checkMilestone($run->project, $data);
         $run->fill(array_intersect_key($data, array_flip(self::FIELDS)));
 
         if ($run->isDirty()) {
@@ -211,7 +215,7 @@ class TestRunService
         }
 
         return $this->create($run->project, $user, [
-            ...$run->only(['module_id', 'environment', 'device']), 'platform' => $run->platform, 'retest_of_id' => $run->id,
+            ...$run->only(['module_id', 'milestone_id', 'environment', 'device']), 'platform' => $run->platform, 'retest_of_id' => $run->id,
             'name' => mb_substr(__('runs.retest_name', ['name' => $run->name ?? $run->key()]), 0, 255),
         ], array_values($cases->map(fn ($id): int => (int) $id)->all()));
     }
@@ -261,6 +265,14 @@ class TestRunService
     {
         activity('test_run')->causedBy($user)->performedOn($run)->event($event)
             ->withChanges(array_filter(['attributes' => $new + array_fill_keys(array_keys($old), null), 'old' => $old]))->log($event);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function checkMilestone(Project $project, array $data): void
+    {
+        if (($data['milestone_id'] ?? null) !== null && ! Milestone::query()->where('project_id', $project->id)->whereKey($data['milestone_id'])->exists()) {
+            throw ValidationException::withMessages(['milestone_id' => __('plans.error.missing')]);
+        }
     }
 
     private function checkAssignee(Project $project, ?int $assigneeId): void

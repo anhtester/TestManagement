@@ -28,6 +28,7 @@ import {
     ResultBar,
     RunStatusPill,
 } from '@/components/runs/pills';
+import MilestoneSelect from '@/components/plans/milestone-select';
 import RunFields from '@/components/runs/run-fields';
 import type { RunValues } from '@/components/runs/run-fields';
 import RunItemPanel from '@/components/runs/run-item';
@@ -59,6 +60,7 @@ import type {
     RunItem,
     RunStats,
 } from '@/types/run';
+import type { MilestoneRef } from '@/types/plan';
 import type { Member, ModuleRef } from '@/types/ticket';
 
 type Props = {
@@ -71,6 +73,7 @@ type Props = {
     open: string;
     members: Member[];
     modules: ModuleRef[];
+    milestones: MilestoneRef[];
     /** job đang chờ hoặc đang chạy trên lần chạy này */
     job: Pick<Job, 'number' | 'key' | 'status'> | null;
     /** workflow giao được cho agent với nền tảng này; null khi không có hoặc không có quyền */
@@ -83,16 +86,19 @@ function EditDialog({
     url,
     run,
     modules,
+    milestones,
 }: {
     url: string;
     run: RunDetail;
     modules: ModuleRef[];
+    milestones: MilestoneRef[];
 }) {
     const t = useT();
     const [open, setOpen] = useState(false);
-    const form = useForm<RunValues>({
+    const form = useForm<RunValues & { milestone_id: number | null }>({
         name: run.name ?? '',
         module_id: run.module?.id ?? null,
+        milestone_id: run.milestone?.id ?? null,
         environment: run.environment ?? '',
         build: run.build ?? '',
         device: run.device ?? '',
@@ -136,6 +142,12 @@ function EditDialog({
                         onChange={(next) =>
                             form.setData((d) => ({ ...d, ...next }))
                         }
+                    />
+                    <MilestoneSelect
+                        value={form.data.milestone_id}
+                        milestones={milestones}
+                        error={errors.milestone_id}
+                        onChange={(id) => form.setData('milestone_id', id)}
                     />
                     <SecretWarning
                         message={errors.secret}
@@ -459,6 +471,7 @@ export default function RunShow({
     open,
     members,
     modules,
+    milestones,
     job,
     workflow,
 }: Props) {
@@ -600,6 +613,16 @@ export default function RunShow({
                                 {run.module.name}
                             </Fact>
                         )}
+                        {run.milestone && (
+                            <Fact label={t('plans.milestone')}>
+                                <Link
+                                    className="text-link"
+                                    href={`/projects/${project.code}/plans/${run.milestone.slug}`}
+                                >
+                                    {run.milestone.name}
+                                </Link>
+                            </Fact>
+                        )}
                         {(['environment', 'device', 'build'] as const).map(
                             (name) =>
                                 run[name] && (
@@ -663,6 +686,7 @@ export default function RunShow({
                                         url={url}
                                         run={run}
                                         modules={modules}
+                                        milestones={milestones}
                                     />
                                     {isOpen && (
                                         <AddCasesDialog

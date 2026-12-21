@@ -15,6 +15,7 @@ use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestResult;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Queries\LatestResults;
@@ -47,7 +48,7 @@ class RunController extends Controller
         $filters = $request->validate([...TestRunQuery::rules(), 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
         $filters = array_map(strval(...), [...array_fill_keys(array_keys(TestRunQuery::rules()), ''), ...array_filter($filters, fn ($v) => $v !== null)]);
         unset($filters['page']);
-        $page = TestRunQuery::filtered($project, $filters)->with(['module', 'creator', 'batch'])->latest('id')->paginate(self::PER_PAGE)->withQueryString();
+        $page = TestRunQuery::filtered($project, $filters)->with(['module', 'milestone', 'creator', 'batch'])->latest('id')->paginate(self::PER_PAGE)->withQueryString();
         $stats = TestRunService::stats(array_values(array_map(fn (TestRun $r) => $r->id, $page->items())));
 
         return Inertia::render('projects/runs/index', [
@@ -63,8 +64,11 @@ class RunController extends Controller
 
         return Inertia::render('projects/runs/create', [
             ...$this->shared($request, $project),
-            'tags' => fn () => $this->tags($project),
+            'tags' => fn () => PlanController::tags($project),
             'max' => TestRunService::MAX_CASES,
+            'milestones' => fn () => PlanController::openMilestones($project),
+            // tạo từ bộ test hoặc từ mốc release: điền sẵn
+            'preset' => $this->preset($request, $project),
             // môi trường, thiết bị thường lặp lại: gợi ý theo các lần chạy gần đây
             'recent' => fn () => TestRun::query()->where('project_id', $project->id)->latest('id')->limit(30)->get(['environment', 'device', 'build'])
                 ->pipe(fn ($runs) => array_map(fn (string $field) => $runs->pluck($field)->filter()->unique()->take(5)->values()->all(), ['environment' => 'environment', 'device' => 'device', 'build' => 'build'])),
@@ -124,7 +128,7 @@ class RunController extends Controller
     public function show(Request $request, Project $project, int $number): Response
     {
         $this->authorize('viewRuns', $project);
-        $run = $this->find($project, $number)->load(['module', 'creator', 'batch', 'retestOf']);
+        $run = $this->find($project, $number)->load(['module', 'milestone', 'creator', 'batch', 'retestOf']);
         $open = (string) ($request->validate(['open' => ['nullable', 'string', 'max:60']])['open'] ?? '');
 
         return Inertia::render('projects/runs/show', [
@@ -134,6 +138,7 @@ class RunController extends Controller
                 ...$this->runProps($run), 'note' => $run->note, 'executor' => $run->executor,
                 'retest_of' => $run->retestOf === null ? null : ['number' => $run->retestOf->number, 'key' => "{$project->code}-R{$run->retestOf->number}"],
             ],
+            'milestones' => fn () => PlanController::openMilestones($project, $run->milestone_id),
             'stats' => fn () => TestRunService::stats([$run->id])[$run->id],
             'results' => fn () => $this->results($run),
             'item' => fn () => $this->item($request->user(), $run, $open),
@@ -278,6 +283,7 @@ class RunController extends Controller
             'id' => $r->id, 'number' => $r->number, 'key' => $r->key(), 'external_code' => $r->external_code, 'name' => $r->name,
             'platform' => $r->platform->value, 'status' => $r->status, 'environment' => $r->environment, 'build' => $r->build, 'device' => $r->device,
             'module' => $r->module === null ? null : ['id' => $r->module->id, 'prefix' => $r->module->prefix, 'name' => $r->module->name],
+            'milestone' => $r->milestone === null ? null : ['id' => $r->milestone->id, 'slug' => $r->milestone->slug, 'name' => $r->milestone->name],
             'source' => $r->source, 'agent' => $r->batch?->agent, 'creator' => $r->creator?->name,
             'created_at' => $r->created_at?->toIso8601String(), 'started_at' => $r->started_at?->toIso8601String(), 'finished_at' => $r->finished_at?->toIso8601String(),
         ];
@@ -340,12 +346,19 @@ class RunController extends Controller
         ];
     }
 
-    /** @return array<int, string> */
-    private function tags(Project $project): array
+    /** @return array<string, mixed>|null */
+    private function preset(Request $request, Project $project): ?array
     {
-        return TestCase::query()->where('project_id', $project->id)->whereNotNull('tags')->toBase()->distinct()->pluck('tags')
-            ->flatMap(fn ($json) => (array) json_decode((string) $json, true))->filter(fn ($tag) => is_string($tag) && $tag !== '')
-            ->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+        $data = $request->validate(['suite' => ['nullable', 'integer'], 'milestone' => ['nullable', 'integer']]);
+        $suite = isset($data['suite']) ? TestSuite::query()->where('project_id', $project->id)->whereKey((int) $data['suite'])->first() : null;
+
+        return $suite === null && ! isset($data['milestone']) ? null : [
+            'milestone_id' => isset($data['milestone']) ? (int) $data['milestone'] : null,
+            ...($suite === null ? [] : [
+                'name' => $suite->name, 'platform' => $suite->platform->value,
+                'test_cases' => $suite->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id) => (int) $id),
+            ]),
+        ];
     }
 
     /** @return array<string, list<mixed>> */
@@ -354,6 +367,7 @@ class RunController extends Controller
         return [
             'name' => ['required', 'string', 'max:255'],
             'module_id' => ['nullable', 'integer'],
+            'milestone_id' => ['nullable', 'integer'],
             'environment' => ['nullable', 'string', 'max:500'],
             'build' => ['nullable', 'string', 'max:255'],
             'device' => ['nullable', 'string', 'max:500'],

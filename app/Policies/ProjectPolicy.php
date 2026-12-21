@@ -80,6 +80,18 @@ class ProjectPolicy
         return $user->canInProject($project, 'test_run.manage') && $this->viewRuns($user, $project);
     }
 
+    /** Mốc release, tiêu chí exit, bộ test, checklist */
+    public function managePlans(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'plan.manage') && $this->viewRuns($user, $project);
+    }
+
+    /** Quyết định go / no-go, duyệt ngoại lệ cho tiêu chí chưa đạt */
+    public function decideRelease(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'release.decide') && $this->viewRuns($user, $project);
+    }
+
     /** Đăng ký runner trên máy của mình */
     public function manageRunners(User $user, Project $project): bool
     {
@@ -123,7 +135,7 @@ class ProjectPolicy
     /** Nhập requirement, test case, kết quả chạy hoặc bug; từng loại kiểm quyền riêng ở IngestService */
     public function import(User $user, Project $project): bool
     {
-        foreach (['requirement.import', 'test_case.import', 'test_run.manage', 'bug.edit'] as $permission) {
+        foreach (['requirement.import', 'test_case.import', 'test_run.manage', 'bug.edit', 'plan.manage'] as $permission) {
             if ($user->canInProject($project, $permission)) {
                 return true;
             }

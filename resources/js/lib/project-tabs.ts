@@ -5,15 +5,18 @@ import {
     CircleHelp,
     CirclePlay,
     Columns3,
+    ClipboardCheck,
     FileClock,
     FileInput,
     FileText,
+    Flag,
     History,
     KeyRound,
     LayoutGrid,
     LayoutList,
     ListChecks,
     ListOrdered,
+    Layers,
     MonitorCog,
     ShieldAlert,
     SquareKanban,
@@ -51,6 +54,7 @@ export function projectTabs(
             ListChecks,
             can.viewTestCases,
         ),
+        ...tab('/plans', 'projects.tab.plans', Flag, can.viewTestCases),
         ...tab('/runs', 'projects.tab.runs', CirclePlay, can.viewTestCases),
         ...tab(
             '/automation',
@@ -95,6 +99,21 @@ export function requirementPages(code: string): ProjectPage[] {
         },
         { href: `${base}/risks`, label: 'notes.risks', icon: ShieldAlert },
         { href: `${base}/changes`, label: 'notes.changes', icon: FileClock },
+    ];
+}
+
+/** Ba mục của tab Kế hoạch */
+export function planPages(code: string): ProjectPage[] {
+    const base = `/projects/${code}/plans`;
+
+    return [
+        { href: base, label: 'plans.milestones', icon: Flag },
+        { href: `${base}/suites`, label: 'suites.title', icon: Layers },
+        {
+            href: `${base}/checklists`,
+            label: 'checklists.title',
+            icon: ClipboardCheck,
+        },
     ];
 }
 

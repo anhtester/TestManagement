@@ -42,6 +42,7 @@ export type Run = {
     build: string | null;
     device: string | null;
     module: ModuleRef | null;
+    milestone: { id: number; slug: string; name: string } | null;
     source: 'web' | 'import' | 'ai';
     agent: string | null;
     creator: string | null;

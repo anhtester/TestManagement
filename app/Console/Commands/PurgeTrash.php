@@ -3,10 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Models\AutomationRun;
+use App\Models\Checklist;
+use App\Models\Milestone;
 use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\WorkItem;
 use App\TestRuns\UploadService;
 use Illuminate\Console\Attributes\Description;
@@ -26,14 +29,14 @@ class PurgeTrash extends Command
         $uploads->prune(); // file tải lên dở đã quá hạn
         $total = 0;
 
-        foreach ([Requirement::class, TestCase::class, ModuleNote::class, TestRun::class, AutomationRun::class, WorkItem::class] as $model) {
+        foreach ([Requirement::class, TestCase::class, ModuleNote::class, TestRun::class, AutomationRun::class, WorkItem::class, Milestone::class, TestSuite::class, Checklist::class] as $model) {
             $model::query()->dueForPurge()->chunkById(200, function ($items) use (&$total): void {
                 foreach ($items as $item) {
                     $id = match (true) {
                         $item instanceof TestCase => $item->tc_id,
                         $item instanceof Requirement => $item->req_id,
-                        $item instanceof WorkItem, $item instanceof TestRun, $item instanceof AutomationRun => $item->key(),
-                        default => $item->code,
+                        $item instanceof ModuleNote => $item->code,
+                        default => $item->key(),
                     };
                     $item->purge();
                     activity('trash')->performedOn($item)->event('purged')

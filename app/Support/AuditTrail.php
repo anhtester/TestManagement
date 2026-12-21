@@ -6,7 +6,9 @@ use App\Models\AgentJob;
 use App\Models\ApiToken;
 use App\Models\AuditLog;
 use App\Models\AutomationRun;
+use App\Models\Checklist;
 use App\Models\IngestBatch;
+use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\ModuleNote;
 use App\Models\Project;
@@ -15,6 +17,7 @@ use App\Models\Role;
 use App\Models\Runner;
 use App\Models\TestCase;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
 use Carbon\CarbonImmutable;
@@ -52,6 +55,9 @@ class AuditTrail
             'run_assigned', 'run_cases_added', 'run_case_removed',
         ],
         'automation_run' => ['created', 'updated', 'deleted', 'restored'],
+        'milestone' => ['created', 'updated', 'deleted', 'restored', 'criterion_waive', 'criterion_unwaive', 'criterion_met', 'criterion_not_met', 'criterion_pending'],
+        'test_suite' => ['created', 'updated', 'deleted', 'restored', 'suite_cases_changed'],
+        'checklist' => ['created', 'updated', 'deleted', 'restored', 'checklist_started', 'checklist_finished'],
         'module_note' => ['created', 'updated', 'deleted', 'restored'],
         'trash' => ['restored', 'purged'],
         'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
@@ -65,7 +71,7 @@ class AuditTrail
     ];
 
     /** Đối tượng có mã riêng trong project */
-    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class];
+    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class, 'milestone' => Milestone::class, 'test_suite' => TestSuite::class, 'checklist' => Checklist::class];
 
     /** Giá trị lọc "người làm" cho dòng không gắn tài khoản nào */
     public const SYSTEM = 'system';
@@ -247,6 +253,9 @@ class AuditTrail
             ModuleNote::class => 'module_note',
             TestRun::class => 'test_run',
             AutomationRun::class => 'automation_run',
+            Milestone::class => 'milestone',
+            TestSuite::class => 'test_suite',
+            Checklist::class => 'checklist',
             IngestBatch::class => 'ingest',
             ApiToken::class => 'token',
             Runner::class => 'runner',
@@ -273,7 +282,7 @@ class AuditTrail
             $subject instanceof Requirement => $subject->req_id,
             $subject instanceof TestCase => $subject->tc_id,
             $subject instanceof WorkItem => $subject->key(),
-            $subject instanceof TestRun, $subject instanceof AutomationRun => $subject->key(),
+            $subject instanceof TestRun, $subject instanceof AutomationRun, $subject instanceof Milestone, $subject instanceof TestSuite, $subject instanceof Checklist => $subject->key(),
             $subject instanceof ModuleNote => $subject->code,
             // lô gọi qua API không có tên file: dùng mã lô
             $subject instanceof IngestBatch => $subject->file_name !== null ? basename($subject->file_name) : $subject->code,

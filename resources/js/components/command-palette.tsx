@@ -24,6 +24,7 @@ import { useT } from '@/lib/i18n';
 import {
     agentPages,
     automationPages,
+    planPages,
     projectTabs,
     requirementPages,
     ticketPages,
@@ -77,6 +78,7 @@ function usePages(): { url: string; label: string; icon: LucideIcon }[] {
                   ...ticketPages(project.code).slice(1),
                   ...(can.viewTestCases
                       ? [
+                            ...planPages(project.code).slice(1),
                             ...automationPages(project.code).slice(1),
                             ...agentPages(project.code, can).slice(1),
                         ]

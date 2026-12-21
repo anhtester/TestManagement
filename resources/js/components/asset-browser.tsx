@@ -371,7 +371,7 @@ export function AssetDetail({
     children,
 }: {
     project: string;
-    type: Exclude<HistoryType, 'work_item' | 'test_run' | 'automation_run'>;
+    type: Extract<HistoryType, 'requirement' | 'test_case' | 'module_note'>;
     item: { id: number; key: string; title: string | null; version: number };
     closeUrl: string;
     badges: ReactNode;
