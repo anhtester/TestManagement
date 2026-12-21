@@ -1,6 +1,7 @@
 # Git và ghi tiến độ
 
-- Hỏi người dùng trước khi commit.
+- **Xong một việc và kiểm tra đạt thì tự commit, push luôn, không hỏi.** Người dùng nhắc lại ngày 22-12-2026: "Tôi bảo là lúc nào cũng commit push mà sao hỏi quài vậy". Áp dụng cho cả repo này và repo skills `claude-testing-skills-new`.
+- Nhiều phiên có thể cùng sửa một thư mục: chỉ `git add` đúng file của việc mình làm; file có thay đổi của phiên khác thì tách ra, không gộp phần đang làm dở của họ.
 - **Commit xong thì push ngay** lên `origin main`, không hỏi lại. Người dùng đã yêu cầu vậy để máy khác luôn pull được bản mới nhất.
 - Commit message bằng tiếng Anh, thể mệnh lệnh, như các commit hiện có (`Add project plan for ...`).
 - Remote: `origin` trên GitHub, nhánh chính `main`.

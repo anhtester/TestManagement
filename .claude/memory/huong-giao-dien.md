@@ -20,7 +20,7 @@ Ngày 20-12-2026, theo thứ tự:
 
 **Why:** Người dùng muốn TestManagement và AnhTester LMS cùng một hệ nhận diện, và rất để ý chi tiết (control thuần, chữ dính, màu khi rê chuột). Họ phát hiện lỗi qua ảnh chụp, nên Claude phải tự rà toàn bộ trước khi báo xong.
 
-**How to apply:** Trước khi giao bất kỳ thay đổi UI nào: đối chiếu với AT UI kit, chạy `tools/ui-scan.js` đủ các khổ / chế độ / ngôn ngữ theo rule `giao-dien`, thử thao tác thật và tự xem ảnh chụp. UI Kit đã được duyệt cùng ngày ("Duyệt UI Kit này. Giờ tiến hành code thôi"), bản xem <https://claude.ai/artifact/GfhEmjgLXQLRgTzePzhWXg> (slug `7ee023ee-b361-4771-90ef-5022f6cef457`). Còn chờ người dùng: xác nhận giả định "cài đặt giao diện lưu theo tài khoản". Việc kế tiếp: đưa 3 mockup cũ (13px, chàm) về UI Kit. Xem [[kiem-tra-giao-dien]], [[mockup-canvas]].
+**How to apply:** Trước khi giao bất kỳ thay đổi UI nào: đối chiếu với AT UI kit, chạy `tools/ui-scan.js` đủ các khổ / chế độ / ngôn ngữ theo rule `giao-dien`, thử thao tác thật và tự xem ảnh chụp. UI Kit đã được duyệt cùng ngày ("Duyệt UI Kit này. Giờ tiến hành code thôi"), bản xem <https://claude.ai/artifact/GfhEmjgLXQLRgTzePzhWXg> (slug `7ee023ee-b361-4771-90ef-5022f6cef457`). Còn chờ người dùng: xác nhận giả định "cài đặt giao diện lưu theo tài khoản". Không làm lại mockup nữa: màn hình dựng thẳng trong app theo UI Kit (22-12-2026). Xem [[kiem-tra-giao-dien]], [[mockup-canvas]].
 
 **Góp ý khi dùng app thật (21-12-2026):** bỏ vạch gradient đầu trang; thanh trên cùng đứng yên khi cuộn; mọi trang con có nút Quay lại "theo hướng app chuyên nghiệp"; thẻ Test run màu xanh lá, Bug màu đỏ; menu tài khoản chữ màu thường (không màu link), đủ rộng để email không rớt dòng, avatar thẳng cột icon khi thu gọn sidebar; hồ sơ phải đủ thông tin và có ảnh đại diện. Toast của Sonner mặc định 13px, đã nâng lên 16px; bộ dò không bắt được vì lúc dò không có toast, nên phải dò cả lúc toast đang hiện.
 
@@ -37,3 +37,5 @@ Ngày 20-12-2026, theo thứ tự:
 **Bảng, link, thẻ (22-12-2026):** gửi 2 ảnh Vancor: "Bạn nên làm dạng này đối với các bảng có filter nhiều cột" → nút Bộ lọc thu / mở và menu Tuỳ chỉnh cột. Chụp nhãn thẻ số liệu xanh gạch chân: "Tất cả các chỗ có liên kết không dùng link dạng như này" → bỏ gạch chân toàn app. "Các số % nó phải nằm ngang hàng" → dòng phụ sát đáy thẻ. Số liệu trên thẻ dự án dạng nhãn – số: "Chỗ này cần làm cho đặc trưng lên" → 4 ô icon màu, số lớn (`.tally`). Quy ước ở rule `giao-dien`.
 
 **Nhãn "Đang dùng" màu xanh lam (22-12-2026):** gửi ảnh trang Người dùng, nhãn trạng thái đang cùng màu xanh ngọc với vai trò QA: "cho màu khác, xanh lam" → `pill-blue` ở mọi nơi có nhãn này (người dùng, token, requirement).
+
+**Nhãn vai trò QA (Tester) màu xanh lá (22-12-2026):** gửi ảnh trang Vai trò và quyền, chỉ vào nhãn xanh ngọc: "Chỗ màu này cho xanh lá đi" → `pill-green` trong `role-pill.tsx`, áp cho mọi nơi hiện vai trò.

@@ -9,4 +9,4 @@ Mọi ngữ cảnh của dự án (CLAUDE.md, `.claude/rules/`, `.claude/skills/
 
 **Why:** Người dùng làm trên nhiều máy tính (yêu cầu ngày 20-12-2026) và muốn máy khác pull về là hiểu được nội dung và tiến trình.
 
-**How to apply:** Có quyết định hoặc ngữ cảnh mới thì ghi ngay vào `.claude/memory/`. Trước khi người dùng rời máy, chạy skill `chuyen-may` để ghi tiến độ, memory rồi hỏi để commit. Commit xong thì push ngay, không hỏi lại (người dùng dặn ngày 20-12-2026). Xem [[nguoi-dung]].
+**How to apply:** Có quyết định hoặc ngữ cảnh mới thì ghi ngay vào `.claude/memory/`. Trước khi người dùng rời máy, chạy skill `chuyen-may` để ghi tiến độ, memory rồi commit. **Không hỏi trước khi commit hay push** (người dùng dặn 20-12-2026, nhắc lại 22-12-2026 vì Claude vẫn hỏi). Xem [[nguoi-dung]].

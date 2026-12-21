@@ -3,7 +3,7 @@
 Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "Memory dự án" trong `CLAUDE.md`.
 
 - [Người dùng](nguoi-dung.md) — tester, chủ repo skills, làm việc bằng tiếng Việt
-- [Ngữ cảnh đi theo repo](ngu-canh-di-theo-repo.md) — memory, rule, skill ghi trong repo, không ghi vào thư mục người dùng; commit xong là push ngay
+- [Ngữ cảnh đi theo repo](ngu-canh-di-theo-repo.md) — memory, rule, skill ghi trong repo, không ghi vào thư mục người dùng; xong việc là tự commit và push, không hỏi
 - [Trang lộ trình](lo-trinh-html.md) — docs/roadmap.html (không cập nhật bản claude.ai nữa); làm đến đâu cập nhật đến đó
 - [Hướng giao diện](huong-giao-dien.md) — diễn biến 20-12-2026: theo AT UI kit của LMS, xanh dương là màu đang chọn, nút chính xanh da trời `#008AEE` (đổi được), không control thuần, song ngữ; UI Kit chờ duyệt
 - [Kiểm tra giao diện](kiem-tra-giao-dien.md) — Playwright MCP, maximize qua CDP, bộ dò tools/ui-scan.js, các lỗi đã bắt được

@@ -25,6 +25,7 @@ Người dùng chốt ngày 21-12-2026, khi đang dựng schema giai đoạn 1:
 
 - Người dùng muốn các trang quản trị và cá nhân **theo mẫu AnhTester LMS** (21-12-2026, gửi ảnh từng trang): "Audit log" đổi tên thành **Nhật ký hoạt động** (chữ "audit log" trong plan và mã vẫn giữ), thêm trang **Sao lưu dữ liệu** chỉ Admin thấy, nút **Tạo mật khẩu** ở Bảo mật, trang **Thông báo** cá nhân tích chọn từng loại. Cột quốc gia, nhà mạng của IP như LMS chưa làm vì phải gửi IP ra dịch vụ ngoài.
 - Evidence giữ mức **10 MB mỗi file** đã chốt; tải chia khúc chỉ để vượt giới hạn của hosting.
+- **Không làm sao lưu tự động** (22-12-2026): biết bản sao lưu nằm cùng máy với app và cần cron, người dùng nói "Vậy thôi khỏi làm". Giữ trang Sao lưu dữ liệu bấm tay.
 
 **Why:** người dùng tự quản lý dự án kiểm thử, không có Jira; cần một chỗ duy nhất từ story tới bug.
 

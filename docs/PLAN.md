@@ -497,7 +497,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 - **Hiển thị**: nội dung TC, **mô tả ticket và comment** có Markdown và `<br>`, phải lọc HTML trước khi hiển thị (rehype-sanitize, cùng một component); link ngoài mở với `rel="noopener noreferrer"`; ảnh trong Markdown chỉ nhận đính kèm của hệ thống; bật CSP.
 - **`@mention`**: chỉ gợi ý và thông báo cho thành viên của project đó, không lộ danh sách người dùng toàn hệ thống.
 - **Bí mật**: bước nhập quét giá trị trông như mật khẩu, token và chặn lại; mô tả ticket và comment được quét cùng bộ luật, **cảnh báo trước khi lưu**; hệ thống không lưu credential của agent.
-- **Vận hành**: HTTPS bắt buộc, audit log không sửa được, sao lưu định kỳ có thử khôi phục, giới hạn tần suất gọi API và tần suất comment.
+- **Vận hành**: HTTPS bắt buộc, audit log không sửa được, sao lưu do Admin bấm tạo và tải về (người dùng chọn không làm sao lưu tự động, 22-12-2026), giới hạn tần suất gọi API và tần suất comment.
 
 ### 9.1. Vai trò và ma trận quyền
 

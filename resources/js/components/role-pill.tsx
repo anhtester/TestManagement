@@ -2,7 +2,7 @@ import { useT } from '@/lib/i18n';
 
 const TONE: Record<string, string> = {
     project_manager: 'pill-orange',
-    qa: 'pill-teal',
+    qa: 'pill-green',
     developer: 'pill-indigo',
     ba: 'pill-purple',
     admin: 'pill-red',

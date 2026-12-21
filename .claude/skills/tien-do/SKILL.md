@@ -13,7 +13,7 @@ Nguồn tiến độ duy nhất là trang **`docs/roadmap.html`**. Dữ liệu n
 | `CURRENT` | Giai đoạn đang làm (số). Chuyển giai đoạn thì sửa ở đây |
 | `PHASES` | 8 giai đoạn (0–7) theo mục 10 của `docs/PLAN.md` |
 | `GROUPS` | "Chuẩn bị" và 13 hạng mục chức năng theo mục 4 của plan (hạng mục 13 "Quản lý công việc" thêm 21-12-2026, nằm cuối mảng) |
-| `ITEMS` | Từng việc: `p` giai đoạn, `g` hạng mục, `s` trạng thái (`done` · `doing` · `todo`), `d` ngày xong, `t` tên việc, `n` ghi chú, `l` link |
+| `ITEMS` | Từng việc: `p` giai đoạn, `g` hạng mục, `s` trạng thái (`done` · `doing` · `todo` · `drop` = đã bỏ, không tính vào số việc), `d` ngày xong, `t` tên việc, `n` ghi chú, `l` link |
 | `LOG` | Nhật ký cập nhật, mỗi dòng một mốc, cũ trước mới sau |
 
 Bản cũ trên claude.ai (<https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>) **không cập nhật nữa** từ 21-12-2026.
@@ -33,11 +33,12 @@ Bản cũ trên claude.ai (<https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>) 
 
 Người dùng muốn trang luôn phản ánh đúng việc đang làm. Cập nhật **ngay khi bắt đầu một việc** (`s:'doing'`) và **ngay khi xong** (`s:'done'`, `d:` ngày hôm nay), không đợi cuối phiên.
 
-1. Sửa `ITEMS`: đổi `s`, thêm `d` khi xong. Việc mới phát sinh thì thêm dòng đúng giai đoạn và hạng mục; việc plan chưa xếp giai đoạn thì ghi `n:'Tạm xếp'`. Không xoá việc đã có; việc bỏ thì ghi chú lý do.
+1. Sửa `ITEMS`: đổi `s`, thêm `d` khi xong. Việc mới phát sinh thì thêm dòng đúng giai đoạn và hạng mục; việc plan chưa xếp giai đoạn thì ghi `n:'Tạm xếp'`. Không xoá việc đã có; việc bỏ thì đặt `s:'drop'` và ghi lý do vào `n`.
 2. Thêm một dòng vào cuối `LOG` (kèm mã commit nếu đã có) và sửa `UPDATED`.
 3. Nếu giai đoạn đổi hoặc đã có mã nguồn, sửa câu "Chưa có mã nguồn" trong `$('lead')` và dòng trạng thái đầu `docs/PLAN.md`, `README.md`.
 4. Kiểm tra bằng Playwright theo rule `giao-dien`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền (Playwright chặn `file://`), mở `http://127.0.0.1:8765/docs/roadmap.html`, maximize, xem cả sáng và tối. Không có lỗi script nào trong console.
 5. **Không** cập nhật bản trên claude.ai: người dùng bỏ bước này ngày 21-12-2026 vì mất thời gian; xem trực tiếp `docs/roadmap.html`.
 6. Có quyết định của người dùng hoặc ngữ cảnh mới thì ghi vào `.claude/memory/`.
-7. **Xong một giai đoạn** (hoặc xong phần việc người dùng vừa giao) thì mở `docs/roadmap.html` cho người dùng xem, cuộn tới đúng giai đoạn đó và mở phần chi tiết (người dùng dặn 21-12-2026). Mở trong cửa sổ Playwright đã maximize.
-8. Hỏi người dùng trước khi commit; commit xong thì push ngay.
+7. **Xong một giai đoạn** thì rà lại mọi mục còn `todo` của **các giai đoạn trước**, đối chiếu với mã: đã có thì `done`, không cần nữa thì `drop`. Ngày 22-12-2026 người dùng thấy giai đoạn 0 và 1 còn "Chưa làm" những việc đã xong từ lâu.
+8. **Xong một giai đoạn** (hoặc xong phần việc người dùng vừa giao) thì mở `docs/roadmap.html` cho người dùng xem, cuộn tới đúng giai đoạn đó và mở phần chi tiết (người dùng dặn 21-12-2026). Mở trong cửa sổ Playwright đã maximize.
+9. Commit rồi push ngay, không hỏi (rule `git-va-tien-do`).

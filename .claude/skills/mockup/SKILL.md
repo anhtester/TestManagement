@@ -29,7 +29,7 @@ Canvas được tạo từ một artifact type, nên không thay được cả t
 3. Dữ liệu mẫu lấy từ repo skills (hệ thống Perfex CRM) như các màn hình hiện có. Phần bịa thêm thì ghi vào mục "Dữ liệu trong mockup" của `design/mockup/README.md`.
 4. Sửa xong, chép bản mới của từng file về `design/mockup/` (cả `canvas.json` nếu vị trí đổi) để repo luôn khớp với canvas.
 5. Cập nhật bảng file trong `design/mockup/README.md` và trang lộ trình `docs/roadmap.html` (skill `tien-do`).
-6. Hỏi người dùng trước khi commit.
+6. Commit rồi push ngay, không hỏi (rule `git-va-tien-do`).
 
 ## Ghi nhận góp ý
 

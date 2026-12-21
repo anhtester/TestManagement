@@ -76,7 +76,8 @@ h1{font-size:clamp(34px,4.2vw,48px);line-height:1.08}
 @media(max-width:600px){.items li{grid-template-columns:minmax(0,1fr)}}
 .st{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:500;white-space:nowrap}
 .st svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.st.done{color:var(--pass)}.st.doing{color:var(--doing)}.st.todo{color:var(--muted)}
+.st.done{color:var(--pass)}.st.doing{color:var(--doing)}.st.todo{color:var(--muted)}.st.drop{color:var(--muted)}
+.items li:has(.st.drop) .it{color:var(--muted)}
 .it{font-size:18px;line-height:1.5}.it small{display:block;margin-top:2px;color:var(--muted);font-size:16px}
 .meta{color:var(--muted);font-size:16px;text-align:right;white-space:nowrap}
 @media(max-width:600px){.meta{text-align:left}}
@@ -119,6 +120,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 <button type="button" id="f-done" aria-pressed="false">Xong</button>
 <button type="button" id="f-doing" aria-pressed="false">Đang làm</button>
 <button type="button" id="f-todo" aria-pressed="false">Chưa làm</button>
+<button type="button" id="f-drop" aria-pressed="false">Đã bỏ</button>
 </div>
 <div class="seg" role="group" aria-label="Mở hoặc thu gọn">
 <button type="button" id="x-open">Mở hết</button>
@@ -157,7 +159,7 @@ const PHASES=[
 
 const GROUPS=['Chuẩn bị','Nền tảng','Requirements','Test case','Import / Export','Kế hoạch','Thực thi','Bug','Runner và job','Automation','Truy vết và báo cáo','Cổng AI','Vận hành','Quản lý công việc'];
 
-/* s: done | doing | todo. d: ngày xong. n: ghi chú. l: link. */
+/* s: done | doing | todo | drop (đã bỏ, không tính vào số việc). d: ngày xong. n: ghi chú. l: link. */
 const ITEMS=[
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Kế hoạch tổng thể: phạm vi, kiến trúc, 12 hạng mục, bảo mật, lộ trình',l:'https://github.com/anhtester/TestManagement/blob/main/docs/PLAN.md'},
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Chọn công nghệ và thư viện backend, frontend'},
@@ -173,15 +175,15 @@ const ITEMS=[
 {p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit song ngữ Tiếng Việt (mặc định) / English'},
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Bộ dò giao diện tools/ui-scan.js: control thuần, chữ nhỏ, chữ dính, tương phản, tràn'},
 {p:0,g:0,s:'done',d:'20-12-2026',t:'Duyệt UI Kit'},
-{p:0,g:0,s:'todo',t:'Đưa 3 mockup hiện có về đúng token của UI Kit (chữ nền 13px lên 16px)'},
-{p:0,g:0,s:'todo',t:'Mockup các màn còn lại: requirements, bug, truy vết, runner, kế hoạch'},
-{p:0,g:13,s:'todo',t:'Mockup mảng quản lý công việc: Kanban, backlog, chi tiết ticket có comment'},
-{p:0,g:11,s:'todo',t:'Mockup cổng dữ liệu và quản trị: màn nhập có xem trước, danh sách lô ghi, hàng chờ duyệt, token, thùng rác, audit log, phân quyền thành viên'},
+{p:0,g:0,s:'drop',n:'Không cần nữa: màn hình đã dựng thẳng trong app theo UI Kit',t:'Đưa 3 mockup hiện có về đúng token của UI Kit (chữ nền 13px lên 16px)'},
+{p:0,g:0,s:'drop',n:'Không cần nữa: màn hình đã dựng thẳng trong app theo UI Kit; truy vết và kế hoạch làm ở giai đoạn 6 cũng theo cách này',t:'Mockup các màn còn lại: requirements, bug, truy vết, runner, kế hoạch'},
+{p:0,g:13,s:'drop',n:'Không cần nữa: màn hình đã dựng thẳng trong app theo UI Kit',t:'Mockup mảng quản lý công việc: Kanban, backlog, chi tiết ticket có comment'},
+{p:0,g:11,s:'drop',n:'Không cần nữa: màn hình đã dựng thẳng trong app theo UI Kit',t:'Mockup cổng dữ liệu và quản trị: màn nhập có xem trước, danh sách lô ghi, hàng chờ duyệt, token, thùng rác, audit log, phân quyền thành viên'},
 {p:0,g:0,s:'done',d:'21-12-2026',n:'Bảng lõi giai đoạn 1–2 và work_items; bảng phụ của ticket (comment, nhãn, liên kết) làm ở giai đoạn 3',t:'Schema cơ sở dữ liệu: thêm work_items (Story là ticket, bỏ bảng stories), ingest_batches (thay imports), đổi is_super_admin thành is_admin'},
 {p:0,g:1,s:'done',d:'21-12-2026',n:'Người dùng duyệt cả 20 đề xuất ("OK hết")',t:'Chốt 20 điểm còn mở ở mục 11.1 của plan: ma trận quyền, xoá test case đã chạy, PHP 8.4, thư viện Excel, ngưỡng chờ duyệt…'},
-{p:0,g:0,s:'todo',t:'Hợp đồng ID và định dạng JSON trao đổi giữa CLI và server'},
-{p:0,g:11,s:'todo',t:'Xác minh lệnh headless và đường dẫn skills của Antigravity'},
-{p:0,g:8,s:'todo',t:'Xác minh claude -p chạy tự động bằng gói thuê bao hay bắt buộc API key'},
+{p:0,g:0,s:'done',d:'21-12-2026',n:'Ghi ở docs/API.md; tm sync push gửi nguyên file Markdown',t:'Hợp đồng ID và định dạng JSON trao đổi giữa CLI và server'},
+{p:0,g:11,s:'done',d:'22-12-2026',n:'Theo tài liệu chính thức; chạy thật là một việc riêng ở giai đoạn 5',t:'Xác minh lệnh headless và đường dẫn skills của Antigravity'},
+{p:0,g:8,s:'done',d:'22-12-2026',n:'Dùng được gói của chính người chạy trên máy họ; đã chạy thật',t:'Xác minh claude -p chạy tự động bằng gói thuê bao hay bắt buộc API key'},
 {p:0,g:11,s:'done',d:'21-12-2026',n:'laravel/mcp 1.4: HTTP không trạng thái, đã thử với Claude Code trên máy này. Chưa thử trên hosting cPanel thật',t:'Xác minh gói laravel/mcp chạy HTTP không trạng thái trên shared hosting'},
 {p:0,g:12,s:'done',d:'21-12-2026',t:'Giới hạn tải lên: chốt 10 MB / file, ảnh hồ sơ 2 MB; nâng giới hạn PHP cho hosting (.user.ini, .htaccess)'},
 
@@ -211,9 +213,8 @@ const ITEMS=[
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Phục hồi từ thùng rác: người đã xoá, chủ token (mục AI xoá), Project Manager của project, Admin'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Project, module với prefix duy nhất, nền tảng web · mobile · api, thành viên'},
 {p:1,g:12,s:'done',d:'21-12-2026',n:'Tạm xếp',t:'CI trên GitHub Actions: lint, định dạng, kiểm kiểu TypeScript, Pint, PHPStan, toàn bộ test (PHP 8.4, SQLite)'},
-{p:1,g:12,s:'todo',n:'Tạm xếp',t:'Gói cài đặt cho cPanel và trình cài đặt web'},
 {p:1,g:12,s:'done',d:'21-12-2026',n:'Chỉ Admin. Đã thử nạp lại vào một cơ sở dữ liệu trống, khớp từng bảng',t:'Trang Sao lưu dữ liệu: tạo, tải về, xoá bản sao lưu .sql'},
-{p:1,g:12,s:'todo',n:'Tạm xếp',t:'Sao lưu tự động theo lịch'},
+{p:1,g:12,s:'drop',n:'Người dùng chọn không làm 22-12-2026; Admin tự bấm tạo bản sao lưu',t:'Sao lưu tự động theo lịch'},
 
 {p:2,g:4,s:'done',d:'21-12-2026',n:'Tải file đã dùng; REST và MCP sẽ gọi cùng tầng này',t:'Tầng nhập dùng chung cho file, REST, MCP: lô ghi có mã, cập nhật theo TC ID và REQ ID, tạo phiên bản mới, kết quả từng dòng'},
 {p:2,g:4,s:'done',d:'21-12-2026',n:'Token, khoá: luôn chặn. Chuỗi giống mật khẩu: chặn tới khi người nhập xác nhận là dữ liệu thử',t:'Quét và chặn giá trị trông như mật khẩu, token khi nhập'},
@@ -251,7 +252,6 @@ const ITEMS=[
 {p:3,g:13,s:'done',d:'21-12-2026',t:'Cài đặt nhận thông báo cho từng người: bật, tắt từng loại thông báo trong app'},
 {p:3,g:2,s:'done',d:'21-12-2026',n:'Nằm ngay trong chi tiết ticket loại User Story',t:'Trang Story: danh sách REQ, test case, độ phủ; gắn REQ và test case vào Story trên web'},
 {p:3,g:11,s:'done',d:'21-12-2026',n:'Thêm tm_search_work_items và REST tương ứng; chưa thử bằng agent thật',t:'Cổng AI ghi ticket: tm_create_work_item, tm_update_work_item, tm_add_comment'},
-{p:3,g:1,s:'todo',n:'Tạm xếp',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
 
 {p:4,g:6,s:'done',d:'21-12-2026',t:'Test run theo nền tảng, phân công'},
 {p:4,g:6,s:'done',d:'21-12-2026',n:'Tích đạt, không đạt ở từng bước; J, K sang mục khác',t:'Chạy tay từng bước, phím tắt P / F / B / S'},
@@ -281,7 +281,9 @@ const ITEMS=[
 {p:6,g:10,s:'todo',n:'Chuỗi đầy đủ: Epic, Story, REQ, TC, run, Bug',t:'RTM tính trực tiếp với 4 mức độ phủ'},
 {p:6,g:10,s:'todo',t:'Báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi'},
 
-{p:7,g:7,s:'todo',n:'Bỏ khỏi lộ trình 21-12-2026: không dùng Jira, hệ thống tự quản lý ticket',t:'Đẩy bug sang Jira, Xray'},
+{p:7,g:12,s:'todo',n:'Chuyển từ giai đoạn 1. Chưa có; chỉ cần khi đưa app lên hosting. Bản chạy ở máy không cần',t:'Gói cài đặt cho cPanel và trình cài đặt web'},
+{p:7,g:1,s:'todo',n:'Chuyển từ giai đoạn 3. Nên làm sau khi các màn hình đã ổn định',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
+{p:7,g:7,s:'drop',n:'Bỏ khỏi lộ trình 21-12-2026: không dùng Jira, hệ thống tự quản lý ticket',t:'Đẩy bug sang Jira, Xray'},
 {p:7,g:13,s:'todo',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
 {p:7,g:13,s:'todo',t:'Trạng thái và cột Kanban tuỳ biến theo project'},
 {p:7,g:13,s:'todo',n:'Chờ người dùng chốt có làm không',t:'Story point, time tracking'},
@@ -323,18 +325,20 @@ const LOG=[
 {d:'21-12-2026',t:'Nhật ký hoạt động (tên mới của Audit log) theo mẫu LMS: phân hệ có màu và số lượng, vai trò, đường dẫn, IP, thiết bị. Trang Sao lưu dữ liệu cho Admin. Tạo mật khẩu ngẫu nhiên và thanh độ mạnh ở Bảo mật. Cài đặt nhận thông báo cá nhân. Bảng chọn màu tuỳ ý cho nhãn và sidebar. Bắt đầu giai đoạn 4.'},
 {d:'21-12-2026',t:'Xong giai đoạn 4 (9 / 9). Lần chạy test: chọn test case, phân công, chấm từng bước bằng phím P / F / B / S, evidence, chạy lại mục hỏng. Bug từ kết quả Fail, retest, xác nhận bug do AI mở. Nhập execution_report.md và BUG_*.md. AI ghi kết quả, gửi evidence, mở bug qua MCP và REST. Tổng quan có số liệu thật. Tiếp theo là giai đoạn 5: runner.'},
 {d:'22-12-2026',t:'Giai đoạn 5: giao lần chạy test cho AI agent từ web. Runner chạy trên máy tester, gọi Claude Code, Codex hoặc Antigravity đã đăng nhập sẵn; theo dõi trực tiếp, dừng, chạy tiếp phần còn lại; nhật ký hoạt động của agent. Thử thật với Claude Code: chạy 2 test case trong chưa tới 1 phút, bắt đúng lỗi cài sẵn, mở bug kèm ảnh. Còn lại: chạy thật với Codex và Antigravity. 243 test đạt. Tiếp theo là giai đoạn 6.'},
-{d:'22-12-2026',t:'Góp ý giao diện: thanh lọc và tuỳ chỉnh cột cho Nhật ký hoạt động, lần chạy test, ticket, requirement, test case, nhập dữ liệu; bỏ link xanh gạch chân; số liệu các thẻ cùng hàng thẳng nhau; thẻ dự án có 4 ô số liệu với icon màu; hết dính viền ở nút sau khi bấm ra ngoài menu.'}
+{d:'22-12-2026',t:'Góp ý giao diện: thanh lọc và tuỳ chỉnh cột cho Nhật ký hoạt động, lần chạy test, ticket, requirement, test case, nhập dữ liệu; bỏ link xanh gạch chân; số liệu các thẻ cùng hàng thẳng nhau; thẻ dự án có 4 ô số liệu với icon màu; hết dính viền ở nút sau khi bấm ra ngoài menu.'},
+{d:'22-12-2026',t:'Rà lại trang lộ trình: việc đã xong từ trước ghi đúng Xong, thêm trạng thái Đã bỏ (mockup, Jira, sao lưu tự động), chuyển gói cPanel và tour hướng dẫn sang giai đoạn 7. Nhãn vai trò QA (Tester) màu xanh lá.'}
 ];
 
-const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};
+const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
 const ICON={
 done:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg>',
 doing:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-todo:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>'};
+todo:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>',
+drop:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 
-const count=list=>({n:list.length,done:list.filter(i=>i.s==='done').length,doing:list.filter(i=>i.s==='doing').length});
+const count=list=>({n:list.filter(i=>i.s!=='drop').length,done:list.filter(i=>i.s==='done').length,doing:list.filter(i=>i.s==='doing').length});
 const bar=c=>{const d=c.n?c.done/c.n*100:0,g=c.n?c.doing/c.n*100:0;
 return `<div class="bar" role="img" aria-label="${c.done} xong, ${c.doing} đang làm, trên ${c.n} việc"><i class="d" style="width:${d}%"></i><i class="g" style="width:${g}%"></i></div>`};
 
@@ -377,10 +381,10 @@ $('list').querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=
 const press=(ids,on)=>ids.forEach(id=>$(id).setAttribute('aria-pressed',String(id===on)));
 $('v-phase').onclick=()=>{view='phase';press(['v-phase','v-group'],'v-phase');render()};
 $('v-group').onclick=()=>{view='group';press(['v-phase','v-group'],'v-group');render()};
-['all','done','doing','todo'].forEach(f=>$('f-'+f).onclick=()=>{filter=f;press(['f-all','f-done','f-doing','f-todo'],'f-'+f);render()});
+['all','done','doing','todo','drop'].forEach(f=>$('f-'+f).onclick=()=>{filter=f;press(['f-all','f-done','f-doing','f-todo','f-drop'],'f-'+f);render()});
 $('q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
-$('x-open').onclick=()=>{ids.forEach(i=>opened.add(i));save();if(auto()){filter='all';q='';$('q').value='';press(['f-all','f-done','f-doing','f-todo'],'f-all')}render()};
-$('x-close').onclick=()=>{ids.forEach(i=>opened.delete(i));save();if(auto()){filter='all';q='';$('q').value='';press(['f-all','f-done','f-doing','f-todo'],'f-all')}render()};
+$('x-open').onclick=()=>{ids.forEach(i=>opened.add(i));save();if(auto()){filter='all';q='';$('q').value='';press(['f-all','f-done','f-doing','f-todo','f-drop'],'f-all')}render()};
+$('x-close').onclick=()=>{ids.forEach(i=>opened.delete(i));save();if(auto()){filter='all';q='';$('q').value='';press(['f-all','f-done','f-doing','f-todo','f-drop'],'f-all')}render()};
 $('phases').addEventListener('click',e=>{const a=e.target.closest('a.ph');if(!a)return;if(view!=='phase'){view='phase';press(['v-phase','v-group'],'v-phase')}opened.add(a.getAttribute('href').slice(1));save();render()});
 render();
 

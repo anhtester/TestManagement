@@ -266,6 +266,7 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .pill-blue   { background: var(--blue-bg);   color: var(--blue-ink); }
 .pill-orange { background: var(--orange-bg); color: var(--orange-ink); }
 .pill-teal   { background: var(--teal-bg);   color: var(--teal-ink); }
+.pill-green  { background: var(--pass-bg);   color: var(--pass); }
 .pill-purple { background: var(--purple-bg); color: var(--purple-ink); }
 .pill-indigo { background: var(--indigo-bg); color: var(--indigo-ink); }
 .pill-pink   { background: var(--pink-bg);   color: var(--pink-ink); }
