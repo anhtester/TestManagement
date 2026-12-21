@@ -26,24 +26,38 @@ import type {
     TicketType,
 } from '@/types/ticket';
 
-const TYPE: Record<TicketType, [color: string, icon: LucideIcon]> = {
-    epic: ['var(--purple-ink)', Zap],
-    story: ['var(--teal-ink)', Bookmark],
-    task: ['var(--blue-ink)', SquareCheck],
-    subtask: ['var(--indigo-ink)', ListTree],
-    bug: ['var(--fail)', Bug],
+/** Mỗi loại một màu cố định; Bug luôn đỏ (người dùng yêu cầu 22-12-2026) */
+const TYPE: Record<
+    TicketType,
+    [tone: string, color: string, Icon: LucideIcon]
+> = {
+    epic: ['pill-purple', 'var(--purple-ink)', Zap],
+    story: ['pill-teal', 'var(--teal-ink)', Bookmark],
+    task: ['pill-blue', 'var(--blue-ink)', SquareCheck],
+    subtask: ['pill-indigo', 'var(--indigo-ink)', ListTree],
+    bug: ['pill-red', 'var(--fail)', Bug],
 };
 
-/** Icon màu theo loại ticket; label: hiện cả chữ */
-export function TypeIcon({
-    type,
-    label = false,
-}: {
-    type: TicketType;
-    label?: boolean;
-}) {
+/** Nhãn màu có chữ: loại của ticket đang nói tới */
+export function TypePill({ type }: { type: TicketType }) {
     const t = useT();
-    const [color, Icon] = TYPE[type];
+    const [tone, , Icon] = TYPE[type];
+
+    return (
+        <span
+            className={`pill pill-no-dot flex-none ${tone}`}
+            data-test={`type-${type}`}
+        >
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            {t(`tickets.type.${type}`)}
+        </span>
+    );
+}
+
+/** Chỉ icon màu: ticket cha, tiêu đề nhóm Epic */
+export function TypeIcon({ type }: { type: TicketType }) {
+    const t = useT();
+    const [, color, Icon] = TYPE[type];
 
     return (
         <span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -52,9 +66,7 @@ export function TypeIcon({
                 style={{ color }}
                 aria-hidden="true"
             />
-            <span className={label ? undefined : 'sr-only'}>
-                {t(`tickets.type.${type}`)}
-            </span>
+            <span className="sr-only">{t(`tickets.type.${type}`)}</span>
         </span>
     );
 }

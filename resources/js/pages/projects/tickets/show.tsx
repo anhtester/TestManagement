@@ -40,7 +40,7 @@ import {
     LabelPill,
     PersonLabel,
     TicketStatusPill,
-    TypeIcon,
+    TypePill,
 } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { TicketLine, ticketUrl } from '@/components/tickets/ticket-card';
@@ -921,7 +921,7 @@ export default function TicketShow({
                     <article className="grid content-start gap-5">
                         <div className="card grid gap-6">
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                <TypeIcon type={ticket.type} label />
+                                <TypePill type={ticket.type} />
                                 <span className="code-chip">{ticket.key}</span>
                                 {ticket.external_code && (
                                     <span className="font-mono text-[var(--muted)]">

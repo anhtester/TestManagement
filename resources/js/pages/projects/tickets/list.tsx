@@ -9,7 +9,7 @@ import {
     LabelPill,
     PersonLabel,
     TicketStatusPill,
-    TypeIcon,
+    TypePill,
 } from '@/components/tickets/pills';
 import { BugMeta, ticketUrl } from '@/components/tickets/ticket-card';
 import TicketToolbar from '@/components/tickets/toolbar';
@@ -45,7 +45,7 @@ export default function TicketList({
                     className="grid gap-1 text-[var(--text)] no-underline"
                 >
                     <span className="flex flex-wrap items-center gap-2">
-                        <TypeIcon type={card.type} />
+                        <TypePill type={card.type} />
                         <span className="code-chip">{card.key}</span>
                         <BugMeta card={card} />
                         {card.labels.map((l) => (

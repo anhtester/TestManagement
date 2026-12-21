@@ -14,6 +14,7 @@ import {
     PersonLabel,
     TicketStatusPill,
     TypeIcon,
+    TypePill,
 } from '@/components/tickets/pills';
 import {
     CardMeta,
@@ -46,7 +47,7 @@ function Row({ project, card }: { project: string; card: Card }) {
                 <span />
             )}
             <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                <TypeIcon type={card.type} />
+                <TypePill type={card.type} />
                 <span className="font-mono text-[var(--muted)]">
                     {card.key}
                 </span>

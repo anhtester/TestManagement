@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { FileText, FolderOpen, TriangleAlert, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
 import ImportRows, {
@@ -18,6 +18,7 @@ import { Spinner } from '@/components/ui/spinner';
 import ProjectLayout from '@/layouts/project-layout';
 import { postJson } from '@/lib/http';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { takeOver } from '@/lib/pending-files';
 import type { FileReport, ImportFile, ImportResult } from '@/types/import';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
@@ -118,9 +119,9 @@ export default function ImportCreate({
         }
     };
 
-    const choose = async (picked: FileList | null, folder: boolean) => {
+    const choose = async (picked: ArrayLike<File> | null, folder: boolean) => {
         // chọn cả thư mục thì chỉ lấy Markdown: file Excel lẫn trong đó thường không phải để nhập
-        const all = [...(picked ?? [])].filter((f) =>
+        const all = Array.from(picked ?? []).filter((f) =>
             (folder ? /\.md$/i : /\.(md|xlsx)$/i).test(f.name),
         );
 
@@ -179,6 +180,12 @@ export default function ImportCreate({
             await preview(useful, false);
         }
     };
+
+    // file đã chọn sẵn ở màn khác (nút Nhập file bug ở màn Ticket): đọc luôn, không bắt chọn lại
+    const start = useRef(choose);
+    useEffect(() => {
+        void start.current(takeOver(), false);
+    }, []);
 
     const save = () =>
         router.post(

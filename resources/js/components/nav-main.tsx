@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { NavProject } from '@/components/nav-project';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -19,9 +20,13 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
     const exact = groups
         .flatMap((g) => g.items)
         .some((i) => isCurrentUrl(i.href));
+    // đang trong một dự án thì mục con (nav-project) sáng, mục Dự án chỉ là tiêu đề của nó
     const isActive = (item: NavGroup['items'][number]) =>
         isCurrentUrl(item.href) ||
-        (!exact && !!item.match && currentUrl.startsWith(item.match));
+        (!exact &&
+            !!item.match &&
+            item.match !== '/projects' &&
+            currentUrl.startsWith(item.match));
 
     return (
         <>
@@ -48,9 +53,14 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                                             }
                                         >
                                             {item.icon && <item.icon />}
-                                            <span>{label}</span>
+                                            <span className="group-data-[collapsible=icon]:sr-only">
+                                                {label}
+                                            </span>
                                         </Link>
                                     </SidebarMenuButton>
+                                    {item.match === '/projects' && (
+                                        <NavProject />
+                                    )}
                                 </SidebarMenuItem>
                             );
                         })}

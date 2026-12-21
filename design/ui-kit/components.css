@@ -78,6 +78,10 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 }
 .nav-item .i { color: var(--sb-muted); }
 .nav-item:hover { background: var(--sb-hover); }
+/* Menu của dự án đang mở, nằm dọc dưới mục "Dự án" (người dùng chốt 22-12-2026, bỏ hàng tab ngang) */
+.nav-project { margin: 4px 0 8px 20px; padding-left: 10px; border-left: 1px solid var(--sb-border); }
+.nav-project__name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); margin: 0; padding: 4px 12px 6px; color: var(--sb-muted); }
+[data-collapsible="icon"] .nav-project { margin: 2px 0; padding: 0; border-left: 0; }
 .nav-item[aria-current="page"] { background: var(--sb-active-bg); color: var(--sb-active-text); font-weight: var(--fw-semibold); }
 .nav-item[aria-current="page"] .i { color: var(--sb-active-text); }
 .nav-count { margin-left: auto; min-width: 28px; padding: 0 8px; border-radius: var(--radius-full); text-align: center; color: var(--sb-muted); box-shadow: inset 0 0 0 1px var(--sb-border); font-weight: var(--fw-semibold); }
@@ -316,10 +320,6 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 
 /* ---------- Tab, chọn đoạn ---------- */
 .tabs { display: flex; gap: var(--space-6); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
-/* nhiều tab quá bề ngang: không hiện thanh cuộn (nó chen giữa tab và đường kẻ), mép còn tab thì mờ đi */
-.tabs[data-more] { --fade-l: 0px; --fade-r: 0px; mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
-.tabs[data-more~="left"] { --fade-l: 56px; }
-.tabs[data-more~="right"] { --fade-r: 56px; }
 .tab {
   flex: none; /* nhiều tab thì thanh tab cuộn ngang, không ép chữ đè lên nhau */
   min-height: var(--control-lg); padding: 0; border: 0; border-bottom: 2px solid transparent;

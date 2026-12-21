@@ -6,7 +6,7 @@ import { Stat } from '@/components/runs/progress';
 import {
     DueDate,
     TicketStatusPill,
-    TypeIcon,
+    TypePill,
 } from '@/components/tickets/pills';
 import { ticketUrl } from '@/components/tickets/ticket-card';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -163,7 +163,7 @@ export default function Dashboard({
                                                     key={w.key}
                                                     className="flex flex-wrap items-center gap-x-3 gap-y-1"
                                                 >
-                                                    <TypeIcon type={w.type} />
+                                                    <TypePill type={w.type} />
                                                     <Link
                                                         className="text-link font-mono"
                                                         href={ticketUrl(

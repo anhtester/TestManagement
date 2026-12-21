@@ -12,6 +12,7 @@ import {
     PersonLabel,
     TicketStatusPill,
     TypeIcon,
+    TypePill,
 } from '@/components/tickets/pills';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -83,12 +84,14 @@ export function CardBody({
 }) {
     return (
         <>
-            <div className="flex items-center gap-2">
-                <TypeIcon type={card.type} />
-                <span className="font-mono text-[var(--muted)]">
-                    {card.key}
+            <div className="flex items-start gap-2">
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <TypePill type={card.type} />
+                    <span className="font-mono whitespace-nowrap text-[var(--muted)]">
+                        {card.key}
+                    </span>
                 </span>
-                <span className="ml-auto">{handle}</span>
+                {handle}
             </div>
             <Link
                 href={ticketUrl(project, card.number)}
@@ -223,7 +226,7 @@ export function TicketLine({
 }) {
     return (
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <TypeIcon type={ticket.type} />
+            <TypePill type={ticket.type} />
             <Link
                 href={ticketUrl(project, ticket.number)}
                 className="text-link font-mono"
