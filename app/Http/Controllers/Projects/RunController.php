@@ -10,6 +10,7 @@ use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\AgentJob;
 use App\Models\Attachment;
+use App\Models\ChangeRequest;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\TestCase;
@@ -346,11 +347,33 @@ class RunController extends Controller
         ];
     }
 
+    /**
+     * Chạy lại cho một change request: test case bị ảnh hưởng, cộng smoke của module có thay đổi.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function changePreset(Project $project, int $id, Platform $platform): ?array
+    {
+        $change = ChangeRequest::query()->where('project_id', $project->id)->whereKey($id)->with('cases')->first();
+
+        return $change === null ? null : [
+            'name' => mb_substr("{$change->code} · {$change->title}", 0, 255), 'platform' => $platform->value,
+            'test_cases' => TestCase::query()->where('project_id', $project->id)->where('platform', $platform)->where('is_deprecated', false)
+                ->where(fn ($q) => $q->whereIn('tc_id', $change->cases->pluck('tc_key')->filter())
+                    ->orWhere(fn ($w) => $w->where('module_id', $change->module_id)->whereJsonContains('tags', '@Smoke')))
+                ->pluck('id')->map(fn ($v) => (int) $v),
+        ];
+    }
+
     /** @return array<string, mixed>|null */
     private function preset(Request $request, Project $project): ?array
     {
-        $data = $request->validate(['suite' => ['nullable', 'integer'], 'milestone' => ['nullable', 'integer']]);
+        $data = $request->validate(['suite' => ['nullable', 'integer'], 'milestone' => ['nullable', 'integer'], 'change' => ['nullable', 'integer'], 'platform' => ['nullable', Rule::enum(Platform::class)]]);
         $suite = isset($data['suite']) ? TestSuite::query()->where('project_id', $project->id)->whereKey((int) $data['suite'])->first() : null;
+
+        if (isset($data['change'], $data['platform'])) {
+            return $this->changePreset($project, (int) $data['change'], Platform::from($data['platform']));
+        }
 
         return $suite === null && ! isset($data['milestone']) ? null : [
             'milestone_id' => isset($data['milestone']) ? (int) $data['milestone'] : null,

@@ -33,7 +33,7 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | `GET /projects/{code}/automation/cases` | Automation status of each test case | `module` `platform` `kind=automated\|planned\|manual` `last` `flaky=yes` `q` |
 | `GET /projects/{code}/requirements` | Requirement list | `module` `platform` `status` `covered=yes\|no` `q` |
 | `GET /projects/{code}/requirements/{REQ ID}` | One requirement with the TC IDs that cover it | |
-| `GET /projects/{code}/test-cases` | Test case list | `module` `platform` `priority` `tag` `round` `state=active\|deprecated` `q` |
+| `GET /projects/{code}/test-cases` | Test case list | `module` `platform` `priority` `tag` `round` `state=active\|deprecated` `flag=review` `q` |
 | `GET /projects/{code}/test-cases/{TC ID}` | One test case | |
 | `GET /projects/{code}/ambiguities` | Ambiguities (AMB) | `module` `status` `level` `q` |
 | `GET /projects/{code}/risks` | Risks (RISK) | `module` `q` |

@@ -14,7 +14,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đã xong phần chính của giai đoạn 1 đến 5 (tới runner và hàng đợi job cho agent) ngày 22-12-2026; kế tiếp là giai đoạn 6 (automation, báo cáo). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
+Đã xong phần chính của giai đoạn 1 đến 6 (tới automation, kế hoạch release và báo cáo) ngày 22-12-2026; kế tiếp là giai đoạn 7 (mở rộng). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
 
 ## Bản đồ repo
 
@@ -32,6 +32,10 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/WorkItems/` | Nghiệp vụ ticket: tạo, sửa, kéo thả, comment, đính kèm, thông báo, quyền theo loại ticket; web, API và MCP cùng gọi vào đây |
 | `app/TestRuns/` | Nghiệp vụ lần chạy test: tạo, phân công, chấm kết quả, tải evidence chia khúc; web, API, MCP và nhập báo cáo cùng gọi vào đây |
 | `app/Runners/` | Runner và hàng đợi job giao cho agent; danh sách workflow, lựa chọn ở `config/runner.php`. Chương trình runner nằm ở repo skills |
+| `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright JSON / Allure, trạng thái automate, test không ổn định |
+| `app/Planning/` | Tiêu chí exit của mốc release, checklist `CL-…` (tạo, rà, nhập) |
+| `app/Changes/` | Change request: tính test case bị ảnh hưởng, nhập `impact_*.md` |
+| `app/Reports/` | Truy vết (RTM), go / no-go, rủi ro release, xu hướng lỗi; tính trực tiếp, đúng thang của repo skills |
 | `app/Backup/` | Sao lưu cơ sở dữ liệu ra `.sql` bằng PHP thuần (trang Quản trị → Sao lưu dữ liệu) |
 | `app/Export/` | Xuất Markdown, Excel, CSV; file xuất ra phải nhập lại được mà không đổi gì |
 | `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API |

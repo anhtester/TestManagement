@@ -3,6 +3,7 @@
 namespace App\Ingest;
 
 use App\Automation\AutomationService;
+use App\Changes\ChangeService;
 use App\Enums\NoteStatus;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
@@ -40,7 +41,7 @@ class IngestService
         'risk' => [ModuleNote::class, 'code'],
     ];
 
-    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation, private readonly ChecklistIngest $checklists) {}
+    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation, private readonly ChecklistIngest $checklists, private readonly ChangeService $changes) {}
 
     private Project $project;
 
@@ -110,6 +111,7 @@ class IngestService
             foreach ($batch->items()->whereIn('result', ['created', 'updated', 'deleted'])->orderByDesc('id')->get() as $item) {
                 $problem = match (true) {
                     $item->result === 'deleted' => $this->trash->undo($item),
+                    $item->entity_type === 'change_request' => $this->changes->revert($item, $user),
                     str_starts_with($item->entity_type, 'checklist') => $this->checklists->revert($item, $user),
                     $item->entity_type === 'automation_run' => $this->automation->revert($item, $user),
                     in_array($item->entity_type, ['test_run', 'test_result'], true) => $this->runs->revert($item, $user),
@@ -266,6 +268,7 @@ class IngestService
             $items[] = $this->change($change, $d, $batch, $occurrences);
         }
 
+        array_push($items, ...$this->changes->import($this->project, $this->user, $d, $this->write, $this->acceptSuspects, $batch));
         array_push($items, ...$this->checklists->checklist($this->project, $this->user, $d, $this->write, $this->acceptSuspects, $batch));
 
         if (($d->run['checklist'] ?? null) !== null) {
@@ -298,6 +301,7 @@ class IngestService
         return match (true) {
             $d->run !== null => 'execution_report',
             $d->checklist !== null => 'checklist',
+            $d->change !== null => 'change_request',
             $d->bugs !== [], $d->bugStatuses !== [] => 'bugs',
             $d->testCases !== [] => 'test_cases',
             $d->requirements !== [] => 'requirements',
@@ -327,7 +331,7 @@ class IngestService
 
     private function denied(Document $d): ?string
     {
-        $aboutRequirements = $d->requirements !== [] || $d->stories !== [] || $d->notes !== [] || $d->changes !== [];
+        $aboutRequirements = $d->requirements !== [] || $d->stories !== [] || $d->notes !== [] || $d->changes !== [] || $d->change !== null;
 
         $needs = array_keys(array_filter([
             'requirement.import' => $aboutRequirements, 'test_case.import' => $d->testCases !== [],

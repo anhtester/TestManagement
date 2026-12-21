@@ -10,6 +10,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Projects\AttachmentController;
 use App\Http\Controllers\Projects\AutomationController;
+use App\Http\Controllers\Projects\ChangeRequestController;
 use App\Http\Controllers\Projects\ChecklistController;
 use App\Http\Controllers\Projects\ImportController;
 use App\Http\Controllers\Projects\JobController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\ModuleController;
 use App\Http\Controllers\Projects\NoteController;
 use App\Http\Controllers\Projects\ProjectController;
+use App\Http\Controllers\Projects\ReportController;
 use App\Http\Controllers\Projects\RequirementController;
 use App\Http\Controllers\Projects\RunController;
 use App\Http\Controllers\Projects\RunnerController;
@@ -149,6 +151,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{slug}/decision', [MilestoneController::class, 'decide'])->name('decide');
         });
 
+        // Báo cáo: truy vết, rủi ro release, xu hướng lỗi. Go / no-go nằm ở từng mốc release
+        Route::get('reports', [ReportController::class, 'traceability'])->name('reports.traceability');
+        Route::get('reports/traceability.csv', [ReportController::class, 'export'])->middleware('throttle:20,1')->name('reports.export');
+        Route::get('reports/risk', [ReportController::class, 'risk'])->name('reports.risk');
+        Route::get('reports/trends', [ReportController::class, 'trends'])->name('reports.trends');
+
         // Automation: kết quả CI, trạng thái automate từng test case. {number} là số trong mã CRM-A12
         Route::get('automation', [AutomationController::class, 'index'])->name('automation.index');
         Route::get('automation/cases', [AutomationController::class, 'cases'])->name('automation.cases');
@@ -185,6 +193,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects/{project}/requirements/ambiguities', [NoteController::class, 'ambiguities'])->name('projects.ambiguities.index');
     Route::get('projects/{project}/requirements/risks', [NoteController::class, 'risks'])->name('projects.risks.index');
     Route::get('projects/{project}/requirements/changes', [NoteController::class, 'changes'])->name('projects.changes.index');
+    Route::prefix('projects/{project}/requirements/change-requests')->name('projects.change-requests.')->group(function () {
+        Route::get('', [ChangeRequestController::class, 'index'])->name('index');
+        Route::get('new', [ChangeRequestController::class, 'create'])->name('create');
+        Route::post('', [ChangeRequestController::class, 'store'])->name('store');
+        Route::post('preview', [ChangeRequestController::class, 'preview'])->middleware('throttle:120,1')->name('preview');
+        Route::get('{change}', [ChangeRequestController::class, 'show'])->whereNumber('change')->name('show');
+        Route::get('{change}/edit', [ChangeRequestController::class, 'edit'])->whereNumber('change')->name('edit');
+        Route::patch('{change}', [ChangeRequestController::class, 'update'])->whereNumber('change')->name('update');
+        Route::delete('{change}', [ChangeRequestController::class, 'destroy'])->whereNumber('change')->name('destroy');
+        Route::post('{change}/resolve', [ChangeRequestController::class, 'resolve'])->whereNumber('change')->name('resolve');
+    });
     Route::get('projects/{project}/test-cases', [TestCaseController::class, 'index'])->name('projects.test-cases.index');
     Route::patch('projects/{project}/requirements/{reqId}/story', [RequirementController::class, 'story'])->name('projects.requirements.story');
     Route::patch('projects/{project}/test-cases/{tcId}/review', [TestCaseController::class, 'review'])->name('projects.test-cases.review');

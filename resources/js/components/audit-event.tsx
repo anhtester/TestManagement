@@ -135,6 +135,7 @@ const GROUP: Record<string, string> = {
     milestone: 'pill-blue',
     test_suite: 'pill-teal',
     checklist: 'pill-teal',
+    change_request: 'pill-amber',
     module_note: 'pill-amber',
     ingest: 'pill-orange',
     token: 'pill-purple',

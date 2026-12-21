@@ -90,17 +90,17 @@ class McpTest extends TestCase
         $this->assertSame(['tools'], array_keys($hello['capabilities']));
 
         $all = $this->tools($write);
-        $this->assertCount(27, $all);
+        $this->assertCount(28, $all);
         $this->assertContains('tm_trash_items', $all);
 
         // token chỉ đọc không thấy và không gọi được công cụ ghi
         $read = $this->token($this->qa, write: false);
-        $this->assertCount(14, $this->tools($read));
+        $this->assertCount(15, $this->tools($read));
         $this->rpc('tools/call', ['name' => 'tm_push_testcases', 'arguments' => []], $read)->assertStatus(400);
 
         // Developer có token ghi: làm việc với ticket, không nhập được requirement, test case
         $dev = $this->token($this->member($this->project, ['developer']));
-        $this->assertCount(20, $this->tools($dev));
+        $this->assertCount(21, $this->tools($dev));
         $this->assertNotContains('tm_push_testcases', $this->tools($dev));
 
         // mọi công cụ có mô tả và schema hợp lệ
@@ -140,7 +140,8 @@ class McpTest extends TestCase
         $this->assertSame([['CRM_LOGIN_TC_001'], ['REQ-LOGIN-99']], [$full['items'][0]['test_cases'], $full['not_found']]);
         $this->assertSame('CRM_LOGIN_TC_001', $this->use('tm_search_testcases', ['tag' => '@Smoke', 'module' => 'LOGIN'], $token)['items'][0]['tc_id']);
         $this->assertSame(['@Smoke'], $this->use('tm_get_testcase', ['tc_ids' => ['CRM_LOGIN_TC_001']], $token)['items'][0]['tags']);
-        $this->assertSame(['requirements' => 2, 'covered' => 1, 'with_automation' => 1], $this->use('tm_get_traceability', [], $token)['modules']['LOGIN']);
+        $login = $this->use('tm_get_traceability', [], $token)['modules']['LOGIN'];
+        $this->assertSame([2, 1, 1], [$login['requirements'], $login['covered'], $login['coverage']['manual']]);
         $this->assertSame(['REQ-LOGIN-02'], array_column($this->use('tm_get_traceability', ['module' => 'LOGIN', 'only_gaps' => true], $token)['requirements'], 'req_id'));
         $this->assertSame(2, $this->use('tm_list_stories', ['module' => 'LOGIN'], $token)['stories'][0]['requirements']);
         $this->assertSame('STORY-LOGIN-01', $this->use('tm_get_work_item', ['key' => 'CRM-1'], $token)['code']);

@@ -2,6 +2,7 @@ import {
     Activity,
     BadgeCheck,
     Bot,
+    ChartColumn,
     CircleHelp,
     CirclePlay,
     Columns3,
@@ -10,6 +11,8 @@ import {
     FileInput,
     FileText,
     Flag,
+    Flame,
+    GitPullRequestArrow,
     History,
     KeyRound,
     LayoutGrid,
@@ -21,7 +24,9 @@ import {
     ShieldAlert,
     SquareKanban,
     Trash2,
+    TrendingUp,
     Users,
+    Waypoints,
     Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -62,6 +67,12 @@ export function projectTabs(
             Workflow,
             can.viewTestCases,
         ),
+        ...tab(
+            '/reports',
+            'projects.tab.reports',
+            ChartColumn,
+            can.viewRequirements && can.viewTestCases,
+        ),
         ...tab('/jobs', 'projects.tab.agents', Bot, can.viewTestCases),
         ...tab('/members', 'projects.tab.members', Users),
         ...tab('/imports', 'projects.tab.imports', FileInput),
@@ -86,7 +97,7 @@ export function ticketPages(code: string): ProjectPage[] {
     ];
 }
 
-/** Bốn mục của tab Requirement */
+/** Năm mục của tab Requirement */
 export function requirementPages(code: string): ProjectPage[] {
     const base = `/projects/${code}/requirements`;
 
@@ -99,6 +110,11 @@ export function requirementPages(code: string): ProjectPage[] {
         },
         { href: `${base}/risks`, label: 'notes.risks', icon: ShieldAlert },
         { href: `${base}/changes`, label: 'notes.changes', icon: FileClock },
+        {
+            href: `${base}/change-requests`,
+            label: 'changes.title',
+            icon: GitPullRequestArrow,
+        },
     ];
 }
 
@@ -128,6 +144,17 @@ export function automationPages(code: string): ProjectPage[] {
             label: 'automation.cases',
             icon: BadgeCheck,
         },
+    ];
+}
+
+/** Ba mục của tab Báo cáo */
+export function reportPages(code: string): ProjectPage[] {
+    const base = `/projects/${code}/reports`;
+
+    return [
+        { href: base, label: 'reports.traceability', icon: Waypoints },
+        { href: `${base}/risk`, label: 'reports.risk', icon: Flame },
+        { href: `${base}/trends`, label: 'reports.trends', icon: TrendingUp },
     ];
 }
 

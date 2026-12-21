@@ -1148,3 +1148,28 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
   .form-split__side { padding-left: var(--space-6); border-left: 1px solid var(--border); }
 }
 .dialog-foot { position: sticky; bottom: -24px; z-index: 5; margin: 0 -24px -24px; padding: var(--space-4) 24px; border-top: 1px solid var(--border); background: var(--surface); }
+
+/* ---------- Báo cáo: mức độ phủ requirement, điểm rủi ro, cột theo tháng ---------- */
+.progress .cov-none      { background: var(--chart-fail); }
+.progress .cov-checklist { background: var(--chart-3); }
+.progress .cov-manual    { background: var(--chart-block); }
+.progress .cov-partial   { background: var(--chart-4); }
+.progress .cov-automated { background: var(--chart-pass); }
+.progress .cov-excluded  { background: var(--chart-idle); }
+
+.risk-dots { display: inline-flex; gap: 3px; }
+.risk-dots > span { width: 22px; height: 10px; border-radius: 3px; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--border); }
+.risk-dots > .is-1 { background: var(--chart-pass); box-shadow: none; }
+.risk-dots > .is-2 { background: var(--chart-block); box-shadow: none; }
+.risk-dots > .is-3 { background: var(--chart-fail); box-shadow: none; }
+
+/* cột cặp: số ghi sát đầu cột nên không cần trục tung; đáy là một vạch mảnh liền suốt các tháng */
+.month-chart { display: flex; min-width: max-content; margin: 0; padding: 0; list-style: none; }
+.month-chart > li { display: grid; gap: var(--space-2); justify-items: center; }
+.month-chart__bars { display: flex; justify-content: center; gap: 2px; width: 100%; height: 190px; padding: 0 var(--space-5); border-bottom: 1px solid var(--border-strong); }
+.month-chart__slot { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; width: 32px; height: 100%; font-variant-numeric: tabular-nums; }
+.month-chart__bar { width: 24px; border-radius: 4px 4px 0 0; }
+.month-chart__name { padding: 0 var(--space-3); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.month-key { width: 14px; height: 14px; border-radius: 4px; }
+:is(.month-chart__bar, .month-key).is-found  { background: var(--chart-1); }
+:is(.month-chart__bar, .month-key).is-closed { background: var(--chart-pair); }

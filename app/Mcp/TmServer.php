@@ -8,6 +8,7 @@ use App\Mcp\Tools\CreateRun;
 use App\Mcp\Tools\CreateWorkItem;
 use App\Mcp\Tools\DeprecateTestcases;
 use App\Mcp\Tools\GetBatch;
+use App\Mcp\Tools\GetReleaseReport;
 use App\Mcp\Tools\GetRequirement;
 use App\Mcp\Tools\GetRun;
 use App\Mcp\Tools\GetTestcase;
@@ -61,7 +62,7 @@ class TmServer extends Server
         ListModules::class, ListStories::class, SearchWorkItems::class, GetWorkItem::class,
         SearchRequirements::class, GetRequirement::class,
         SearchTestcases::class, GetTestcase::class,
-        GetTraceability::class, SearchAutomation::class, SearchNotes::class, GetBatch::class,
+        GetTraceability::class, GetReleaseReport::class, SearchAutomation::class, SearchNotes::class, GetBatch::class,
         PushRequirements::class, PushTestcases::class, PushNotes::class,
         CreateWorkItem::class, UpdateWorkItem::class, AddComment::class,
         SearchRuns::class, GetRun::class, CreateRun::class, ReportResult::class, RequestUpload::class,

@@ -132,6 +132,7 @@ class ImportFiles
             ReportDocument::matches($content) => ReportDocument::class,
             BugDocument::matches($content) => BugDocument::class,
             ChecklistDocument::matches($content) => ChecklistDocument::class,
+            ImpactDocument::matches($content) => ImpactDocument::class,
             default => MarkdownDocument::class,
         };
 

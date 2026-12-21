@@ -14,6 +14,7 @@ import {
     ReviewPill,
     Tags,
 } from '@/components/asset-pills';
+import { CaseActionPill, NeedsReviewPill } from '@/components/change-pills';
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
@@ -31,6 +32,7 @@ import type {
     StoryRef,
     TreeModule,
 } from '@/types/asset';
+import type { CaseAction } from '@/types/change';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { CaseRun } from '@/types/run';
 
@@ -44,6 +46,8 @@ type Row = {
     tags: string[];
     review_status: ReviewStatus;
     deprecated: boolean;
+    /** Có change request chờ xem lại test case này */
+    flagged?: boolean;
 };
 
 type Item = Row & {
@@ -67,6 +71,14 @@ type Item = Row & {
     }[];
     stories: StoryRef[];
     runs: CaseRun[];
+    /** change request đang chờ xử lý test case này */
+    changes: {
+        id: number;
+        code: string;
+        title: string;
+        action: CaseAction;
+        reason: string | null;
+    }[];
 };
 
 const LEVELS = ['critical', 'high', 'medium', 'low'];
@@ -79,6 +91,7 @@ const FILTER_KEYS = [
     'tag',
     'review',
     'state',
+    'flag',
 ];
 
 /** Bước kế tiếp của từng trạng thái review: nháp → đang review → đã duyệt, hoặc trả về nháp */
@@ -144,6 +157,7 @@ function Detail({
             badges={
                 <>
                     {item.deprecated && <DeprecatedPill />}
+                    {item.changes.length > 0 && <NeedsReviewPill />}
                     <ReviewPill status={item.review_status} />
                     {canReview && (
                         <ReviewActions project={project} item={item} />
@@ -151,6 +165,22 @@ function Detail({
                 </>
             }
         >
+            {item.changes.map((c) => (
+                <div key={c.id} className="callout callout-amber">
+                    <div className="grid gap-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                            <CaseActionPill action={c.action} />
+                            <Link
+                                className="text-link"
+                                href={`/projects/${project}/requirements/change-requests/${c.id}`}
+                            >
+                                {c.code} · {c.title}
+                            </Link>
+                        </span>
+                        {c.reason && <Markdown inline text={c.reason} />}
+                    </div>
+                </div>
+            ))}
             <dl className="facts">
                 <Fact label="Requirement" wide>
                     {item.requirements.length === 0 && '—'}
@@ -334,7 +364,12 @@ export default function TestCases({
                             ),
                         },
                     ]}
-                    badges={(row) => row.deprecated && <DeprecatedPill />}
+                    badges={(row) => (
+                        <>
+                            {row.deprecated && <DeprecatedPill />}
+                            {row.flagged && <NeedsReviewPill />}
+                        </>
+                    )}
                     filterKeys={FILTER_KEYS}
                     filterFields={(apply) => (
                         <>
@@ -406,6 +441,18 @@ export default function TestCases({
                                     'audit.value',
                                 )}
                                 onChange={(state) => apply({ state })}
+                            />
+                            <FilterSelect
+                                id="f-flag"
+                                label={t('assets.flag')}
+                                value={filters.flag}
+                                options={[
+                                    {
+                                        value: 'review',
+                                        label: t('changes.needs_review'),
+                                    },
+                                ]}
+                                onChange={(flag) => apply({ flag })}
                             />
                         </>
                     )}

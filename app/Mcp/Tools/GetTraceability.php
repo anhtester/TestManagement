@@ -2,19 +2,17 @@
 
 namespace App\Mcp\Tools;
 
-use App\Enums\Automation;
-use App\Enums\RequirementStatus;
 use App\Ingest\Message;
-use App\Models\Requirement;
+use App\Reports\Traceability;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Collection;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+/** @phpstan-import-type Row from Traceability */
 #[Name('tm_get_traceability')]
-#[Description('Coverage from requirement to test case to automation. Without module: one summary row per module. With module: every requirement in use, with its test cases and how many of them are marked for automation.')]
+#[Description('Traceability computed from current data: story, requirement, test cases with their latest result, automation, and open bugs. Coverage per requirement is none, checklist, manual, partial, automated, or excluded. Without module: one summary per module. With module: every requirement.')]
 #[IsReadOnly]
 class GetTraceability extends TmTool
 {
@@ -35,38 +33,39 @@ class GetTraceability extends TmTool
         $project = $this->project();
         abort_unless($this->user()->canInProject($project, 'requirement.view'), 403, Message::get('denied', ['permission' => __('perm.requirement.view')]));
 
-        $requirements = Requirement::query()->where('project_id', $project->id)->where('status', '!=', RequirementStatus::Deprecated)
-            ->when($data['module'] ?? null, fn ($q, $module) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $module)->select('id')))
-            ->with(['module', 'testCases' => fn ($q) => $q->where('is_deprecated', false)->select(['test_cases.id', 'tc_id', 'automation'])])
-            ->orderByRaw('length(req_id)')->orderBy('req_id')->get(['id', 'module_id', 'req_id', 'title', 'status']);
+        $modules = $project->modules()->pluck('prefix', 'id');
+        $rows = Traceability::requirements($project, isset($data['module']) ? array_values($modules->filter(fn (string $prefix) => $prefix === $data['module'])->keys()->map(fn ($id): int => (int) $id)->all()) : null);
 
         if (! isset($data['module'])) {
-            return ['total' => $this->summary($requirements), 'modules' => $requirements->groupBy(fn (Requirement $r) => $r->module->prefix)->map(fn (Collection $rows) => $this->summary($rows))->all()];
+            $byModule = [];
+
+            foreach ($rows as $row) {
+                $byModule[(string) $modules[$row['module_id']]][] = $row;
+            }
+
+            return ['total' => $this->summary($rows), 'modules' => array_map($this->summary(...), $byModule)];
         }
 
-        $shown = ($data['only_gaps'] ?? false) ? $requirements->filter(fn (Requirement $r) => $r->testCases->isEmpty())->values() : $requirements;
+        $shown = ($data['only_gaps'] ?? false) ? array_filter($rows, fn (array $r) => in_array($r['coverage'], ['none', 'checklist'], true)) : $rows;
 
         return [
-            'module' => $data['module'],
-            'total' => $this->summary($requirements),
-            'requirements' => $shown->map(fn (Requirement $r) => [
-                'req_id' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value,
-                'test_cases' => $r->testCases->pluck('tc_id')->sort()->values()->all(),
-                'marked_for_automation' => $r->testCases->where('automation', Automation::Yes)->count(),
-            ])->all(),
+            'module' => $data['module'], 'total' => $this->summary($rows),
+            'requirements' => array_values(array_map(fn (array $r) => [
+                'req_id' => $r['key'], 'title' => $r['title'], 'status' => $r['status'], 'story' => $r['story']['code'] ?? $r['story']['key'] ?? null, 'coverage' => $r['coverage'],
+                'test_cases' => array_map(fn (array $c) => ['tc_id' => $c['key'], 'platform' => $c['platform'], 'last_result' => $c['result'], 'automated' => $c['automated']], $r['test_cases']),
+                'open_bugs' => array_column($r['open_bugs'], 'key'),
+            ], $shown)),
         ];
     }
 
     /**
-     * @param  Collection<int, Requirement>  $rows
-     * @return array{requirements: int, covered: int, with_automation: int}
+     * @param  list<Row>  $rows
+     * @return array<string, mixed>
      */
-    private function summary(Collection $rows): array
+    private function summary(array $rows): array
     {
-        return [
-            'requirements' => $rows->count(),
-            'covered' => $rows->filter(fn (Requirement $r) => $r->testCases->isNotEmpty())->count(),
-            'with_automation' => $rows->filter(fn (Requirement $r) => $r->testCases->contains('automation', Automation::Yes))->count(),
-        ];
+        $s = Traceability::summary($rows);
+
+        return ['requirements' => $s['in_scope'], 'covered' => $s['covered'], 'coverage' => $s['coverage'], 'test_cases' => $s['cases'], 'automated' => $s['automated'], 'last_results' => $s['results']];
     }
 }

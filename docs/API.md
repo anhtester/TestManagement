@@ -33,7 +33,7 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | `GET /projects/{mã}/automation/cases` | Trạng thái automate từng test case | `module` `platform` `kind=automated\|planned\|manual` `last` `flaky=yes` `q` |
 | `GET /projects/{mã}/requirements` | Danh sách requirement | `module` `platform` `status` `covered=yes\|no` `q` |
 | `GET /projects/{mã}/requirements/{REQ ID}` | Một requirement, kèm TC ID đang phủ | |
-| `GET /projects/{mã}/test-cases` | Danh sách test case | `module` `platform` `priority` `tag` `round` `state=active\|deprecated` `q` |
+| `GET /projects/{mã}/test-cases` | Danh sách test case | `module` `platform` `priority` `tag` `round` `state=active\|deprecated` `flag=review` `q` |
 | `GET /projects/{mã}/test-cases/{TC ID}` | Một test case | |
 | `GET /projects/{mã}/ambiguities` | Điểm chưa rõ (AMB) | `module` `status` `level` `q` |
 | `GET /projects/{mã}/risks` | Rủi ro (RISK) | `module` `q` |

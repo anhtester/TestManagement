@@ -80,6 +80,12 @@ class ProjectPolicy
         return $user->canInProject($project, 'test_run.manage') && $this->viewRuns($user, $project);
     }
 
+    /** Báo cáo gộp requirement với kết quả chạy nên cần xem được cả hai */
+    public function viewReports(User $user, Project $project): bool
+    {
+        return $this->viewRequirements($user, $project) && $this->viewRuns($user, $project);
+    }
+
     /** Mốc release, tiêu chí exit, bộ test, checklist */
     public function managePlans(User $user, Project $project): bool
     {

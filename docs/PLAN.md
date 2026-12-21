@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đã xong phần chính của giai đoạn 1 đến 5 (22-12-2026); kế tiếp là giai đoạn 6. Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đã xong phần chính của giai đoạn 1 đến 6 (22-12-2026); kế tiếp là giai đoạn 7. Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -131,7 +131,7 @@ Ba điểm then chốt:
 | 7 | Bug | **Bug là ticket loại Bug** (hạng mục 13), dùng chung trạng thái, comment, Kanban. Phần riêng của bug: gắn TC + REQ + run + kết quả FAIL, severity, môi trường, bước tái hiện, expected / actual, lịch sử retest. FAIL trong test run → người xác nhận → thành ticket Bug |
 | 8 | Runner & Job | Đăng ký runner, hàng đợi job, chọn agent, theo dõi tiến độ trực tiếp, huỷ job, nhật ký chạy |
 | 9 | Automation | Nhận kết quả từ CI, trạng thái automate của từng TC, phát hiện flaky qua nhiều lần chạy |
-| 10 | Truy vết & báo cáo | Chuỗi `Epic → Story → REQ → TC → run → Bug`, RTM tính trực tiếp (🔴 🟡 🟣 ⚪), dashboard tiến độ, báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi |
+| 10 | Truy vết & báo cáo | Chuỗi `Epic → Story → REQ → TC → run → Bug`, RTM tính trực tiếp (6 mức của repo skills: 🔴 chưa có TC · 🟠 chỉ checklist · 🟡 thủ công · 🟣 automate một phần · ✅ đã automate · ⏭️ loại trừ), dashboard tiến độ, báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi |
 | 11 | Cổng AI | **Thành phần lõi.** REST API và MCP server nhận dữ liệu AI đẩy **tự động, liên tục**: ghi theo lô, idempotent theo TC ID / REQ ID, kết quả từng dòng, giới hạn tần suất, quét bí mật. Token theo phạm vi, token "tin cậy". **Ghi thẳng + hoàn tác theo lô**; thao tác nguy hiểm vào hàng chờ duyệt. Màn danh sách lô, nhật ký hoạt động của agent |
 | 12 | Vận hành | Trình cài đặt web cho cPanel, sao lưu, cấu hình lưu trữ, thông báo email / Telegram |
 | 13 | Quản lý công việc | Ticket Epic / User Story / Task / Subtask / Bug, comment, backlog, Kanban. Chi tiết ở mục 4.1 |
@@ -175,7 +175,8 @@ Ba điểm then chốt:
 | `evidence/`, `video/` | `attachments` | Đa hình: gắn vào kết quả từng TC, ticket, comment |
 | `BUG_<module>_<ts>_<TC_ID>` | `work_items` (`type = bug`) + `bug_details` + `bug_retests` | Mã gốc lưu ở `external_code`. Evidence chỉ liên kết, không nhân bản |
 | Kết quả automation | `automation_runs` + `automation_results` | Mã hiển thị `<PROJECT>-A<số>`; nối về TC theo mã (`tc_key` = `testId`), không theo id, nên TC nhập sau vẫn khớp. Tách khỏi `test_runs`: số automation không cộng vào số chạy tay |
-| Ticket, impact, delta | `change_requests` | Đánh dấu TC cần xem lại; trỏ tới ticket nguồn trong `work_items` |
+| Ticket, impact, delta | `change_requests` + `change_request_requirements`, `change_request_cases` | Mỗi module một dòng như `impact_<TICKET>.md`. Test case bị ảnh hưởng tính từ requirement đổi hoặc lấy từ impact report; việc còn mở thì test case hiện cờ "Cần xem lại". Nối theo REQ ID, TC ID |
+| RTM, báo cáo | — | Tính trực tiếp, không lưu (`app/Reports/`): truy vết và mức độ phủ, go / no-go theo mốc, rủi ro release, xu hướng lỗi. Thang và ngưỡng lấy đúng `skills-coverage-traceability`, `skills-test-summary-reporter`, `skills-quality-insights` |
 | — | `work_items`, `work_item_comments`, `work_item_links`, `work_item_watchers`, `labels` | Quản lý công việc (mục 5.1) |
 | — | `ingest_batches` + `ingest_batch_items` | Lô ghi: mỗi lần tải file, gọi REST hay MCP là một lô. Cũng là **hàng chờ duyệt** (lô ở trạng thái `pending_review`). Mục 5.4 |
 | — | `runners`, `agent_jobs`, `agent_job_events` | Hàng đợi giao việc cho agent, mã job `<PROJECT>-J<số>`; nhật ký chạy giữ 90 ngày (`jobs` là bảng hàng đợi của Laravel) |
@@ -353,7 +354,8 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 |---|---|---|
 | `tm_list_modules`, `tm_search_requirements`, `tm_get_requirement`, `tm_search_testcases`, `tm_get_testcase`, `tm_search_notes` | Đọc | Tra cứu theo module, nền tảng, tag, REQ |
 | `tm_search_automation` | Đọc | Trạng thái automate từng TC theo kết quả CI, test không ổn định |
-| `tm_get_traceability` | Đọc | Độ phủ REQ → TC → automation của một module |
+| `tm_get_traceability` | Đọc | Truy vết REQ → TC → kết quả → bug và mức độ phủ, tính trên dữ liệu hiện tại |
+| `tm_get_release_report` | Đọc | Số liệu go / no-go và rủi ro của một mốc release |
 | `tm_list_stories`, `tm_get_work_item`, `tm_search_work_items` | Đọc | Tra Story, ticket theo project, module, trạng thái |
 | `tm_push_requirements` | Ghi | Thêm hoặc sửa REQ theo lô (kèm Story); trả kết quả từng dòng |
 | `tm_push_testcases` | Ghi | Thêm hoặc sửa TC theo lô; trả kết quả từng dòng. Thay cho `tm_propose_testcases` của plan gốc |

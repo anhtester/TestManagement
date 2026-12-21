@@ -5,6 +5,8 @@ namespace App\Queries;
 use App\Enums\Automation;
 use App\Enums\Platform;
 use App\Enums\Priority;
+use App\Models\ChangeRequest;
+use App\Models\ChangeRequestCase;
 use App\Models\Project;
 use App\Models\TestCase;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,6 +34,7 @@ class TestCaseQuery extends AssetQuery
             'tag' => ['nullable', 'string', 'max:100'],
             'round' => ['nullable', Rule::in(['V1', 'V2', 'V3', 'V4'])],
             'state' => ['nullable', Rule::in(['active', 'deprecated'])],
+            'flag' => ['nullable', Rule::in(['review'])], // có change request chờ xử lý
         ];
     }
 
@@ -50,7 +53,7 @@ class TestCaseQuery extends AssetQuery
      */
     public static function filtered(Project $project, array $filters): Builder
     {
-        $filters += array_fill_keys(['module', 'group', 'tag', 'state', ...array_keys(self::COLUMNS)], '');
+        $filters += array_fill_keys(['module', 'group', 'tag', 'state', 'flag', ...array_keys(self::COLUMNS)], '');
         $query = TestCase::query()->where('test_cases.project_id', $project->id);
 
         if ($filters['module'] !== '') {
@@ -76,6 +79,21 @@ class TestCaseQuery extends AssetQuery
             $query->where('test_cases.is_deprecated', $filters['state'] === 'deprecated');
         }
 
+        if ($filters['flag'] === 'review') {
+            $query->whereIn('test_cases.tc_id', self::flagged($project)->select('tc_key'));
+        }
+
         return $query;
+    }
+
+    /**
+     * Việc còn mở của mọi change request trong project (không tính change request trong thùng rác).
+     *
+     * @return Builder<ChangeRequestCase>
+     */
+    public static function flagged(Project $project): Builder
+    {
+        return ChangeRequestCase::query()->where('status', 'open')->whereNotNull('tc_key')
+            ->whereIn('change_request_id', ChangeRequest::query()->where('project_id', $project->id)->select('id'));
     }
 }

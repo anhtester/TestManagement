@@ -7,7 +7,6 @@ import CasePicker from '@/components/runs/case-picker';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
@@ -132,7 +131,9 @@ export default function ChecklistNew({
                             <Label htmlFor="cl-title">
                                 {t('checklists.name')}
                             </Label>
-                            <Input
+                            <Textarea
+                                rows={1}
+                                autosize
                                 id="cl-title"
                                 required
                                 maxLength={500}
@@ -140,7 +141,10 @@ export default function ChecklistNew({
                                 placeholder={t('checklists.name_placeholder')}
                                 aria-invalid={errors.title ? true : undefined}
                                 onChange={(e) =>
-                                    setData('title', e.target.value)
+                                    setData(
+                                        'title',
+                                        e.target.value.replace(/\n+/g, ' '),
+                                    )
                                 }
                             />
                             <InputError message={errors.title} />

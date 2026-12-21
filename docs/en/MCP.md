@@ -64,7 +64,8 @@ Never commit a token to Git. Keep any file that holds a plain token outside the 
 | `tm_add_comment` | Comment on a ticket; `@` + a full name notifies that person |
 | `tm_search_requirements`, `tm_get_requirement` | Find requirements and read them in full |
 | `tm_search_testcases`, `tm_get_testcase` | Find test cases and read them in full |
-| `tm_get_traceability` | REQ → TC → automation coverage of the project or one module |
+| `tm_get_traceability` | Requirement → test case → latest result → bug, with coverage levels, for the project or one module |
+| `tm_get_release_report` | Go / no-go figures of a release milestone: exit criteria, results by module, untested areas, open bugs, risk |
 | `tm_search_runs`, `tm_get_run` | Test runs; one test run with the result of each test case |
 | `tm_create_run` | Create a test run for one platform, choosing test cases by ID or by filter |
 | `tm_report_result` | Record Pass, Fail, Blocked, Skipped (up to 200 per batch); `finish` closes the test run |

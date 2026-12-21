@@ -9,6 +9,7 @@ use App\Enums\ReviewStatus;
 use App\Enums\RiskLevel;
 use App\Export\AssetExporter;
 use App\Http\Controllers\Controller;
+use App\Models\ChangeRequestCase;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -83,13 +84,14 @@ class TestCaseController extends Controller
             'review' => ['nullable', Rule::enum(ReviewStatus::class)],
             'tag' => ['nullable', 'string', 'max:100'],
             'state' => ['nullable', Rule::in(['active', 'deprecated'])],
+            'flag' => ['nullable', Rule::in(['review'])],
             'q' => ['nullable', 'string', 'max:100'],
             'open' => ['nullable', 'string', 'max:60'],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         return array_map(fn (string $key) => (string) ($data[$key] ?? ''), array_combine(
-            $keys = ['module', 'group', 'platform', 'priority', 'risk', 'automation', 'round', 'review', 'tag', 'state', 'q', 'open'], $keys,
+            $keys = ['module', 'group', 'platform', 'priority', 'risk', 'automation', 'round', 'review', 'tag', 'state', 'flag', 'q', 'open'], $keys,
         ));
     }
 
@@ -137,7 +139,10 @@ class TestCaseController extends Controller
         $rows = TestCase::query()->whereIn('id', $page->items())
             ->get(['id', 'tc_id', 'scenario', 'platform', 'priority', 'automation', 'tags', 'review_status', 'is_deprecated'])->keyBy('id');
 
+        $flagged = TestCaseQuery::flagged($project)->whereIn('tc_key', $rows->pluck('tc_id'))->pluck('id', 'tc_key');
+
         return TestCaseQuery::present($page, fn (int $id) => [
+            'flagged' => $flagged->has($rows[$id]->tc_id),
             'id' => $id,
             'key' => $rows[$id]->tc_id,
             'title' => $rows[$id]->scenario,
@@ -185,6 +190,8 @@ class TestCaseController extends Controller
             'updated_at' => $t->updated_at?->toIso8601String(),
             'module' => ['prefix' => $t->module->prefix, 'name' => $t->module->name],
             'runs' => LatestResults::history($project, $t->id),
+            'changes' => TestCaseQuery::flagged($project)->where('tc_key', $t->tc_id)->with('change')->get()
+                ->map(fn (ChangeRequestCase $c) => ['id' => $c->change_request_id, 'code' => $c->change->code, 'title' => $c->change->title, 'action' => $c->action, 'reason' => $c->reason])->all(),
             'group' => $t->group_code || $t->group_name ? ['code' => $t->group_code, 'name' => $t->group_name] : null,
             // REQ ID ghi trong test case là một phần nội dung nên luôn hiện; tên và link thì cần quyền xem requirement
             'requirements' => collect($t->req_ids ?? [])->merge($linked->keys())->unique()->values()->map(function (string $id) use ($linked, $seesRequirements) {

@@ -44,6 +44,9 @@ abstract class Document
     /** @var array{code: string, line: int, type: string|null, title: string, scope: string|null, items: list<array{line: int, no: int, error: string|null, attributes: array<string, mixed>}>, error: string|null}|null checklist_*.md */
     public ?array $checklist = null;
 
+    /** @var array{code: string, line: int, module: string|null, title: string, description: string|null, changed_on: string|null, requirements: array<string, string>, cases: list<array{tc_key: string|null, action: string, requirements: string|null, reason: string|null}>, error: string|null}|null impact_*.md */
+    public ?array $change = null;
+
     /** @var RunInfo|null lần chạy của execution_report.md */
     public ?array $run = null;
 
@@ -67,7 +70,7 @@ abstract class Document
     public function isEmpty(): bool
     {
         return $this->requirements === [] && $this->testCases === [] && $this->stories === []
-            && $this->notes === [] && $this->changes === [] && $this->run === null && $this->checklist === null && $this->bugs === [] && $this->bugStatuses === [] && $this->errors === [];
+            && $this->notes === [] && $this->changes === [] && $this->run === null && $this->checklist === null && $this->change === null && $this->bugs === [] && $this->bugStatuses === [] && $this->errors === [];
     }
 
     /** Thư mục hệ thống trong repo skills (_book-api), để so với namespace của project */

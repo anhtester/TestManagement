@@ -26,6 +26,7 @@ import {
     automationPages,
     planPages,
     projectTabs,
+    reportPages,
     requirementPages,
     ticketPages,
 } from '@/lib/project-tabs';
@@ -80,6 +81,9 @@ function usePages(): { url: string; label: string; icon: LucideIcon }[] {
                       ? [
                             ...planPages(project.code).slice(1),
                             ...automationPages(project.code).slice(1),
+                            ...(can.viewRequirements
+                                ? reportPages(project.code).slice(1)
+                                : []),
                             ...agentPages(project.code, can).slice(1),
                         ]
                       : []),

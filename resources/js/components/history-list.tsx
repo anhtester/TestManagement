@@ -24,7 +24,8 @@ export type HistoryType =
     | 'automation_run'
     | 'milestone'
     | 'test_suite'
-    | 'checklist';
+    | 'checklist'
+    | 'change_request';
 
 type HistoryRow = {
     id: number;

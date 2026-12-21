@@ -401,7 +401,9 @@ export default function MilestoneEdit({
                             </p>
                             {custom.map((c) => (
                                 <span key={c.id} className="flex gap-2">
-                                    <Input
+                                    <Textarea
+                                        rows={1}
+                                        autosize
                                         maxLength={500}
                                         value={c.text ?? ''}
                                         placeholder={t(

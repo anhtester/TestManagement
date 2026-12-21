@@ -144,7 +144,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 const UPDATED='22-12-2026';
 
 /* Giai đoạn đang làm. Việc còn sót của giai đoạn trước vẫn nằm trong danh sách, không kéo mốc này lùi lại. */
-const CURRENT=6;
+const CURRENT=7;
 
 const PHASES=[
 {id:0,name:'Chốt nền',goal:'Phạm vi, UI Kit, schema, hợp đồng ID, định dạng JSON giữa CLI và server, mockup các màn mới.'},
@@ -279,9 +279,9 @@ const ITEMS=[
 {p:6,g:9,s:'done',d:'22-12-2026',n:'Không ổn định = fail rồi pass khi chạy lại, hoặc lật từ 2 lần trong 10 lần chạy gần nhất',t:'Trạng thái automate từng test case, phát hiện flaky'},
 {p:6,g:5,s:'done',d:'22-12-2026',n:'Báo cáo go / no-go tính trực tiếp; ngoại lệ và quyết định do Project Manager ghi',t:'Mốc release, test plan, tiêu chí exit'},
 {p:6,g:5,s:'done',d:'22-12-2026',n:'Tạo từ test case hoặc nhập checklist_*.md; rà từng mục, ký nhận theo build',t:'Bộ regression, checklist dạng snapshot mã CL-…'},
-{p:6,g:2,s:'todo',t:'Change request: ticket, impact, delta; đánh dấu test case cần xem lại'},
-{p:6,g:10,s:'todo',n:'Chuỗi đầy đủ: Epic, Story, REQ, TC, run, Bug',t:'RTM tính trực tiếp với 4 mức độ phủ'},
-{p:6,g:10,s:'todo',t:'Báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi'},
+{p:6,g:2,s:'done',d:'22-12-2026',n:'Tạo trên web hoặc nhập impact_*.md; test case bị ảnh hưởng hiện cờ Cần xem lại tới khi xử lý xong',t:'Change request: ticket, impact, delta; đánh dấu test case cần xem lại'},
+{p:6,g:10,s:'done',d:'22-12-2026',n:'Chuỗi Epic, Story, REQ, TC, kết quả, Bug; dùng 6 mức độ phủ hiện hành của repo skills; xuất CSV',t:'RTM tính trực tiếp với 4 mức độ phủ'},
+{p:6,g:10,s:'done',d:'22-12-2026',n:'Go / no-go ở từng mốc release; rủi ro và xu hướng lỗi ở tab Báo cáo, đúng thang của repo skills',t:'Báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi'},
 
 {p:7,g:12,s:'todo',n:'Chuyển từ giai đoạn 1. Chưa có; chỉ cần khi đưa app lên hosting. Bản chạy ở máy không cần',t:'Gói cài đặt cho cPanel và trình cài đặt web'},
 {p:7,g:1,s:'todo',n:'Chuyển từ giai đoạn 3. Nên làm sau khi các màn hình đã ổn định',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
@@ -335,7 +335,9 @@ const LOG=[
 {d:'22-12-2026',t:'Giai đoạn 6: nhận kết quả CI (JUnit, Playwright JSON, Allure), trạng thái automate và test không ổn định'},
 {d:'22-12-2026',t:'Menu dự án chuyển thành menu con dọc trong sidebar. Mỗi loại ticket có nhãn màu riêng, Bug màu đỏ. Màn Ticket có nút Nhập file bug đọc BUG_*.md của repo skills.'},
 {d:'22-12-2026',t:'Trình soạn thảo có định dạng cho mô tả ticket, comment, bug, kết quả chạy, ghi chú: tiêu đề, danh sách, ô tick, bảng, khối mã, link, nhắc tên; vẫn lưu Markdown. Hộp Tạo ticket và Tạo bug rộng hai cột.'},
-{d:'22-12-2026',t:'Cài đặt giao diện có ô Cỡ chữ (12 đến 24px): đổi một số là chữ, icon, nút, ô nhập và dòng bảng cả phần mềm to nhỏ theo.'}
+{d:'22-12-2026',t:'Cài đặt giao diện có ô Cỡ chữ (12 đến 24px): đổi một số là chữ, icon, nút, ô nhập và dòng bảng cả phần mềm to nhỏ theo.'},
+{d:'22-12-2026',t:'Giai đoạn 6: mốc release với tiêu chí exit, bộ test chạy lại, checklist CL-…'}
+{d:'22-12-2026',t:'Giai đoạn 6: change request, truy vết RTM, rủi ro release, xu hướng lỗi. Xong giai đoạn 6'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

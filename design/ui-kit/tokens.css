@@ -142,7 +142,7 @@
   --chart-fail: #E5534B;
   --chart-block: #F2A33A;
   --chart-idle: #A3AEBE;
-  --chart-1: #3B8FE8; --chart-2: #34C79A; --chart-3: #F28A2E; --chart-4: #8B6CF6; /* cặp đầu: xanh dương + mint như dashboard LMS */
+  --chart-1: #3B8FE8; --chart-2: #34C79A; --chart-3: #F28A2E; --chart-4: #8B6CF6; --chart-pair: #F28A2E; /* cặp đầu: xanh dương + mint như dashboard LMS */
 }
 
 /* ---------- Chế độ tối ---------- */
@@ -186,7 +186,7 @@
   --chart-fail: #EF6A62;
   --chart-block: #F2B04A;
   --chart-idle: #64748B;
-  --chart-1: #5AA2EE; --chart-2: #3CCFA3; --chart-3: #F59A4A; --chart-4: #9E85F8;
+  --chart-1: #5AA2EE; --chart-2: #3CCFA3; --chart-3: #F59A4A; --chart-4: #9E85F8; --chart-pair: #E0822E;
 }
 
 /*

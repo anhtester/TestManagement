@@ -64,7 +64,8 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_add_comment` | Comment vào ticket; `@` + họ tên thì người đó nhận thông báo |
 | `tm_search_requirements`, `tm_get_requirement` | Tìm, đọc đầy đủ requirement |
 | `tm_search_testcases`, `tm_get_testcase` | Tìm, đọc đầy đủ test case |
-| `tm_get_traceability` | Độ phủ REQ → TC → automation của cả dự án hoặc một module |
+| `tm_get_traceability` | Truy vết requirement → test case → kết quả gần nhất → bug, kèm mức độ phủ, của cả dự án hoặc một module |
+| `tm_get_release_report` | Số liệu go / no-go của một mốc release: tiêu chí exit, kết quả theo module, phần chưa kiểm thử, bug mở, rủi ro |
 | `tm_search_runs`, `tm_get_run` | Các lần chạy; một lần chạy kèm kết quả từng test case |
 | `tm_create_run` | Tạo lần chạy cho một nền tảng, chọn test case theo mã hoặc theo bộ lọc |
 | `tm_report_result` | Ghi Pass, Fail, Blocked, Skipped (tối đa 200 mỗi lô); `finish` để kết thúc lần chạy |
