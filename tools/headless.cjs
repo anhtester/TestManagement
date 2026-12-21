@@ -13,7 +13,11 @@ const { chromium } = require(join(execSync('npm root -g', { encoding: 'utf8' }).
 
 (async () => {
   const run = (0, eval)(`(${readFileSync(process.argv[2], 'utf8').replace(/^\s*\/\*[\s\S]*?\*\//, '').trim().replace(/;$/, '')})`);
-  const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  const browser = await chromium.launch({
+    headless: true,
+    channel: 'chrome',
+    ignoreDefaultArgs: ['--hide-scrollbars'], // thấy thanh cuộn như trên máy người dùng
+  });
 
   try {
     const page = await (await browser.newContext({ viewport: { width: 1500, height: 950 }, bypassCSP: true })).newPage();

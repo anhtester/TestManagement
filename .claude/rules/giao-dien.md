@@ -39,6 +39,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Hướng dẫn cho người dùng xem ngay trong app** (người dùng yêu cầu 22-12-2026), ở trang Hướng dẫn kết nối (`/guides/*`, `App\Support\Guide`); giao diện không trỏ người dùng vào file trong repo. Nội dung là `docs/API.md`, `MCP.md`, `RUNNER.md` và bản English ở `docs/en/`: sửa một bản thì sửa cả hai (`GuideTest` bắt lệch).
 - **Mã và lệnh hiện trong khung `.codebox`** (người dùng yêu cầu 22-12-2026): tô màu bằng highlight.js (`lib/highlight.ts`, màu `--code-*`), nút Sao chép nằm **trong** khung, không đặt rời bên dưới. Dùng `components/copy-box.tsx`.
 - **Trang dài có mục lục thì mục đang đọc sáng theo khi cuộn** (`hooks/use-scroll-spy.ts`).
+- **Thanh cuộn** mảnh, không mũi tên hai đầu (người dùng yêu cầu 22-12-2026), định nghĩa một chỗ trong `components.css`. Không khai `scrollbar-width` / `scrollbar-color` ở nơi khác (trừ `scrollbar-width: none`): có là Chrome vẽ lại thanh cuộn hệ thống.
 - Mọi control dùng được bằng bàn phím: mũi tên, Enter, Esc, Tab; nhãn `<label for>` trỏ đúng ô.
 
 ## Chữ và bố cục

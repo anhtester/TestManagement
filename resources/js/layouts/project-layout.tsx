@@ -26,17 +26,58 @@ export default function ProjectLayout({
     const base = `/projects/${project.code}`;
     const nav = useRef<HTMLElement>(null);
 
-    // màn hẹp: thanh tab cuộn ngang, đưa tab đang mở vào giữa tầm nhìn
+    // không đủ chỗ cho mọi tab: đưa tab đang mở vào giữa, lăn chuột để cuộn ngang, mép còn tab thì mờ đi
     useEffect(() => {
         const bar = nav.current;
-        const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
 
-        if (bar && tab) {
+        if (!bar) {
+            return;
+        }
+
+        const tab = bar.querySelector<HTMLElement>('[aria-current="page"]');
+
+        if (tab) {
             bar.scrollLeft =
                 tab.offsetLeft -
                 bar.offsetLeft -
                 (bar.clientWidth - tab.offsetWidth) / 2;
         }
+
+        const end = () => bar.scrollWidth - bar.clientWidth;
+        const fade = () => {
+            const more = [
+                bar.scrollLeft > 1 && 'left',
+                bar.scrollLeft < end() - 1 && 'right',
+            ].filter(Boolean);
+            bar.toggleAttribute('data-more', more.length > 0);
+
+            if (more.length > 0) {
+                bar.dataset.more = more.join(' ');
+            }
+        };
+        const wheel = (e: WheelEvent) => {
+            const next = Math.max(
+                0,
+                Math.min(end(), bar.scrollLeft + e.deltaY),
+            );
+
+            // tới mép rồi thì để trang cuộn như thường
+            if (e.deltaX === 0 && !e.ctrlKey && next !== bar.scrollLeft) {
+                e.preventDefault();
+                bar.scrollLeft = next;
+            }
+        };
+        const resize = new ResizeObserver(fade);
+        fade();
+        resize.observe(bar);
+        bar.addEventListener('scroll', fade, { passive: true });
+        bar.addEventListener('wheel', wheel, { passive: false });
+
+        return () => {
+            resize.disconnect();
+            bar.removeEventListener('scroll', fade);
+            bar.removeEventListener('wheel', wheel);
+        };
     }, []);
 
     // đường dẫn: Project › CRM (mã project không dịch)

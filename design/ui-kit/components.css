@@ -315,7 +315,11 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .ico-red    { background: var(--fail-bg); color: var(--fail); }
 
 /* ---------- Tab, chọn đoạn ---------- */
-.tabs { display: flex; gap: var(--space-6); border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tabs { display: flex; gap: var(--space-6); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+/* nhiều tab quá bề ngang: không hiện thanh cuộn (nó chen giữa tab và đường kẻ), mép còn tab thì mờ đi */
+.tabs[data-more] { --fade-l: 0px; --fade-r: 0px; mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
+.tabs[data-more~="left"] { --fade-l: 56px; }
+.tabs[data-more~="right"] { --fade-r: 56px; }
 .tab {
   flex: none; /* nhiều tab thì thanh tab cuộn ngang, không ép chữ đè lên nhau */
   min-height: var(--control-lg); padding: 0; border: 0; border-bottom: 2px solid transparent;
@@ -452,10 +456,17 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
    ===================================================================== */
 
 /* ---------- Thanh cuộn ---------- */
-* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+/* Thanh cuộn: mảnh, không mũi tên hai đầu (người dùng yêu cầu 22-12-2026).
+   Không khai scrollbar-width / scrollbar-color cho Chrome, Edge, Safari: có là trình duyệt vẽ thanh cuộn hệ thống kèm mũi tên và bỏ qua phần dưới. */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; } }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+/* khung bo góc: thanh cuộn dừng trước góc bo, không đè lên đường cong */
+:is([role="dialog"], .modal, .card, .popover)::-webkit-scrollbar-track { margin-block: 14px; }
+.table-wrap::-webkit-scrollbar-track { margin-inline: 14px; }
 
 /* ---------- Dropdown (thay <select> của hệ điều hành) — kit.js: select[data-tm-select] ---------- */
 .dropdown { position: relative; }
