@@ -7,6 +7,7 @@ use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\ReviewStatus;
 use App\Enums\RiskLevel;
+use App\Export\AssetExporter;
 use App\Http\Controllers\Controller;
 use App\Models\Module;
 use App\Models\Project;
@@ -19,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** Xem test case đủ 13 cột (docs/PLAN.md mục 4, hạng mục 3). Dữ liệu vào bằng đường nhập; màn này chỉ đọc. */
 class TestCaseController extends Controller
@@ -54,6 +56,16 @@ class TestCaseController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.review_saved', ['key' => $case->tc_id])]);
 
         return back();
+    }
+
+    /** Xuất đúng những mục đang lọc ra Markdown, Excel hoặc CSV */
+    public function export(Request $request, Project $project): HttpResponse
+    {
+        $this->authorize('viewTestCases', $project);
+        $format = $request->validate(['format' => ['required', Rule::in(AssetExporter::FORMATS)]])['format'];
+        set_time_limit(120);
+
+        return (new AssetExporter($project))->testCases([...$this->filters($request), 'open' => ''], $format);
     }
 
     /** @return array<string, string> */

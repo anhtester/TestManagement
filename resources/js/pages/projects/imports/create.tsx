@@ -21,7 +21,24 @@ import type { FileReport, ImportFile, ImportResult } from '@/types/import';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 /** File không có một trong các cột này thì chắc chắn không có gì để nhập: khỏi gửi lên server */
-const HAS_TABLE = /TC ID|REQ ID|Story ID/;
+const HAS_TABLE = /TC ID|REQ ID|Story ID|Assumption tạm|Tóm tắt thay đổi/;
+
+const isExcel = (name: string) => /\.xlsx$/i.test(name);
+
+/** File Excel gửi đi dạng base64: đọc bằng data URL rồi bỏ phần đầu */
+function readBase64(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+            resolve(
+                typeof reader.result === 'string'
+                    ? reader.result.replace(/^[^,]*,/, '')
+                    : '',
+            );
+        reader.onerror = () => reject(reader.error ?? new Error());
+        reader.readAsDataURL(file);
+    });
+}
 
 export default function ImportCreate({
     project,
@@ -94,8 +111,11 @@ export default function ImportCreate({
         }
     };
 
-    const choose = async (picked: FileList | null) => {
-        const all = [...(picked ?? [])].filter((f) => /\.md$/i.test(f.name));
+    const choose = async (picked: FileList | null, folder: boolean) => {
+        // chọn cả thư mục thì chỉ lấy Markdown: file Excel lẫn trong đó thường không phải để nhập
+        const all = [...(picked ?? [])].filter((f) =>
+            (folder ? /\.md$/i : /\.(md|xlsx)$/i).test(f.name),
+        );
 
         if (!picked?.length) {
             return;
@@ -126,13 +146,15 @@ export default function ImportCreate({
         const read = await Promise.all(
             all.map(async (f) => ({
                 path: f.webkitRelativePath || f.name,
-                content: await f.text(),
+                content: isExcel(f.name) ? await readBase64(f) : await f.text(),
             })),
         );
-        const useful = read.filter((f) => HAS_TABLE.test(f.content));
+        const hasData = (f: ImportFile) =>
+            isExcel(f.path) || HAS_TABLE.test(f.content);
+        const useful = read.filter(hasData);
         setSkipped(
             read
-                .filter((f) => !HAS_TABLE.test(f.content))
+                .filter((f) => !hasData(f))
                 .map((f) => `${f.path}: ${t('ingest.no_table')}`),
         );
         const size = useful.reduce((n, f) => n + f.content.length, 0);
@@ -203,7 +225,9 @@ export default function ImportCreate({
                                     className="file__input"
                                     type="file"
                                     multiple
-                                    accept=".md"
+                                    accept={
+                                        kind === 'folder' ? '.md' : '.md,.xlsx'
+                                    }
                                     disabled={busy !== null}
                                     data-test={`import-${kind}`}
                                     // chọn cả thư mục docs/ của repo skills
@@ -211,7 +235,10 @@ export default function ImportCreate({
                                         ? { webkitdirectory: '' }
                                         : {})}
                                     onChange={(e) => {
-                                        void choose(e.target.files);
+                                        void choose(
+                                            e.target.files,
+                                            kind === 'folder',
+                                        );
                                         e.target.value = '';
                                     }}
                                 />
@@ -236,7 +263,7 @@ export default function ImportCreate({
                             </label>
                         ))}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <div className="grid gap-3">
                         <span className="muted">
                             {t('imports.template_help')}
                         </span>

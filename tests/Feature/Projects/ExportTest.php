@@ -1,0 +1,204 @@
+<?php
+
+namespace Tests\Feature\Projects;
+
+use App\Export\ExcelFile;
+use App\Ingest\TableDocument;
+use App\Models\IngestBatch;
+use App\Models\Project;
+use App\Models\Requirement;
+use App\Models\TestCase as TestCaseModel;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Tests\Concerns\ProjectFixtures;
+use Tests\TestCase;
+use ZipArchive;
+
+/** Xuất Markdown, Excel, CSV và nhập Excel: xuất ra rồi nhập lại phải không đổi gì (docs/PLAN.md mục 2.2). */
+class ExportTest extends TestCase
+{
+    use ProjectFixtures, RefreshDatabase;
+
+    private Project $project;
+
+    private User $pm;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->project = $this->project();
+        $this->pm = $this->member($this->project, ['project_manager']);
+        $module = $this->project->modules()->create(['prefix' => 'LOGIN', 'name' => 'Đăng nhập', 'folder' => 'login']);
+        $base = ['project_id' => $this->project->id, 'module_id' => $module->id];
+        $story = $this->project->workItems()->create(['number' => 1, 'type' => 'story', 'external_code' => 'STORY-LOGIN-01', 'title' => 'Giao diện', 'module_id' => $module->id]);
+
+        // cố ý có ô trống, dấu |, xuống dòng, công thức, và mục chỉ có trường tối thiểu
+        (new Requirement)->applyVersioned([...$base, 'req_id' => 'REQ-LOGIN-01', 'title' => 'Tab `CRM | Login`', 'acceptance_criteria' => 'Dòng 1<br>Dòng 2', 'platforms' => ['web'], 'story_id' => $story->id, 'source' => '—'], 'api');
+        (new Requirement)->applyVersioned([...$base, 'req_id' => 'REQ-LOGIN-02', 'title' => 'Dùng chung', 'platforms' => ['mobile', 'web'], 'status' => 'changed', 'status_note' => '18-08-2026'], 'api');
+        (new Requirement)->applyVersioned([...$base, 'req_id' => 'REQ-LOGIN-03', 'title' => 'Tối thiểu'], 'api');
+        $this->case($base, 1, ['group_code' => 'A', 'group_name' => 'Giao diện (Vòng 1)', 'round' => 'V1', 'steps' => '1. Mở<br>2. Nhìn', 'priority' => 'high', 'risk_level' => 'critical', 'automation' => 'yes', 'tags' => ['@Smoke', '@Web'], 'req_ids' => ['REQ-LOGIN-01', 'REQ-LOGIN-02']]);
+        $this->case($base, 2, ['test_data' => '=1+1']);
+        $this->case($base, 3, ['group_name' => 'POST /api/login', 'round' => 'V3', 'platform' => 'api', 'tags' => ['@Deprecated'], 'is_deprecated' => true]);
+        $this->project->notes()->create([...$base, 'kind' => 'ambiguity', 'code' => 'AMB-LOGIN-01', 'title' => 'Khoá sau mấy lần?', 'level' => 'elevated', 'status' => 'answered', 'status_note' => 'Đã trả lời 19-09-2026', 'conclusion' => '5 | 10']);
+        $this->project->notes()->create([...$base, 'kind' => 'risk', 'code' => 'RISK-LOGIN-01', 'title' => 'Dữ liệu chung']);
+        $this->actingAs($this->pm);
+    }
+
+    /**
+     * @param  array<string, int>  $base
+     * @param  array<string, mixed>  $data
+     */
+    private function case(array $base, int $n, array $data): void
+    {
+        (new TestCaseModel)->applyVersioned([...$base, 'tc_id' => "CRM_LOGIN_TC_00{$n}", 'platform' => 'web', 'scenario' => "Kịch bản {$n}", ...$data], 'api');
+    }
+
+    /** @return array<string, string> tên file => nội dung */
+    private function files(TestResponse $response): array
+    {
+        $response->assertOk();
+
+        if (! $response->baseResponse instanceof BinaryFileResponse) {
+            preg_match('/filename="?([^";]+)/', (string) $response->headers->get('Content-Disposition'), $m);
+
+            return [$m[1] => $response->streamedContent()];
+        }
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($response->baseResponse->getFile()->getPathname()));
+        $files = [];
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $files[(string) $zip->getNameIndex($i)] = (string) $zip->getFromIndex($i);
+        }
+
+        $zip->close();
+
+        return $files;
+    }
+
+    /**
+     * @param  array<string, string>  $files
+     * @return array{files: list<array{path: string, content: string}>}
+     */
+    private function payload(array $files): array
+    {
+        return ['files' => array_map(
+            fn ($path, $content) => ['path' => $path, 'content' => str_ends_with($path, '.xlsx') ? base64_encode($content) : $content], array_keys($files), $files,
+        )];
+    }
+
+    /**
+     * @param  array<string, string>  $files
+     * @return array<string, int>
+     */
+    private function totals(array $files): array
+    {
+        $totals = [];
+
+        foreach ($this->postJson('/projects/CRM/imports/preview', $this->payload($files))->assertOk()->json('files') as $file) {
+            $this->assertSame([], $file['errors'], $file['path']);
+
+            foreach ($file['stats'] as $key => $count) {
+                $totals[$key] = ($totals[$key] ?? 0) + $count;
+            }
+        }
+
+        return $totals;
+    }
+
+    public function test_markdown_and_excel_come_back_unchanged()
+    {
+        $markdown = $this->files($this->get('/projects/CRM/requirements/export?format=md'));
+        $this->assertEqualsCanonicalizing(['docs/requirements/login/REQUIREMENTS_LOGIN_SUMMARY.md', 'docs/requirements/login/web/requirements_login_web.md'], array_keys($markdown));
+        $this->assertSame(['created' => 0, 'updated' => 0, 'unchanged' => 7, 'blocked' => 0], $this->totals($markdown)); // 3 REQ, Story ở hai file, AMB, RISK
+
+        $markdown = $this->files($this->get('/projects/CRM/test-cases/export?format=md'));
+        $this->assertEqualsCanonicalizing(['docs/testcases/login/web/test_cases_login_web.md', 'docs/testcases/login/api/test_cases_login_api.md'], array_keys($markdown));
+        $this->assertStringContainsString("## Vòng 3\n\n### POST /api/login", $markdown['docs/testcases/login/api/test_cases_login_api.md']);
+        $this->assertSame(['created' => 0, 'updated' => 0, 'unchanged' => 3, 'blocked' => 0], $this->totals($markdown));
+
+        $excel = $this->files($this->get('/projects/CRM/test-cases/export?format=xlsx'));
+        $this->assertEqualsCanonicalizing(['test_cases_crm_web.xlsx', 'test_cases_crm_api.xlsx'], array_keys($excel));
+        $this->assertSame(3, $this->totals($excel)['unchanged']);
+        $this->assertSame(3, $this->totals($this->files($this->get('/projects/CRM/requirements/export?format=xlsx')))['unchanged']);
+
+        $log = DB::table('activity_log')->where('event', 'exported')->where('log_name', 'test_case')->orderBy('id')->first();
+        $this->assertSame(['md', 3], [json_decode($log->properties, true)['format'], json_decode($log->properties, true)['rows']]);
+        $this->get('/projects/CRM/audit?event=exported')->assertOk()->assertInertia(fn ($p) => $p->has('logs.data', 4));
+    }
+
+    public function test_export_follows_filters_and_permission()
+    {
+        $csv = $this->files($this->get('/projects/CRM/test-cases/export?format=csv&platform=web&q=TC_002'))['test_cases_crm.csv'];
+        $lines = array_map(fn ($l) => str_getcsv($l, escape: ''), array_filter(explode("\n", substr($csv, 3))));
+        $this->assertSame([TableDocument::TEST_CASE_COLUMNS, 'CRM_LOGIN_TC_002', "'=1+1"], [$lines[0], $lines[1][0], $lines[1][7]]);
+        $this->assertCount(2, $lines);
+
+        // đang lọc thì không kèm AMB, RISK của cả module
+        $one = $this->files($this->get('/projects/CRM/requirements/export?format=md&status=changed'));
+        $this->assertStringNotContainsString('AMB-LOGIN-01', (string) reset($one));
+        $this->assertStringContainsString('| REQ-LOGIN-02 | Dùng chung | Mobile · Web |', (string) reset($one));
+        $this->assertArrayHasKey('README.md', $this->files($this->get('/projects/CRM/requirements/export?format=md&q=khong co gi')));
+
+        $this->get('/projects/CRM/requirements/export?format=exe')->assertSessionHasErrors('format');
+        $this->actingAs(User::factory()->create())->get('/projects/CRM/test-cases/export?format=csv')->assertForbidden();
+    }
+
+    public function test_imports_excel_made_from_the_template()
+    {
+        $files = [];
+
+        foreach (['requirements', 'test_cases'] as $kind) {
+            $response = $this->get("/projects/CRM/imports/templates/{$kind}?format=xlsx")->assertOk();
+            $files["{$kind}_sample_web.xlsx"] = (string) $response->getContent();
+        }
+
+        $this->post('/projects/CRM/imports', $this->payload($files))->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(['upload_xlsx'], IngestBatch::query()->distinct()->pluck('source')->all());
+        $case = TestCaseModel::where('tc_id', 'CRM_SAMPLE_TC_001')->sole();
+        $this->assertSame(['web', '1. Bấm menu `Sản phẩm`<br>2. Nhìn bảng danh sách', ['@Smoke', '@Regression']], [$case->platform->value, $case->steps, $case->tags]);
+        $this->get('/projects/CRM/imports?source=upload_xlsx')->assertInertia(fn ($p) => $p->has('batches.data', 2));
+    }
+
+    public function test_excel_keeps_what_it_cannot_express_and_needs_a_platform_for_new_cases()
+    {
+        $row = fn (string $id, string $scenario) => [$id, '', 'LOGIN', 'High', $scenario, '', '', '', '', '', 'No', '', '@Smoke'];
+        $file = ExcelFile::content('TestCases', TableDocument::TEST_CASE_COLUMNS, [$row('CRM_LOGIN_TC_001', 'Đã sửa'), $row('CRM_LOGIN_TC_009', 'Mới')]);
+
+        $report = $this->postJson('/projects/CRM/imports/preview', $this->payload(['bo-test.xlsx' => $file]))->json('files.0');
+        $this->assertSame([true, 'updated', 'blocked'], [$report['needs_platform'], $report['rows'][0]['result'], $report['rows'][1]['result']]);
+
+        $payload = $this->payload(['bo-test.xlsx' => $file]);
+        $payload['files'][0]['platform'] = 'web';
+        $this->post('/projects/CRM/imports', $payload)->assertRedirect();
+        $case = TestCaseModel::where('tc_id', 'CRM_LOGIN_TC_001')->sole();
+        $this->assertSame(['Đã sửa', 'A', 'V1', null], [$case->scenario, $case->group_code, $case->round, $case->priority]);
+        $this->assertSame('web', TestCaseModel::where('tc_id', 'CRM_LOGIN_TC_009')->sole()->platform->value);
+
+        // thiếu cột thì báo, không đoán
+        $short = ExcelFile::content('TestCases', ['TC ID', 'Test Scenario'], [['CRM_LOGIN_TC_001', 'x']]);
+        $this->assertStringContainsString('Test Steps', $this->postJson('/projects/CRM/imports/preview', $this->payload(['a.xlsx' => $short]))->json('files.0.errors.0'));
+    }
+
+    public function test_rejects_files_that_are_not_plain_workbooks()
+    {
+        $send = fn (string $name, string $content) => $this->postJson('/projects/CRM/imports/preview', $this->payload([$name => $content]));
+        $send('a.xlsx', 'không phải excel')->assertStatus(422);
+        $send('a.php.xlsx', ExcelFile::content('TestCases', TableDocument::TEST_CASE_COLUMNS, []))->assertStatus(422);
+        $send('a.xlsm', 'x')->assertStatus(422);
+
+        // có macro bên trong
+        $path = (string) tempnam(sys_get_temp_dir(), 'tm-');
+        file_put_contents($path, ExcelFile::content('TestCases', TableDocument::TEST_CASE_COLUMNS, []));
+        $zip = new ZipArchive;
+        $zip->open($path);
+        $zip->addFromString('xl/vbaProject.bin', 'macro');
+        $zip->close();
+        $send('a.xlsx', (string) file_get_contents($path))->assertStatus(422);
+        unlink($path);
+    }
+}

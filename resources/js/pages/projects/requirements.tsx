@@ -268,6 +268,7 @@ export default function Requirements({
                     items={items}
                     project={project.code}
                     template="requirements"
+                    exportable
                     canImport={can.import}
                     labels={{
                         item: 'Requirement',

@@ -254,6 +254,10 @@ class IngestService
         }
 
         $report['rows'] = array_column($items, 0);
+        // Excel không nói nền tảng nhưng mọi test case đều đã có thì không phải hỏi
+        $report['needs_platform'] = $report['needs_platform'] && array_filter(
+            $d->testCases, fn ($entry) => ! isset($this->existing['test_case:'.$entry['key']]) || $d instanceof MarkdownDocument,
+        ) !== [];
         $report['new_modules'] = array_values(array_diff(array_keys($this->modules), array_keys($modulesBefore)));
 
         if ($batch !== null) {
@@ -286,6 +290,7 @@ class IngestService
 
         return IngestBatch::create([
             ...$this->origin->batchAttributes(),
+            ...($d instanceof ExcelDocument ? ['source' => 'upload_xlsx'] : []),
             'project_id' => $this->project->id, 'kind' => self::kind($d), 'user_id' => $this->user->id,
             'file_name' => $d->path === '' ? null : mb_substr($d->path, -255), 'platform' => $d->platform?->value, 'status' => 'applied',
         ]);
@@ -466,7 +471,7 @@ class IngestService
 
         // gọi API được phép chỉ gửi trường cần sửa, nhưng tạo mới thì phải đủ trường tối thiểu
         if ($model === null && $entry['required'] !== []) {
-            return $blocked(Message::get('required', ['fields' => implode(', ', $entry['required'])]));
+            return $blocked($entry['required'] === ['platform'] ? Message::get('no_platform') : Message::get('required', ['fields' => implode(', ', $entry['required'])]));
         }
 
         $trashed = $model?->deleted_at !== null;

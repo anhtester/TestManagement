@@ -284,6 +284,7 @@ export default function TestCases({
                     items={items}
                     project={project.code}
                     template="test_cases"
+                    exportable
                     canImport={can.import}
                     labels={{
                         item: 'Test case',

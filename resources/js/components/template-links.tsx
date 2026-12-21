@@ -4,7 +4,9 @@ import { useT } from '@/lib/i18n';
 
 export type TemplateKind = 'requirements' | 'test_cases';
 
-/** Nút tải file mẫu, đặt ở mọi chỗ mời người dùng nhập file. Mã project đã điền sẵn trong file. */
+/**
+ * Nút tải file mẫu Markdown và Excel, đặt ở mọi chỗ mời người dùng nhập file. Mã project đã điền sẵn trong file.
+ */
 export default function TemplateLinks({
     projectCode,
     kinds = ['requirements', 'test_cases'],
@@ -15,19 +17,25 @@ export default function TemplateLinks({
     const t = useT();
 
     return (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid gap-3">
             {kinds.map((kind) => (
-                <Button key={kind} size="sm" asChild>
-                    {/* tải file: đi thẳng tới server, không qua Inertia */}
-                    <a
-                        href={`/projects/${projectCode}/imports/templates/${kind}`}
-                        download
-                        data-test={`template-${kind}`}
-                    >
-                        <Download />
-                        {t(`imports.template.${kind}`)}
-                    </a>
-                </Button>
+                <div key={kind} className="flex flex-wrap items-center gap-3">
+                    <span>{t(`imports.template.${kind}`)}</span>
+                    {(['md', 'xlsx'] as const).map((format) => (
+                        <Button key={format} size="sm" asChild>
+                            {/* tải file: đi thẳng tới server, không qua Inertia */}
+                            <a
+                                href={`/projects/${projectCode}/imports/templates/${kind}${format === 'xlsx' ? '?format=xlsx' : ''}`}
+                                download
+                                data-test={`template-${kind}-${format}`}
+                                aria-label={`${t(`imports.template.${kind}`)} ${t(`imports.format.${format}`)}`}
+                            >
+                                <Download />
+                                {t(`imports.format.${format}`)}
+                            </a>
+                        </Button>
+                    ))}
+                </div>
             ))}
         </div>
     );

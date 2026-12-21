@@ -18,7 +18,8 @@ enum RequirementStatus: string
             str_contains($cell, '🔴') => self::Deprecated,
             str_contains($cell, '🟡') => self::Changed,
             str_contains($cell, '🟢') => self::Active,
-            default => self::Unverified,
+            // Excel: gõ chữ thay cho ký hiệu
+            default => self::tryFrom(strtolower(trim($cell))) ?? self::Unverified,
         };
     }
 

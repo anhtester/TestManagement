@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * (docs/PLAN.md mục 6.2). Việc ghi do IngestService làm, cùng bộ luật với nhập file.
  *
  * @phpstan-import-type FileReport from IngestService
- * @phpstan-import-type File from MarkdownFiles
+ * @phpstan-import-type File from ImportFiles
  */
 class PushService
 {
@@ -77,7 +77,7 @@ class PushService
      */
     public function files(Project $project, ApiToken $token, User $owner, array $files, bool $dryRun, ?string $agent = null, ?string $model = null): array
     {
-        $documents = MarkdownFiles::read($files);
+        $documents = ImportFiles::read($files);
         $byPath = $filesByPath = [];
 
         foreach ($documents as $i => $document) {
@@ -100,7 +100,7 @@ class PushService
             foreach ($reasons as $path => $reason) {
                 $plan = $reports[$path];
                 $blocked = array_column(array_filter($plan['rows'], fn ($row) => $row['result'] === 'blocked'), 'line');
-                $payload = ['file' => MarkdownFiles::parkable($filesByPath[$path], $blocked)];
+                $payload = ['file' => ImportFiles::parkable($filesByPath[$path], $blocked)];
                 $batch = $this->park($project, $owner, IngestService::kind($byPath[$path]), $payload, $plan, $origin, $reason);
                 $batch->update(['file_name' => mb_substr($path, -255), 'platform' => $byPath[$path]->platform?->value]);
                 $reports[$path] = [...$plan, 'batch' => $batch->code];
@@ -201,7 +201,7 @@ class PushService
      */
     private static function document(array $payload): Document
     {
-        return isset($payload['file']) ? MarkdownFiles::document($payload['file']) : new JsonDocument($payload);
+        return isset($payload['file']) ? ImportFiles::document($payload['file']) : new JsonDocument($payload);
     }
 
     private function lockPending(IngestBatch $batch): IngestBatch

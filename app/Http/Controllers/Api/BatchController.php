@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PushRequest;
-use App\Ingest\MarkdownFiles;
+use App\Ingest\ImportFiles;
 use App\Ingest\Payload;
 use App\Ingest\PushService;
 use App\Models\IngestBatch;
@@ -41,7 +41,7 @@ class BatchController extends Controller
     public function files(Request $request, Project $project, PushService $push): JsonResponse
     {
         $data = $request->validate([
-            ...MarkdownFiles::rules(), 'dry_run' => ['boolean'], 'agent' => ['nullable', 'string', 'max:50'], 'model' => ['nullable', 'string', 'max:100'],
+            ...ImportFiles::rules(), 'dry_run' => ['boolean'], 'agent' => ['nullable', 'string', 'max:50'], 'model' => ['nullable', 'string', 'max:100'],
         ]);
         set_time_limit(300);
         $results = $push->files(

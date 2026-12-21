@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import ExportMenu from '@/components/export-menu';
 import { HistoryList } from '@/components/history-list';
 import type { HistoryType } from '@/components/history-list';
 import Markdown from '@/components/markdown';
@@ -77,6 +78,7 @@ export default function AssetBrowser<T extends Row>({
     project,
     template,
     canImport,
+    exportable = false,
 }: {
     url: string;
     filters: AssetFilters;
@@ -105,6 +107,8 @@ export default function AssetBrowser<T extends Row>({
     project: string;
     template: TemplateKind;
     canImport: boolean;
+    /** Có nút Xuất (requirement, test case) */
+    exportable?: boolean;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -285,6 +289,9 @@ export default function AssetBrowser<T extends Row>({
                                 <FilterX />
                                 {t('audit.clear')}
                             </Button>
+                        )}
+                        {exportable && (
+                            <ExportMenu url={url} filters={filters} />
                         )}
                     </div>
                     <ModuleSelects {...treeProps} groupTitle={labels.group} />

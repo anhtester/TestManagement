@@ -25,6 +25,14 @@ trait HasVersions
         return $snapshot;
     }
 
+    /** Trống là trống: null, chuỗi rỗng và danh sách rỗng không tính là khác nhau, để file và API không đánh nhau */
+    private static function sameValue(mixed $a, mixed $b): bool
+    {
+        $plain = fn (mixed $value): mixed => $value === '' || $value === [] ? null : $value;
+
+        return json_encode($plain($a)) === json_encode($plain($b));
+    }
+
     /**
      * Các trường sẽ đổi nếu gán $attributes; không đụng tới bản ghi.
      *
@@ -36,7 +44,7 @@ trait HasVersions
         $before = $this->versionSnapshot();
         $after = (clone $this)->fill($attributes)->versionSnapshot();
 
-        return array_values(array_filter(static::VERSIONED_FIELDS, fn ($f) => json_encode($after[$f]) !== json_encode($before[$f])));
+        return array_values(array_filter(static::VERSIONED_FIELDS, fn ($f) => ! self::sameValue($after[$f], $before[$f])));
     }
 
     /**
@@ -53,7 +61,7 @@ trait HasVersions
         $after = $this->versionSnapshot();
         $changed = $creating ? array_keys($after) : array_keys(array_filter(
             $after,
-            fn ($v, $k) => json_encode($v) !== json_encode($before[$k] ?? null),
+            fn ($v, $k) => ! self::sameValue($v, $before[$k] ?? null),
             ARRAY_FILTER_USE_BOTH,
         ));
 

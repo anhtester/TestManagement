@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Enums\Platform;
 use App\Enums\RequirementStatus;
+use App\Export\AssetExporter;
 use App\Http\Controllers\Controller;
 use App\Models\Module;
 use App\Models\Project;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** Xem requirement (docs/PLAN.md mục 4, hạng mục 2). Dữ liệu vào bằng đường nhập; màn này chỉ đọc. */
 class RequirementController extends Controller
@@ -64,6 +66,16 @@ class RequirementController extends Controller
         return WorkItem::query()->where('project_id', $project->id)->where('type', 'story')
             ->orderByRaw('length(external_code)')->orderBy('external_code')->get(['id', 'external_code', 'title', 'number'])
             ->map(fn (WorkItem $s) => ['id' => $s->id, 'code' => $s->external_code ?? "{$project->code}-{$s->number}", 'title' => $s->title])->all();
+    }
+
+    /** Xuất đúng những mục đang lọc ra Markdown, Excel hoặc CSV */
+    public function export(Request $request, Project $project): HttpResponse
+    {
+        $this->authorize('viewRequirements', $project);
+        $format = $request->validate(['format' => ['required', Rule::in(AssetExporter::FORMATS)]])['format'];
+        set_time_limit(120);
+
+        return (new AssetExporter($project))->requirements([...$this->filters($request), 'open' => ''], $format);
     }
 
     /** @return array<string, string> */

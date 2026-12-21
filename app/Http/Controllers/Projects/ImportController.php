@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Export\ExcelFile;
 use App\Http\Controllers\Controller;
+use App\Ingest\ImportFiles;
 use App\Ingest\IngestService;
-use App\Ingest\MarkdownDocument;
-use App\Ingest\MarkdownFiles;
+use App\Ingest\MarkdownTables;
 use App\Ingest\PushService;
+use App\Ingest\TableDocument;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\Project;
@@ -27,7 +29,7 @@ class ImportController extends Controller
 {
     private const STATUSES = ['pending_review', 'applied', 'reverted', 'rejected', 'blocked'];
 
-    private const SOURCES = ['upload_md', 'api', 'mcp'];
+    private const SOURCES = ['upload_md', 'upload_xlsx', 'api', 'mcp'];
 
     public function __construct(private IngestService $ingest, private PushService $push) {}
 
@@ -75,11 +77,22 @@ class ImportController extends Controller
         ]);
     }
 
-    /** File mẫu Markdown, mã project điền sẵn vào TC ID. Module trong mẫu là SAMPLE nên không đụng tới module thật. */
-    public function template(Project $project, string $kind): HttpResponse
+    /** File mẫu Markdown hoặc Excel (?format=xlsx, cùng dữ liệu ví dụ), mã project điền sẵn vào TC ID. Module trong mẫu là SAMPLE nên không đụng tới module thật. */
+    public function template(Request $request, Project $project, string $kind): HttpResponse
     {
         $this->authorize('view', $project);
         $markdown = str_replace('{{CODE}}', $project->code, (string) file_get_contents(resource_path("templates/import/{$kind}.md")));
+
+        if ($request->query('format') === 'xlsx') {
+            $columns = $kind === 'test_cases' ? TableDocument::TEST_CASE_COLUMNS : TableDocument::REQUIREMENT_COLUMNS;
+            $tables = array_filter(MarkdownTables::read($markdown), fn (array $table) => $table['headers'] === $columns);
+            $rows = array_merge(...array_map(fn (array $table) => array_map(fn (array $row) => array_values($row['cells']), $table['rows']), array_values($tables)));
+
+            return response(ExcelFile::content($kind === 'test_cases' ? 'TestCases' : 'Requirements', $columns, $rows), 200, [
+                'Content-Type' => ExcelFile::MIME,
+                'Content-Disposition' => 'attachment; filename="'.$kind.'_sample_web.xlsx"',
+            ]);
+        }
 
         return response($markdown, 200, [
             'Content-Type' => 'text/markdown; charset=UTF-8',
@@ -191,13 +204,13 @@ class ImportController extends Controller
     }
 
     /**
-     * @return array{0: list<MarkdownDocument>, 1: bool}
+     * @return array{0: list<TableDocument>, 1: bool}
      */
     private function input(Request $request): array
     {
-        $data = $request->validate([...MarkdownFiles::rules(), 'accept_suspects' => ['boolean']]);
+        $data = $request->validate([...ImportFiles::rules(excel: true), 'accept_suspects' => ['boolean']]);
 
-        return [MarkdownFiles::read(array_values($data['files'])), (bool) ($data['accept_suspects'] ?? false)];
+        return [ImportFiles::read(array_values($data['files'])), (bool) ($data['accept_suspects'] ?? false)];
     }
 
     /** @return array<string, mixed> */

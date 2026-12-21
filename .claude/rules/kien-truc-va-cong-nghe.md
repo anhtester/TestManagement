@@ -14,7 +14,7 @@ Chi tiết ở mục 3, 7 và 8 của `docs/PLAN.md`.
 
 | Tầng | Chốt dùng |
 |---|---|
-| Backend | Laravel 13, PHP 8.4+, Fortify, Sanctum, spatie/laravel-permission, spatie/laravel-activitylog, laravel/mcp |
+| Backend | Laravel 13, PHP 8.4+, Fortify, Sanctum, spatie/laravel-permission, spatie/laravel-activitylog, laravel/mcp, openspout (Excel) |
 | Cơ sở dữ liệu | MySQL 8 / MariaDB 10.6+ |
 | Frontend | Inertia + React 19 + TypeScript + Vite + Tailwind + shadcn/ui |
 | Thư viện giao diện | lucide-react, TanStack Table + Virtual, Recharts, cmdk, react-hook-form + zod, dnd-kit, react-markdown + rehype-sanitize, sonner, Motion |

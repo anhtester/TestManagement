@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đang code giai đoạn 2 (giai đoạn 1 đã xong phần chính; phần nhập Markdown và màn xem, REST API kèm token và hàng chờ duyệt đã xong). Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đã xong giai đoạn 2 (21-12-2026); giai đoạn 1 đã xong phần chính; kế tiếp là giai đoạn 3. Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -87,7 +87,7 @@ Requirement và test case vào hệ thống bằng ba đường, **cùng một b
 | `TestCases` (13 cột) | TC ID · REQ ID · Module · Risk Level · Test Scenario · Pre-Condition · Test Steps · Test Data · Expected Result · Priority · Automation · Auto Type · Tags |
 | `Requirements` (7 cột) | REQ ID · Tên yêu cầu · Mô tả · Acceptance Criteria · Trạng thái · Cập nhật lần cuối · Nguồn |
 
-Thông tin Markdown mang ngoài bảng (nền tảng ở tên file, nhóm "Nhóm A — …", Story ở tiêu đề mục) thì Excel không có cột: **nền tảng chọn ở màn tải lên; nhóm và Story gắn trên web sau khi nhập**, hoặc nhập bằng Markdown để có đủ. Xuất Excel dùng đúng mẫu này để nhập lại được.
+Thông tin Markdown mang ngoài bảng (nền tảng ở tên file, nhóm "Nhóm A — …", Story ở tiêu đề mục) thì Excel không có cột: **nền tảng chọn ở màn tải lên; nhóm và Story gắn trên web sau khi nhập**, hoặc nhập bằng Markdown để có đủ. Test case đã có thì nhập Excel giữ nguyên nền tảng, nhóm, vòng, Story đang có. Xuất Excel dùng đúng mẫu này để nhập lại được; mỗi nền tảng một file, tên file nói nền tảng.
 
 ## 3. Kiến trúc tổng thể
 
@@ -417,7 +417,7 @@ Yêu cầu chạy được trên cPanel quyết định phần lớn lựa chọ
 | MCP server | laravel/mcp |
 | Lưu evidence | Flysystem (có sẵn trong Laravel) |
 | Hàng đợi job | Queue của Laravel |
-| Đọc / ghi Excel `.xlsx` | **Chưa chốt** (mục 11); đề xuất `openspout/openspout` |
+| Đọc / ghi Excel `.xlsx` | `openspout/openspout` 5 |
 
 ### 7.2. Thư viện frontend
 
@@ -486,7 +486,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
   - **Chặn file chạy được**: chương trình và bộ cài (exe, msi, bat, ps1, dll, apk…), script (js, php, sh, py…), trang web và SVG, macro Office. Chặn theo đuôi file (xét mọi đoạn: `a.pdf.exe`, `a.php.jpg`), theo loại nội dung thật đọc từ file, và theo dấu hiệu mã chạy được trong file (`MZ`, `#!`, `<?php`, `<script`).
   - Lưu ngoài webroot, tên file ngẫu nhiên, đuôi theo nội dung thật; chỉ phục vụ qua URL ký có hạn, kèm CSP `sandbox`. Ảnh được vẽ lại để bỏ siêu dữ liệu.
   - Mọi phản hồi có header `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
-  - File Excel: chỉ đọc giá trị ô, **không tính công thức**, không theo liên kết ngoài; khi xuất, ô bắt đầu bằng `=`, `+`, `-`, `@` được chèn dấu `'` để chặn chèn công thức.
+  - File Excel: chỉ đọc giá trị ô, **không tính công thức**, không theo liên kết ngoài; file có macro bị chặn. Khi xuất: Excel ghi mọi ô là ô chữ nên không ô nào chạy như công thức; CSV không có kiểu ô nên ô bắt đầu bằng `=`, `+`, `-`, `@` được chèn dấu `'`.
 - **Hiển thị**: nội dung TC, **mô tả ticket và comment** có Markdown và `<br>`, phải lọc HTML trước khi hiển thị (rehype-sanitize, cùng một component); link ngoài mở với `rel="noopener noreferrer"`; ảnh trong Markdown chỉ nhận đính kèm của hệ thống; bật CSP.
 - **`@mention`**: chỉ gợi ý và thông báo cho thành viên của project đó, không lộ danh sách người dùng toàn hệ thống.
 - **Bí mật**: bước nhập quét giá trị trông như mật khẩu, token và chặn lại; mô tả ticket và comment được quét cùng bộ luật, **cảnh báo trước khi lưu**; hệ thống không lưu credential của agent.
@@ -674,7 +674,7 @@ Lý do của thứ tự:
 | 8 | Story point, time tracking | **Chưa làm**. Xét lại cùng sprint ở giai đoạn 7 |
 | 9 | Bug có bộ trạng thái riêng (New, Reopened, Won't fix…) hay dùng chung | **Dùng chung** bộ 6 trạng thái; kết luận xử lý ghi ở `bug_details.resolution` (fixed, won't fix, duplicate, cannot reproduce). Ánh xạ khi nhập: 🔴 Đang mở → To Do, 🟡 Chờ retest → Testing, đã đóng → Done |
 | 10 | Epic khi nhập từ repo skills (repo không có mã Epic) | Không tự tạo. Story nhập vào chưa thuộc Epic nào; người dùng gom Epic trên web |
-| 11 | Thư viện đọc / ghi Excel (thêm công nghệ mới vào stack) | `openspout/openspout`: nhẹ, đọc theo dòng, hợp shared hosting. Phương án khác: `phpoffice/phpspreadsheet` (nặng hơn, nhiều tính năng hơn) |
+| 11 | Thư viện đọc / ghi Excel (thêm công nghệ mới vào stack) | **Đã dùng** (21-12-2026) `openspout/openspout`: nhẹ, đọc theo dòng, hợp shared hosting. Phương án khác: `phpoffice/phpspreadsheet` (nặng hơn, nhiều tính năng hơn) |
 | 12 | Ngưỡng "thay đổi lớn" khiến lô của token thường phải chờ duyệt | Lô sửa **trên 200 bản ghi đã có**, hoặc trên 30% và ít nhất 10 test case của một module. Tạo mới không tính. Project Manager chỉnh theo project ở tab API |
 | 13 | "Deprecated hàng loạt" là từ mấy dòng | Từ **10 test case / requirement** trong một lô. Dưới mức đó ghi thẳng, vì gắn `@Deprecated` là việc thường ngày của repo skills |
 | 14 | Bug do agent mở sau lần chạy: vào Kanban ngay hay chờ người xác nhận (plan gốc: chờ xác nhận) | Theo quyết định ghi thẳng: **vào ngay** ở To Do, gắn cờ nguồn gốc AI và lọc được "chưa ai xác nhận" |
