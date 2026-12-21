@@ -17,6 +17,8 @@ abstract class TmRunTool extends TmWriteTool
     {
         $key = $request->validate(['run' => ['required', 'string', 'max:120']])['run'];
 
+        $this->ensureJobRun($key);
+
         return TestRun::query()->forKey($this->project(), $key)->firstOrFail()->setRelation('project', $this->project());
     }
 

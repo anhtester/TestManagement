@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đã xong phần chính của giai đoạn 1, 2, 3 và 4 (21-12-2026); kế tiếp là giai đoạn 5. Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đã xong phần chính của giai đoạn 1 đến 5 (22-12-2026); kế tiếp là giai đoạn 6. Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -177,7 +177,7 @@ Ba điểm then chốt:
 | Ticket, impact, delta | `change_requests` | Đánh dấu TC cần xem lại; trỏ tới ticket nguồn trong `work_items` |
 | — | `work_items`, `work_item_comments`, `work_item_links`, `work_item_watchers`, `labels` | Quản lý công việc (mục 5.1) |
 | — | `ingest_batches` + `ingest_batch_items` | Lô ghi: mỗi lần tải file, gọi REST hay MCP là một lô. Cũng là **hàng chờ duyệt** (lô ở trạng thái `pending_review`). Mục 5.4 |
-| — | `runners`, `jobs` | Hàng đợi giao việc cho agent |
+| — | `runners`, `agent_jobs`, `agent_job_events` | Hàng đợi giao việc cho agent, mã job `<PROJECT>-J<số>`; nhật ký chạy giữ 90 ngày (`jobs` là bảng hàng đợi của Laravel) |
 | — | `api_tokens`, `activity_log` | Bảo mật và audit log (spatie/laravel-activitylog) |
 | — | `roles`, `permissions`, `model_has_roles`, `model_has_permissions` (spatie, team = project), `member_permission_denials` | Vai trò theo project là bộ quyền mặc định; quyền bật thêm và tắt bớt theo từng người (mục 9.1) |
 | — | `notifications` | Thông báo trong app (bảng chuẩn của Laravel) |
@@ -346,7 +346,7 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 
 ### 6.3. Công cụ MCP
 
-Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket, run và bug đã có; runner ở giai đoạn 5.
+Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket, run và bug đã có.
 
 | Công cụ | Quyền | Mô tả |
 |---|---|---|
@@ -364,30 +364,33 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 | `tm_request_upload` | Ghi | Xin URL tải evidence lên, không gửi file qua MCP |
 | `tm_create_bug`, `tm_retest_bug` | Ghi | Mở ticket loại Bug gắn TC, run; ghi kết quả retest |
 | `tm_search_runs`, `tm_get_run` | Đọc | Danh sách lần chạy, kết quả từng TC |
-| `tm_next_job`, `tm_update_job` | Runner | Nhận việc và báo tiến độ |
+
+Nhận job và báo tiến độ **không phải công cụ MCP** (đổi 22-12-2026, plan gốc có `tm_next_job`, `tm_update_job`): việc đó do chương trình runner làm qua REST, không phải model. Agent chạy job chỉ thấy các công cụ ghi mà workflow cần.
 
 Mọi công cụ ghi đi qua cổng ở mục 6.2. **Không có công cụ phục hồi, xoá vĩnh viễn, hoàn tác lô, duyệt lô, quản lý token hay thành viên.** Plan gốc ghi "MCP không có công cụ xoá": nay có `tm_trash_items` nhưng chỉ đưa vào thùng rác và mặc định chờ duyệt.
 
 ### 6.4. Runner
 
-Luồng khi bấm "Chạy" trên web:
+Cài đặt, bảo mật từng lớp, giao thức: [RUNNER.md](RUNNER.md). Luồng khi giao từ web:
 
-1. QA chọn test case, chọn runner và agent, bấm chạy.
+1. QA mở lần chạy test, bấm **Giao cho agent**, chọn runner, agent và các lựa chọn có sẵn.
 2. Server tạo job trong hàng đợi.
-3. Runner lấy job, gọi agent CLI ở chế độ không tương tác trong thư mục repo skills, với workflow nằm trong danh sách cho phép (ví dụ `/execute-test-cases`).
-4. Agent chạy test bằng Playwright MCP hoặc Appium MCP như hiện tại, ghi kết quả từng TC về hệ thống qua MCP.
+3. Runner lấy job, **tự dựng câu lệnh** và gọi agent CLI ở chế độ không tương tác trong thư mục repo skills. Workflow phải có trong danh sách ở cả server lẫn runner; hiện có `/execute-test-cases` cho `web` và `mobile`.
+4. Agent chạy test bằng Playwright MCP hoặc Appium MCP như hiện tại, ghi kết quả từng TC về hệ thống qua MCP bằng **token riêng của job**: mang quyền người giao, chỉ ghi vào lần chạy đó, hết hạn cùng job.
 5. Web hiện tiến độ, ảnh và video; TC FAIL do agent báo thành ticket Bug mang cờ nguồn gốc AI, mang dấu "Chưa xác nhận" tới khi có người xác nhận.
 
 | Agent | Chạy không tương tác | Cấu hình MCP | Skills |
 |---|---|---|---|
 | Claude Code | `claude -p` | `.mcp.json` | `.claude/skills/` |
 | Codex CLI | `codex exec` | `config.toml` | `.agents/skills/` |
-| Antigravity | Có tài liệu headless cho CLI, cần xác minh cú pháp | `.agents/mcp_config.json` | `.agents/skills/` |
+| Antigravity | `agy -p` | `.agents/mcp_config.json` | `.agents/skills/` |
+
+**Runner là của từng người** (22-12-2026): mặc định chỉ chủ máy giao job được, vì agent chạy bằng tài khoản AI của họ. Chủ máy bật dùng chung được khi agent dùng API key của tổ chức.
 
 ### 6.5. Việc cần làm ở repo skills
 
 - Đã có (21-12-2026): skill nền tảng `skills-test-management-sync`, workflow `/sync-test-management`, lệnh `scripts/test-management/tm.mjs`.
-- Thêm `AGENTS.md` trỏ về `CLAUDE.md`, đưa skills sang `.agents/skills/` (hoặc sinh bản sao tự động) để Codex và Antigravity dùng chung nội dung.
+- Đã có (22-12-2026): `tm-runner`; `AGENTS.md` trỏ về `CLAUDE.md`; `.agents/skills/` gồm 45 file ngắn **trỏ về** `.claude/skills/`, sinh bằng `scripts/agent-skills/build.mjs`. Không chép nội dung để hai bản không lệch nhau, không dùng symlink vì Antigravity bỏ qua junction của Windows.
 - MCP của hệ thống khai riêng từng máy bằng `claude mcp add` (màn tạo token đưa sẵn lệnh), không khai trong `.mcp.json` của repo: ai không dùng TestManagement sẽ gặp lỗi kết nối mỗi lần mở phiên.
 - Các workflow hiện có không phải sửa.
 - Các skill Jira của repo skills (`fetch-jira-requirements`, `skills-jira-integration`, `import-test-results-xray`) **không dùng với hệ thống này**: ticket nằm ngay trong hệ thống, agent đọc qua MCP (`tm_get_work_item`). Repo skills giữ nguyên các skill đó cho ai vẫn dùng Jira.
@@ -543,7 +546,8 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Test case | Review (duyệt) | ✔ | ✔ | — | ✔ |
 | Test run | Xem kết quả, evidence | ✔ | ✔ | ✔ | ✔ |
 | Test run | Tạo, phân công, chấm kết quả, tải evidence | ✔ | ✔ | — | — |
-| Runner (giai đoạn 5) | Đăng ký runner, giao job cho agent | ✔ | ✔ | — | — |
+| Runner | Đăng ký runner của mình; giao job cho agent (cần cả quyền chấm kết quả); xem job và nhật ký chạy thì theo quyền xem test case | ✔ | ✔ | — | — |
+| Runner | Gỡ runner, dừng job của người khác (theo quyền quản lý token) | ✔ | — | — | — |
 | Token API / MCP | Tạo, thu hồi token của mình (quyền không vượt vai trò của mình) | ✔ | ✔ | ✔ | ✔ |
 | Token API / MCP | Đánh dấu "tin cậy"; thu hồi token của người khác | ✔ | — | — | — |
 | Hàng chờ duyệt | Xem lô của mình | ✔ | ✔ | ✔ | ✔ |
@@ -706,8 +710,8 @@ Các quyết định khác chốt cùng ngày 21-12-2026:
 
 | Điểm | Vì sao |
 |---|---|
-| Lệnh headless và đường dẫn skills của Antigravity | Các nguồn hiện có mâu thuẫn nhau |
-| Chạy `claude -p` tự động bằng gói thuê bao hay bắt buộc API key | Tài liệu chính thức và hướng dẫn cộng đồng nói khác nhau; runner nên hỗ trợ cả hai |
+| ~~Lệnh headless và đường dẫn skills của Antigravity~~ Đã xác minh bằng tài liệu 22-12-2026: `agy -p`, `.agents/skills/`, quyền theo `--settings` | Còn phải **chạy thật** trên máy có cài Antigravity; Codex cũng vậy |
+| ~~Chạy `claude -p` tự động bằng gói thuê bao hay bắt buộc API key~~ Đã xác minh 22-12-2026: người dùng tự đăng nhập gói của mình trên máy mình thì được, tính vào hạn mức của gói | Không được dùng gói cá nhân chạy việc cho người khác, hệ thống không được thu hay chuyển tiếp đăng nhập |
 | ~~Phiên bản và khả năng của gói MCP cho Laravel~~ Đã xác minh 21-12-2026: `laravel/mcp` 1.4, HTTP không trạng thái, chạy được với Claude Code | Cần chạy được ở chế độ HTTP không trạng thái trên shared hosting. **Phải xong trước giai đoạn 3** vì MCP đề xuất REQ / TC đã kéo lên |
 | Hosting gửi được email (SMTP) | Lời mời tài khoản và đặt lại mật khẩu phụ thuộc email; cần kiểm trước giai đoạn 1 phần quản lý người dùng |
 | Giới hạn tải lên của hosting dự định dùng | App chốt 10 MB / file (`public/.user.ini`, `.htaccess` nâng giới hạn PHP); còn cần xem hosting thật cho phép tới đâu, evidence đã tải chia khúc 1 MB (`UPLOAD_CHUNK_KB`) nên hosting giới hạn thấp vẫn nhận được file 10 MB; muốn nhận video lớn hơn thì tăng `UPLOAD_MAX_KB` |

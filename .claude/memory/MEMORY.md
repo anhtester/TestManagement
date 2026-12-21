@@ -11,4 +11,5 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Canvas mockup](mockup-canvas.md) — link, riêng tư, dựng từ type, cần đăng nhập để xem
 - [Chạy app](chay-app.md) — PATH PHP hỏng, database MySQL đã migrate, chạy thử bằng SQLite tạm, bộ dò cả app
 - [Tự bật môi trường](tu-bat-moi-truong.md) — Claude tự bật MySQL, chạy app, mở giao diện full maximize; không nhờ người dùng bật WAMP
+- [Runner và job](runner-va-job.md) — giai đoạn 5: quyết định chờ góp ý, cách thử thật với agent, Codex / Antigravity chưa chạy thật
 - [Quản lý công việc](quan-ly-cong-viec.md) — không dùng Jira; ticket Epic/Story/Task/Subtask/Bug + Kanban; Story là gốc; vai trò Admin / PM / QA / Dev / BA; thùng rác 30 ngày; lập kế hoạch bằng model Fable

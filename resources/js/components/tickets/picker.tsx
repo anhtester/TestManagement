@@ -3,6 +3,7 @@ import { Command } from 'cmdk';
 import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { returnFocusForKeyboard } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
 import { matches } from '@/lib/search';
 
@@ -34,6 +35,7 @@ function PickerPopover({
             </PopoverPrimitive.Trigger>
             <PopoverPrimitive.Portal>
                 <PopoverPrimitive.Content
+                    onCloseAutoFocus={returnFocusForKeyboard}
                     align="start"
                     sideOffset={6}
                     collisionPadding={8}

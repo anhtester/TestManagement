@@ -1,5 +1,6 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePoll } from '@inertiajs/react';
 import {
+    Bot,
     CircleCheck,
     CirclePlay,
     ListPlus,
@@ -9,6 +10,8 @@ import {
     UserRound,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { JobStatusPill } from '@/components/agents/pills';
+import StartJob from '@/components/agents/start-job';
 import { Fact } from '@/components/asset-browser';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -45,6 +48,7 @@ import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { matches } from '@/lib/search';
+import type { Job } from '@/types/job';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import { OUTCOMES } from '@/types/run';
 import type {
@@ -66,6 +70,10 @@ type Props = {
     open: string;
     members: Member[];
     modules: ModuleRef[];
+    /** job đang chờ hoặc đang chạy trên lần chạy này */
+    job: Pick<Job, 'number' | 'key' | 'status'> | null;
+    /** workflow giao được cho agent với nền tảng này; null khi không có hoặc không có quyền */
+    workflow: string | null;
 };
 
 type Filter = Outcome | 'untested' | '';
@@ -451,6 +459,8 @@ export default function RunShow({
     open,
     members,
     modules,
+    job,
+    workflow,
 }: Props) {
     const t = useT();
     const locale = useLocale();
@@ -528,6 +538,21 @@ export default function RunShow({
         }
     }, [open, run.id]);
 
+    // agent đang làm: lấy kết quả mới định kỳ
+    const working = job !== null;
+    const { start, stop } = usePoll(
+        8000,
+        { only: ['job', 'run', 'stats', 'results', 'item'] },
+        { autoStart: false },
+    );
+    useEffect(() => {
+        if (working) {
+            start();
+        }
+
+        return stop;
+    }, [working, start, stop]);
+
     const toRetest = stats.fail + stats.blocked;
 
     return (
@@ -549,6 +574,22 @@ export default function RunShow({
                     <h2 className="text-2xl font-bold break-words">
                         {run.name}
                     </h2>
+                    {job && (
+                        <div
+                            className="callout callout-blue flex-wrap items-center"
+                            data-test="active-job"
+                        >
+                            <Bot className="i" aria-hidden="true" />
+                            <strong>{t('jobs.active')}</strong>
+                            <JobStatusPill status={job.status} />
+                            <Link
+                                className="text-link"
+                                href={`/projects/${project.code}/jobs/${job.number}`}
+                            >
+                                {t('jobs.active_open', { key: job.key })}
+                            </Link>
+                        </div>
+                    )}
                     <div className="grid gap-2">
                         <ResultBar stats={stats} />
                         <OutcomeLegend stats={stats} />
@@ -656,6 +697,17 @@ export default function RunShow({
                                             })}
                                         </Button>
                                     )}
+                                    {isOpen &&
+                                        !job &&
+                                        workflow &&
+                                        stats.untested > 0 && (
+                                            <StartJob
+                                                project={project.code}
+                                                run={run}
+                                                untested={stats.untested}
+                                                workflow={workflow}
+                                            />
+                                        )}
                                     <Button
                                         variant={isOpen ? 'success' : 'outline'}
                                         data-test="toggle-status"
@@ -737,7 +789,8 @@ export default function RunShow({
                             </section>
                         ) : item ? (
                             <RunItemPanel
-                                key={`${item.id}-${run.status}`}
+                                // agent vừa chấm đúng mục đang mở: vẽ lại theo kết quả mới
+                                key={`${item.id}-${run.status}-${item.source === 'ai' ? item.executed_at : ''}`}
                                 project={project.code}
                                 run={run}
                                 item={item}

@@ -53,6 +53,16 @@ class SecretScanner
         return $found;
     }
 
+    /** Che mọi giá trị trông như bí mật; dùng cho chữ của agent, nơi chặn cả dòng thì mất nhật ký. */
+    public static function redact(string $text): string
+    {
+        foreach (self::CERTAIN as $kind => $pattern) {
+            $text = (string) preg_replace($pattern, $kind === 'url_password' ? '://•••@' : '•••', $text);
+        }
+
+        return (string) preg_replace_callback(self::PASSWORD, fn (array $m): string => self::looksReal($m[1]) ? str_replace($m[1], '•••', $m[0]) : $m[0], $text);
+    }
+
     private static function looksReal(string $value): bool
     {
         return preg_match('/\p{L}/u', $value) && preg_match('/\d/', $value)

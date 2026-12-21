@@ -162,24 +162,24 @@ export default function Notes({
                         isRisk
                             ? []
                             : [
-                                  { label: t('audit.field.status') },
-                                  { label: t('audit.field.level'), wide: true },
-                              ]
-                    }
-                    cells={(row) =>
-                        isRisk
-                            ? []
-                            : [
-                                  row.status && (
-                                      <NoteStatusPill
-                                          key="status"
-                                          status={row.status}
-                                      />
-                                  ),
-                                  <NoteLevelDot
-                                      key="level"
-                                      level={row.level}
-                                  />,
+                                  {
+                                      id: 'status',
+                                      label: t('audit.field.status'),
+                                      cell: (row) =>
+                                          row.status && (
+                                              <NoteStatusPill
+                                                  status={row.status}
+                                              />
+                                          ),
+                                  },
+                                  {
+                                      id: 'level',
+                                      label: t('audit.field.level'),
+                                      wide: true,
+                                      cell: (row) => (
+                                          <NoteLevelDot level={row.level} />
+                                      ),
+                                  },
                               ]
                     }
                     filterKeys={isRisk ? [] : ['status', 'level']}

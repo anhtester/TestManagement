@@ -2,6 +2,7 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
+import { returnFocusForKeyboard } from '@/lib/focus';
 import { hexToHsv, hsvToHex, normHex } from '@/lib/color';
 import type { Hsv } from '@/lib/color';
 import { useT } from '@/lib/i18n';
@@ -93,6 +94,7 @@ export default function ColorPicker({
             </PopoverPrimitive.Trigger>
             <PopoverPrimitive.Portal>
                 <PopoverPrimitive.Content
+                    onCloseAutoFocus={returnFocusForKeyboard}
                     align="start"
                     sideOffset={6}
                     collisionPadding={8}

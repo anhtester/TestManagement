@@ -1,12 +1,16 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Clock, FileInput, Plus } from 'lucide-react';
 import BatchStatus, { useBatchName } from '@/components/batch-status';
+import ColumnMenu from '@/components/column-menu';
+import DataTable from '@/components/data-table';
+import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import { StatPills } from '@/components/import-rows';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import TemplateLinks from '@/components/template-links';
 import { Button } from '@/components/ui/button';
+import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
@@ -46,6 +50,52 @@ export default function ImportIndex({
             ),
             { preserveState: true, preserveScroll: true, replace: true },
         );
+
+    const columns = useColumns<ImportBatch & { id: string }>('imports', [
+        {
+            id: 'time',
+            label: t('audit.time'),
+            cell: (b) => (
+                <>
+                    <span className="block whitespace-nowrap">
+                        {formatDateTime(b.created_at, locale)}
+                    </span>
+                    <span className="text-[var(--muted)]">
+                        {b.user ?? t('audit.system')}
+                    </span>
+                </>
+            ),
+        },
+        {
+            id: 'file',
+            label: t('imports.file'),
+            cell: (b) => (
+                <>
+                    <Link
+                        href={`${base}/${b.code}`}
+                        className="text-link [overflow-wrap:anywhere]"
+                    >
+                        {nameOf(b)}
+                    </Link>
+                    <span className="block text-[var(--muted)]">
+                        {t(`imports.kind.${b.kind}`)}
+                        {b.platform && ` · ${b.platform}`}
+                        {b.model && ` · ${b.model}`}
+                    </span>
+                </>
+            ),
+        },
+        {
+            id: 'result',
+            label: t('imports.result'),
+            cell: (b) => <StatPills stats={b.stats} />,
+        },
+        {
+            id: 'status',
+            label: t('imports.status'),
+            cell: (b) => <BatchStatus status={b.status} />,
+        },
+    ]);
 
     return (
         <>
@@ -92,7 +142,19 @@ export default function ImportIndex({
                         </div>
                     )}
                     {(filtered || batches.data.length > 0) && (
-                        <div className="filters__grid items-start">
+                        <FilterBar
+                            id="imports"
+                            active={
+                                [filters.status, filters.source].filter(Boolean)
+                                    .length
+                            }
+                            onClear={
+                                filtered
+                                    ? () => apply({ status: '', source: '' })
+                                    : undefined
+                            }
+                            end={<ColumnMenu columns={columns} />}
+                        >
                             <FilterSelect
                                 id="batch-status"
                                 label={t('imports.status')}
@@ -113,7 +175,7 @@ export default function ImportIndex({
                                 }))}
                                 onChange={(source) => apply({ source })}
                             />
-                        </div>
+                        </FilterBar>
                     )}
                     {batches.data.length === 0 && filtered ? (
                         <div className="empty">{t('common.no_results')}</div>
@@ -136,64 +198,14 @@ export default function ImportIndex({
                             )}
                         </div>
                     ) : (
-                        <div className="table-wrap">
-                            <table className="table" style={{ minWidth: 860 }}>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">{t('audit.time')}</th>
-                                        <th scope="col">{t('imports.file')}</th>
-                                        <th scope="col">
-                                            {t('imports.result')}
-                                        </th>
-                                        <th scope="col">
-                                            {t('imports.status')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {batches.data.map((b) => (
-                                        <tr key={b.code}>
-                                            <td>
-                                                <span className="block whitespace-nowrap">
-                                                    {formatDateTime(
-                                                        b.created_at,
-                                                        locale,
-                                                    )}
-                                                </span>
-                                                <span className="text-[var(--muted)]">
-                                                    {b.user ??
-                                                        t('audit.system')}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <Link
-                                                    href={`${base}/${b.code}`}
-                                                    className="font-semibold [overflow-wrap:anywhere] text-[var(--accent)]"
-                                                >
-                                                    {nameOf(b)}
-                                                </Link>
-                                                <span className="block text-[var(--muted)]">
-                                                    {t(
-                                                        `imports.kind.${b.kind}`,
-                                                    )}
-                                                    {b.platform &&
-                                                        ` · ${b.platform}`}
-                                                    {b.model && ` · ${b.model}`}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <StatPills stats={b.stats} />
-                                            </td>
-                                            <td>
-                                                <BatchStatus
-                                                    status={b.status}
-                                                />
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                        <DataTable
+                            columns={columns}
+                            rows={batches.data.map((b) => ({
+                                ...b,
+                                id: b.code,
+                            }))}
+                            minWidth={860}
+                        />
                     )}
                     <Pager page={batches} />
                 </section>

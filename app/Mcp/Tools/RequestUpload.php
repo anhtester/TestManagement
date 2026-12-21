@@ -28,6 +28,7 @@ class RequestUpload extends TmWriteTool
     protected function run(Request $request): array
     {
         $data = $request->validate(UploadTargets::rules());
+        $this->ensureJobRun($data['run'] ?? null);
         $this->throttle();
 
         return app(UploadTargets::class)->request($this->project(), $this->user(), $data);

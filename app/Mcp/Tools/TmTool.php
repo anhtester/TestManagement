@@ -40,6 +40,11 @@ abstract class TmTool extends Tool
             return false;
         }
 
+        // agent chạy job: chỉ ghi được bằng những công cụ workflow đó cần
+        if ($token->kind === 'job' && static::ABILITY === 'write' && ! in_array($this->name(), $token->job?->writeTools() ?? [], true)) {
+            return false;
+        }
+
         foreach (static::PERMISSIONS as $permission) {
             if ($user->canInProject($token->project_id, $permission)) {
                 return true;
@@ -77,6 +82,17 @@ abstract class TmTool extends Tool
     protected function project(): Project
     {
         return $this->token()->project;
+    }
+
+    /** Agent chạy job chỉ ghi vào lần chạy được giao. */
+    protected function ensureJobRun(?string $run): void
+    {
+        $token = $this->token();
+
+        if ($token->kind === 'job' && $run !== null) {
+            $own = $token->job?->testRun?->setRelation('project', $this->project());
+            abort_unless($own !== null && in_array($run, [$own->key(), $own->external_code], true), 403, __('mcp.other_run', ['run' => $own?->key() ?? '—']));
+        }
     }
 
     /** Request cho các lớp App\Queries: chỉ mang số trang */

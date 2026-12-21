@@ -80,6 +80,18 @@ class ProjectPolicy
         return $user->canInProject($project, 'test_run.manage') && $this->viewRuns($user, $project);
     }
 
+    /** Đăng ký runner trên máy của mình */
+    public function manageRunners(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'runner.manage');
+    }
+
+    /** Giao lần chạy cho agent: agent ghi kết quả bằng quyền của người giao nên phải có cả quyền chấm kết quả */
+    public function runJobs(User $user, Project $project): bool
+    {
+        return $this->manageRunners($user, $project) && $this->manageRuns($user, $project);
+    }
+
     public function editRequirements(User $user, Project $project): bool
     {
         return $user->canInProject($project, 'requirement.edit');

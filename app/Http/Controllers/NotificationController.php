@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AgentJob;
 use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
@@ -24,10 +25,21 @@ class NotificationController extends Controller
         $items = WorkItem::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.work_item_id')->filter()->unique())->get()->keyBy('id');
 
         $runs = TestRun::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.test_run_id')->filter()->unique())->get()->keyBy('id');
+        $jobs = AgentJob::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.agent_job_id')->filter()->unique())->with('testRun')->get()->keyBy('id');
 
         return response()->json(['data' => [
             'unread' => $user->unreadNotifications()->count(),
-            'items' => $rows->filter(fn (DatabaseNotification $n) => $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $projects): array {
+            'items' => $rows->filter(fn (DatabaseNotification $n) => $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0) || $jobs->has($n->data['agent_job_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $jobs, $projects): array {
+                if ($job = $jobs->get($n->data['agent_job_id'] ?? 0)) {
+                    $code = $projects[$job->project_id];
+
+                    return [
+                        'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => null,
+                        'key' => "{$code}-J{$job->number}", 'title' => $job->testRun?->name, 'read' => $n->read_at !== null,
+                        'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/jobs/{$job->number}",
+                    ];
+                }
+
                 if ($run = $runs->get($n->data['test_run_id'] ?? 0)) {
                     $code = $projects[$run->project_id];
 

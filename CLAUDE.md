@@ -14,7 +14,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đã xong phần chính của giai đoạn 1 đến 4 (tới test run, bug, evidence, dashboard) ngày 21-12-2026; kế tiếp là giai đoạn 5 (runner). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
+Đã xong phần chính của giai đoạn 1 đến 5 (tới runner và hàng đợi job cho agent) ngày 22-12-2026; kế tiếp là giai đoạn 6 (automation, báo cáo). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
 
 ## Bản đồ repo
 
@@ -23,12 +23,14 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `docs/PLAN.md` | Kế hoạch đầy đủ: mục tiêu, hợp đồng dữ liệu, kiến trúc, chức năng, dữ liệu, AI, công nghệ, bảo mật, lộ trình |
 | `docs/API.md` | Hướng dẫn gọi REST API: token, đọc, ghi theo lô, chờ duyệt |
 | `docs/MCP.md` | Hướng dẫn nối AI agent qua MCP: cấu hình từng agent, danh sách công cụ |
+| `docs/RUNNER.md` | Runner: cài đặt, giao job, bảo mật, giao thức, thêm workflow |
 | `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |
 | `app/`, `routes/`, `database/` | Backend Laravel 13 (Fortify, Inertia 3); cài đặt cá nhân ở `app/Support/Preferences.php` |
 | `app/Ingest/` | Cổng nhập dùng chung cho file và API: đọc Markdown / Excel / JSON, quét bí mật, ghi theo lô, chờ duyệt, hoàn tác |
 | `app/Mcp/` | MCP server và công cụ `tm_*`; lớp mỏng gọi lại `app/Ingest/` và `app/Queries/` |
 | `app/WorkItems/` | Nghiệp vụ ticket: tạo, sửa, kéo thả, comment, đính kèm, thông báo, quyền theo loại ticket; web, API và MCP cùng gọi vào đây |
 | `app/TestRuns/` | Nghiệp vụ lần chạy test: tạo, phân công, chấm kết quả, tải evidence chia khúc; web, API, MCP và nhập báo cáo cùng gọi vào đây |
+| `app/Runners/` | Runner và hàng đợi job giao cho agent; danh sách workflow, lựa chọn ở `config/runner.php`. Chương trình runner nằm ở repo skills |
 | `app/Backup/` | Sao lưu cơ sở dữ liệu ra `.sql` bằng PHP thuần (trang Quản trị → Sao lưu dữ liệu) |
 | `app/Export/` | Xuất Markdown, Excel, CSV; file xuất ra phải nhập lại được mà không đổi gì |
 | `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API |

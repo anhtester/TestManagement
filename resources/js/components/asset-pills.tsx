@@ -41,7 +41,7 @@ function Pill({
 }
 
 const STATUS: Record<RequirementStatus, [string, LucideIcon]> = {
-    active: ['pill-teal', CheckCircle2],
+    active: ['pill-blue', CheckCircle2],
     changed: ['pill-amber', Pencil],
     deprecated: ['pill-red', Archive],
     unverified: ['', CircleHelp],

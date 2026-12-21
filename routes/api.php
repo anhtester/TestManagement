@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\RunController;
+use App\Http\Controllers\Api\RunnerController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\WorkItemController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('projects/{project}/runs/{key}', [RunController::class, 'show']);
         Route::get('projects/{project}/changes', [AssetController::class, 'changes']);
         Route::get('projects/{project}/batches/{code}', [BatchController::class, 'show']);
+    });
+
+    // tm-runner: token riêng, chỉ hỏi việc và báo tiến độ (docs/RUNNER.md)
+    Route::prefix('runner')->middleware(['throttle:api-read', 'token:runner'])->group(function () {
+        Route::post('hello', [RunnerController::class, 'hello']);
+        Route::post('jobs/next', [RunnerController::class, 'next']);
+        Route::post('jobs/{number}/events', [RunnerController::class, 'events'])->whereNumber('number');
+        Route::post('jobs/{number}/finish', [RunnerController::class, 'finish'])->whereNumber('number');
     });
 
     Route::middleware(['throttle:api-write', 'token:write'])->group(function () {

@@ -286,21 +286,32 @@ export default function Requirements({
                         })}`
                     }
                     columns={[
-                        { label: t('audit.field.status') },
-                        { label: 'Test case', wide: true },
-                        { label: t('audit.field.platforms'), wide: true },
-                    ]}
-                    cells={(row) => [
-                        <RequirementStatusPill
-                            key="status"
-                            status={row.status}
-                        />,
-                        row.test_cases > 0 ? (
-                            formatNumber(row.test_cases, locale)
-                        ) : (
-                            <NoTestCase key="cases" />
-                        ),
-                        <Platforms key="platforms" platforms={row.platforms} />,
+                        {
+                            id: 'status',
+                            label: t('audit.field.status'),
+                            cell: (row) => (
+                                <RequirementStatusPill status={row.status} />
+                            ),
+                        },
+                        {
+                            id: 'test_cases',
+                            label: 'Test case',
+                            wide: true,
+                            cell: (row) =>
+                                row.test_cases > 0 ? (
+                                    formatNumber(row.test_cases, locale)
+                                ) : (
+                                    <NoTestCase />
+                                ),
+                        },
+                        {
+                            id: 'platforms',
+                            label: t('audit.field.platforms'),
+                            wide: true,
+                            cell: (row) => (
+                                <Platforms platforms={row.platforms} />
+                            ),
+                        },
                     ]}
                     filterKeys={['status', 'platform', 'covered']}
                     filterFields={(apply) => (

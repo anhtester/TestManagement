@@ -20,7 +20,12 @@ import {
 } from '@/components/ui/dialog';
 import { useNavGroups } from '@/hooks/use-nav-groups';
 import { useT } from '@/lib/i18n';
-import { projectTabs, requirementPages, ticketPages } from '@/lib/project-tabs';
+import {
+    agentPages,
+    projectTabs,
+    requirementPages,
+    ticketPages,
+} from '@/lib/project-tabs';
 import { matches } from '@/lib/search';
 import { toUrl } from '@/lib/utils';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -67,6 +72,9 @@ function usePages(): { url: string; label: string; icon: LucideIcon }[] {
             ? [
                   ...projectTabs(project.code, can),
                   ...ticketPages(project.code).slice(1),
+                  ...(can.viewTestCases
+                      ? agentPages(project.code, can).slice(1)
+                      : []),
                   ...(can.viewRequirements
                       ? requirementPages(project.code).slice(1)
                       : []),

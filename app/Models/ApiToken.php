@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
@@ -14,6 +15,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  * @property int $id
  * @property int $tokenable_id
  * @property int $project_id
+ * @property string $kind user | runner | job
  * @property string $name
  * @property list<string> $abilities
  * @property string|null $agent
@@ -30,9 +32,11 @@ class ApiToken extends PersonalAccessToken
     protected $table = 'api_tokens';
 
     protected $fillable = [
-        'name', 'token', 'abilities', 'expires_at', 'project_id', 'agent',
+        'name', 'token', 'abilities', 'expires_at', 'project_id', 'kind', 'agent',
         'is_trusted', 'trusted_by', 'trusted_at', 'revoked_at', 'revoked_by',
     ];
+
+    protected $attributes = ['kind' => 'user'];
 
     protected $casts = [
         'abilities' => 'json',
@@ -53,6 +57,16 @@ class ApiToken extends PersonalAccessToken
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'tokenable_id');
+    }
+
+    /**
+     * Job đang dùng token này; chỉ có ở token kind = job.
+     *
+     * @return HasOne<AgentJob, $this>
+     */
+    public function job(): HasOne
+    {
+        return $this->hasOne(AgentJob::class, 'token_id');
     }
 
     /**

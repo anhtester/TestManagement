@@ -29,7 +29,8 @@ class TokenController extends Controller
         $all = $user->can('trustToken', $project);
         abort_unless($all || $user->can('createToken', $project), 403);
 
-        $tokens = ApiToken::query()->where('project_id', $project->id)
+        // token của runner quản lý ở tab Agent; token của job tự hết hạn cùng job
+        $tokens = ApiToken::query()->where('project_id', $project->id)->where('kind', 'user')
             ->when(! $all, fn ($q) => $q->where('tokenable_id', $user->id))
             ->with('owner')->orderByRaw('revoked_at is not null')->latest('id')->get();
 
@@ -134,7 +135,7 @@ class TokenController extends Controller
 
     private function ensureActive(Project $project, ApiToken $token): void
     {
-        abort_unless($token->project_id === $project->id, 404);
+        abort_unless($token->project_id === $project->id && $token->kind === 'user', 404);
         abort_if($token->revoked_at !== null, 422);
     }
 

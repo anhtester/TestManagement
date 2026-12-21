@@ -61,7 +61,7 @@ Rà soát 20-12-2026 trên toàn bộ class `at-*` của `at-ui.css`.
 | `at-ico` | `.ico-*` | Có |
 | `at-input`, `at-field-*`, `at-search` | `.input`, `.field`, `.help`, `.error-text`, `.input-icon` | Có |
 | `at-select2` | `select[data-tm-select]` | Có, có ô tìm từ 8 lựa chọn |
-| flatpickr theo kit | `input[data-tm-date]` | Có, lịch tự vẽ, tuần bắt đầu thứ Hai |
+| flatpickr theo kit | `input[data-tm-date]` | Có, lịch tự vẽ, tuần bắt đầu thứ Hai; bấm tháng hoặc năm ở đầu lịch để chọn thẳng |
 | `at-file` | `.file` | Có, kiểm loại file + dung lượng; thêm `.upload-list` cho evidence |
 | `at-password` | `.password` | Có |
 | `at-check`, `at-check-card`, radio | `.check`, `.tick`, `.select-card` | Có |
@@ -71,11 +71,14 @@ Rà soát 20-12-2026 trên toàn bộ class `at-*` của `at-ui.css`.
 | `at-callout` 4 tone | `.callout-*` | Có |
 | `at-empty` | `.empty` | Có |
 | `at-page-head` | `.page-head` | Có |
-| `at-filters`, `at-filter` | `.filters` | Có |
+| `at-filters`, `at-filter` | `.filterbar`, `.filterpanel` (nút Bộ lọc thu / mở) | Có |
+| — | `.colmenu` (tuỳ chỉnh cột: ẩn, ghim, kéo thứ tự), `.table [data-pin]` | Có |
+| — | `.tally` (cụm số liệu nhỏ trong thẻ dự án) | Chỉ trong app |
 | `at-pager`, `at-page` | `.pager`, `.pager__page` | Có |
 | `at-table`, `--stack`, `at-th-sorts`, `at-table__check`, `at-actions` | `.table`, `.table--stack`, `.sort`, `.tick`, `.row-actions` | Có |
 | `at-bulkbar` | `.bulkbar` | Có |
 | `at-timeline` | `.timeline` | Có |
+| — | `.runlog` (nhật ký chạy của agent) | Có |
 | `at-accordion` | `details.accordion` | Có |
 | `at-progress`, `at-progress-list` | `.progress`, `.progress-list` | Có |
 | `at-row`, `at-cell`, `at-dl`, `at-kv` | `.detail-grid`, `.cell-title`, `.cell-meta` | Có ở mức cơ bản |

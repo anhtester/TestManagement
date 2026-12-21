@@ -301,21 +301,38 @@ export default function TestCases({
                         empty: t('assets.empty_test_cases'),
                     }}
                     columns={[
-                        { label: 'Priority' },
-                        { label: t('audit.field.platform'), wide: true },
-                        { label: 'Automation', wide: true },
-                        { label: 'Tags', wide: 'widest' },
-                    ]}
-                    cells={(row) => [
-                        <LevelDot key="priority" level={row.priority} />,
-                        <PlatformLabel
-                            key="platform"
-                            platform={row.platform}
-                        />,
-                        <AutomationLabel key="auto" value={row.automation} />,
-                        <div key="tags" className="min-w-[260px]">
-                            <Tags tags={row.tags} />
-                        </div>,
+                        {
+                            id: 'priority',
+                            label: 'Priority',
+                            cell: (row) => <LevelDot level={row.priority} />,
+                        },
+                        {
+                            id: 'platform',
+                            label: t('audit.field.platform'),
+                            wide: true,
+                            cell: (row) => (
+                                <PlatformLabel platform={row.platform} />
+                            ),
+                        },
+                        {
+                            id: 'automation',
+                            label: 'Automation',
+                            wide: true,
+                            cell: (row) => (
+                                <AutomationLabel value={row.automation} />
+                            ),
+                        },
+                        {
+                            id: 'tags',
+                            label: 'Tags',
+                            wide: true,
+                            wideOnly: true,
+                            cell: (row) => (
+                                <div className="min-w-[260px]">
+                                    <Tags tags={row.tags} />
+                                </div>
+                            ),
+                        },
                     ]}
                     badges={(row) => row.deprecated && <DeprecatedPill />}
                     filterKeys={FILTER_KEYS}

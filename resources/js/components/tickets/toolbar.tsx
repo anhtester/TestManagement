@@ -1,12 +1,12 @@
 import { Link, router } from '@inertiajs/react';
-import { FilterX, ListFilter, Plus, UserRound } from 'lucide-react';
+import { Plus, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import LabelManager from '@/components/tickets/label-manager';
 import TicketDialog from '@/components/tickets/ticket-dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { ticketPages } from '@/lib/project-tabs';
@@ -27,18 +27,20 @@ export default function TicketToolbar({
     can,
     context,
     showStatus = false,
+    end,
 }: {
     project: string;
     can: ProjectAbilities;
     context: TicketContext;
     /** Chỉ màn Danh sách lọc theo trạng thái */
     showStatus?: boolean;
+    /** Nút bên phải thanh lọc: tuỳ chỉnh cột của màn Danh sách */
+    end?: ReactNode;
 }) {
     const t = useT();
     const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const { filters } = context;
     const [q, setQ] = useState(filters.q);
-    const [open, setOpen] = useState(false);
     const keys = [
         'type',
         ...(showStatus ? ['status'] : []),
@@ -121,60 +123,41 @@ export default function TicketToolbar({
                     />
                 </div>
             </div>
-            <div className="flex flex-wrap items-end gap-3">
-                <div className="field flex-1 basis-[240px]">
-                    <Label htmlFor="ticket-q">{t('common.search')}</Label>
-                    <Input
-                        id="ticket-q"
-                        type="search"
-                        value={q}
-                        maxLength={100}
-                        placeholder={t('tickets.search')}
-                        onChange={(e) => setQ(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && apply({ q })}
-                    />
-                </div>
-                <Button
-                    variant={mine ? 'accent' : 'outline'}
-                    aria-pressed={mine}
-                    data-test="mine"
-                    onClick={() => apply({ assignee: mine ? '' : 'me' })}
-                >
-                    <UserRound />
-                    {t('tickets.mine')}
-                </Button>
-                <Button
-                    variant="outline"
-                    aria-expanded={open}
-                    aria-controls="ticket-filters"
-                    data-test="toggle-filters"
-                    onClick={() => setOpen((s) => !s)}
-                >
-                    <ListFilter />
-                    {t('assets.filters')}
-                    {active > 0 && ` (${active})`}
-                </Button>
-                {(active > 0 || q !== '') && (
+            <FilterBar
+                id="tickets"
+                search={{
+                    id: 'ticket-q',
+                    value: q,
+                    placeholder: t('tickets.search'),
+                    onChange: setQ,
+                    onSubmit: () => apply({ q }),
+                }}
+                active={active}
+                onClear={
+                    active > 0 || q !== ''
+                        ? () => {
+                              setQ('');
+                              apply({
+                                  q: '',
+                                  ...Object.fromEntries(
+                                      keys.map((k) => [k, '']),
+                                  ),
+                              });
+                          }
+                        : undefined
+                }
+                quick={
                     <Button
-                        variant="ghost"
-                        data-test="clear-filters"
-                        onClick={() => {
-                            setQ('');
-                            apply({
-                                q: '',
-                                ...Object.fromEntries(keys.map((k) => [k, ''])),
-                            });
-                        }}
+                        variant={mine ? 'soft' : 'neutral'}
+                        aria-pressed={mine}
+                        data-test="mine"
+                        onClick={() => apply({ assignee: mine ? '' : 'me' })}
                     >
-                        <FilterX />
-                        {t('audit.clear')}
+                        <UserRound />
+                        {t('tickets.mine')}
                     </Button>
-                )}
-            </div>
-            <div
-                id="ticket-filters"
-                className="filters__grid items-start"
-                hidden={!open}
+                }
+                end={end}
             >
                 <FilterSelect
                     id="f-type"
@@ -278,7 +261,7 @@ export default function TicketToolbar({
                     ]}
                     onChange={(confirm) => apply({ confirm })}
                 />
-            </div>
+            </FilterBar>
         </section>
     );
 }

@@ -9,6 +9,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Projects\AttachmentController;
 use App\Http\Controllers\Projects\ImportController;
+use App\Http\Controllers\Projects\JobController;
 use App\Http\Controllers\Projects\LabelController;
 use App\Http\Controllers\Projects\MemberController;
 use App\Http\Controllers\Projects\ModuleController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Projects\NoteController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\RequirementController;
 use App\Http\Controllers\Projects\RunController;
+use App\Http\Controllers\Projects\RunnerController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TicketCommentController;
 use App\Http\Controllers\Projects\TicketController;
@@ -107,6 +109,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('runs/{number}/results/{result}', [RunController::class, 'record'])->whereNumber(['number', 'result'])->name('runs.record');
             Route::delete('runs/{number}/results/{result}', [RunController::class, 'removeCase'])->whereNumber(['number', 'result'])->name('runs.remove-case');
             Route::post('runs/{number}/results/{result}/evidence', [RunController::class, 'evidence'])->whereNumber(['number', 'result'])->name('runs.evidence');
+        });
+
+        // Agent: job giao từ web, runner trên máy tester, nhật ký hoạt động. {number} là số trong mã CRM-J5
+        Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
+        Route::get('jobs/options', [JobController::class, 'options'])->name('jobs.options');
+        Route::get('jobs/activity', [JobController::class, 'activity'])->name('jobs.activity');
+        Route::get('jobs/runners', [RunnerController::class, 'index'])->name('runners.index');
+        Route::get('jobs/{number}', [JobController::class, 'show'])->whereNumber('number')->name('jobs.show');
+        Route::get('jobs/{number}/feed', [JobController::class, 'feed'])->whereNumber('number')->middleware('throttle:120,1')->name('jobs.feed');
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('jobs', [JobController::class, 'store'])->name('jobs.store');
+            Route::post('jobs/{number}/cancel', [JobController::class, 'cancel'])->whereNumber('number')->name('jobs.cancel');
+            Route::post('jobs/{number}/again', [JobController::class, 'again'])->whereNumber('number')->name('jobs.again');
+            Route::post('jobs/runners', [RunnerController::class, 'store'])->name('runners.store');
+            Route::patch('jobs/runners/{runner}', [RunnerController::class, 'update'])->withoutScopedBindings()->name('runners.update');
+            Route::post('jobs/runners/{runner}/token', [RunnerController::class, 'token'])->withoutScopedBindings()->name('runners.token');
+            Route::delete('jobs/runners/{runner}', [RunnerController::class, 'destroy'])->withoutScopedBindings()->name('runners.destroy');
         });
 
         Route::post('labels', [LabelController::class, 'store'])->name('labels.store');

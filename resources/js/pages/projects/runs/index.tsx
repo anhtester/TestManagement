@@ -1,8 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CirclePlay, FileInput, FilterX, Plus } from 'lucide-react';
+import { CirclePlay, FileInput, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import CodeText from '@/components/code-text';
 import { PlatformLabel } from '@/components/asset-pills';
+import ColumnMenu from '@/components/column-menu';
+import DataTable from '@/components/data-table';
+import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
@@ -13,8 +16,7 @@ import {
     RunStatusPill,
 } from '@/components/runs/pills';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -65,6 +67,60 @@ export default function RunIndex({
         return () => clearTimeout(timer);
     }, [q, filters.q]);
 
+    const columns = useColumns<Run & { stats: RunStats }>('runs', [
+        {
+            id: 'run',
+            label: t('audit.type.test_run'),
+            cell: (run) => (
+                <>
+                    <span className="flex flex-wrap items-center gap-2">
+                        <span className="code-chip">{run.key}</span>
+                        {run.source === 'ai' && <AgentPill agent={run.agent} />}
+                    </span>
+                    <Link
+                        className="text-link mt-1 block"
+                        href={`${base}/${run.number}`}
+                    >
+                        {run.name}
+                    </Link>
+                    {run.module && (
+                        <span className="block text-[var(--muted)]">
+                            {run.module.name}
+                        </span>
+                    )}
+                </>
+            ),
+        },
+        {
+            id: 'result',
+            label: t('runs.result'),
+            headClass: 'w-[36%]',
+            cell: (run) => (
+                <span className="grid gap-2">
+                    <ResultBar stats={run.stats} />
+                    <OutcomeLegend stats={run.stats} />
+                </span>
+            ),
+        },
+        {
+            id: 'status',
+            label: t('audit.field.status'),
+            cell: (run) => <RunStatusPill status={run.status} />,
+        },
+        {
+            id: 'platform',
+            label: t('audit.field.platform'),
+            cell: (run) => <PlatformLabel platform={run.platform} />,
+        },
+        {
+            id: 'date',
+            label: t('runs.date'),
+            className: 'whitespace-nowrap',
+            cell: (run) =>
+                formatDate(run.started_at ?? run.created_at ?? '', locale),
+        },
+    ]);
+
     const create = can.manageRuns && (
         <Button asChild>
             <Link href={`${base}/new`} data-test="new-run">
@@ -110,40 +166,42 @@ export default function RunIndex({
                     </section>
                 ) : (
                     <section className="card grid gap-4">
-                        <div className="flex flex-wrap items-end gap-3">
-                            <div className="field flex-1 basis-[240px]">
-                                <Label htmlFor="run-q">
-                                    {t('common.search')}
-                                </Label>
-                                <Input
-                                    id="run-q"
-                                    type="search"
-                                    value={q}
-                                    maxLength={100}
-                                    placeholder={t('runs.search')}
-                                    onChange={(e) => setQ(e.target.value)}
-                                />
-                            </div>
-                            {filtered && (
-                                <Button
-                                    variant="ghost"
-                                    onClick={() => {
-                                        setQ('');
-                                        apply({
-                                            q: '',
-                                            platform: '',
-                                            status: '',
-                                            module: '',
-                                        });
-                                    }}
-                                >
-                                    <FilterX />
-                                    {t('audit.clear')}
-                                </Button>
-                            )}
-                            {create}
-                        </div>
-                        <div className="filters__grid items-start">
+                        <FilterBar
+                            id="runs"
+                            search={{
+                                id: 'run-q',
+                                value: q,
+                                placeholder: t('runs.search'),
+                                onChange: setQ,
+                                onSubmit: () => apply({ q }),
+                            }}
+                            active={
+                                [
+                                    filters.status,
+                                    filters.platform,
+                                    filters.module,
+                                ].filter(Boolean).length
+                            }
+                            onClear={
+                                filtered
+                                    ? () => {
+                                          setQ('');
+                                          apply({
+                                              q: '',
+                                              platform: '',
+                                              status: '',
+                                              module: '',
+                                          });
+                                      }
+                                    : undefined
+                            }
+                            end={
+                                <>
+                                    <ColumnMenu columns={columns} />
+                                    {create}
+                                </>
+                            }
+                        >
                             <FilterSelect
                                 id="run-status"
                                 label={t('audit.field.status')}
@@ -177,7 +235,7 @@ export default function RunIndex({
                                 }))}
                                 onChange={(module) => apply({ module })}
                             />
-                        </div>
+                        </FilterBar>
                         <p className="muted" aria-live="polite">
                             {t('runs.total', {
                                 count: formatNumber(runs.total, locale),
@@ -186,92 +244,11 @@ export default function RunIndex({
                         {runs.data.length === 0 ? (
                             <div className="empty">{t('assets.no_match')}</div>
                         ) : (
-                            <div className="table-wrap">
-                                <table
-                                    className="table"
-                                    style={{ minWidth: 980 }}
-                                >
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">
-                                                {t('audit.type.test_run')}
-                                            </th>
-                                            <th scope="col" className="w-[36%]">
-                                                {t('runs.result')}
-                                            </th>
-                                            <th scope="col">
-                                                {t('audit.field.status')}
-                                            </th>
-                                            <th scope="col">
-                                                {t('audit.field.platform')}
-                                            </th>
-                                            <th scope="col">
-                                                {t('runs.date')}
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {runs.data.map((run) => (
-                                            <tr key={run.id}>
-                                                <td>
-                                                    <span className="flex flex-wrap items-center gap-2">
-                                                        <span className="code-chip">
-                                                            {run.key}
-                                                        </span>
-                                                        {run.source ===
-                                                            'ai' && (
-                                                            <AgentPill
-                                                                agent={
-                                                                    run.agent
-                                                                }
-                                                            />
-                                                        )}
-                                                    </span>
-                                                    <Link
-                                                        className="text-link mt-1 block"
-                                                        href={`${base}/${run.number}`}
-                                                    >
-                                                        {run.name}
-                                                    </Link>
-                                                    {run.module && (
-                                                        <span className="block text-[var(--muted)]">
-                                                            {run.module.name}
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td>
-                                                    <span className="grid gap-2">
-                                                        <ResultBar
-                                                            stats={run.stats}
-                                                        />
-                                                        <OutcomeLegend
-                                                            stats={run.stats}
-                                                        />
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <RunStatusPill
-                                                        status={run.status}
-                                                    />
-                                                </td>
-                                                <td>
-                                                    <PlatformLabel
-                                                        platform={run.platform}
-                                                    />
-                                                </td>
-                                                <td className="whitespace-nowrap">
-                                                    {formatDate(
-                                                        run.started_at ??
-                                                            run.created_at ??
-                                                            '',
-                                                        locale,
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <DataTable
+                                columns={columns}
+                                rows={runs.data}
+                                minWidth={980}
+                            />
                         )}
                         <Pager page={runs} />
                     </section>

@@ -9,6 +9,7 @@ import {
     SeverityDot,
 } from '@/components/runs/pills';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { SEVERITIES } from '@/types/run';
 import type { RunStats, Severity } from '@/types/run';
 
@@ -52,7 +53,7 @@ export function Stat({
     children?: ReactNode;
 }) {
     return (
-        <div className="stat">
+        <div className={cn('stat', href && 'stat--link')}>
             <div className="stat__top">
                 <span className={`stat__icon ${tone}`} aria-hidden="true">
                     <Icon />
@@ -60,19 +61,11 @@ export function Stat({
                 <div>
                     <div className="stat__value">{value}</div>
                     <div className="stat__label">
-                        {href ? (
-                            <Link href={href} className="text-link">
-                                {label}
-                            </Link>
-                        ) : (
-                            label
-                        )}
+                        {href ? <Link href={href}>{label}</Link> : label}
                     </div>
                 </div>
             </div>
-            {children && (
-                <div className="mt-3 text-[var(--muted)]">{children}</div>
-            )}
+            {children && <div className="stat__note">{children}</div>}
         </div>
     );
 }

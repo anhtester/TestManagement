@@ -76,6 +76,7 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_trash_items` | Đưa vào thùng rác, kể cả ticket (`CRM-12`). Token thường **luôn chờ duyệt**, dù chỉ một mục |
 
 - Token chỉ đọc không thấy công cụ ghi. Vai trò không được nhập hay xoá thì cũng không thấy công cụ tương ứng.
+- Agent chạy trong một job của [runner](RUNNER.md) dùng token riêng của job: chỉ thấy công cụ đọc và các công cụ ghi mà workflow cần, chỉ ghi vào lần chạy được giao.
 - Lần chạy có mã `CRM-R12`; mã `run_…` của repo skills cũng dùng được ở mọi chỗ cần `run`.
 - Ticket, comment, kết quả chạy và bug ghi thẳng, mỗi lần gọi là một lô hoàn tác được. Việc người sở hữu token không làm được trên web thì công cụ cũng chặn.
 - Test case đã có lần chạy hoặc bug thì không đưa vào thùng rác được, chỉ chuyển Deprecated.

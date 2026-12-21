@@ -1,0 +1,89 @@
+# Runner
+
+Giao lần chạy test từ web cho AI agent (Claude Code, Codex, Antigravity) trên máy tester. Thiết kế: mục 6.4 của [PLAN.md](PLAN.md). Mã của runner nằm ở repo skills, `scripts/test-management/tm-runner.mjs`.
+
+## Cài đặt
+
+Máy cần Node 20 trở lên, repo skills, và ít nhất một agent **đã đăng nhập sẵn**.
+
+1. Trên web: dự án → tab **Agent** → **Runner** → **Thêm runner**. Token chỉ hiện một lần.
+2. Ghi vào `.env` ở gốc repo skills:
+
+   ```
+   TM_URL=https://tm.example.com
+   TM_RUNNER_TOKEN=<token>
+   ```
+
+   Hệ thống có thư mục riêng như `_book-api` thì dùng `TM_RUNNER_TOKEN_BOOK_API` và thêm `--system _book-api` khi chạy.
+3. Kiểm tra rồi mở runner, để cửa sổ mở:
+
+   ```bash
+   node scripts/test-management/tm-runner.mjs --check
+   node scripts/test-management/tm-runner.mjs
+   ```
+
+`Ctrl+C` để tắt. Đang có job thì agent bị dừng và job báo hỏng; kết quả đã ghi vẫn giữ.
+
+## Giao job
+
+Mở lần chạy test → **Giao cho agent** → chọn runner, agent, model, các lựa chọn. Agent chạy các test case **chưa có kết quả**, ghi kết quả ngay sau từng test case, gửi ảnh và video, mở bug nếu được phép. Theo dõi ở tab **Agent** → **Job**; người giao nhận thông báo khi job xong hoặc hỏng.
+
+| Tình huống | Hệ thống làm gì |
+|---|---|
+| Runner đang tắt | Job chờ, mở runner thì chạy; quá 24 giờ thì bỏ |
+| Bấm **Dừng job** | Agent và trình duyệt nó mở bị tắt trong vài giây |
+| Máy tắt, mất mạng quá 5 phút | Job báo hỏng, bấm **Chạy tiếp phần còn lại** để giao lại |
+| Agent hết hạn mức, chưa đăng nhập | Job báo hỏng kèm việc cần làm |
+| Agent xong mà còn test case chưa chạy | Trang job báo số còn lại, có nút chạy tiếp |
+
+Mỗi runner làm một job một lúc, mỗi lần chạy có tối đa một job đang làm. Nền tảng `web` và `mobile` chạy được; `api` thì chưa, vì `/execute-test-cases` không chạy test case api.
+
+## Ai dùng được runner nào
+
+- Mặc định **chỉ chủ máy** giao job cho runner của mình: agent chạy bằng tài khoản AI của người đó.
+- Chủ máy bật được **dùng chung** cho mọi người có quyền giao job. Chỉ bật khi agent dùng API key của tổ chức: điều khoản của Anthropic không cho dùng gói cá nhân để chạy việc cho người khác.
+- Có `ANTHROPIC_API_KEY` trong môi trường thì Claude Code luôn tính tiền theo API, kể cả khi đã đăng nhập gói. Runner nhắc điều này lúc mở.
+
+## Bảo mật
+
+| Lớp | Cách làm |
+|---|---|
+| Web → runner | Chỉ gửi mã job, mã lần chạy và lựa chọn trong `config/runner.php`. **Không có chỗ nhập câu lệnh** |
+| Runner | Tự dựng câu lệnh theo danh sách workflow của chính nó, kiểm lại từng trường; lạ thì từ chối cả job |
+| Token runner | Chỉ hỏi việc và báo tiến độ, không đọc được dữ liệu dự án, không dùng được MCP |
+| Token của job | Cấp riêng từng job, mang quyền của người giao, hết hạn cùng job. Chỉ ghi được vào **đúng lần chạy đó**, bằng 4 công cụ: kết quả, evidence, bug, comment |
+| Quyền của agent | Đọc file trong repo, ghi trong `docs/executions/`, dùng Playwright hoặc Appium, và một lệnh shell duy nhất để gửi evidence. Việc khác bị từ chối |
+| MCP server | Chỉ server job cần, lấy từ `.mcp.json`; server riêng của người dùng không vào |
+| Evidence | Chỉ ảnh, video, log nằm trong thư mục kết quả; không gửi được `.env` |
+| Nhật ký chạy | Che giá trị bí mật của `.env` và chuỗi trông như token ở cả hai đầu; không ghi chữ gõ vào ô nhập. Giữ 90 ngày |
+
+Quy tắc quyền trong cài đặt riêng của người dùng (ví dụ `~/.claude/settings.json`) vẫn được Claude Code cộng thêm: đã cho phép rộng ở đó thì job cũng được phép.
+
+## Từng agent
+
+| Agent | Cách gọi | Đã thử |
+|---|---|---|
+| Claude Code | `claude -p --output-format stream-json --strict-mcp-config --permission-mode dontAsk`, câu lệnh qua stdin | Chạy thật 22-12-2026 trên Windows |
+| Codex | `codex exec - --json`, MCP và quyền đưa bằng `-c` | **Chưa chạy thật**: viết theo tài liệu và mã nguồn bản 0.179, có test phần tham số và đọc sự kiện |
+| Antigravity | `agy -p --output-format stream-json --settings <file>` | **Chưa chạy thật**, như Codex. Không nhận MCP theo từng lần gọi nên runner ghi tạm `.agents/mcp_config.json` (có token của job) rồi trả lại như cũ |
+
+Test của runner: `node --test scripts/test-management/tm-runner.test.mjs` trong repo skills.
+
+## Giao thức
+
+REST, địa chỉ gốc `/api/v1/runner`, `POST`, header `Authorization: Bearer <token runner>` và `X-Runner-Instance: <uuid>` (mỗi lần mở runner một mã; mở cái mới thì cái cũ nhận `409` và tự dừng).
+
+| Địa chỉ | Việc |
+|---|---|
+| `hello` | Báo phiên bản, agent, workflow có trên máy. Job cũ đang dở của runner bị đóng |
+| `jobs/next` | Nhận job kế tiếp hoặc `null` |
+| `jobs/{số}/events` | Gửi tối đa 200 dòng nhật ký, đánh số `seq` nên gửi lại không lặp; trả `stop: true` khi phải dừng. Cũng là tín hiệu còn sống |
+| `jobs/{số}/finish` | Báo `done`, `failed` (kèm `error`) hoặc `cancelled` |
+
+## Cấu hình server
+
+Trong `.env`, đều có mặc định: `RUNNER_POLL_SECONDS` (10), `RUNNER_OFFLINE_SECONDS` (45), `RUNNER_LOST_MINUTES` (5), `RUNNER_QUEUE_HOURS` (24), `RUNNER_EVENT_DAYS` (90).
+
+Không cần websocket hay worker nền. Job treo được dọn mỗi khi có người mở trang hoặc runner hỏi việc; lệnh `jobs:sweep` theo cron làm việc đó khi không có ai.
+
+**Thêm workflow**: khai ở `config/runner.php` (nền tảng, công cụ ghi được dùng, lựa chọn), thêm chữ `jobs.option.*`, rồi thêm câu lệnh tương ứng vào `WORKFLOWS` của `tm-runner.mjs`. Thiếu một trong hai bên thì job không chạy.

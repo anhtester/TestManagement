@@ -58,7 +58,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** Loại thông báo trong app. Thêm loại mới thì thêm chữ settings.notifications.* */
-    public const NOTIFICATION_KINDS = ['assigned', 'mentioned', 'commented', 'status', 'retested', 'run_assigned'];
+    public const NOTIFICATION_KINDS = ['assigned', 'mentioned', 'commented', 'status', 'retested', 'run_assigned', 'job_finished'];
 
     /**
      * @use HasApiTokens<ApiToken>

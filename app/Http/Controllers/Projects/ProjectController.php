@@ -140,6 +140,8 @@ class ProjectController extends Controller
             'viewRequirements' => $user->can('viewRequirements', $project),
             'viewTestCases' => $user->can('viewTestCases', $project),
             'manageRuns' => $user->can('manageRuns', $project),
+            'manageRunners' => $user->can('manageRunners', $project),
+            'runJobs' => $user->can('runJobs', $project),
             'viewAudit' => $user->can('viewAudit', $project),
             'import' => $user->can('import', $project),
             'tokens' => $user->can('createToken', $project) || $user->can('trustToken', $project),

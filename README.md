@@ -2,9 +2,10 @@
 
 Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude Code, Codex, Antigravity) thông qua bộ skills kiểm thử `claude-testing-skills-new`.
 
-**Trạng thái:** đang ở bước lập kế hoạch và thiết kế giao diện, chưa có mã nguồn.
+**Trạng thái:** đã dùng được: requirement, test case, ticket và Kanban, chạy test, bug, cổng AI (REST, MCP), giao lần chạy cho agent qua runner. Đang ở giai đoạn 6 / 7.
 
 - Kế hoạch đầy đủ: [docs/PLAN.md](docs/PLAN.md)
+- Giao việc cho AI agent: [docs/RUNNER.md](docs/RUNNER.md) · nối agent qua MCP: [docs/MCP.md](docs/MCP.md) · REST API: [docs/API.md](docs/API.md)
 - Mockup giao diện: [design/mockup/](design/mockup/README.md)
 - Ngữ cảnh cho Claude Code: [CLAUDE.md](CLAUDE.md), cùng rule, skill và memory trong [.claude/](.claude/)
 

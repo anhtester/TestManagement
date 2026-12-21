@@ -2,6 +2,7 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { returnFocusForKeyboard } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
 import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
@@ -150,6 +151,7 @@ export function Combobox({
             </PopoverPrimitive.Trigger>
             <PopoverPrimitive.Portal>
                 <PopoverPrimitive.Content
+                    onCloseAutoFocus={returnFocusForKeyboard}
                     align="start"
                     sideOffset={6}
                     collisionPadding={8}

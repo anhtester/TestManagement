@@ -8,6 +8,7 @@ use App\Enums\TestOutcome;
 use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
+use App\Models\AgentJob;
 use App\Models\Attachment;
 use App\Models\Module;
 use App\Models\Project;
@@ -19,6 +20,7 @@ use App\Models\WorkItem;
 use App\Queries\LatestResults;
 use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
+use App\Runners\JobService;
 use App\Support\Search;
 use App\TestRuns\TestRunService;
 use App\TestRuns\UploadService;
@@ -135,6 +137,9 @@ class RunController extends Controller
             'stats' => fn () => TestRunService::stats([$run->id])[$run->id],
             'results' => fn () => $this->results($run),
             'item' => fn () => $this->item($request->user(), $run, $open),
+            'job' => fn () => $this->activeJob($run),
+            'workflow' => $request->user()->can('runJobs', $project)
+                ? collect((array) config('runner.workflows'))->search(fn (array $w) => in_array($run->platform->value, $w['platforms'], true)) ?: null : null,
         ]);
     }
 
@@ -276,6 +281,15 @@ class RunController extends Controller
             'source' => $r->source, 'agent' => $r->batch?->agent, 'creator' => $r->creator?->name,
             'created_at' => $r->created_at?->toIso8601String(), 'started_at' => $r->started_at?->toIso8601String(), 'finished_at' => $r->finished_at?->toIso8601String(),
         ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function activeJob(TestRun $run): ?array
+    {
+        app(JobService::class)->sweep();
+        $job = AgentJob::query()->where('test_run_id', $run->id)->whereIn('status', AgentJob::ACTIVE)->latest('id')->first();
+
+        return $job === null ? null : ['number' => $job->number, 'key' => "{$run->project->code}-J{$job->number}", 'status' => $job->status];
     }
 
     /** @return list<array<string, mixed>> */

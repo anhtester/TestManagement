@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\AgentJob;
 use App\Models\ApiToken;
 use App\Models\AuditLog;
 use App\Models\IngestBatch;
@@ -10,6 +11,7 @@ use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\Role;
+use App\Models\Runner;
 use App\Models\TestCase;
 use App\Models\TestRun;
 use App\Models\User;
@@ -52,6 +54,10 @@ class AuditTrail
         'trash' => ['restored', 'purged'],
         'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
         'token' => ['token_created', 'token_trusted', 'token_untrusted', 'token_revoked'],
+        'runner' => [
+            'runner_created', 'runner_updated', 'runner_token_renewed', 'runner_revoked',
+            'job_created', 'job_started', 'job_finished', 'job_cancelled',
+        ],
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted'],
         'audit' => ['exported'],
     ];
@@ -87,8 +93,10 @@ class AuditTrail
             $q->orWhere(fn ($w) => $w->where('subject_type', IngestBatch::class)
                 ->whereIn('subject_id', IngestBatch::query()->where('project_id', $project->id)->select('id')));
 
-            $q->orWhere(fn ($w) => $w->where('subject_type', ApiToken::class)
-                ->whereIn('subject_id', ApiToken::query()->where('project_id', $project->id)->select('id')));
+            foreach ([ApiToken::class, Runner::class, AgentJob::class] as $model) {
+                $q->orWhere(fn ($w) => $w->where('subject_type', $model)
+                    ->whereIn('subject_id', $model::query()->where('project_id', $project->id)->select('id')));
+            }
 
             foreach ([Module::class, ...array_values(self::PROJECT_ITEMS)] as $model) {
                 $q->orWhere(fn ($w) => $w->where('subject_type', $model)
@@ -147,6 +155,11 @@ class AuditTrail
                 ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
         }
 
+        if (preg_match('/^([A-Z][A-Z0-9]*)-J(\d{1,9})$/i', $term, $m)) {
+            $subjects[AgentJob::class] = AgentJob::query()->where('number', (int) $m[2])
+                ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
+        }
+
         $query->where(function (Builder $q) use ($like, $people, $subjects): void {
             $q->where('event', 'like', $like)
                 ->orWhere('properties', 'like', $like)
@@ -168,7 +181,7 @@ class AuditTrail
     {
         return $query->with([
             'causer',
-            'subject' => fn (MorphTo $morph) => $morph->morphWith(array_fill_keys([WorkItem::class, TestRun::class], ['project' => fn ($q) => $q->withTrashed()])),
+            'subject' => fn (MorphTo $morph) => $morph->morphWith(array_fill_keys([WorkItem::class, TestRun::class, AgentJob::class], ['project' => fn ($q) => $q->withTrashed()])),
         ]);
     }
 
@@ -228,6 +241,8 @@ class AuditTrail
             TestRun::class => 'test_run',
             IngestBatch::class => 'ingest',
             ApiToken::class => 'token',
+            Runner::class => 'runner',
+            AgentJob::class => 'agent_job',
             default => null,
         };
     }
@@ -254,7 +269,8 @@ class AuditTrail
             $subject instanceof ModuleNote => $subject->code,
             // lô gọi qua API không có tên file: dùng mã lô
             $subject instanceof IngestBatch => $subject->file_name !== null ? basename($subject->file_name) : $subject->code,
-            $subject instanceof ApiToken => $subject->name,
+            $subject instanceof ApiToken, $subject instanceof Runner => $subject->name,
+            $subject instanceof AgentJob => $subject->key(),
             // vai trò đã xoá: lấy tên đã ghi trong nhật ký; tài khoản đã xoá hẳn: chỉ còn số
             default => (string) ($log->properties->get('name') ?? $log->properties->get('role') ?? '#'.$log->subject_id),
         };

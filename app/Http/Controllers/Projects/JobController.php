@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Http\Controllers\Controller;
+use App\Models\AgentJob;
+use App\Models\AgentJobEvent;
+use App\Models\IngestBatch;
+use App\Models\Project;
+use App\Models\Runner;
+use App\Models\TestRun;
+use App\Models\User;
+use App\Queries\AgentActivity;
+use App\Runners\JobService;
+use App\TestRuns\TestRunService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Job giao cho agent (docs/PLAN.md mục 6.4): danh sách, theo dõi trực tiếp, huỷ, chạy tiếp; nhật ký hoạt động của agent. */
+class JobController extends Controller
+{
+    private const PER_PAGE = 30;
+
+    /** Số dòng nhật ký mỗi lần trình duyệt hỏi */
+    private const FEED = 500;
+
+    public function __construct(private JobService $jobs) {}
+
+    public function index(Request $request, Project $project): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $this->jobs->sweep();
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(AgentJob::STATUSES)],
+            'agent' => ['nullable', Rule::in(array_keys((array) config('runner.agents')))],
+        ]);
+        $page = AgentJob::query()->where('project_id', $project->id)->with(['runner', 'creator', 'testRun'])
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['agent'] ?? null, fn ($q, $agent) => $q->where('agent', $agent))
+            ->latest('id')->paginate(self::PER_PAGE)->withQueryString();
+        $stats = TestRunService::stats(array_values(array_filter(array_map(fn (AgentJob $j) => $j->test_run_id, $page->items()))));
+
+        return Inertia::render('projects/agents/jobs', [
+            'project' => ProjectController::projectProps($project),
+            'can' => ProjectController::abilities($request->user(), $project),
+            'filters' => ['status' => $filters['status'] ?? '', 'agent' => $filters['agent'] ?? ''],
+            'agents' => array_keys((array) config('runner.agents')),
+            'statuses' => AgentJob::STATUSES,
+            'jobs' => $page->through(fn (AgentJob $j) => [...$this->props($j, $project), 'stats' => $stats[$j->test_run_id] ?? null]),
+        ]);
+    }
+
+    public function show(Request $request, Project $project, int $number): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $this->jobs->sweep();
+        $job = $this->find($project, $number);
+
+        return Inertia::render('projects/agents/job', [
+            'project' => ProjectController::projectProps($project),
+            'can' => ProjectController::abilities($request->user(), $project),
+            'keeps' => ['queue_hours' => (int) config('runner.queue_hours'), 'event_days' => (int) config('runner.event_days')],
+            ...$this->live($request->user(), $project, $job),
+        ]);
+    }
+
+    /** Trình duyệt hỏi định kỳ khi job đang chạy: trạng thái, tiến độ và các dòng nhật ký mới (không cần websocket). */
+    public function feed(Request $request, Project $project, int $number): JsonResponse
+    {
+        $this->authorize('viewRuns', $project);
+        $after = (int) ($request->validate(['after' => ['nullable', 'integer', 'min:0']])['after'] ?? 0);
+        $this->jobs->sweep();
+        $job = $this->find($project, $number);
+        $events = $job->events()->where('seq', '>', $after)->orderBy('seq')->limit(self::FEED)->get();
+
+        return response()->json([
+            ...$this->live($request->user(), $project, $job),
+            'events' => $events->map(fn (AgentJobEvent $e) => ['seq' => $e->seq, 'type' => $e->type, 'text' => $e->text, 'at' => $e->at?->toIso8601String()]),
+            'more' => $events->count() === self::FEED,
+        ]);
+    }
+
+    /** Runner, agent, lựa chọn để giao một lần chạy; chỉ những thứ người này dùng được. */
+    public function options(Request $request, Project $project): JsonResponse
+    {
+        $this->authorize('runJobs', $project);
+        $user = $request->user();
+
+        return response()->json([
+            'runners' => Runner::query()->where('project_id', $project->id)->usableBy($user)->with('owner')->orderBy('name')->get()
+                ->map(fn (Runner $r) => RunnerController::props($r, $user)),
+            'agents' => config('runner.agents'),
+            'workflows' => array_map(fn (array $w) => ['platforms' => $w['platforms'], 'options' => $w['options']], (array) config('runner.workflows')),
+            'timeouts' => config('runner.timeouts'),
+        ]);
+    }
+
+    public function store(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('runJobs', $project);
+        $data = $request->validate([...JobService::rules(), 'run' => ['required', 'integer']]);
+        $run = TestRun::query()->where('project_id', $project->id)->where('number', $data['run'])->firstOrFail()->setRelation('project', $project);
+        $job = $this->jobs->create($project, $request->user(), $run, $data);
+
+        return $this->to($project, $job);
+    }
+
+    /** Giao tiếp phần chưa chạy với đúng cài đặt cũ, đứng tên người bấm. */
+    public function again(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('runJobs', $project);
+        $old = $this->find($project, $number);
+        abort_if($old->isActive() || $old->testRun === null, 409);
+        $job = $this->jobs->create($project, $request->user(), $old->testRun->setRelation('project', $project), [
+            ...$old->only(['runner_id', 'workflow', 'agent', 'options', 'timeout_minutes']),
+            // runner báo về tên model đầy đủ; chỉ giữ khi là lựa chọn trong danh sách
+            'model' => in_array($old->model, (array) config("runner.agents.{$old->agent}"), true) ? $old->model : null,
+        ]);
+
+        return $this->to($project, $job);
+    }
+
+    /** Người giao huỷ job của mình; chủ máy dừng được mọi job trên máy mình; người quản lý token dừng được tất cả. */
+    public function cancel(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('view', $project);
+        $job = $this->find($project, $number);
+        abort_unless($this->mayCancel($request->user(), $project, $job), 403);
+        $this->jobs->cancel($job, $request->user());
+
+        return back();
+    }
+
+    public function activity(Request $request, Project $project): Response
+    {
+        $this->authorize('view', $project);
+        $user = $request->user();
+        // như màn Nhập dữ liệu: người duyệt lô thấy cả dự án, người khác thấy phần của token mình
+        $all = $user->can('reviewBatches', $project) || $user->canInProject($project, 'batch.revert_any');
+        $filters = $request->validate([
+            'agent' => ['nullable', 'string', 'max:50'], 'days' => ['nullable', Rule::in(['7', '30', '90'])], 'job' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $filters = ['agent' => $filters['agent'] ?? '', 'days' => $filters['days'] ?? '30', 'job' => (string) ($filters['job'] ?? '')];
+        $activity = new AgentActivity($project, $all ? null : $user, (int) $filters['days']);
+
+        return Inertia::render('projects/agents/activity', [
+            'project' => ProjectController::projectProps($project),
+            'can' => ProjectController::abilities($user, $project),
+            'seesAll' => $all,
+            'filters' => $filters,
+            'agents' => $activity->summary(),
+            'batches' => $activity->batches($filters['agent'], $filters['job'] === '' ? null : (int) $filters['job'])->paginate(self::PER_PAGE)->withQueryString()
+                ->through(fn (IngestBatch $b) => AgentActivity::present($b)),
+        ]);
+    }
+
+    private function find(Project $project, int $number): AgentJob
+    {
+        return AgentJob::query()->where('project_id', $project->id)->where('number', $number)
+            ->with(['runner.owner', 'creator', 'canceller', 'testRun'])->firstOrFail()->setRelation('project', $project);
+    }
+
+    private function mayCancel(User $user, Project $project, AgentJob $job): bool
+    {
+        return $job->created_by === $user->id || $job->runner->user_id === $user->id || $user->can('trustToken', $project);
+    }
+
+    private function to(Project $project, AgentJob $job): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('jobs.toast.created', ['key' => $job->key()])]);
+
+        return redirect("/projects/{$project->code}/jobs/{$job->number}");
+    }
+
+    /** @return array<string, mixed> */
+    private function live(User $user, Project $project, AgentJob $job): array
+    {
+        $run = $job->testRun;
+
+        return [
+            'job' => [
+                ...$this->props($job, $project),
+                'options' => (object) ($job->options ?? []), 'timeout_minutes' => $job->timeout_minutes, 'message' => $job->message, 'summary' => $job->summary,
+                'usage' => $job->usage, 'cancelling' => $job->status === 'running' && $job->cancel_requested_at !== null, 'cancelled_by' => $job->canceller?->name,
+                'runner_state' => $job->runner->state(),
+                'can' => [
+                    'cancel' => $job->isActive() && $job->cancel_requested_at === null && $this->mayCancel($user, $project, $job),
+                    'again' => ! $job->isActive() && $run !== null && $run->status === 'open' && $user->can('runJobs', $project)
+                        && $job->runner->revoked_at === null && ($job->runner->is_shared || $job->runner->user_id === $user->id)
+                        && $run->results()->whereNull('result')->exists(),
+                ],
+            ],
+            'stats' => $run === null ? null : TestRunService::stats([$run->id])[$run->id],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function props(AgentJob $j, Project $project): array
+    {
+        $run = $j->testRun;
+
+        return [
+            'id' => $j->id, 'number' => $j->number, 'key' => "{$project->code}-J{$j->number}", 'status' => $j->status, 'error' => $j->error,
+            'workflow' => $j->workflow, 'agent' => $j->agent, 'model' => $j->model, 'runner' => $j->runner->name, 'creator' => $j->creator?->name,
+            'run' => $run === null ? null : ['number' => $run->number, 'key' => "{$project->code}-R{$run->number}", 'name' => $run->name],
+            'created_at' => $j->created_at?->toIso8601String(), 'started_at' => $j->started_at?->toIso8601String(), 'finished_at' => $j->finished_at?->toIso8601String(),
+        ];
+    }
+}

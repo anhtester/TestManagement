@@ -2,9 +2,11 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { router, usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
 import { useState } from 'react';
+import { agentName } from '@/components/agents/pills';
 import LoadState from '@/components/load-state';
 import { Button } from '@/components/ui/button';
 import { useJson } from '@/hooks/use-json';
+import { returnFocusForKeyboard } from '@/lib/focus';
 import { formatDateTime } from '@/lib/audit';
 import { postJson } from '@/lib/http';
 import { useLocale, useT } from '@/lib/i18n';
@@ -18,7 +20,9 @@ type Notice = {
         | 'commented'
         | 'status'
         | 'retested'
-        | 'run_assigned';
+        | 'run_assigned'
+        | 'job_done'
+        | 'job_failed';
     /** số test case được giao */
     count?: number;
     actor: string;
@@ -108,7 +112,9 @@ function NoticeList({
                             >
                                 <span>
                                     {t(`notices.${n.kind}`, {
-                                        actor: n.actor,
+                                        actor: n.kind.startsWith('job_')
+                                            ? agentName(n.actor)
+                                            : n.actor,
                                         key: n.key,
                                         count: n.count ?? 0,
                                         status: n.status
@@ -165,6 +171,7 @@ export default function NotificationBell() {
             </PopoverPrimitive.Trigger>
             <PopoverPrimitive.Portal>
                 <PopoverPrimitive.Content
+                    onCloseAutoFocus={returnFocusForKeyboard}
                     align="end"
                     sideOffset={6}
                     collisionPadding={8}

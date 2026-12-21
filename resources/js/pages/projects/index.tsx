@@ -1,5 +1,13 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { FolderKanban, Plus, Search } from 'lucide-react';
+import {
+    Boxes,
+    FileText,
+    FolderKanban,
+    ListChecks,
+    Plus,
+    Search,
+    Users,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
@@ -34,6 +42,14 @@ type ProjectRow = {
     members_count: number;
     my_roles: string[];
 };
+
+/** Bốn số liệu trên thẻ dự án; requirement và test case cùng màu với thẻ số liệu trong dự án */
+const STATS = [
+    { key: 'modules', icon: Boxes, tone: 'tone-purple' },
+    { key: 'members', icon: Users, tone: 'tone-orange' },
+    { key: 'requirements', icon: FileText, tone: 'tone-teal' },
+    { key: 'test_cases', icon: ListChecks, tone: 'tone-blue' },
+] as const;
 
 type UserOption = { id: number; name: string; email: string };
 
@@ -323,7 +339,7 @@ export default function ProjectsIndex({
                                 <Link
                                     key={p.code}
                                     href={`/projects/${p.code}`}
-                                    className="card grid content-start gap-3 text-[var(--text)] no-underline transition-shadow hover:shadow-[var(--shadow-lg)]"
+                                    className="card flex flex-col gap-3 text-[var(--text)] no-underline transition-shadow hover:shadow-[var(--shadow-lg)]"
                                     data-test={`project-${p.code}`}
                                 >
                                     <div className="flex flex-wrap items-center gap-2">
@@ -337,42 +353,33 @@ export default function ProjectsIndex({
                                     {p.description && (
                                         <p className="muted">{p.description}</p>
                                     )}
-                                    <dl className="grid gap-y-1">
-                                        {(
-                                            [
-                                                [
-                                                    'projects.stat.modules',
-                                                    p.modules_count,
-                                                ],
-                                                [
-                                                    'projects.stat.members',
-                                                    p.members_count,
-                                                ],
-                                                [
-                                                    'projects.stat.requirements',
-                                                    p.requirements_count,
-                                                ],
-                                                [
-                                                    'projects.stat.test_cases',
-                                                    p.test_cases_count,
-                                                ],
-                                            ] as const
-                                        ).map(([key, value]) => (
-                                            <div
-                                                key={key}
-                                                className="flex items-baseline justify-between gap-2"
-                                            >
-                                                <dt className="muted">
-                                                    {t(key)}
-                                                </dt>
-                                                <dd className="font-semibold">
-                                                    {formatNumber(
-                                                        value,
-                                                        locale,
-                                                    )}
-                                                </dd>
-                                            </div>
-                                        ))}
+                                    <dl className="tally">
+                                        {STATS.map(
+                                            ({ key, icon: Icon, tone }) => (
+                                                <div
+                                                    key={key}
+                                                    className="tally__item"
+                                                >
+                                                    <span
+                                                        className={`stat__icon ${tone}`}
+                                                        aria-hidden="true"
+                                                    >
+                                                        <Icon />
+                                                    </span>
+                                                    <dt>
+                                                        {t(
+                                                            `projects.stat.${key}`,
+                                                        )}
+                                                    </dt>
+                                                    <dd>
+                                                        {formatNumber(
+                                                            p[`${key}_count`],
+                                                            locale,
+                                                        )}
+                                                    </dd>
+                                                </div>
+                                            ),
+                                        )}
                                     </dl>
                                     {p.my_roles.length > 0 && (
                                         <div className="flex flex-wrap gap-2">

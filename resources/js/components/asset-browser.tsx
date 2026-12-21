@@ -1,16 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import {
-    Check,
-    Copy,
-    FileInput,
-    FilterX,
-    ListFilter,
-    SearchX,
-    X,
-} from 'lucide-react';
+import { Check, Copy, FileInput, SearchX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import ColumnMenu from '@/components/column-menu';
+import DataTable from '@/components/data-table';
 import ExportMenu from '@/components/export-menu';
+import FilterBar from '@/components/filter-bar';
 import { HistoryList } from '@/components/history-list';
 import type { HistoryType } from '@/components/history-list';
 import Markdown from '@/components/markdown';
@@ -18,12 +13,12 @@ import { ModuleSelects, ModuleTree } from '@/components/module-tree';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import VersionCompare from '@/components/version-compare';
 import TemplateLinks from '@/components/template-links';
 import type { TemplateKind } from '@/components/template-links';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { useColumns } from '@/hooks/use-columns';
+import type { Column } from '@/hooks/use-columns';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { AssetFilters, TreeModule } from '@/types/asset';
@@ -34,7 +29,7 @@ const NARROW = '(max-width: 1279px)';
 /** Chờ người dùng ngừng gõ rồi mới tìm */
 const TYPING_MS = 350;
 
-type Wide = true | 'widest';
+export type AssetColumn<T> = Column<T> & { wide?: boolean };
 
 type Row = { id: number; key: string; title: string | null };
 
@@ -68,8 +63,7 @@ export default function AssetBrowser<T extends Row>({
     tree,
     items,
     detail,
-    columns,
-    cells,
+    columns: extra,
     badges,
     filterFields,
     filterKeys,
@@ -85,10 +79,8 @@ export default function AssetBrowser<T extends Row>({
     tree: TreeModule[];
     items: Paginated<T>;
     detail: ReactNode;
-    /** Tiêu đề các cột sau cột đầu; wide: chỉ hiện khi chưa mở chi tiết; widest: thêm điều kiện màn rất rộng */
-    columns: { label: string; wide?: Wide }[];
-    /** Nội dung từng cột, cùng thứ tự với columns */
-    cells: (row: T) => ReactNode[];
+    /** Các cột sau cột đầu; wide: chỉ hiện khi chưa mở chi tiết; wideOnly: mặc định chỉ hiện ở màn rất rộng */
+    columns: AssetColumn<T>[];
     /** Nhãn đứng cạnh mã (Deprecated…) */
     badges?: (row: T) => ReactNode;
     filterFields: (apply: (next: Record<string, string>) => void) => ReactNode;
@@ -114,7 +106,6 @@ export default function AssetBrowser<T extends Row>({
     const locale = useLocale();
     const [q, setQ] = useState(filters.q);
     const active = filterKeys.filter((k) => filters[k] !== '').length;
-    const [showFilters, setShowFilters] = useState(false);
     const list = useRef<HTMLDivElement>(null);
     const hasDetail = detail !== null;
 
@@ -201,6 +192,42 @@ export default function AssetBrowser<T extends Row>({
     };
     const filtered =
         active > 0 || filters.q !== '' || filters.module !== '' || q !== '';
+    const table = url.split('/').at(-1) ?? '';
+    const columns = useColumns<T>(table, [
+        {
+            id: 'item',
+            label: labels.item,
+            className: 'w-full',
+            cell: (row) => (
+                <Link
+                    href={openUrl(row.key)}
+                    only={['filters', 'item']}
+                    preserveState
+                    preserveScroll
+                    replace={hasDetail}
+                    data-key={row.key}
+                    className="grid gap-1 text-[var(--text)] no-underline"
+                >
+                    <span className="flex flex-wrap items-center gap-2">
+                        <span className="code-chip">{row.key}</span>
+                        {badges?.(row)}
+                    </span>
+                    <Markdown inline text={row.title} />
+                </Link>
+            ),
+        },
+        ...extra.map((c, i) => ({
+            ...c,
+            className: cn(
+                c.className,
+                c.wide && hasDetail
+                    ? 'hidden'
+                    : i === 0
+                      ? 'hidden sm:table-cell'
+                      : 'hidden md:table-cell',
+            ),
+        })),
+    ]);
     const isEmpty = tree.every((m) => m.count === 0);
     const reset = () => {
         setQ('');
@@ -250,58 +277,32 @@ export default function AssetBrowser<T extends Row>({
             {/* khung ngoài lo ẩn / hiện: class grid của Tailwind đè được display: none của .split__list */}
             <div className="split__list">
                 <section className="card grid gap-4">
-                    <div className="flex flex-wrap items-end gap-3">
-                        <div className="field flex-1 basis-[240px]">
-                            <Label htmlFor="asset-q">
-                                {t('common.search')}
-                            </Label>
-                            <Input
-                                id="asset-q"
-                                type="search"
-                                value={q}
-                                maxLength={100}
-                                placeholder={labels.search}
-                                onChange={(e) => setQ(e.target.value)}
-                                onKeyDown={(e) =>
-                                    e.key === 'Enter' && apply({ q })
-                                }
-                            />
-                        </div>
-                        {filterKeys.length > 0 && (
-                            <Button
-                                variant="outline"
-                                aria-expanded={showFilters}
-                                aria-controls="asset-filters"
-                                data-test="toggle-filters"
-                                onClick={() => setShowFilters((s) => !s)}
-                            >
-                                <ListFilter />
-                                {t('assets.filters')}
-                                {active > 0 && ` (${active})`}
-                            </Button>
-                        )}
-                        {filtered && (
-                            <Button
-                                variant="ghost"
-                                onClick={reset}
-                                data-test="clear-filters"
-                            >
-                                <FilterX />
-                                {t('audit.clear')}
-                            </Button>
-                        )}
-                        {exportable && (
-                            <ExportMenu url={url} filters={filters} />
-                        )}
-                    </div>
-                    <ModuleSelects {...treeProps} groupTitle={labels.group} />
-                    <div
-                        id="asset-filters"
-                        className="filters__grid items-start"
-                        hidden={!showFilters}
+                    <FilterBar
+                        id={table}
+                        search={{
+                            id: 'asset-q',
+                            value: q,
+                            placeholder: labels.search,
+                            onChange: setQ,
+                            onSubmit: () => apply({ q }),
+                        }}
+                        active={active}
+                        onClear={filtered ? reset : undefined}
+                        end={
+                            <>
+                                {/* mở chi tiết thì danh sách tự gọn cột, không có gì để chỉnh */}
+                                {!hasDetail && extra.length > 0 && (
+                                    <ColumnMenu columns={columns} />
+                                )}
+                                {exportable && (
+                                    <ExportMenu url={url} filters={filters} />
+                                )}
+                            </>
+                        }
                     >
-                        {filterFields(apply)}
-                    </div>
+                        {filterKeys.length > 0 && filterFields(apply)}
+                    </FilterBar>
+                    <ModuleSelects {...treeProps} groupTitle={labels.group} />
                     <p className="muted" data-test="summary" aria-live="polite">
                         {t('assets.total', {
                             count: formatNumber(items.total, locale),
@@ -322,84 +323,31 @@ export default function AssetBrowser<T extends Row>({
                             </strong>
                         </div>
                     ) : (
-                        <div className="table-wrap" ref={list}>
-                            <table className="table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">{labels.item}</th>
-                                        {columns.map((c, i) => (
-                                            <th
-                                                key={c.label}
-                                                scope="col"
-                                                className={columnClass(
-                                                    i,
-                                                    c.wide,
-                                                    hasDetail,
-                                                )}
-                                            >
-                                                {c.label}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                {/* chỉ bắt phím mũi tên để đi giữa các link bên trong */}
-                                <tbody onKeyDown={onKeyDown}>
-                                    {items.data.map((row) => (
-                                        <tr
-                                            key={row.id}
-                                            className="cursor-pointer"
-                                            aria-selected={
-                                                row.key === filters.open
-                                            }
-                                            onClick={(e) => {
-                                                // link tự xử lý (kể cả mở tab mới); phần còn lại của dòng cũng mở mục
-                                                if (
-                                                    !(
-                                                        e.target as HTMLElement
-                                                    ).closest('a')
-                                                ) {
-                                                    open(row.key);
-                                                }
-                                            }}
-                                        >
-                                            <td className="w-full">
-                                                <Link
-                                                    href={openUrl(row.key)}
-                                                    only={['filters', 'item']}
-                                                    preserveState
-                                                    preserveScroll
-                                                    replace={hasDetail}
-                                                    data-key={row.key}
-                                                    className="grid gap-1 text-[var(--text)] no-underline"
-                                                >
-                                                    <span className="flex flex-wrap items-center gap-2">
-                                                        <span className="code-chip">
-                                                            {row.key}
-                                                        </span>
-                                                        {badges?.(row)}
-                                                    </span>
-                                                    <Markdown
-                                                        inline
-                                                        text={row.title}
-                                                    />
-                                                </Link>
-                                            </td>
-                                            {cells(row).map((cell, i) => (
-                                                <td
-                                                    key={columns[i].label}
-                                                    className={columnClass(
-                                                        i,
-                                                        columns[i].wide,
-                                                        hasDetail,
-                                                    )}
-                                                >
-                                                    {cell}
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                        <div ref={list}>
+                            <DataTable
+                                columns={columns}
+                                rows={items.data}
+                                minWidth={
+                                    hasDetail ? 0 : 380 + extra.length * 130
+                                }
+                                compact
+                                // chỉ bắt phím mũi tên để đi giữa các link bên trong
+                                onKeyDown={onKeyDown}
+                                rowProps={(row) => ({
+                                    className: 'cursor-pointer',
+                                    'aria-selected': row.key === filters.open,
+                                    onClick: (e) => {
+                                        // link tự xử lý (kể cả mở tab mới); phần còn lại của dòng cũng mở mục
+                                        if (
+                                            !(e.target as HTMLElement).closest(
+                                                'a',
+                                            )
+                                        ) {
+                                            open(row.key);
+                                        }
+                                    },
+                                })}
+                            />
                         </div>
                     )}
                     <Pager page={items} />
@@ -409,23 +357,6 @@ export default function AssetBrowser<T extends Row>({
             {hasDetail && <div className="split__detail">{detail}</div>}
         </div>
     );
-}
-
-/** Cột đầu luôn còn; cột phụ ẩn dần ở màn hẹp và khi đã mở chi tiết */
-function columnClass(
-    index: number,
-    wide: Wide | undefined,
-    hasDetail: boolean,
-): string {
-    if (wide) {
-        return cn(
-            'hidden',
-            !hasDetail &&
-                (wide === 'widest' ? '2xl:table-cell' : 'lg:table-cell'),
-        );
-    }
-
-    return index === 0 ? 'hidden sm:table-cell' : 'hidden md:table-cell';
 }
 
 type Tab = 'content' | 'versions' | 'history';

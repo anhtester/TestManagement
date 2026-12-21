@@ -2,6 +2,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
 import * as React from "react"
 
+import { returnFocusForKeyboard } from "@/lib/focus"
 import { cn } from "@/lib/utils"
 
 function DropdownMenu({
@@ -37,6 +38,7 @@ function DropdownMenuContent({
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
+        onCloseAutoFocus={returnFocusForKeyboard}
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(

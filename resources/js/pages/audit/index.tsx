@@ -2,7 +2,6 @@ import { Head, router } from '@inertiajs/react';
 import {
     ChevronDown,
     Download,
-    FilterX,
     History,
     Monitor,
     Smartphone,
@@ -16,19 +15,21 @@ import AuditEvent, {
     isDangerous,
 } from '@/components/audit-event';
 import AuditLines from '@/components/audit-lines';
+import ColumnMenu from '@/components/column-menu';
+import DataTable from '@/components/data-table';
+import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import Heading from '@/components/heading';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
 import { changeLines, propertyLines } from '@/lib/audit';
 import type { AuditChanges } from '@/lib/audit';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 type LogRow = {
@@ -329,6 +330,10 @@ export default function AuditIndex({
     const groups = Object.keys(events)
         .filter((log) => (counts[log] ?? 0) > 0 || filters.log === log)
         .sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0));
+    // ô chọn liệt kê đủ phân hệ, kể cả phân hệ chưa có dòng nào; dãy nút bên dưới chỉ có phân hệ có dữ liệu
+    const logOptions = Object.keys(events)
+        .map((log) => ({ value: log, label: t(`audit.log.${log}`) }))
+        .sort((a, b) => a.label.localeCompare(b.label, locale));
     const pickGroup = (log: string) =>
         apply({
             log,
@@ -338,49 +343,110 @@ export default function AuditIndex({
                     : filters.event,
         });
 
+    const columns = useColumns<LogRow>('audit', [
+        {
+            id: 'time',
+            label: t('audit.time'),
+            className: 'whitespace-nowrap',
+            cellClass: (row) =>
+                isDangerous(row)
+                    ? 'shadow-[inset_3px_0_0_var(--fail)]'
+                    : undefined,
+            cell: (row) => <Time iso={row.created_at} />,
+        },
+        {
+            id: 'actor',
+            label: t('audit.actor'),
+            cell: (row) => <Actor causer={row.causer} />,
+        },
+        {
+            id: 'group',
+            label: t('audit.group'),
+            cell: (row) => <AuditGroup log={row.log} />,
+        },
+        {
+            id: 'action',
+            label: t('audit.action'),
+            cell: (row) => <AuditEvent {...row} />,
+        },
+        {
+            id: 'description',
+            label: t('audit.description'),
+            headClass: 'w-[38%]',
+            cell: (row) => <Description row={row} />,
+        },
+        {
+            id: 'ip',
+            label: t('audit.ip'),
+            cell: (row) =>
+                row.ip ? (
+                    <span className="grid gap-0.5">
+                        <span className="font-semibold [overflow-wrap:anywhere]">
+                            {row.ip}
+                        </span>
+                        {LOCAL_IP.test(row.ip) && (
+                            <span className="text-[var(--muted)]">
+                                {t('audit.ip_local')}
+                            </span>
+                        )}
+                    </span>
+                ) : (
+                    <span className="text-[var(--muted)]">—</span>
+                ),
+        },
+        {
+            id: 'device',
+            label: t('audit.device'),
+            cell: (row) => <Device device={row.device} />,
+        },
+    ]);
+
     const body = (
         <section className="card grid gap-4">
             <p className="muted">{t('audit.help')}</p>
-            <div className="flex flex-wrap items-end gap-3">
-                <div className="field min-w-0 flex-1 basis-[280px]">
-                    <Label htmlFor="audit-q">{t('common.search')}</Label>
-                    <Input
-                        id="audit-q"
-                        type="search"
-                        value={q}
-                        maxLength={100}
-                        onChange={(e) => setQ(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && apply({ q })}
-                        onBlur={() => q !== filters.q && apply({ q })}
-                        placeholder={t('audit.search_placeholder')}
-                    />
-                </div>
-                <div className="form-actions ml-auto">
-                    {filtered && (
-                        <Button
-                            variant="ghost"
-                            onClick={() => {
-                                setQ('');
-                                apply(NO_FILTERS);
-                            }}
-                        >
-                            <FilterX />
-                            {t('audit.clear')}
+            <FilterBar
+                id="audit"
+                search={{
+                    id: 'audit-q',
+                    value: q,
+                    placeholder: t('audit.search_placeholder'),
+                    onChange: setQ,
+                    onSubmit: () => apply({ q }),
+                    onBlur: () => q !== filters.q && apply({ q }),
+                }}
+                active={
+                    [
+                        filters.causer,
+                        filters.log,
+                        filters.event,
+                        filters.from,
+                        filters.to,
+                    ].filter(Boolean).length
+                }
+                onClear={
+                    filtered
+                        ? () => {
+                              setQ('');
+                              apply(NO_FILTERS);
+                          }
+                        : undefined
+                }
+                end={
+                    <>
+                        <ColumnMenu columns={columns} />
+                        <Button asChild>
+                            {/* tải file: đi thẳng tới server, không qua Inertia */}
+                            <a
+                                href={`${url}/export?${new URLSearchParams(toQuery(filters))}`}
+                                data-test="audit-export"
+                            >
+                                <Download />
+                                {t('audit.export')}
+                            </a>
                         </Button>
-                    )}
-                    <Button asChild>
-                        {/* tải file: đi thẳng tới server, không qua Inertia */}
-                        <a
-                            href={`${url}/export?${new URLSearchParams(toQuery(filters))}`}
-                            data-test="audit-export"
-                        >
-                            <Download />
-                            {t('audit.export')}
-                        </a>
-                    </Button>
-                </div>
-            </div>
-            <div className="filters__grid items-start">
+                    </>
+                }
+            >
                 <FilterSelect
                     id="audit-causer"
                     searchable
@@ -394,6 +460,13 @@ export default function AuditIndex({
                         })),
                     ]}
                     onChange={(causer) => apply({ causer })}
+                />
+                <FilterSelect
+                    id="audit-log"
+                    label={t('audit.group')}
+                    value={filters.log}
+                    options={logOptions}
+                    onChange={pickGroup}
                 />
                 <FilterSelect
                     id="audit-event"
@@ -436,7 +509,7 @@ export default function AuditIndex({
                         }
                     />
                 </div>
-            </div>
+            </FilterBar>
 
             <div
                 className="seg seg-accent justify-self-start"
@@ -472,71 +545,7 @@ export default function AuditIndex({
                     </strong>
                 </div>
             ) : (
-                <div className="table-wrap">
-                    <table className="table" style={{ minWidth: 1360 }}>
-                        <thead>
-                            <tr>
-                                <th scope="col">{t('audit.time')}</th>
-                                <th scope="col">{t('audit.actor')}</th>
-                                <th scope="col">{t('audit.group')}</th>
-                                <th scope="col">{t('audit.action')}</th>
-                                <th scope="col" className="w-[38%]">
-                                    {t('audit.description')}
-                                </th>
-                                <th scope="col">{t('audit.ip')}</th>
-                                <th scope="col">{t('audit.device')}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {logs.data.map((row) => (
-                                <tr key={row.id}>
-                                    <td
-                                        className={cn(
-                                            'whitespace-nowrap',
-                                            isDangerous(row) &&
-                                                'shadow-[inset_3px_0_0_var(--fail)]',
-                                        )}
-                                    >
-                                        <Time iso={row.created_at} />
-                                    </td>
-                                    <td>
-                                        <Actor causer={row.causer} />
-                                    </td>
-                                    <td>
-                                        <AuditGroup log={row.log} />
-                                    </td>
-                                    <td>
-                                        <AuditEvent {...row} />
-                                    </td>
-                                    <td>
-                                        <Description row={row} />
-                                    </td>
-                                    <td>
-                                        {row.ip ? (
-                                            <span className="grid gap-0.5">
-                                                <span className="font-semibold [overflow-wrap:anywhere]">
-                                                    {row.ip}
-                                                </span>
-                                                {LOCAL_IP.test(row.ip) && (
-                                                    <span className="text-[var(--muted)]">
-                                                        {t('audit.ip_local')}
-                                                    </span>
-                                                )}
-                                            </span>
-                                        ) : (
-                                            <span className="text-[var(--muted)]">
-                                                —
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td>
-                                        <Device device={row.device} />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <DataTable columns={columns} rows={logs.data} minWidth={1360} />
             )}
 
             <Pager page={logs} />

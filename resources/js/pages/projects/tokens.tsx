@@ -50,7 +50,7 @@ type TokenRow = {
 };
 
 const STATE_PILL = {
-    active: 'pill-teal',
+    active: 'pill-blue',
     expired: 'pill-amber',
     revoked: 'pill-red',
 } as const;

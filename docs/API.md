@@ -14,6 +14,8 @@ Tạo ở dự án → tab **API** → **Tạo token**. Token chỉ hiện một
 curl -H "Authorization: Bearer $TM_TOKEN" -H "Accept: application/json" https://tm.example.com/api/v1/me
 ```
 
+Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner/*`.
+
 ## Đọc
 
 | Địa chỉ | Trả về | Bộ lọc |

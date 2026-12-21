@@ -8,6 +8,7 @@
   - .password                  nút mắt hiện / ẩn mật khẩu
   - label.file                 chọn file: bấm hoặc kéo thả, kiểm accept + data-max-mb
   - [data-tm-menu]             nút mở menu thao tác (aria-controls = id menu)
+  - [data-tm-toggle]           nút thu / mở một khung (aria-controls = id khung): Bộ lọc, Tuỳ chỉnh cột
   - [data-tm-open="id"]        mở <dialog id>; [data-tm-close] đóng
   - textarea[data-autosize]    ô nhiều dòng tự giãn theo nội dung (tên test case dài, không cắt chữ)
   - [data-i18n="khoá"]         chữ giao diện theo ngôn ngữ; data-i18n-ph cho placeholder, data-i18n-label cho aria-label
@@ -54,7 +55,9 @@
       'menu.duplicate': 'Nhân bản', 'menu.history': 'Lịch sử phiên bản', 'menu.deprecate': 'Gắn @Deprecated',
       'dlg.title': 'Thu hồi token của runner?', 'dlg.text': 'Runner may-tester-01 sẽ ngừng nhận job ngay. Muốn chạy lại phải cấp token mới.',
       'dlg.confirm': 'Thu hồi', 'dlg.open': 'Mở hộp xác nhận',
+      'col.title': 'Tuỳ chỉnh cột', 'col.reset': 'Đặt lại', 'col.unpin': 'Bỏ ghim', 'col.show': 'Hiện hoặc ẩn cột', 'col.left': 'Ghim trái', 'col.right': 'Ghim phải', 'flt.toggle': 'Bộ lọc',
       'cal.today': 'Hôm nay', 'cal.clear': 'Xoá', 'cal.prev': 'Tháng trước', 'cal.next': 'Tháng sau', 'cal.pick': 'Chọn ngày',
+      'cal.month': 'Chọn tháng', 'cal.year': 'Chọn năm', 'cal.prevYear': 'Năm trước', 'cal.nextYear': 'Năm sau', 'cal.prevYears': '12 năm trước', 'cal.nextYears': '12 năm sau',
       'dd.search': 'Tìm…', 'dd.empty': 'Không có lựa chọn phù hợp', 'pw.show': 'Hiện mật khẩu', 'pw.hide': 'Ẩn mật khẩu',
       'file.change': 'Đổi file', 'file.clear': 'Bỏ chọn file', 'file.badType': 'Sai loại file. Chỉ nhận {acc}', 'file.tooBig': 'File quá {mb} MB',
       'page.title': 'Test case', 'page.sub': 'Đăng nhập · LOGIN · phủ 40/40 requirement'
@@ -90,7 +93,9 @@
       'menu.duplicate': 'Duplicate', 'menu.history': 'Version history', 'menu.deprecate': 'Mark as @Deprecated',
       'dlg.title': 'Revoke this runner token?', 'dlg.text': 'Runner may-tester-01 will stop receiving jobs immediately. A new token is needed to run again.',
       'dlg.confirm': 'Revoke', 'dlg.open': 'Open confirmation dialog',
+      'col.title': 'Customize columns', 'col.reset': 'Reset', 'col.unpin': 'Unpin all', 'col.show': 'Show or hide column', 'col.left': 'Pin left', 'col.right': 'Pin right', 'flt.toggle': 'Filters',
       'cal.today': 'Today', 'cal.clear': 'Clear', 'cal.prev': 'Previous month', 'cal.next': 'Next month', 'cal.pick': 'Choose date',
+      'cal.month': 'Pick a month', 'cal.year': 'Pick a year', 'cal.prevYear': 'Previous year', 'cal.nextYear': 'Next year', 'cal.prevYears': 'Previous 12 years', 'cal.nextYears': 'Next 12 years',
       'dd.search': 'Search…', 'dd.empty': 'No matching options', 'pw.show': 'Show password', 'pw.hide': 'Hide password',
       'file.change': 'Change file', 'file.clear': 'Remove file', 'file.badType': 'Wrong file type. Accepted: {acc}', 'file.tooBig': 'File is larger than {mb} MB',
       'page.title': 'Test cases', 'page.sub': 'Login · LOGIN · 40/40 requirements covered'
@@ -358,38 +363,57 @@
     pop.innerHTML =
       '<div class="calendar__head">' +
       '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-step="-1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
-      '<div class="calendar__title" aria-live="polite"></div>' +
+      '<div class="calendar__title">' +
+      '<button type="button" class="calendar__switch" data-view="months" aria-expanded="false"><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<button type="button" class="calendar__switch" data-view="years" aria-expanded="false"><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '</div>' +
       '<button type="button" class="btn btn-ghost btn-icon btn-sm" data-step="1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' +
       '</div><div class="calendar__grid" role="grid" tabindex="0"></div>' +
       '<div class="calendar__foot"><button type="button" class="btn btn-ghost btn-sm" data-act="clear"></button><button type="button" class="btn btn-soft btn-sm" data-act="today"></button></div>';
     wrap.appendChild(pop);
     var grid = pop.querySelector('.calendar__grid');
-    var title = pop.querySelector('.calendar__title');
-    var view, focusDay;
+    var mode = 'days', focusDay; /* mode: days | months | years */
 
     function renderTrigger() {
       var d = parseIso(input.value);
       val.textContent = d ? display(d) : (lang() === 'en' ? 'mm/dd/yyyy' : 'dd/mm/yyyy');
       val.classList.toggle('is-placeholder', !d);
       pop.setAttribute('aria-label', t('cal.pick'));
-      pop.querySelector('[data-step="-1"]').setAttribute('aria-label', t('cal.prev'));
-      pop.querySelector('[data-step="1"]').setAttribute('aria-label', t('cal.next'));
       pop.querySelector('[data-act="clear"]').textContent = t('cal.clear');
       pop.querySelector('[data-act="today"]').textContent = t('cal.today');
     }
     function renderGrid() {
       var loc = lang() === 'en' ? 'en-US' : 'vi-VN';
-      var name = view.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
-      title.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+      var year = focusDay.getFullYear(), month = focusDay.getMonth(), unit = { days: '', months: 'Year', years: 'Years' }[mode];
+      var monthName = function (m) { var n = new Date(2024, m, 1).toLocaleDateString(loc, { month: 'long' }); return n.charAt(0).toUpperCase() + n.slice(1); };
+      $$('.calendar__switch', pop).forEach(function (b) {
+        var isYear = b.dataset.view === 'years', text = isYear ? String(year) : monthName(month);
+        b.firstChild.textContent = text;
+        b.setAttribute('aria-expanded', String(mode === b.dataset.view));
+        b.setAttribute('aria-label', t(isYear ? 'cal.year' : 'cal.month') + ': ' + text);
+      });
+      pop.querySelector('[data-step="-1"]').setAttribute('aria-label', t('cal.prev' + unit));
+      pop.querySelector('[data-step="1"]').setAttribute('aria-label', t('cal.next' + unit));
+      grid.classList.toggle('calendar__grid--period', mode !== 'days');
+      if (mode !== 'days') {
+        var chosen = parseIso(input.value), now = new Date(), y0 = Math.floor(year / 12) * 12, cells = '';
+        for (var c = 0; c < 12; c++) {
+          var y = mode === 'years' ? y0 + c : year, m = mode === 'years' ? month : c;
+          var same = function (x) { return !!x && x.getFullYear() === y && (mode === 'years' || x.getMonth() === m); };
+          cells += '<button type="button" role="gridcell" tabindex="-1" class="calendar__day' + (same(now) ? ' is-today' : '') + (same(focusDay) ? ' is-active' : '') + '" data-year="' + y + '" data-month="' + m + '" aria-selected="' + same(chosen) + '">' + (mode === 'years' ? y : monthName(m)) + '</button>';
+        }
+        grid.innerHTML = cells;
+        return;
+      }
       var dows = lang() === 'en' ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-      var first = new Date(view.getFullYear(), view.getMonth(), 1);
+      var first = new Date(year, month, 1);
       var start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7)); /* tuần bắt đầu thứ Hai */
       var sel = input.value, today = iso(new Date());
       var html = dows.map(function (d) { return '<div class="calendar__dow" role="columnheader">' + d + '</div>'; }).join('');
       for (var i = 0; i < 42; i++) {
         var d = new Date(start); d.setDate(start.getDate() + i);
         var k = iso(d);
-        var cls = 'calendar__day' + (d.getMonth() !== view.getMonth() ? ' is-other' : '') + (k === today ? ' is-today' : '') + (k === iso(focusDay) ? ' is-active' : '');
+        var cls = 'calendar__day' + (d.getMonth() !== month ? ' is-other' : '') + (k === today ? ' is-today' : '') + (k === iso(focusDay) ? ' is-active' : '');
         html += '<button type="button" role="gridcell" tabindex="-1" class="' + cls + '" data-day="' + k + '" aria-selected="' + (k === sel) + '" aria-label="' + d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '">' + d.getDate() + '</button>';
       }
       grid.innerHTML = html;
@@ -397,7 +421,7 @@
     function open() {
       closeOpen(false);
       focusDay = parseIso(input.value) || new Date();
-      view = new Date(focusDay.getFullYear(), focusDay.getMonth(), 1);
+      mode = 'days';
       renderGrid();
       pop.hidden = false;
       wrap.classList.add('is-open');
@@ -419,16 +443,25 @@
       renderTrigger();
       close(true);
     }
-    function shift(days, months) {
-      focusDay = new Date(focusDay.getFullYear(), focusDay.getMonth() + (months || 0), focusDay.getDate() + (days || 0));
-      view = new Date(focusDay.getFullYear(), focusDay.getMonth(), 1);
+    function moveTo(year, month) { /* giữ nguyên ngày; tháng mới ngắn hơn thì lấy ngày cuối tháng */
+      var last = new Date(year, month + 1, 0).getDate();
+      focusDay = new Date(year, month, Math.min(focusDay.getDate(), last));
       renderGrid();
     }
+    function step(n) { /* sang tháng, sang năm hoặc sang 12 năm khác theo màn đang xem */
+      if (mode === 'days') moveTo(focusDay.getFullYear(), focusDay.getMonth() + n);
+      else moveTo(focusDay.getFullYear() + n * (mode === 'years' ? 12 : 1), focusDay.getMonth());
+    }
+    function show(next) { mode = next; renderGrid(); grid.focus({ preventScroll: true }); }
     btn.addEventListener('click', function () { if (pop.hidden) open(); else close(true); });
     btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } });
     pop.addEventListener('click', function (e) {
-      var step = e.target.closest('[data-step]');
-      if (step) { view = new Date(view.getFullYear(), view.getMonth() + (+step.dataset.step), 1); focusDay = new Date(view); renderGrid(); return; }
+      var arrow = e.target.closest('[data-step]');
+      if (arrow) { step(+arrow.dataset.step); return; }
+      var sw = e.target.closest('[data-view]');
+      if (sw) { show(mode === sw.dataset.view ? 'days' : sw.dataset.view); return; }
+      var period = e.target.closest('[data-year]');
+      if (period) { moveTo(+period.dataset.year, +period.dataset.month); show('days'); return; }
       var day = e.target.closest('[data-day]');
       if (day) { pick(day.dataset.day); return; }
       var act = e.target.closest('[data-act]');
@@ -436,11 +469,17 @@
       if (act && act.dataset.act === 'clear') pick('');
     });
     pop.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+      if (e.key === 'Escape') { e.preventDefault(); if (mode !== 'days') show('days'); else close(true); return; }
       if (e.target !== grid) return;
-      var map = { ArrowLeft: [-1], ArrowRight: [1], ArrowUp: [-7], ArrowDown: [7], PageUp: [0, -1], PageDown: [0, 1] };
-      if (map[e.key]) { e.preventDefault(); shift(map[e.key][0], map[e.key][1]); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(iso(focusDay)); }
+      var move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: mode === 'days' ? -7 : -3, ArrowDown: mode === 'days' ? 7 : 3 }[e.key];
+      var y = focusDay.getFullYear(), m = focusDay.getMonth();
+      if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); step(e.key === 'PageUp' ? -1 : 1); }
+      else if (move) {
+        e.preventDefault();
+        if (mode === 'years') moveTo(y + move, m);
+        else if (mode === 'months') moveTo(y, m + move);
+        else { focusDay = new Date(y, m, focusDay.getDate() + move); renderGrid(); }
+      } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (mode === 'days') pick(iso(focusDay)); else show('days'); }
     });
     refreshers.push(function () { renderTrigger(); if (!pop.hidden) renderGrid(); });
     renderTrigger();
@@ -561,6 +600,18 @@
     fit();
   }
 
+  /* ================= Thu / mở khung ================= */
+  function enhanceToggle(btn) {
+    if (btn.dataset.tmReady) return;
+    btn.dataset.tmReady = '1';
+    btn.addEventListener('click', function () {
+      var box = document.getElementById(btn.getAttribute('aria-controls'));
+      box.hidden = !box.hidden;
+      btn.setAttribute('aria-expanded', String(!box.hidden));
+      btn.classList.toggle('btn-soft', !box.hidden);
+    });
+  }
+
   /* ================= Khởi động ================= */
   function init(root) {
     $$('select[data-tm-select]', root).forEach(enhanceSelect);
@@ -568,6 +619,7 @@
     $$('.password', root).forEach(enhancePassword);
     $$('.file', root).forEach(enhanceFile);
     $$('[data-tm-menu]', root).forEach(enhanceMenu);
+    $$('[data-tm-toggle]', root).forEach(enhanceToggle);
     $$('textarea[data-autosize]', root).forEach(autosize);
     applyI18n(root);
   }

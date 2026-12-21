@@ -1,4 +1,6 @@
 import {
+    Activity,
+    Bot,
     CircleHelp,
     CirclePlay,
     Columns3,
@@ -11,6 +13,7 @@ import {
     LayoutList,
     ListChecks,
     ListOrdered,
+    MonitorCog,
     ShieldAlert,
     SquareKanban,
     Trash2,
@@ -47,6 +50,7 @@ export function projectTabs(
             can.viewTestCases,
         ),
         ...tab('/runs', 'projects.tab.runs', CirclePlay, can.viewTestCases),
+        ...tab('/jobs', 'projects.tab.agents', Bot, can.viewTestCases),
         ...tab('/members', 'projects.tab.members', Users),
         ...tab('/imports', 'projects.tab.imports', FileInput),
         ...tab('/tokens', 'projects.tab.tokens', KeyRound, can.tokens),
@@ -83,5 +87,24 @@ export function requirementPages(code: string): ProjectPage[] {
         },
         { href: `${base}/risks`, label: 'notes.risks', icon: ShieldAlert },
         { href: `${base}/changes`, label: 'notes.changes', icon: FileClock },
+    ];
+}
+
+/** Ba mục của tab Agent */
+export function agentPages(code: string, can: ProjectAbilities): ProjectPage[] {
+    const base = `/projects/${code}/jobs`;
+
+    return [
+        { href: base, label: 'jobs.title', icon: Bot },
+        ...(can.manageRunners
+            ? [
+                  {
+                      href: `${base}/runners`,
+                      label: 'runners.title',
+                      icon: MonitorCog,
+                  },
+              ]
+            : []),
+        { href: `${base}/activity`, label: 'activity.title', icon: Activity },
     ];
 }

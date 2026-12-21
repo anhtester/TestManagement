@@ -10,6 +10,7 @@ import {
     UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
+import FilterBar from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -54,7 +55,7 @@ type UserRow = {
 type ProjectOption = { id: number; code: string; name: string };
 
 const STATUS_PILL = {
-    active: 'pill-teal',
+    active: 'pill-blue',
     invited: 'pill-amber',
     disabled: 'pill-red',
 } as const;
@@ -313,26 +314,21 @@ export default function AdminUsers({
                             {t('admin.users.need_project')}
                         </p>
                     )}
-                    <div className="field">
-                        <Label htmlFor="user-q" className="sr-only">
-                            {t('common.search')}
-                        </Label>
-                        <Input
-                            id="user-q"
-                            type="search"
-                            value={q}
-                            onChange={(e) => setQ(e.target.value)}
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' &&
+                    <FilterBar
+                        id="users"
+                        search={{
+                            id: 'user-q',
+                            value: q,
+                            placeholder: t('common.search_people'),
+                            onChange: setQ,
+                            onSubmit: () =>
                                 router.get(
                                     '/admin/users',
                                     { q },
                                     { preserveState: true, replace: true },
-                                )
-                            }
-                            placeholder={t('common.search_people')}
-                        />
-                    </div>
+                                ),
+                        }}
+                    />
                     <div className="table-wrap">
                         <table className="table" style={{ minWidth: 760 }}>
                             <thead>

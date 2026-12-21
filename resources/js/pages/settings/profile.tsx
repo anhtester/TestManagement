@@ -208,7 +208,7 @@ export default function Profile({
                                                 <Link
                                                     href={send()}
                                                     as="button"
-                                                    className="text-link"
+                                                    className="text-link text-link--inline"
                                                 >
                                                     {t(
                                                         'settings.profile.resend',

@@ -47,7 +47,8 @@ function label(field: string, t: Translate): string {
 
 /** Trạng thái và loại ticket dùng chung tên trường với requirement, test case nên dò theo giá trị */
 const VALUES: Record<string, string[]> = {
-    status: ['audit.value', 'tickets.status', 'runs.status'],
+    status: ['audit.value', 'tickets.status', 'runs.status', 'jobs.status'],
+    reason: ['jobs.error'],
     type: ['tickets.type'],
     priority: ['assets.level'],
     result: ['runs.outcome'],

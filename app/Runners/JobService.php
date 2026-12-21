@@ -1,0 +1,292 @@
+<?php
+
+namespace App\Runners;
+
+use App\Ingest\SecretScanner;
+use App\Models\AgentJob;
+use App\Models\AgentJobEvent;
+use App\Models\ApiToken;
+use App\Models\Project;
+use App\Models\Runner;
+use App\Models\TestRun;
+use App\Models\User;
+use App\Notifications\AgentJobNotification;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Hàng đợi job giao cho agent (docs/PLAN.md mục 6.4): giao từ web, runner nhận, báo tiến độ, kết thúc, huỷ.
+ * Không cần websocket hay worker: runner tự hỏi việc, job treo được dọn mỗi khi có người xem hoặc cron chạy.
+ */
+class JobService
+{
+    /** @return array<string, list<mixed>> */
+    public static function rules(): array
+    {
+        return [
+            'runner_id' => ['required', 'integer'],
+            'workflow' => ['required', Rule::in(array_keys((array) config('runner.workflows')))],
+            'agent' => ['required', Rule::in(array_keys((array) config('runner.agents')))],
+            'model' => ['nullable', 'string', 'max:100'],
+            'timeout_minutes' => ['required', 'integer', Rule::in(config('runner.timeouts'))],
+            'options' => ['nullable', 'array'],
+        ];
+    }
+
+    /**
+     * Giao job cho một runner. Chỉ nhận giá trị có trong danh sách của config/runner.php.
+     *
+     * @param  array<string, mixed>  $data  đã qua rules()
+     */
+    public function create(Project $project, User $user, TestRun $run, array $data): AgentJob
+    {
+        $workflow = (array) config("runner.workflows.{$data['workflow']}");
+        $runner = Runner::query()->where('project_id', $project->id)->usableBy($user)->whereKey((int) $data['runner_id'])->first() ?? $this->fail('runner_id', 'jobs.fail.runner');
+        $given = (array) ($data['options'] ?? []);
+        $options = [];
+
+        foreach ($workflow['options'] as $name => $values) {
+            $options[$name] = $given[$name] ?? $values[0];
+
+            if (! in_array($options[$name], $values, true)) {
+                $this->fail('options', 'jobs.fail.option');
+            }
+        }
+
+        $problem = match (true) {
+            array_diff_key($given, $options) !== [] => ['options', 'jobs.fail.option'],
+            ! in_array($data['agent'], $runner->agentIds(), true) => ['agent', 'jobs.fail.agent'],
+            ! in_array($data['workflow'], $runner->workflows ?? [], true) => ['workflow', 'jobs.fail.workflow'],
+            ($data['model'] ?? null) !== null && ! in_array($data['model'], (array) config("runner.agents.{$data['agent']}"), true) => ['model', 'jobs.fail.model'],
+            ! in_array($run->platform->value, $workflow['platforms'], true) => ['workflow', 'jobs.fail.platform'],
+            $run->status === 'done' => ['workflow', 'runs.error.closed'],
+            ! $run->results()->whereNull('result')->exists() => ['workflow', 'jobs.fail.nothing_left'],
+            default => null,
+        };
+
+        if ($problem !== null) {
+            $this->fail(...$problem);
+        }
+
+        return DB::transaction(function () use ($project, $user, $run, $runner, $data, $options): AgentJob {
+            // khoá dòng project: hai người giao cùng lúc không trùng số, không có hai job cho một lần chạy
+            $number = (int) DB::table('projects')->where('id', $project->id)->lockForUpdate()->value('next_job_number');
+
+            if (AgentJob::query()->where('test_run_id', $run->id)->whereIn('status', AgentJob::ACTIVE)->exists()) {
+                $this->fail('workflow', 'jobs.fail.busy');
+            }
+
+            DB::table('projects')->where('id', $project->id)->update(['next_job_number' => $number + 1]);
+            $job = AgentJob::query()->create([
+                'project_id' => $project->id, 'number' => $number, 'runner_id' => $runner->id, 'test_run_id' => $run->id, 'created_by' => $user->id,
+                'workflow' => $data['workflow'], 'agent' => $data['agent'], 'model' => $data['model'] ?? null, 'options' => $options,
+                'timeout_minutes' => (int) $data['timeout_minutes'],
+            ])->setRelation('project', $project);
+            $this->log($job, $user, 'job_created', ['runner' => $runner->name, 'agent' => $job->agent, 'run' => $run->key(), 'workflow' => $job->workflow]);
+
+            return $job;
+        });
+    }
+
+    /** Runner vừa mở lại: job cũ của nó không còn tiến trình nào chạy nữa. */
+    public function runnerStarted(Runner $runner): void
+    {
+        foreach ($runner->jobs()->where('status', 'running')->get() as $job) {
+            $job->cancel_requested_at !== null ? $this->close($job, 'cancelled') : $this->close($job, 'failed', 'runner_restarted');
+        }
+    }
+
+    /**
+     * Runner nhận job kế tiếp. Token của job chỉ có trong phản hồi này, mang quyền của người giao và hết hạn cùng job.
+     *
+     * @return array{job: AgentJob, token: string}|null
+     */
+    public function claim(Runner $runner): ?array
+    {
+        $this->sweep();
+
+        do {
+            $claimed = DB::transaction(fn (): ?array => $this->claimOne($runner));
+        } while ($claimed !== null && $claimed['token'] === null); // job không chạy được nữa: đã đóng, xem job sau
+
+        return $claimed === null ? null : ['job' => $claimed['job'], 'token' => (string) $claimed['token']];
+    }
+
+    /** @return array{job: AgentJob, token: string|null}|null */
+    private function claimOne(Runner $runner): ?array
+    {
+        Runner::query()->whereKey($runner->id)->lockForUpdate()->first();
+
+        // mỗi runner một việc một lúc: trình duyệt, thiết bị chỉ có một
+        if ($runner->jobs()->where('status', 'running')->exists()) {
+            return null;
+        }
+
+        $job = $runner->jobs()->where('status', 'queued')->orderBy('id')->lockForUpdate()->first();
+
+        if ($job === null) {
+            return null;
+        }
+
+        $creator = $job->creator;
+        $run = $job->testRun;
+
+        // quyền có thể đã đổi từ lúc giao tới lúc chạy
+        if ($creator === null || $creator->isDisabled() || ! $creator->canInProject($job->project_id, 'runner.manage')
+            || ! $creator->canInProject($job->project_id, 'test_run.manage') || (! $runner->is_shared && $runner->user_id !== $creator->id)) {
+            $this->close($job, 'failed', 'no_permission');
+
+            return ['job' => $job, 'token' => null];
+        }
+
+        if ($run === null || $run->status === 'done') {
+            $this->close($job, 'failed', 'run_closed');
+
+            return ['job' => $job, 'token' => null];
+        }
+
+        $plain = $creator->generateTokenString();
+        $token = $creator->tokens()->create([
+            'project_id' => $job->project_id, 'kind' => 'job', 'name' => $job->key(), 'agent' => $job->agent, 'token' => hash('sha256', $plain),
+            'abilities' => ApiToken::ABILITIES, 'expires_at' => now()->addMinutes($job->timeout_minutes + 10),
+        ]);
+        $job->update(['status' => 'running', 'token_id' => $token->id, 'started_at' => now(), 'heartbeat_at' => now()]);
+        $this->log($job, $runner->owner, 'job_started', ['runner' => $runner->name]);
+
+        return ['job' => $job, 'token' => $token->id.'|'.$plain];
+    }
+
+    /**
+     * Ghi nhật ký chạy, đồng thời báo job còn sống. Trả về true khi runner phải dừng job.
+     *
+     * @param  list<array{seq: int, type: string, text: string, ago?: int|null}>  $events
+     */
+    public function report(AgentJob $job, array $events): bool
+    {
+        if ($job->status !== 'running') {
+            return true;
+        }
+
+        $room = max(0, (int) config('runner.max_events') - $job->event_count);
+        $rows = array_map(fn (array $e): array => [
+            'agent_job_id' => $job->id, 'seq' => $e['seq'], 'type' => $e['type'], 'text' => self::clean($e['text'], 4000), 'at' => now()->subSeconds((int) ($e['ago'] ?? 0)),
+        ], array_slice($events, 0, $room));
+        $added = $rows === [] ? 0 : AgentJobEvent::query()->insertOrIgnore($rows);
+        $job->update(['heartbeat_at' => now(), 'event_count' => $job->event_count + $added]);
+
+        return $job->cancel_requested_at !== null;
+    }
+
+    /**
+     * Runner báo job xong. Gửi lại lần nữa thì không đổi gì.
+     *
+     * @param  array<string, mixed>  $data  status, error, message, summary, model, usage
+     */
+    public function finish(AgentJob $job, array $data): void
+    {
+        if ($job->status !== 'running') {
+            return;
+        }
+
+        $job->fill([
+            'summary' => isset($data['summary']) ? self::clean($data['summary'], 20000) : null,
+            'message' => isset($data['message']) ? self::clean($data['message'], 2000) : null,
+            'model' => $data['model'] ?? $job->model, 'usage' => $data['usage'] ?? null,
+        ]);
+        // người dùng đã bấm huỷ thì agent dừng kiểu gì cũng là huỷ, trừ khi nó kịp làm xong
+        $status = $job->cancel_requested_at !== null && $data['status'] !== 'done' ? 'cancelled' : $data['status'];
+        $this->close($job, $status, $status === 'failed' ? ($data['error'] ?? 'agent_error') : null, $job->runner->owner);
+    }
+
+    /** Huỷ: job đang chờ dừng ngay; job đang chạy thì runner dừng agent ở lần báo tiến độ kế tiếp. */
+    public function cancel(AgentJob $job, User $user): void
+    {
+        DB::transaction(function () use ($job, $user): void {
+            $job = AgentJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+            if (! $job->isActive()) {
+                return;
+            }
+
+            if ($job->cancel_requested_at === null) {
+                $job->update(['cancel_requested_at' => now(), 'cancelled_by' => $user->id]);
+                $this->log($job, $user, 'job_cancelled');
+            }
+
+            // không có runner nào để chờ thì đóng luôn
+            if ($job->status === 'queued' || $job->runner->state() !== 'online') {
+                $this->close($job, 'cancelled', log: false);
+            }
+        });
+    }
+
+    /** Kết thúc job, cho token của job hết hạn, báo cho người giao. */
+    public function close(AgentJob $job, string $status, ?string $error = null, ?User $by = null, bool $log = true): void
+    {
+        DB::transaction(function () use ($job, $status, $error, $by, $log): void {
+            $job->fill(['status' => $status, 'error' => $error, 'finished_at' => now()])->save();
+            // hết hạn chứ không thu hồi: việc agent đã ghi vẫn nguyên giá trị
+            $job->token?->update(['expires_at' => now()]);
+
+            if ($log) {
+                $this->log($job, $by, 'job_finished', array_filter(['status' => $status, 'reason' => $error, 'model' => $job->model]));
+            }
+
+            $creator = $job->creator;
+
+            if ($status !== 'cancelled' && $creator !== null && ! $creator->isDisabled() && $creator->wantsNotification('job_finished')) {
+                $creator->notify(new AgentJobNotification($job));
+            }
+        });
+    }
+
+    /** Dọn job treo: runner mất kết nối giữa chừng, quá giờ, hoặc xếp hàng quá lâu. */
+    public function sweep(): int
+    {
+        $lost = now()->subMinutes((int) config('runner.lost_minutes'));
+        $count = 0;
+
+        foreach (AgentJob::query()->where('status', 'running')->with(['creator', 'token'])->get() as $job) {
+            $overdue = $job->started_at?->addMinutes($job->timeout_minutes + 10)->isPast() ?? false;
+
+            if ($overdue || $job->heartbeat_at === null || $job->heartbeat_at->lessThan($lost)) {
+                $job->cancel_requested_at !== null ? $this->close($job, 'cancelled') : $this->close($job, 'failed', $overdue ? 'timeout' : 'runner_lost');
+                $count++;
+            }
+        }
+
+        foreach (AgentJob::query()->where('status', 'queued')->where('created_at', '<', now()->subHours((int) config('runner.queue_hours')))->with('creator')->get() as $job) {
+            $this->close($job, 'failed', 'queue_expired');
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /** Xoá nhật ký chạy đã quá hạn giữ; job và audit log vẫn còn. */
+    public function prune(): int
+    {
+        return AgentJobEvent::query()->whereIn('agent_job_id', AgentJob::query()
+            ->where('finished_at', '<', now()->subDays((int) config('runner.event_days')))->select('id'))->delete();
+    }
+
+    /** Chữ do agent sinh ra: che bí mật, bỏ ký tự điều khiển, giới hạn độ dài */
+    private static function clean(string $text, int $max): string
+    {
+        $text = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', mb_scrub($text));
+
+        return mb_substr(SecretScanner::redact($text), 0, $max);
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function log(AgentJob $job, ?User $user, string $event, array $extra = []): void
+    {
+        activity('runner')->causedBy($user)->performedOn($job)->event($event)->withProperties(['name' => $job->key(), ...$extra])->log($event);
+    }
+
+    private function fail(string $field, string $key): never
+    {
+        throw ValidationException::withMessages([$field => __($key)]);
+    }
+}
