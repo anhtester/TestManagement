@@ -1,11 +1,13 @@
 ---
 name: kiem-tra-giao-dien
-description: Kiểm tra giao diện phải dùng Playwright MCP mở trình duyệt rời và maximize cửa sổ thật; browser_resize không maximize được
+description: Claude tự thử giao diện thì chạy Chrome ẩn bằng tools/headless.cjs; mở cho người dùng xem mới dùng Playwright MCP cửa sổ rời, maximize
 metadata:
   type: feedback
 ---
 
-Khi kiểm tra giao diện (mockup, UI Kit, trang HTML, màn hình thật), dùng Playwright MCP mở một cửa sổ trình duyệt rời, không dùng khung trình duyệt tích hợp của Claude desktop. Cửa sổ luôn maximize.
+**Từ 22-12-2026, Claude tự thử thì chạy ẩn** bằng `node tools/headless.cjs <file.js>`: Playwright MCP bật một cửa sổ `about:blank` mỗi lần gọi, che màn hình khi người dùng đang làm việc ("Nó luôn hiện cái chrome lên chi vậy"). Những điều dưới đây áp dụng khi **mở cho người dùng xem**.
+
+Khi mở giao diện (mockup, UI Kit, trang HTML, màn hình thật), dùng Playwright MCP mở một cửa sổ trình duyệt rời, không dùng khung trình duyệt tích hợp của Claude desktop. Cửa sổ luôn maximize.
 
 **Why:** Người dùng dặn ngày 20-12-2026. Kiểm tra ở cửa sổ rời kích thước đầy đủ thì thấy đúng bố cục như người dùng thật. Cùng ngày người dùng phàn nàn cửa sổ "không full maximize".
 

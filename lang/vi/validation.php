@@ -198,7 +198,7 @@ return [
             'regex' => 'Prefix của module phải bắt đầu bằng chữ cái không dấu, sau đó chỉ gồm chữ cái và số, không có khoảng trắng, viết hoa. VD `LOGIN`.',
         ],
         'namespace' => [
-            'regex' => 'Namespace phải bắt đầu bằng dấu `_`, sau đó là chữ thường không dấu, số hoặc dấu `-`. VD `_book-api`. Nếu tài liệu nằm thẳng trong `docs/` thì để trống ô này.',
+            'regex' => 'Tên thư mục chỉ gồm chữ không dấu, số và dấu `-`, không có khoảng trắng. VD `book-api`. Nếu tài liệu nằm thẳng trong `docs/` thì để trống ô này.',
         ],
         'phone' => [
             'regex' => 'Số điện thoại phải có từ 6 đến 30 ký tự, chỉ gồm số, khoảng trắng và các dấu `+` `-` `.` `(` `)`. VD `0901 234 567`.',
@@ -289,7 +289,7 @@ return [
         'module_min_rows' => 'số test case ít nhất',
         'module_percent' => 'tỉ lệ test case của module',
         'name' => 'tên',
-        'namespace' => 'namespace',
+        'namespace' => 'thư mục trong repo skills',
         'note' => 'ghi chú',
         'options' => 'tuỳ chọn',
         'parent_id' => 'ticket cha',

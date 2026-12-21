@@ -52,6 +52,7 @@ class ProjectController extends Controller
 
         // ô nhập hiện chữ in hoa dù người dùng gõ chữ thường
         $request->merge(['code' => Str::upper(trim((string) $request->string('code')))]);
+        $this->addNamespacePrefix($request);
         $data = $request->validate([
             'code' => ['required', 'string', 'max:20', 'regex:/^[A-Z][A-Z0-9]*$/', Rule::unique('projects', 'code')],
             'name' => ['required', 'string', 'max:255'],
@@ -100,6 +101,7 @@ class ProjectController extends Controller
     public function update(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('update', $project);
+        $this->addNamespacePrefix($request);
 
         $project->update($request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -150,5 +152,15 @@ class ProjectController extends Controller
             'tokens' => $user->can('createToken', $project) || $user->can('trustToken', $project),
             'manageTrash' => $user->can('manageTrash', $project),
         ];
+    }
+
+    /** Repo skills đặt thư mục của hệ thống có dấu "_" ở đầu (_book-api) để không nhầm với module; người dùng chỉ cần gõ book-api */
+    private function addNamespacePrefix(Request $request): void
+    {
+        $folder = Str::lower(trim((string) $request->string('namespace'), " \t/"));
+
+        if ($folder !== '') {
+            $request->merge(['namespace' => Str::start($folder, '_')]);
+        }
     }
 }

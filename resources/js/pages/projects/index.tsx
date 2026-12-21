@@ -137,7 +137,7 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
                                         id="namespace"
                                         name="namespace"
                                         maxLength={100}
-                                        placeholder="_book-api"
+                                        placeholder="book-api"
                                         className="font-mono"
                                         aria-describedby="ns-help"
                                         aria-invalid={

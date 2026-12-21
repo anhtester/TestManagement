@@ -210,7 +210,7 @@ return [
             'regex' => 'The module prefix must start with a letter (A–Z), followed only by letters and digits, with no spaces, in uppercase. E.g. `LOGIN`.',
         ],
         'namespace' => [
-            'regex' => 'The namespace must start with `_`, followed by lowercase letters (a–z), digits, or `-`. E.g. `_book-api`. Leave it empty if the documents are directly in `docs/`.',
+            'regex' => 'The folder name may contain only letters (a–z), digits, and `-`, with no spaces. E.g. `book-api`. Leave it empty if the documents are directly in `docs/`.',
         ],
         'phone' => [
             'regex' => 'The phone number must have 6 to 30 characters: digits, spaces, and `+` `-` `.` `(` `)` only. E.g. `+84 901 234 567`.',
@@ -312,7 +312,7 @@ return [
         'module_min_rows' => 'minimum test cases',
         'module_percent' => 'share of module test cases',
         'name' => 'name',
-        'namespace' => 'namespace',
+        'namespace' => 'folder in the skills repo',
         'note' => 'note',
         'options' => 'options',
         'parent_id' => 'parent ticket',

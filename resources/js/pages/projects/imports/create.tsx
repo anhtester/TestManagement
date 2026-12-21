@@ -56,7 +56,9 @@ export default function ImportCreate({
     const base = `/projects/${project.code}/imports`;
     const [files, setFiles] = useState<ImportFile[]>([]);
     const [reports, setReports] = useState<FileReport[] | null>(null);
-    const [skipped, setSkipped] = useState<string[]>([]);
+    /** lý do bỏ qua => các file: cả thư mục docs/ có thể bỏ qua hàng chục file cùng một lý do */
+    const [skipped, setSkipped] = useState<Record<string, string[]>>({});
+    const skippedCount = Object.values(skipped).flat().length;
     const [accept, setAccept] = useState(false);
     // mục bị chặn vì trông như mật khẩu, ghi lại lúc chưa xác nhận để ô xác nhận không biến mất
     const [suspects, setSuspects] = useState(0);
@@ -67,7 +69,7 @@ export default function ImportCreate({
     const reset = () => {
         setFiles([]);
         setReports(null);
-        setSkipped([]);
+        setSkipped({});
         setAccept(false);
         setSuspects(0);
         setFilter(null);
@@ -94,12 +96,15 @@ export default function ImportCreate({
             setReports(used);
             // lần gửi sau chỉ còn file có dữ liệu của project này
             setFiles(list.filter((f) => used.some((u) => u.path === f.path)));
-            setSkipped((s) => [
-                ...new Set([
-                    ...s,
-                    ...ignored.map((f) => `${f.path}: ${f.message}`),
-                ]),
-            ]);
+            setSkipped((s) =>
+                ignored.reduce(
+                    (all, { path, message }) => ({
+                        ...all,
+                        [message ?? '']: [...(all[message ?? ''] ?? []), path],
+                    }),
+                    s,
+                ),
+            );
 
             if (!acceptSuspects) {
                 setSuspects(
@@ -154,11 +159,8 @@ export default function ImportCreate({
         const hasData = (f: ImportFile) =>
             isExcel(f.path) || HAS_TABLE.test(f.content);
         const useful = read.filter(hasData);
-        setSkipped(
-            read
-                .filter((f) => !hasData(f))
-                .map((f) => `${f.path}: ${t('ingest.no_table')}`),
-        );
+        const empty = read.filter((f) => !hasData(f)).map((f) => f.path);
+        setSkipped(empty.length > 0 ? { [t('ingest.no_table')]: empty } : {});
         const size = useful.reduce((n, f) => n + f.content.length, 0);
 
         if (useful.length === 0 || useful.length > limits.files) {
@@ -476,21 +478,38 @@ export default function ImportCreate({
                             <div className="empty">{t('imports.nothing')}</div>
                         )}
 
-                        {skipped.length > 0 && (
+                        {skippedCount > 0 && (
                             <details>
                                 <summary className="cursor-pointer text-[var(--muted)]">
                                     {t('imports.skipped', {
                                         count: formatNumber(
-                                            skipped.length,
+                                            skippedCount,
                                             locale,
                                         ),
                                     })}
                                 </summary>
-                                <ul className="muted mt-2 grid gap-1 [overflow-wrap:anywhere]">
-                                    {skipped.map((s) => (
-                                        <li key={s}>{s}</li>
-                                    ))}
-                                </ul>
+                                <div className="mt-3 grid gap-4 [overflow-wrap:anywhere]">
+                                    {Object.entries(skipped).map(
+                                        ([reason, paths]) => (
+                                            <div
+                                                key={reason}
+                                                className="grid gap-1"
+                                                data-test="skipped-group"
+                                            >
+                                                <p>
+                                                    <CodeText text={reason} />
+                                                </p>
+                                                <ul className="muted grid list-disc gap-1 pl-6">
+                                                    {paths.map((path) => (
+                                                        <li key={path}>
+                                                            {path}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        ),
+                                    )}
+                                </div>
                             </details>
                         )}
 

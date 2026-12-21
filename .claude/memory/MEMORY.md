@@ -7,7 +7,7 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Sửa hết chỗ tương tự](sua-het-cho-tuong-tu.md) — người dùng nêu một lỗi thì rà và sửa cả app, không đợi nhắc
 - [Trang lộ trình](lo-trinh-html.md) — docs/roadmap.html (không cập nhật bản claude.ai nữa); làm đến đâu cập nhật đến đó
 - [Hướng giao diện](huong-giao-dien.md) — diễn biến 20-12-2026: theo AT UI kit của LMS, xanh dương là màu đang chọn, nút chính xanh da trời `#008AEE` (đổi được), không control thuần, song ngữ; UI Kit chờ duyệt
-- [Kiểm tra giao diện](kiem-tra-giao-dien.md) — Playwright MCP, maximize qua CDP, bộ dò tools/ui-scan.js, các lỗi đã bắt được
+- [Kiểm tra giao diện](kiem-tra-giao-dien.md) — Claude tự thử thì chạy ẩn (tools/headless.cjs), mở cho người dùng xem mới dùng Playwright MCP và maximize; bộ dò tools/ui-scan.js, các lỗi đã bắt được
 - [Cỡ chữ](co-chu-trang-html.md) — mọi giao diện chữ từ 16px, kể cả phần mềm (ô nhập không bị phóng to trên điện thoại); trang đọc nội dung chính 18px
 - [Canvas mockup](mockup-canvas.md) — link, riêng tư, dựng từ type, cần đăng nhập để xem
 - [Chạy app](chay-app.md) — PATH PHP hỏng, database MySQL đã migrate, chạy thử bằng SQLite tạm, bộ dò cả app

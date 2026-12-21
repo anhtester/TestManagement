@@ -20,8 +20,8 @@ class ValidationMessageTest extends TestCase
         $project = $this->project('CRM');
         $this->actingAs($this->admin());
 
-        $errors = $this->patchJson('/projects/CRM', ['name' => 'CRM', 'namespace' => 'crm'])->json('errors');
-        $this->assertStringContainsString('`_book-api`', $errors['namespace'][0]);
+        $errors = $this->patchJson('/projects/CRM', ['name' => 'CRM', 'namespace' => 'Sổ sách'])->json('errors');
+        $this->assertStringContainsString('`book-api`', $errors['namespace'][0]);
 
         $errors = $this->postJson('/projects', ['code' => 'a b', 'name' => 'X', 'manager_ids' => []])->json('errors');
         $this->assertStringContainsString('`BK`', $errors['code'][0]);
@@ -46,6 +46,17 @@ class ValidationMessageTest extends TestCase
 
         $this->assertTrue(Project::where('code', 'BK')->exists());
         $this->assertSame(['LOGIN'], Module::pluck('prefix')->all());
+    }
+
+    public function test_skills_folder_gets_its_leading_underscore()
+    {
+        $project = $this->project('CRM');
+        $this->actingAs($this->admin());
+
+        foreach (['book-api' => '_book-api', '_book-api' => '_book-api', ' Book-API/ ' => '_book-api', '' => null] as $typed => $saved) {
+            $this->patch('/projects/CRM', ['name' => 'CRM', 'namespace' => $typed])->assertSessionHasNoErrors();
+            $this->assertSame($saved, $project->fresh()?->namespace);
+        }
     }
 
     /** Mọi quy tắc regex người dùng nhập vào đều có câu giải thích riêng, ở cả hai ngôn ngữ */

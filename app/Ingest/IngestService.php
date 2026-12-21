@@ -235,7 +235,7 @@ class IngestService
 
         // chọn cả thư mục docs/ có nhiều hệ thống: chỉ lấy phần của project này
         if ($d->hasDocsPath() && $d->namespace() !== $this->project->namespace) {
-            return [...$report, 'status' => 'ignored', 'message' => Message::get('other_namespace', ['namespace' => $d->namespace() ?? 'docs/'])];
+            return [...$report, 'status' => 'ignored', 'message' => Message::get('other_namespace', ['namespace' => $d->namespace() ?? 'docs/', 'own' => $this->project->namespace ?? 'docs/'])];
         }
 
         $denied = $this->denied($d);

@@ -257,13 +257,15 @@ export default function ProjectShow({
                                                 {t('projects.namespace')}
                                             </Label>
                                             <Input
+                                                // lưu xong thì hiện đúng tên đã lưu (có dấu _ tự thêm)
+                                                key={project.namespace}
                                                 id="p-namespace"
                                                 name="namespace"
                                                 maxLength={100}
                                                 defaultValue={
                                                     project.namespace ?? ''
                                                 }
-                                                placeholder="_book-api"
+                                                placeholder="book-api"
                                                 className="font-mono"
                                                 aria-describedby="p-namespace-help"
                                                 aria-invalid={
