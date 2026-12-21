@@ -24,5 +24,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware(['throttle:api-write', 'token:write'])->group(function () {
         Route::post('projects/{project}/batches', [BatchController::class, 'store']);
+        Route::post('projects/{project}/files', [BatchController::class, 'files']);
     });
 });

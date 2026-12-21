@@ -307,7 +307,7 @@ Hàng chờ duyệt không có bảng riêng: đó là các lô `pending_review`
 
 | Kênh | Dùng cho | Ghi chú |
 |---|---|---|
-| CLI `tm sync` (Node, đặt trong repo skills) | Đẩy hàng loạt `docs/` lên hệ thống, kéo về lại | Parse Markdown ở máy, gửi JSON. Không tốn token của model cho việc chép hàng trăm TC |
+| CLI `tm sync` (Node, đặt trong repo skills) | Đẩy hàng loạt `docs/` lên hệ thống, kéo về lại | Gửi nguyên file Markdown tới `POST /projects/{mã}/files`; **server đọc bằng cùng bộ đọc với màn Nhập** (đổi 21-12-2026, trước định đọc ở máy: hai bộ đọc sẽ lệch nhau). Không tốn token của model cho việc chép hàng trăm TC |
 | MCP server (HTTP, ngay trong app) | Agent hỏi và ghi từng việc: requirement, test case, ticket, kết quả chạy | Thêm một mục vào cấu hình MCP của agent, xác thực bằng token. Ghi qua cổng ở mục 6.2 |
 | REST API + webhook | `tm sync`, script của người dùng, agent đẩy tự động, CI đẩy kết quả automation | Cùng cổng và cùng bộ luật nhập với tải file (mục 2.2). Map kết quả CI theo `testId` = TC ID |
 
@@ -382,9 +382,9 @@ Luồng khi bấm "Chạy" trên web:
 
 ### 6.5. Việc cần làm ở repo skills
 
-- Thêm skill nền tảng `skills-test-management-sync` và workflow `/sync-test-management`.
+- Đã có (21-12-2026): skill nền tảng `skills-test-management-sync`, workflow `/sync-test-management`, lệnh `scripts/test-management/tm.mjs`.
 - Thêm `AGENTS.md` trỏ về `CLAUDE.md`, đưa skills sang `.agents/skills/` (hoặc sinh bản sao tự động) để Codex và Antigravity dùng chung nội dung.
-- Thêm mục MCP của hệ thống vào `.mcp.json`.
+- MCP của hệ thống khai riêng từng máy bằng `claude mcp add` (màn tạo token đưa sẵn lệnh), không khai trong `.mcp.json` của repo: ai không dùng TestManagement sẽ gặp lỗi kết nối mỗi lần mở phiên.
 - Các workflow hiện có không phải sửa.
 - Các skill Jira của repo skills (`fetch-jira-requirements`, `skills-jira-integration`, `import-test-results-xray`) **không dùng với hệ thống này**: ticket nằm ngay trong hệ thống, agent đọc qua MCP (`tm_get_work_item`). Repo skills giữ nguyên các skill đó cho ai vẫn dùng Jira.
 

@@ -292,6 +292,48 @@ class PushApiTest extends TestCase
         $this->assertSame('Khoá tài khoản sau mấy lần sai?', ModuleNote::where('code', 'AMB-LOGIN-01')->sole()->title);
     }
 
+    public function test_syncs_markdown_files_with_the_same_rules_as_the_import_screen()
+    {
+        $token = $this->token($this->qa);
+        $row = fn (int $n, string $scenario, string $data = '—') => sprintf('| CRM_LOGIN_TC_%03d | REQ-LOGIN-01 | LOGIN | High | %s | — | 1. Mở | %s | Thấy | High | Yes | UI | @Smoke |', $n, $scenario, $data);
+        $cases = fn (array $rows) => implode("\n", [
+            '# Test Cases — `LOGIN` · Web', '', 'Ghi chú: password: Xk29mPq7Lz', '', '## Nhóm A — Giao diện', '',
+            '| TC ID | REQ ID | Module | Risk Level | Test Scenario | Pre-Condition | Test Steps | Test Data | Expected Result | Priority | Automation | Auto Type | Tags |',
+            '|---|---|---|---|---|---|---|---|---|---|---|---|---|', ...$rows,
+        ]);
+        $send = fn (string $content, bool $dry = false) => $this->api('POST', 'projects/CRM/files', $token, ['dry_run' => $dry, 'files' => [
+            ['path' => 'docs/testcases/login/web/test_cases_login_web.md', 'content' => $content],
+            ['path' => 'docs/testcases/_book-api/x.md', 'content' => $content],
+            ['path' => 'docs/README.md', 'content' => '# Không có bảng'],
+        ]])->assertOk()->json('data');
+
+        $first = $cases(array_map(fn ($n) => $row($n, "Kịch bản {$n}"), range(1, 12)));
+        $this->assertSame(12, collect($send($first, true))->firstWhere('status', 'ready')['stats']['created']);
+        $this->assertSame(0, TestCaseModel::count());
+
+        $done = collect($send($first))->keyBy('path');
+        $this->assertSame(['applied', 'ignored', 'ignored'], [$done['docs/testcases/login/web/test_cases_login_web.md']['status'], $done['docs/testcases/_book-api/x.md']['status'], $done['docs/README.md']['status']]);
+        $this->assertSame([12, 'A', 'web'], [TestCaseModel::count(), TestCaseModel::first()->group_code, TestCaseModel::first()->platform->value]);
+        $batch = IngestBatch::sole();
+        $this->assertSame(['api', 'docs/testcases/login/web/test_cases_login_web.md', 'claude-code'], [$batch->source, $batch->file_name, $batch->agent]);
+        $this->assertSame('unchanged', collect($send($first))->firstWhere('status', '!=', 'ignored')['status']);
+
+        // sửa hết 12 test case: riêng file này chờ duyệt; nội dung cất lại không có dòng nào chứa mật khẩu
+        $second = $cases([...array_map(fn ($n) => $row($n, "Đã sửa {$n}"), range(1, 12)), $row(13, 'Sai mật khẩu', 'Password: Xk29mPq7Lz')]);
+        $held = collect($send($second))->firstWhere('status', 'pending_review');
+        $this->assertSame(['over_threshold', 1, 21], [$held['review_reason'], $held['stats']['blocked'], $held['blocked'][0]['line']]);
+        $this->assertSame('Kịch bản 1', TestCaseModel::first()->scenario);
+        $this->assertStringNotContainsString('Xk29mPq7Lz', (string) DB::table('ingest_batches')->where('code', $held['batch'])->value('payload'));
+
+        $url = "/projects/CRM/imports/{$held['batch']}";
+        $this->actingAs($this->pm)->get($url)->assertInertia(fn ($p) => $p->has('plan', 12)->where('plan.0.line', 9));
+        $this->post("{$url}/approve")->assertRedirect();
+        $this->assertSame([12, 'Đã sửa 1'], [TestCaseModel::count(), TestCaseModel::first()->scenario]);
+
+        $this->api('POST', 'projects/CRM/files', $this->token($this->qa, write: false), ['files' => []])->assertForbidden();
+        $this->api('POST', 'projects/CRM/files', $token, ['files' => [['path' => 'a.exe', 'content' => 'x']]])->assertStatus(422);
+    }
+
     public function test_revoking_a_token_stops_it_and_rejects_its_pending_batches()
     {
         $token = $this->token($this->qa);

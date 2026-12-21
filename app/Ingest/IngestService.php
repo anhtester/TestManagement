@@ -314,7 +314,8 @@ class IngestService
     {
         $stats = $report['stats'];
 
-        if (! $this->origin->keepsEmptyBatch() && $stats['created'] + $stats['updated'] + $stats['blocked'] === 0 && $report['errors'] === []) {
+        if (! $this->origin->keepsEmptyBatch() && $stats['created'] + $stats['updated'] === 0
+            && (! $this->origin->keepsBlocked || ($stats['blocked'] === 0 && $report['errors'] === []))) {
             $batch->delete();
 
             return null;

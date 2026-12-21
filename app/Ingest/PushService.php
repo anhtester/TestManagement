@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
  * (docs/PLAN.md mục 6.2). Việc ghi do IngestService làm, cùng bộ luật với nhập file.
  *
  * @phpstan-import-type FileReport from IngestService
+ * @phpstan-import-type File from MarkdownFiles
  */
 class PushService
 {
@@ -68,6 +69,52 @@ class PushService
     }
 
     /**
+     * Đồng bộ nhiều file Markdown trong một lần gọi (tm sync push). Mỗi file là một lô như khi nhập trên web; file nào
+     * vượt ngưỡng thì riêng file đó chờ duyệt. Dòng trông như mật khẩu luôn bị chặn: chỉ người nhập trên web mới xác nhận được.
+     *
+     * @param  list<File>  $files
+     * @return list<array{report: FileReport, review_reason: string|null}>
+     */
+    public function files(Project $project, ApiToken $token, User $owner, array $files, bool $dryRun, ?string $agent = null, ?string $model = null): array
+    {
+        $documents = MarkdownFiles::read($files);
+        $byPath = $filesByPath = [];
+
+        foreach ($documents as $i => $document) {
+            $byPath[$document->path] = $document;
+            $filesByPath[$document->path] = [...$files[$i], 'path' => $document->path];
+        }
+
+        $origin = new Origin('api', $token, $this->label($agent ?? $token->agent, 50), $this->label($model, 100), keepsBlocked: false);
+        $reports = $reasons = [];
+
+        foreach ($this->ingest->preview($project, $owner, array_values($byPath)) as $plan) {
+            $reports[$plan['path']] = $plan;
+
+            if ($plan['status'] === 'ready' && ! $token->is_trusted && $reason = $this->reviewReason($project, $byPath[$plan['path']], $plan)) {
+                $reasons[$plan['path']] = $reason;
+            }
+        }
+
+        if (! $dryRun) {
+            foreach ($reasons as $path => $reason) {
+                $plan = $reports[$path];
+                $blocked = array_column(array_filter($plan['rows'], fn ($row) => $row['result'] === 'blocked'), 'line');
+                $payload = ['file' => MarkdownFiles::parkable($filesByPath[$path], $blocked)];
+                $batch = $this->park($project, $owner, IngestService::kind($byPath[$path]), $payload, $plan, $origin, $reason);
+                $batch->update(['file_name' => mb_substr($path, -255), 'platform' => $byPath[$path]->platform?->value]);
+                $reports[$path] = [...$plan, 'batch' => $batch->code];
+            }
+
+            foreach ($this->ingest->apply($project, $owner, array_values(array_diff_key($byPath, $reasons)), origin: $origin) as $report) {
+                $reports[$report['path']] = $report;
+            }
+        }
+
+        return array_map(fn (array $report) => ['report' => $report, 'review_reason' => $reasons[$report['path']] ?? null], array_values($reports));
+    }
+
+    /**
      * Đưa các mục vào thùng rác. Luôn là thao tác nguy hiểm: token thường phải chờ duyệt, dù chỉ một mục.
      *
      * @param  list<string>  $codes
@@ -110,7 +157,7 @@ class PushService
             $origin = new Origin($batch->source, $batch->token, $batch->agent, $batch->model, $batch->idempotency_key, $batch->payload_hash, $batch);
             $report = isset($batch->payload['trash'])
                 ? $this->trash->apply($batch->project, $owner, $batch->payload['trash'], $origin)
-                : $this->ingest->apply($batch->project, $owner, [new JsonDocument($batch->payload)], origin: $origin)[0];
+                : $this->ingest->apply($batch->project, $owner, [self::document($batch->payload)], origin: $origin)[0];
             abort_if($report['status'] === 'denied', 422, (string) $report['message']);
 
             $batch->refresh()->update(['payload' => null, 'reviewed_by' => $reviewer->id, 'reviewed_at' => now()]);
@@ -144,7 +191,17 @@ class PushService
 
         return isset($batch->payload['trash'])
             ? $this->trash->plan($batch->project, $batch->user, $batch->payload['trash'])
-            : $this->ingest->preview($batch->project, $batch->user, [new JsonDocument($batch->payload)])[0];
+            : $this->ingest->preview($batch->project, $batch->user, [self::document($batch->payload)])[0];
+    }
+
+    /**
+     * Nội dung lô đang chờ: một file Markdown (tm sync push) hoặc JSON.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private static function document(array $payload): Document
+    {
+        return isset($payload['file']) ? MarkdownFiles::document($payload['file']) : new JsonDocument($payload);
     }
 
     private function lockPending(IngestBatch $batch): IngestBatch
@@ -174,7 +231,7 @@ class PushService
      *
      * @param  FileReport  $plan
      */
-    private function reviewReason(Project $project, JsonDocument $document, array $plan): ?string
+    private function reviewReason(Project $project, Document $document, array $plan): ?string
     {
         $limits = ReviewLimits::for($project);
         $updated = array_values(array_filter($plan['rows'], fn ($row) => $row['result'] === 'updated'));

@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Projects;
 
-use App\Enums\Platform;
 use App\Http\Controllers\Controller;
 use App\Ingest\IngestService;
 use App\Ingest\MarkdownDocument;
-use App\Ingest\Message;
+use App\Ingest\MarkdownFiles;
 use App\Ingest\PushService;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
@@ -17,7 +16,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -197,43 +195,9 @@ class ImportController extends Controller
      */
     private function input(Request $request): array
     {
-        $data = $request->validate([
-            'files' => ['required', 'array', 'min:1', 'max:'.config('ingest.max_files')],
-            'files.*.path' => ['required', 'string', 'max:500', 'regex:/\.md$/i'],
-            'files.*.content' => ['nullable', 'string'],
-            'files.*.platform' => ['nullable', Rule::enum(Platform::class)],
-            'accept_suspects' => ['boolean'],
-        ]);
+        $data = $request->validate([...MarkdownFiles::rules(), 'accept_suspects' => ['boolean']]);
 
-        $documents = [];
-        $total = 0;
-
-        foreach ($data['files'] as $file) {
-            $content = (string) ($file['content'] ?? '');
-            $name = basename($file['path']);
-            $total += strlen($content);
-
-            // file nhị phân đổi đuôi thành .md
-            if (! mb_check_encoding($content, 'UTF-8') || str_contains($content, "\0")) {
-                throw ValidationException::withMessages(['files' => Message::get('invalid_file', ['name' => $name])]);
-            }
-
-            if (strlen($content) > config('ingest.max_file_kb') * 1024) {
-                throw ValidationException::withMessages(['files' => Message::get('too_large', ['name' => $name, 'mb' => config('ingest.max_file_kb') / 1024])]);
-            }
-
-            $documents[] = new MarkdownDocument(
-                str_replace('\\', '/', $file['path']),
-                $content,
-                isset($file['platform']) ? Platform::from($file['platform']) : null,
-            );
-        }
-
-        if ($total > config('ingest.max_total_kb') * 1024) {
-            throw ValidationException::withMessages(['files' => Message::get('total_too_large', ['mb' => config('ingest.max_total_kb') / 1024])]);
-        }
-
-        return [$documents, (bool) ($data['accept_suspects'] ?? false)];
+        return [MarkdownFiles::read(array_values($data['files'])), (bool) ($data['accept_suspects'] ?? false)];
     }
 
     /** @return array<string, mixed> */

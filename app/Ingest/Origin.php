@@ -17,6 +17,8 @@ final readonly class Origin
         public ?string $payloadHash = null,
         /** Lô đã có, đang được duyệt để ghi */
         public ?IngestBatch $batch = null,
+        /** Lô chỉ có dòng bị chặn: giữ lại để người nhập xem. Đồng bộ lặp đi lặp lại thì không, kết quả đã trả cho bên gọi */
+        public bool $keepsBlocked = true,
     ) {}
 
     /** Nguồn ghi trong lịch sử phiên bản: upload | api | mcp */
