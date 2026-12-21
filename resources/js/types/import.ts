@@ -7,10 +7,11 @@ export type ImportResult =
     | 'reverted'
     | 'revert_skipped'
     | 'pending'
-    | 'rejected';
+    | 'rejected'
+    | 'deleted';
 
 export type ImportStats = Partial<
-    Record<'created' | 'updated' | 'unchanged' | 'blocked', number>
+    Record<'created' | 'updated' | 'unchanged' | 'deleted' | 'blocked', number>
 >;
 
 export type ImportFile = { path: string; content: string; platform?: string };
@@ -34,7 +35,7 @@ export type FileReport = {
     message: string | null;
     platform: string | null;
     needs_platform: boolean;
-    stats: Required<ImportStats>;
+    stats: ImportStats;
     new_modules: string[];
     errors: string[];
     rows: ImportRow[];

@@ -2,11 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\NoteLevel;
-use App\Enums\NoteStatus;
-use App\Enums\Platform;
-use App\Enums\Priority;
-use App\Enums\RequirementStatus;
 use App\Http\Controllers\Controller;
 use App\Ingest\Payload;
 use App\Ingest\ReviewLimits;
@@ -73,10 +68,7 @@ class AssetController extends Controller
     public function requirements(Request $request, Project $project): JsonResponse
     {
         $this->authorize('viewRequirements', $project);
-        $filters = $this->filters($request, [
-            'status' => ['nullable', Rule::enum(RequirementStatus::class)],
-            'covered' => ['nullable', Rule::in(['yes', 'no'])],
-        ]);
+        $filters = $this->filters($request, RequirementQuery::rules());
         $page = RequirementQuery::page($request, $project, $filters, $this->perPage($request));
         $rows = Requirement::query()->whereIn('id', $page->items())->with(['module', 'story'])->get()->keyBy('id');
 
@@ -97,12 +89,7 @@ class AssetController extends Controller
     public function testCases(Request $request, Project $project): JsonResponse
     {
         $this->authorize('viewTestCases', $project);
-        $filters = $this->filters($request, [
-            'priority' => ['nullable', Rule::enum(Priority::class)],
-            'tag' => ['nullable', 'string', 'max:100'],
-            'round' => ['nullable', Rule::in(['V1', 'V2', 'V3', 'V4'])],
-            'state' => ['nullable', Rule::in(['active', 'deprecated'])],
-        ]);
+        $filters = $this->filters($request, TestCaseQuery::rules());
         $page = TestCaseQuery::page($request, $project, $filters, $this->perPage($request));
         $rows = TestCase::query()->whereIn('id', $page->items())->with('module')->get()->keyBy('id');
 
@@ -120,10 +107,7 @@ class AssetController extends Controller
     public function notes(Request $request, Project $project, string $list): JsonResponse
     {
         $this->authorize('viewRequirements', $project);
-        $filters = $this->filters($request, $list === 'risks' ? [] : [
-            'status' => ['nullable', Rule::enum(NoteStatus::class)],
-            'level' => ['nullable', Rule::enum(NoteLevel::class)],
-        ]);
+        $filters = $this->filters($request, NoteQuery::rules());
         $page = NoteQuery::page($request, $project, $list === 'risks' ? 'risk' : 'ambiguity', $filters, $this->perPage($request));
         $rows = ModuleNote::query()->whereIn('id', $page->items())->with('module')->get()->keyBy('id');
 
@@ -134,7 +118,7 @@ class AssetController extends Controller
     {
         $this->authorize('viewRequirements', $project);
 
-        return $this->list(ChangeQuery::page($request, $project, $this->filters($request, []), $this->perPage($request)), Payload::change(...));
+        return $this->list(ChangeQuery::page($request, $project, $this->filters($request, ['module' => ['nullable', 'string', 'max:30'], 'q' => ['nullable', 'string', 'max:100']]), $this->perPage($request)), Payload::change(...));
     }
 
     /**
@@ -143,12 +127,7 @@ class AssetController extends Controller
      */
     private function filters(Request $request, array $rules): array
     {
-        return array_map(strval(...), array_filter($request->validate([
-            'module' => ['nullable', 'string', 'max:30'],
-            'platform' => ['nullable', Rule::enum(Platform::class)],
-            'q' => ['nullable', 'string', 'max:100'],
-            ...$rules,
-        ]), fn ($v) => $v !== null));
+        return array_map(strval(...), array_filter($request->validate($rules), fn ($v) => $v !== null));
     }
 
     private function perPage(Request $request): int

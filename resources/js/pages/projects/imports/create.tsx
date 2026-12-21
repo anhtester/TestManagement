@@ -395,7 +395,8 @@ export default function ImportCreate({
                                                 key={filter ?? 'all'}
                                                 open={
                                                     filter !== null ||
-                                                    file.stats.blocked > 0
+                                                    (file.stats.blocked ?? 0) >
+                                                        0
                                                 }
                                             >
                                                 <summary className="cursor-pointer text-[var(--accent)]">

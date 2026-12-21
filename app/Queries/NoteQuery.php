@@ -2,15 +2,31 @@
 
 namespace App\Queries;
 
+use App\Enums\NoteLevel;
+use App\Enums\NoteStatus;
 use App\Models\ModuleNote;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 
 /** Lọc AMB hoặc RISK của project: module, status, level, q. */
 class NoteQuery extends AssetQuery
 {
+    /**
+     * Bộ lọc nhận từ REST API và MCP.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function rules(): array
+    {
+        return [...self::COMMON,
+            'status' => ['nullable', Rule::enum(NoteStatus::class)],
+            'level' => ['nullable', Rule::enum(NoteLevel::class)],
+        ];
+    }
+
     /**
      * @param  array<string, string>  $filters
      * @return LengthAwarePaginator<int, int>

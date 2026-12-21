@@ -22,9 +22,11 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 |---|---|
 | `docs/PLAN.md` | Kế hoạch đầy đủ: mục tiêu, hợp đồng dữ liệu, kiến trúc, chức năng, dữ liệu, AI, công nghệ, bảo mật, lộ trình |
 | `docs/API.md` | Hướng dẫn gọi REST API: token, đọc, ghi theo lô, chờ duyệt |
+| `docs/MCP.md` | Hướng dẫn nối AI agent qua MCP: cấu hình từng agent, danh sách công cụ |
 | `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |
 | `app/`, `routes/`, `database/` | Backend Laravel 13 (Fortify, Inertia 3); cài đặt cá nhân ở `app/Support/Preferences.php` |
 | `app/Ingest/` | Cổng nhập dùng chung cho file và API: đọc Markdown / JSON, quét bí mật, ghi theo lô, chờ duyệt, hoàn tác |
+| `app/Mcp/` | MCP server và công cụ `tm_*`; lớp mỏng gọi lại `app/Ingest/` và `app/Queries/` |
 | `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API |
 | `resources/js/` | Frontend React 19 + TypeScript; component dùng class của UI Kit, chữ qua `useT()` |
 | `lang/` | Ngôn ngữ: `vi.json` / `en.json` cho giao diện React, `vi/*.php` / `en/*.php` cho validate, email |

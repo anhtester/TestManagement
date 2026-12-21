@@ -41,6 +41,7 @@ class TokenController extends Controller
             'days' => config('ingest.token.days'),
             'trustedMaxDays' => config('ingest.token.trusted_max_days'),
             'apiUrl' => url('/api/v1'),
+            'mcpUrl' => url('/mcp'),
             'limits' => ReviewLimits::for($project),
             'defaultLimits' => ReviewLimits::defaults(),
             'tokens' => $tokens->map(fn (ApiToken $t) => [

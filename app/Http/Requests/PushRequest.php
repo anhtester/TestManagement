@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Ingest\JsonDocument;
+use App\Ingest\PushPayload;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -30,16 +30,7 @@ class PushRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return [
-            'agent' => ['nullable', 'string', 'max:50'],
-            'model' => ['nullable', 'string', 'max:100'],
-            'modules' => ['array', 'list', 'max:50'],
-            'modules.*.prefix' => ['required', 'string', 'max:30', 'regex:/^[A-Z][A-Z0-9]*$/'],
-            'modules.*.name' => ['nullable', 'string', 'max:255'],
-            'modules.*.folder' => ['nullable', 'string', 'max:100'],
-            ...array_fill_keys(array_keys(JsonDocument::LISTS), ['array', 'list']),
-            'idempotency_key' => ['nullable', 'string', 'max:100'],
-        ];
+        return PushPayload::rules();
     }
 
     /** @return list<callable> */
@@ -50,15 +41,8 @@ class PushRequest extends FormRequest
                 return;
             }
 
-            $unknown = array_diff(array_keys($this->payload()), ['agent', 'model', 'modules', ...array_keys(JsonDocument::LISTS)]);
-            $rows = array_sum(array_map(fn ($list) => count($this->payload()[$list] ?? []), array_keys(JsonDocument::LISTS)));
-
-            if ($unknown !== []) {
-                $validator->errors()->add('body', __('ingest.unknown_field', ['fields' => implode(', ', $unknown)]));
-            } elseif ($rows === 0) {
-                $validator->errors()->add('body', __('api.empty'));
-            } elseif ($rows > config('ingest.api.max_rows')) {
-                $validator->errors()->add('body', __('api.too_many_rows', ['max' => config('ingest.api.max_rows'), 'count' => $rows]));
+            if ($problem = PushPayload::problem($this->payload())) {
+                $validator->errors()->add('body', $problem);
             }
         }];
     }

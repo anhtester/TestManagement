@@ -37,6 +37,8 @@ class IngestService
         'risk' => [ModuleNote::class, 'code'],
     ];
 
+    public function __construct(private readonly TrashService $trash) {}
+
     private Project $project;
 
     private User $user;
@@ -99,10 +101,11 @@ class IngestService
             $count = ['reverted' => 0, 'skipped' => 0];
 
             // ngược thứ tự ghi: test case, requirement rồi mới tới Story chứa chúng
-            foreach ($batch->items()->whereIn('result', ['created', 'updated'])->orderByDesc('id')->get() as $item) {
-                $problem = match ($item->entity_type) {
-                    'work_item' => $this->revertStory($item, $user),
-                    'change' => $this->revertChange($item),
+            foreach ($batch->items()->whereIn('result', ['created', 'updated', 'deleted'])->orderByDesc('id')->get() as $item) {
+                $problem = match (true) {
+                    $item->result === 'deleted' => $this->trash->undo($item),
+                    $item->entity_type === 'work_item' => $this->revertStory($item, $user),
+                    $item->entity_type === 'change' => $this->revertChange($item),
                     default => $this->revertRecord($item, $user),
                 };
 
@@ -367,7 +370,7 @@ class IngestService
 
             $trashed = $ticket->deleted_at !== null;
 
-            if ($trashed && ! $this->wasReverted('work_item', $ticket->id)) {
+            if ($trashed && ! $this->wasReverted('work_item', $ticket)) {
                 return [[...$row, 'result' => 'blocked', 'message' => Message::get('in_trash')], null];
             }
 
@@ -468,7 +471,7 @@ class IngestService
         $trashed = $model?->deleted_at !== null;
 
         // xoá có chủ ý thì không tự sống lại; mục vào thùng rác do hoàn tác lô thì nhập lại được
-        if ($model !== null && $trashed && ! $this->wasReverted($entry['type'], $model->id)) {
+        if ($model !== null && $trashed && ! $this->wasReverted($entry['type'], $model)) {
             return $blocked(Message::get('in_trash'));
         }
 
@@ -631,9 +634,13 @@ class IngestService
     }
 
     /** Bản ghi nằm trong thùng rác vì lô tạo ra nó đã bị hoàn tác, không phải vì có người xoá. */
-    private function wasReverted(string $type, int $id): bool
+    private function wasReverted(string $type, Requirement|TestCase|ModuleNote|WorkItem $model): bool
     {
-        return IngestBatchItem::query()->where('entity_type', $type)->where('entity_id', $id)->latest('id')->value('result') === 'reverted';
+        $item = IngestBatchItem::query()->where('entity_type', $type)->where('entity_id', $model->id)->latest('id')->first();
+        $revertedAt = $item?->result === 'reverted' ? IngestBatch::query()->find($item->ingest_batch_id)?->reverted_at : null;
+
+        // hoàn tác xong mục vẫn còn, sau đó có người xoá: đó là xoá có chủ ý
+        return $revertedAt !== null && $model->deleted_at !== null && $model->deleted_at->lessThanOrEqualTo($revertedAt);
     }
 
     private function revertRecord(IngestBatchItem $item, User $user): ?string

@@ -2,17 +2,38 @@
 
 namespace App\Queries;
 
+use App\Enums\Automation;
+use App\Enums\Platform;
+use App\Enums\Priority;
 use App\Models\Project;
 use App\Models\TestCase;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 
 /** Lọc test case: module, group ("mã|tên"), platform, priority, risk, automation, round, review, tag, state, q. */
 class TestCaseQuery extends AssetQuery
 {
     /** Các bộ lọc so thẳng với một cột */
     private const COLUMNS = ['platform' => 'platform', 'priority' => 'priority', 'risk' => 'risk_level', 'automation' => 'automation', 'round' => 'round', 'review' => 'review_status'];
+
+    /**
+     * Bộ lọc nhận từ REST API và MCP.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function rules(): array
+    {
+        return [...self::COMMON,
+            'platform' => ['nullable', Rule::enum(Platform::class)],
+            'priority' => ['nullable', Rule::enum(Priority::class)],
+            'automation' => ['nullable', Rule::enum(Automation::class)],
+            'tag' => ['nullable', 'string', 'max:100'],
+            'round' => ['nullable', Rule::in(['V1', 'V2', 'V3', 'V4'])],
+            'state' => ['nullable', Rule::in(['active', 'deprecated'])],
+        ];
+    }
 
     /**
      * @param  array<string, string>  $filters

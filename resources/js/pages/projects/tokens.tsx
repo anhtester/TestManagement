@@ -1,7 +1,5 @@
 import { Head, router } from '@inertiajs/react';
 import {
-    Check,
-    Copy,
     KeyRound,
     Plus,
     ShieldCheck,
@@ -11,7 +9,9 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import AgentSetup, { AGENTS } from '@/components/agent-setup';
 import ConfirmDialog from '@/components/confirm-dialog';
+import CopyBox from '@/components/copy-box';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import ReviewLimits from '@/components/review-limits';
@@ -28,7 +28,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { useClipboard } from '@/hooks/use-clipboard';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { postJson } from '@/lib/http';
@@ -56,46 +55,15 @@ const STATE_PILL = {
     revoked: 'pill-red',
 } as const;
 
-const AGENTS = [
-    ['claude-code', 'Claude Code'],
-    ['codex', 'Codex'],
-    ['antigravity', 'Antigravity'],
-];
-
-/** Chuỗi dài (token, lệnh) kèm nút sao chép */
-function CopyBox({ text, test }: { text: string; test?: string }) {
-    const t = useT();
-    const [copied, copy] = useClipboard();
-
-    return (
-        <div className="grid gap-3">
-            <code
-                className="block rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--sunken)] p-3 [overflow-wrap:anywhere] whitespace-pre-wrap"
-                data-test={test}
-            >
-                {text}
-            </code>
-            <div>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void copy(text)}
-                >
-                    {copied === text ? <Check /> : <Copy />}
-                    {t(copied === text ? 'common.copied' : 'common.copy')}
-                </Button>
-            </div>
-        </div>
-    );
-}
-
 function CreateDialog({
     project,
     days,
+    mcpUrl,
     onClose,
 }: {
     project: string;
     days: number[];
+    mcpUrl: string;
     onClose: () => void;
 }) {
     const t = useT();
@@ -155,6 +123,13 @@ function CreateDialog({
                             </span>
                         </DialogDescription>
                         <CopyBox text={token} test="new-token" />
+                        {AGENTS.some(([value]) => value === agent) && (
+                            <AgentSetup
+                                url={mcpUrl}
+                                agent={agent}
+                                token={token}
+                            />
+                        )}
                         <DialogFooter>
                             <Button data-test="token-done" onClick={onClose}>
                                 {t('tokens.done')}
@@ -280,6 +255,7 @@ export default function Tokens({
     days,
     trustedMaxDays,
     apiUrl,
+    mcpUrl,
     limits,
     defaultLimits,
     tokens,
@@ -291,6 +267,7 @@ export default function Tokens({
     days: number[];
     trustedMaxDays: number;
     apiUrl: string;
+    mcpUrl: string;
     limits: Limits;
     defaultLimits: Limits;
     tokens: TokenRow[];
@@ -487,6 +464,14 @@ export default function Tokens({
                         </ul>
                     )}
                 </section>
+                <section className="card grid gap-5">
+                    <Heading
+                        variant="small"
+                        title={t('tokens.setup')}
+                        description={t('tokens.setup_help')}
+                    />
+                    <AgentSetup url={mcpUrl} />
+                </section>
                 <ReviewLimits
                     project={project.code}
                     limits={limits}
@@ -508,6 +493,7 @@ export default function Tokens({
                 <CreateDialog
                     project={project.code}
                     days={days}
+                    mcpUrl={mcpUrl}
                     onClose={() => setCreating(false)}
                 />
             )}

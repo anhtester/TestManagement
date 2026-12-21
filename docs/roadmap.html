@@ -232,8 +232,8 @@ const ITEMS=[
 {p:2,g:11,s:'done',d:'21-12-2026',n:'Ở tab API, chỉ Project Manager sửa; thêm mức tối thiểu để module nhỏ không vướng',t:'Chỉnh ngưỡng chờ duyệt theo từng dự án'},
 {p:2,g:4,s:'done',d:'21-12-2026',n:'Người dùng yêu cầu 21-12-2026; mã dự án điền sẵn, có ở mọi chỗ mời nhập file',t:'File mẫu Markdown để tải về: requirement và test case'},
 {p:2,g:4,s:'todo',t:'CLI tm sync push (Node + TypeScript)'},
-{p:2,g:11,s:'todo',n:'Thêm tm_list_stories, tm_get_work_item, tm_get_batch',t:'MCP server đọc: tm_list_modules, tm_search_testcases, tm_get_testcase, tm_get_traceability'},
-{p:2,g:11,s:'todo',n:'Tách từ việc MCP ghi; tm_propose_testcases đổi thành tm_push_testcases',t:'MCP ghi requirement và test case: tm_push_requirements, tm_push_testcases, tm_deprecate_testcases, tm_trash_items'},
+{p:2,g:11,s:'done',d:'21-12-2026',n:'10 công cụ đọc, thêm tìm requirement, AMB và RISK. Hướng dẫn: docs/MCP.md',t:'MCP server đọc: tm_list_modules, tm_search_testcases, tm_get_testcase, tm_get_traceability'},
+{p:2,g:11,s:'done',d:'21-12-2026',n:'Thêm tm_push_notes. Đưa vào thùng rác luôn chờ duyệt, trừ token tin cậy',t:'MCP ghi requirement và test case: tm_push_requirements, tm_push_testcases, tm_deprecate_testcases, tm_trash_items'},
 {p:2,g:4,s:'todo',n:'Sau Markdown; chờ chốt thư viện',t:'Nhập Excel .xlsx đúng 13 cột test case và 7 cột requirement của file Markdown'},
 {p:2,g:4,s:'todo',t:'Xuất lại Markdown đúng định dạng, Excel, CSV'},
 {p:2,g:11,s:'todo',n:'Chuyển từ giai đoạn Cổng AI cũ',t:'Repo skills: skill skills-test-management-sync và workflow /sync-test-management'},
@@ -311,7 +311,8 @@ const LOG=[
 {d:'21-12-2026',t:'Sửa font tiếng Việt: app chỉ tải bộ chữ latin của Inter nên ư, ơ, ệ, ạ… rơi về Segoe UI; đã thêm bộ vietnamese cho Inter và JetBrains Mono. Bộ dò giao diện bắt được lỗi này (commit 6524614).'},
 {d:'21-12-2026',t:'Màn Requirement và Test case: cây module, danh sách, chi tiết cạnh nhau; lọc, tìm không dấu, so sánh phiên bản, link hai chiều REQ và TC. Bật CSP chặn script lạ. Tạo tài khoản đặt được mật khẩu sẵn (commit ae4081e).'},
 {d:'21-12-2026',t:'REST API và token: AI agent đọc, đẩy requirement và test case theo lô, gửi lại an toàn, giới hạn tần suất. Thay đổi lớn vào hàng chờ duyệt; token tin cậy ghi thẳng. Thêm gắn User Story, đổi trạng thái review, file mẫu để nhập; bản tiếng Việt gọi Project là Dự án (commit b22083d).'},
-{d:'21-12-2026',t:'Xong ba việc còn sót của giai đoạn 2: ngưỡng chờ duyệt đặt riêng cho từng dự án; điểm chưa rõ (AMB), rủi ro (RISK) và nhật ký thay đổi của module; Ctrl+K tìm nhanh ở mọi trang. Bộ đọc Markdown không còn bỏ sót dòng nằm sau một dòng trống giữa bảng. Nút tải và xuất file đổi từ đen sang màu nút chính. Thử với tài liệu thật của repo skills: 147 AMB, 53 RISK, 86 thay đổi. 189 test đạt.'},
+{d:'21-12-2026',t:'Xong ba việc còn sót của giai đoạn 2: ngưỡng chờ duyệt đặt riêng cho từng dự án; điểm chưa rõ (AMB), rủi ro (RISK) và nhật ký thay đổi của module; Ctrl+K tìm nhanh ở mọi trang. Bộ đọc Markdown không còn bỏ sót dòng nằm sau một dòng trống giữa bảng. Nút tải và xuất file đổi từ đen sang màu nút chính. Thử với tài liệu thật của repo skills: 147 AMB, 53 RISK, 86 thay đổi. 189 test đạt (commit 3887567).'},
+{d:'21-12-2026',t:'MCP: AI agent tự tìm, đọc, ghi requirement và test case bằng 15 công cụ, cùng token và cùng luật với REST API. Tab API có sẵn lệnh kết nối cho Claude Code, Codex, Antigravity. Đã thử bằng Claude Code thật: tạo test case đánh số tiếp đúng, xoá thì dừng lại chờ duyệt. 193 test đạt.'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};

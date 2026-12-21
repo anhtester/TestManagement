@@ -28,7 +28,7 @@ class AuditLog extends Activity
             $token = $request->user()?->currentAccessToken();
 
             if ($token instanceof ApiToken) {
-                $log->properties = $log->properties->merge(['via' => 'api', 'token' => $token->name]);
+                $log->properties = $log->properties->merge(['via' => $request->is('mcp') ? 'mcp' : 'api', 'token' => $token->name]);
             }
 
             $log->properties = $log->properties->merge([

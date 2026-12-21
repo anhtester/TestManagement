@@ -2,6 +2,8 @@
 
 namespace App\Ingest;
 
+use App\Models\IngestBatch;
+use App\Models\IngestBatchItem;
 use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\RequirementChange;
@@ -26,6 +28,38 @@ class Payload
             'story' => $r->story?->external_code,
             'version' => $r->version,
             'updated_at' => $r->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function batch(IngestBatch $batch): array
+    {
+        return [
+            'batch' => $batch->code,
+            'status' => $batch->status,
+            'review_reason' => $batch->review_reason,
+            'stats' => $batch->stats ?? [],
+            'errors' => $batch->messages ?? [],
+            'results' => $batch->items()->orderBy('id')->get()->map(fn (IngestBatchItem $i) => [
+                'type' => $i->entity_type, 'key' => $i->entity_key, 'row' => $i->row_no, 'result' => $i->result,
+                'version' => $i->version_after, 'message' => $i->message,
+            ])->all(),
+        ];
+    }
+
+    /**
+     * Lần gọi không để lại lô nào vì không có gì thay đổi.
+     *
+     * @param  array<string, mixed>  $report
+     * @return array<string, mixed>
+     */
+    public static function unchanged(array $report): array
+    {
+        return [
+            'batch' => null, 'status' => 'unchanged', 'stats' => $report['stats'], 'errors' => $report['errors'],
+            'results' => array_map(fn ($row) => [
+                'type' => $row['type'], 'key' => $row['key'], 'row' => $row['line'], 'result' => $row['result'], 'version' => null, 'message' => $row['message'],
+            ], $report['rows']),
         ];
     }
 

@@ -30,7 +30,7 @@ class ChangeQuery
             ))->values();
         }
 
-        $page = LengthAwarePaginator::resolveCurrentPage();
+        $page = max(1, $request->integer('page', 1));
 
         return (new LengthAwarePaginator($rows->forPage($page, $perPage)->values(), $rows->count(), $perPage, $page, ['path' => $request->url()]))
             ->appends($request->except('page'));

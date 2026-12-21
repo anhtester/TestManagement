@@ -25,9 +25,15 @@ trait HasTrash
 
     public const TRASH_DAYS = 30;
 
-    public function moveToTrash(?User $user): void
+    /** @param  int|null  $tokenId  xoá qua MCP: token nào; người xoá vẫn là người sở hữu token */
+    public function moveToTrash(?User $user, ?int $tokenId = null): void
     {
         $this->deleted_by = $user?->id;
+
+        if ($tokenId !== null) {
+            $this->setAttribute('deleted_via_token_id', $tokenId);
+        }
+
         $this->saveQuietly();
         $this->delete();
     }

@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PushRequest;
+use App\Ingest\Payload;
 use App\Ingest\PushService;
 use App\Models\IngestBatch;
-use App\Models\IngestBatchItem;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,17 +23,12 @@ class BatchController extends Controller
 
         // không có gì thay đổi: không để lại lô, vẫn trả kết quả từng dòng
         if ($batch === null) {
-            return response()->json(['data' => [
-                'batch' => null, 'status' => 'unchanged', 'stats' => $report['stats'], 'errors' => $report['errors'],
-                'results' => array_map(fn ($row) => [
-                    'type' => $row['type'], 'key' => $row['key'], 'row' => $row['line'], 'result' => $row['result'], 'version' => null, 'message' => $row['message'],
-                ], $report['rows']),
-            ]]);
+            return response()->json(['data' => Payload::unchanged($report)]);
         }
 
         // 202: đã nhận nhưng chưa ghi, chờ người duyệt
         return response()->json(
-            ['data' => $this->props($batch), 'meta' => ['replayed' => $replayed]],
+            ['data' => Payload::batch($batch), 'meta' => ['replayed' => $replayed]],
             $batch->status === 'pending_review' ? 202 : 200,
         );
     }
@@ -44,22 +39,6 @@ class BatchController extends Controller
         $batch = IngestBatch::query()->where('project_id', $project->id)->where('token_id', $request->user()->currentAccessToken()->id)
             ->where('code', $code)->firstOrFail();
 
-        return response()->json(['data' => $this->props($batch)]);
-    }
-
-    /** @return array<string, mixed> */
-    private function props(IngestBatch $batch): array
-    {
-        return [
-            'batch' => $batch->code,
-            'status' => $batch->status,
-            'review_reason' => $batch->review_reason,
-            'stats' => $batch->stats ?? [],
-            'errors' => $batch->messages ?? [],
-            'results' => $batch->items()->orderBy('id')->get()->map(fn (IngestBatchItem $i) => [
-                'type' => $i->entity_type, 'key' => $i->entity_key, 'row' => $i->row_no, 'result' => $i->result,
-                'version' => $i->version_after, 'message' => $i->message,
-            ])->all(),
-        ];
+        return response()->json(['data' => Payload::batch($batch)]);
     }
 }

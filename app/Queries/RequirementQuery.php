@@ -2,18 +2,35 @@
 
 namespace App\Queries;
 
+use App\Enums\Platform;
+use App\Enums\RequirementStatus;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 
 /** Lọc requirement: module, group (số của Story, hoặc none), status, platform, covered, q. */
 class RequirementQuery extends AssetQuery
 {
     /** Giá trị "không có Story" của bộ lọc Story */
     public const NO_STORY = 'none';
+
+    /**
+     * Bộ lọc nhận từ REST API và MCP.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function rules(): array
+    {
+        return [...self::COMMON,
+            'platform' => ['nullable', Rule::enum(Platform::class)],
+            'status' => ['nullable', Rule::enum(RequirementStatus::class)],
+            'covered' => ['nullable', Rule::in(['yes', 'no'])],
+        ];
+    }
 
     /**
      * @param  array<string, string>  $filters

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PushService
 {
-    public function __construct(private IngestService $ingest) {}
+    public function __construct(private IngestService $ingest, private TrashService $trash) {}
 
     /**
      * @param  array<string, mixed>  $payload
@@ -49,7 +49,7 @@ class PushService
 
         try {
             if ($reason !== null) {
-                return ['batch' => $this->park($project, $owner, $document, $plan, $origin, $reason), 'report' => $plan, 'replayed' => false];
+                return ['batch' => $this->park($project, $owner, IngestService::kind($document), $document->payloadWithoutBlocked($plan['rows']), $plan, $origin, $reason), 'report' => $plan, 'replayed' => false];
             }
 
             [$report] = $this->ingest->apply($project, $owner, [$document], origin: $origin);
@@ -67,6 +67,38 @@ class PushService
         ];
     }
 
+    /**
+     * Đưa các mục vào thùng rác. Luôn là thao tác nguy hiểm: token thường phải chờ duyệt, dù chỉ một mục.
+     *
+     * @param  list<string>  $codes
+     * @return array{batch: IngestBatch|null, report: FileReport|null, replayed: bool} batch null khi không mục nào xoá được
+     */
+    public function trash(Project $project, ApiToken $token, User $owner, array $codes, string $source, ?string $model = null, ?string $key = null): array
+    {
+        $codes = array_values(array_unique($codes));
+        $hash = hash('sha256', (string) json_encode(['trash' => $codes]));
+
+        if ($key !== null && $old = $this->replay($token, $key, $hash)) {
+            return $old;
+        }
+
+        $origin = new Origin($source, $token, $this->label($token->agent, 50), $this->label($model, 100), $key, $hash);
+        $plan = $this->trash->plan($project, $owner, $codes);
+        $allowed = array_column(array_filter($plan['rows'], fn ($row) => $row['result'] === 'deleted'), 'key');
+
+        if ($allowed === []) {
+            return ['batch' => null, 'report' => $plan, 'replayed' => false];
+        }
+
+        if (! $token->is_trusted) {
+            return ['batch' => $this->park($project, $owner, 'trash', ['trash' => $allowed], $plan, $origin, 'delete'), 'report' => $plan, 'replayed' => false];
+        }
+
+        $report = $this->trash->apply($project, $owner, $codes, $origin);
+
+        return ['batch' => IngestBatch::query()->where('code', $report['batch'])->firstOrFail(), 'report' => $report, 'replayed' => false];
+    }
+
     /** Duyệt: tính lại trên dữ liệu hiện tại rồi ghi, đứng tên người sở hữu token. */
     public function approve(IngestBatch $batch, User $reviewer): IngestBatch
     {
@@ -76,7 +108,9 @@ class PushService
             abort_if($owner === null || ! is_array($batch->payload), 422);
 
             $origin = new Origin($batch->source, $batch->token, $batch->agent, $batch->model, $batch->idempotency_key, $batch->payload_hash, $batch);
-            [$report] = $this->ingest->apply($batch->project, $owner, [new JsonDocument($batch->payload)], origin: $origin);
+            $report = isset($batch->payload['trash'])
+                ? $this->trash->apply($batch->project, $owner, $batch->payload['trash'], $origin)
+                : $this->ingest->apply($batch->project, $owner, [new JsonDocument($batch->payload)], origin: $origin)[0];
             abort_if($report['status'] === 'denied', 422, (string) $report['message']);
 
             $batch->refresh()->update(['payload' => null, 'reviewed_by' => $reviewer->id, 'reviewed_at' => now()]);
@@ -108,7 +142,9 @@ class PushService
             return null;
         }
 
-        return $this->ingest->preview($batch->project, $batch->user, [new JsonDocument($batch->payload)])[0];
+        return isset($batch->payload['trash'])
+            ? $this->trash->plan($batch->project, $batch->user, $batch->payload['trash'])
+            : $this->ingest->preview($batch->project, $batch->user, [new JsonDocument($batch->payload)])[0];
     }
 
     private function lockPending(IngestBatch $batch): IngestBatch
@@ -188,23 +224,24 @@ class PushService
     /**
      * Cất lô vào hàng chờ, chưa ghi gì vào requirement, test case.
      *
+     * @param  array<string, mixed>  $payload  nội dung để ghi khi được duyệt, đã bỏ dòng bị chặn
      * @param  FileReport  $plan
      */
-    private function park(Project $project, User $owner, JsonDocument $document, array $plan, Origin $origin, string $reason): IngestBatch
+    private function park(Project $project, User $owner, string $kind, array $payload, array $plan, Origin $origin, string $reason): IngestBatch
     {
-        return DB::transaction(function () use ($project, $owner, $document, $plan, $origin, $reason): IngestBatch {
+        return DB::transaction(function () use ($project, $owner, $kind, $payload, $plan, $origin, $reason): IngestBatch {
             $batch = IngestBatch::create([
                 ...$origin->batchAttributes(),
-                'project_id' => $project->id, 'user_id' => $owner->id, 'kind' => IngestService::kind($document),
+                'project_id' => $project->id, 'user_id' => $owner->id, 'kind' => $kind,
                 'status' => 'pending_review', 'review_reason' => $reason,
                 'row_count' => count($plan['rows']), 'stats' => $plan['stats'], 'messages' => $plan['errors'] ?: null,
-                'payload' => $document->payloadWithoutBlocked($plan['rows']),
+                'payload' => $payload,
             ]);
 
             foreach (array_chunk($plan['rows'], 200) as $chunk) {
                 IngestBatchItem::query()->insert(array_map(fn ($row) => [
                     'ingest_batch_id' => $batch->id, 'row_no' => $row['line'], 'entity_type' => $row['type'], 'entity_key' => $row['key'],
-                    'action' => 'upsert', 'result' => $row['result'] === 'blocked' ? 'blocked' : 'pending',
+                    'action' => $kind === 'trash' ? 'delete' : 'upsert', 'result' => $row['result'] === 'blocked' ? 'blocked' : 'pending',
                     'message' => $row['message'] === null ? null : mb_substr($row['message'], 0, 255),
                 ], $chunk));
             }

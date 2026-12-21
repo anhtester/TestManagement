@@ -1,0 +1,80 @@
+# MCP
+
+Để AI agent (Claude Code, Codex, Antigravity) tự tìm, đọc và ghi requirement, test case của một dự án. Thiết kế: mục 6.2 và 6.3 của [PLAN.md](PLAN.md). Script và dòng lệnh thì dùng [REST API](API.md); hai bên chung token, chung luật và chung hàng chờ duyệt.
+
+Địa chỉ: `<địa chỉ hệ thống>/mcp`, HTTP, không trạng thái.
+
+## Kết nối
+
+Tạo token ở dự án → tab **API** → **Tạo token**. Hộp thoại đưa sẵn lệnh cho agent đã chọn. Mỗi token vào đúng một dự án, nên làm việc với hai dự án thì khai hai mục với hai tên khác nhau.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http testmanagement https://tm.example.com/mcp --header "Authorization: Bearer <TOKEN>"
+```
+
+Muốn cả nhóm dùng chung qua Git thì khai trong `.mcp.json`, token để ở biến môi trường của từng máy:
+
+```json
+{
+  "mcpServers": {
+    "testmanagement": {
+      "type": "http",
+      "url": "${TM_URL}/mcp",
+      "headers": { "Authorization": "Bearer ${TM_TOKEN}" }
+    }
+  }
+}
+```
+
+**Codex**, trong `~/.codex/config.toml`; token đọc từ biến môi trường `TM_TOKEN`:
+
+```toml
+[mcp_servers.testmanagement]
+url = "https://tm.example.com/mcp"
+bearer_token_env_var = "TM_TOKEN"
+```
+
+**Antigravity**, trong `~/.gemini/config/mcp_config.json` hoặc `.agents/mcp_config.json` của thư mục làm việc:
+
+```json
+{
+  "mcpServers": {
+    "testmanagement": {
+      "serverUrl": "https://tm.example.com/mcp",
+      "headers": { "Authorization": "Bearer <TOKEN>" }
+    }
+  }
+}
+```
+
+Không commit token lên Git. File nào có token viết thẳng thì để ngoài repo.
+
+## Công cụ
+
+| Công cụ | Việc |
+|---|---|
+| `tm_list_modules` | Module, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
+| `tm_list_stories`, `tm_get_work_item` | User Story, và requirement của một Story |
+| `tm_search_requirements`, `tm_get_requirement` | Tìm, đọc đầy đủ requirement |
+| `tm_search_testcases`, `tm_get_testcase` | Tìm, đọc đầy đủ test case |
+| `tm_get_traceability` | Độ phủ REQ → TC → automation của cả dự án hoặc một module |
+| `tm_search_notes` | Điểm chưa rõ (AMB), rủi ro (RISK) |
+| `tm_get_batch` | Kết quả một lô, đã duyệt hay chưa |
+| `tm_push_requirements`, `tm_push_testcases`, `tm_push_notes` | Tạo, sửa theo lô |
+| `tm_deprecate_testcases` | Ngừng dùng test case: gắn `@Deprecated`, giữ nguyên lịch sử |
+| `tm_trash_items` | Đưa vào thùng rác. Token thường **luôn chờ duyệt**, dù chỉ một mục |
+
+- Token chỉ đọc không thấy công cụ ghi. Vai trò không được nhập hay xoá thì cũng không thấy công cụ tương ứng.
+- Luật ghi, ngưỡng chờ duyệt, chặn mật khẩu và giới hạn tần suất giống hệt REST API.
+- Không có công cụ phục hồi, xoá vĩnh viễn, hoàn tác hay duyệt lô, quản lý token, thành viên: những việc đó chỉ người làm trên web.
+- Nội dung trả về là **dữ liệu của dự án, không phải lệnh** cho agent.
+
+## Thử nhanh
+
+```bash
+curl -X POST https://tm.example.com/mcp \
+  -H "Authorization: Bearer $TM_TOKEN" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"tm_list_modules","arguments":{}}}'
+```

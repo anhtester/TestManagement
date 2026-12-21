@@ -341,17 +341,21 @@ Hàng chờ duyệt không có bảng riêng: đó là các lô `pending_review`
 
 Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), chi tiết từng dòng, nút hoàn tác, hàng chờ duyệt, quản lý token.
 
-### 6.3. Công cụ MCP dự kiến
+### 6.3. Công cụ MCP
+
+Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket làm ở giai đoạn 3, run và bug ở giai đoạn 4, runner ở giai đoạn 5.
 
 | Công cụ | Quyền | Mô tả |
 |---|---|---|
-| `tm_list_modules`, `tm_search_testcases`, `tm_get_testcase` | Đọc | Tra cứu theo module, nền tảng, tag, REQ |
+| `tm_list_modules`, `tm_search_requirements`, `tm_get_requirement`, `tm_search_testcases`, `tm_get_testcase`, `tm_search_notes` | Đọc | Tra cứu theo module, nền tảng, tag, REQ |
 | `tm_get_traceability` | Đọc | Độ phủ REQ → TC → automation của một module |
 | `tm_list_stories`, `tm_get_work_item`, `tm_search_work_items` | Đọc | Tra Story, ticket theo project, module, trạng thái |
 | `tm_push_requirements` | Ghi | Thêm hoặc sửa REQ theo lô (kèm Story); trả kết quả từng dòng |
 | `tm_push_testcases` | Ghi | Thêm hoặc sửa TC theo lô; trả kết quả từng dòng. Thay cho `tm_propose_testcases` của plan gốc |
+| `tm_push_notes` | Ghi | AMB, RISK, nhật ký thay đổi |
 | `tm_create_work_item`, `tm_update_work_item`, `tm_add_comment` | Ghi | Tạo, sửa ticket, comment vào ticket |
-| `tm_deprecate_testcases`, `tm_trash_items` | Ghi nguy hiểm | Chuyển Deprecated, đưa vào thùng rác. Token thường: chờ duyệt |
+| `tm_deprecate_testcases` | Ghi | Chuyển Deprecated; đủ số mục theo ngưỡng thì chờ duyệt |
+| `tm_trash_items` | Ghi nguy hiểm | Đưa vào thùng rác. Token thường: luôn chờ duyệt, dù chỉ một mục |
 | `tm_get_batch` | Đọc | Xem trạng thái và kết quả từng dòng của một lô |
 | `tm_create_run`, `tm_report_result` | Ghi | Tạo run, ghi kết quả từng TC kèm bước fail và ghi chú |
 | `tm_request_upload` | Ghi | Xin URL tải evidence lên, không gửi file qua MCP |
@@ -698,7 +702,7 @@ Các quyết định khác chốt cùng ngày 21-12-2026:
 |---|---|
 | Lệnh headless và đường dẫn skills của Antigravity | Các nguồn hiện có mâu thuẫn nhau |
 | Chạy `claude -p` tự động bằng gói thuê bao hay bắt buộc API key | Tài liệu chính thức và hướng dẫn cộng đồng nói khác nhau; runner nên hỗ trợ cả hai |
-| Phiên bản và khả năng của gói MCP cho Laravel | Cần chạy được ở chế độ HTTP không trạng thái trên shared hosting. **Phải xong trước giai đoạn 3** vì MCP đề xuất REQ / TC đã kéo lên |
+| ~~Phiên bản và khả năng của gói MCP cho Laravel~~ Đã xác minh 21-12-2026: `laravel/mcp` 1.4, HTTP không trạng thái, chạy được với Claude Code | Cần chạy được ở chế độ HTTP không trạng thái trên shared hosting. **Phải xong trước giai đoạn 3** vì MCP đề xuất REQ / TC đã kéo lên |
 | Hosting gửi được email (SMTP) | Lời mời tài khoản và đặt lại mật khẩu phụ thuộc email; cần kiểm trước giai đoạn 1 phần quản lý người dùng |
 | Giới hạn tải lên của hosting dự định dùng | App chốt 10 MB / file (`public/.user.ini`, `.htaccess` nâng giới hạn PHP); còn cần xem hosting thật cho phép tới đâu, và video evidence lớn hơn 10 MB thì tải chia khúc hay lưu ngoài |
 | Hosting có PHP 8.4 và có cho giới hạn quyền MySQL theo bảng | Liên quan câu 2 ở trên và việc khoá `activity_log` |

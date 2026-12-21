@@ -29,7 +29,7 @@ class ImportController extends Controller
 {
     private const STATUSES = ['pending_review', 'applied', 'reverted', 'rejected', 'blocked'];
 
-    private const SOURCES = ['upload_md', 'api'];
+    private const SOURCES = ['upload_md', 'api', 'mcp'];
 
     public function __construct(private IngestService $ingest, private PushService $push) {}
 
@@ -137,7 +137,7 @@ class ImportController extends Controller
                 'reverted_by' => $batch->revertedBy?->name,
                 'reverted_at' => $batch->reverted_at?->toIso8601String(),
                 'can_revert' => $batch->status === 'applied' && $this->canRevert($user, $project, $batch)
-                    && $batch->items()->whereIn('result', ['created', 'updated'])->exists(),
+                    && $batch->items()->whereIn('result', ['created', 'updated', 'deleted'])->exists(),
             ],
             // lô đang chờ: nội dung sẽ đổi gì, tính trên dữ liệu hiện tại
             'plan' => $this->push->plan($batch)['rows'] ?? null,

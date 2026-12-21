@@ -4,6 +4,7 @@ import {
     Clock,
     Pencil,
     Plus,
+    Trash2,
     Undo2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -22,6 +23,7 @@ const RESULT: Record<ImportResult, [pill: string, icon: LucideIcon | null]> = {
     revert_skipped: ['pill-amber', CircleSlash],
     pending: ['pill-amber', Clock],
     rejected: ['pill-red', CircleSlash],
+    deleted: ['pill-red', Trash2],
 };
 
 export function ResultPill({
@@ -48,7 +50,15 @@ export function ResultPill({
 export function StatPills({ stats }: { stats: ImportStats }) {
     return (
         <span className="flex flex-wrap gap-2">
-            {(['created', 'updated', 'unchanged', 'blocked'] as const)
+            {(
+                [
+                    'created',
+                    'updated',
+                    'unchanged',
+                    'deleted',
+                    'blocked',
+                ] as const
+            )
                 .filter((k) => (stats[k] ?? 0) > 0)
                 .map((k) => (
                     <ResultPill key={k} result={k} count={stats[k]} />

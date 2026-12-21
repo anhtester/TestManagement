@@ -18,6 +18,8 @@ abstract class AssetQuery
 {
     public const PER_PAGE = 50;
 
+    protected const COMMON = ['module' => ['nullable', 'string', 'max:30'], 'q' => ['nullable', 'string', 'max:100']];
+
     /**
      * Danh sách đã lọc, theo thứ tự module rồi tới số trong mã. Tìm bằng PHP trên vài cột ngắn (Search), nên chỉ lấy đúng
      * các cột đó; nội dung đầy đủ chỉ đọc cho một trang.
@@ -49,7 +51,7 @@ abstract class AssetQuery
             )))->values();
         }
 
-        $page = LengthAwarePaginator::resolveCurrentPage();
+        $page = max(1, $request->integer('page', 1));
 
         if ($open !== '' && ! $request->has('page')) {
             $index = $rows->search(fn ($row) => $row->{$idColumn} === $open);
