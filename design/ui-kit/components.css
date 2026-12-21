@@ -494,6 +494,10 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 .dropdown__opt.is-active { background: var(--accent-bg); color: var(--accent); }                       /* mục đang rê / đang trỏ bằng phím */
 .dropdown__opt[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .dropdown__empty { padding: 10px 12px; color: var(--muted); }
+/* Một người trong ô chọn: ảnh, tên, dòng phụ vai trò · email */
+.person { display: inline-flex; align-items: center; gap: var(--space-3); }
+.person__note { display: block; color: var(--muted); font-weight: var(--fw-regular); }
+.dropdown__value .person { gap: var(--space-2); }
 
 /* ---------- Chọn ngày — kit.js: input[data-tm-date] ---------- */
 .date-trigger { display: flex; align-items: center; gap: var(--space-2); text-align: left; cursor: pointer; }

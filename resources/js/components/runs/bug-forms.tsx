@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import { RETEST_RESULTS, SEVERITIES } from '@/types/run';
 import type { RetestResult, Severity } from '@/types/run';
 import { PRIORITIES } from '@/types/ticket';
@@ -158,10 +159,7 @@ function BugForm({
                         value={form.data.assignee_id}
                         options={[
                             { value: '', label: t('tickets.unassigned') },
-                            ...members.map((m) => ({
-                                value: String(m.id),
-                                label: m.name,
-                            })),
+                            ...members.map((m) => personOption(m, t)),
                         ]}
                         onChange={(value) => form.setData('assignee_id', value)}
                     />

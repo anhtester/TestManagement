@@ -32,6 +32,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import { isBlank } from '@/lib/markdown';
 import { pairSteps } from '@/lib/steps';
 import { OUTCOMES } from '@/types/run';
@@ -738,10 +739,7 @@ export default function RunItemPanel({
                         placeholder={item.assignee?.name}
                         options={[
                             { value: '', label: t('tickets.unassigned') },
-                            ...members.map((m) => ({
-                                value: String(m.id),
-                                label: m.name,
-                            })),
+                            ...members.map((m) => personOption(m, t)),
                         ]}
                         onChange={(id) =>
                             router.post(

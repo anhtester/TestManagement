@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import type { Platform } from '@/types/asset';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { Member, ModuleRef } from '@/types/ticket';
@@ -146,10 +147,9 @@ export default function RunCreate({
                                             value: '',
                                             label: t('tickets.unassigned'),
                                         },
-                                        ...members.map((m) => ({
-                                            value: String(m.id),
-                                            label: m.name,
-                                        })),
+                                        ...members.map((m) =>
+                                            personOption(m, t),
+                                        ),
                                     ]}
                                     onChange={(id) =>
                                         setData(

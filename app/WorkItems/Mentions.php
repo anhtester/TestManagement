@@ -48,4 +48,23 @@ class Mentions
     {
         return $project->members()->whereNull('users.disabled_at')->orderBy('users.name')->get()->unique('id')->values();
     }
+
+    /**
+     * Thành viên cho ô chọn người: tên trùng hay viết tắt vẫn nhận ra nhờ vai trò và email (mọi thành viên đã thấy ở tab Thành viên).
+     *
+     * @return Collection<int, array{id: int, name: string, email: string, avatar: string|null, roles: list<string>}>
+     */
+    public static function options(Project $project): Collection
+    {
+        return $project->members()->whereNull('users.disabled_at')->orderBy('users.name')->get()->groupBy('id')
+            ->map(function (Collection $rows): array {
+                /** @var User $user */
+                $user = $rows->first();
+
+                return [
+                    'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'avatar' => $user->avatar,
+                    'roles' => array_values($rows->pluck('project_role')->filter()->unique()->sort()->map(strval(...))->all()),
+                ];
+            })->values();
+    }
 }

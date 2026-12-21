@@ -266,7 +266,7 @@ class RunController extends Controller
         return [
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($request->user(), $project),
-            'members' => fn () => Mentions::members($project)->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name]),
+            'members' => fn () => Mentions::options($project),
             'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
         ];
     }

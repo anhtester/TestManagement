@@ -40,6 +40,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Mã và lệnh hiện trong khung `.codebox`** (người dùng yêu cầu 22-12-2026): tô màu bằng highlight.js (`lib/highlight.ts`, màu `--code-*`), nút Sao chép nằm **trong** khung, không đặt rời bên dưới. Dùng `components/copy-box.tsx`.
 - **Trang dài có mục lục thì mục đang đọc sáng theo khi cuộn** (`hooks/use-scroll-spy.ts`).
 - **Thanh cuộn** mảnh, không mũi tên hai đầu (người dùng yêu cầu 22-12-2026), định nghĩa một chỗ trong `components.css`. Không khai `scrollbar-width` / `scrollbar-color` ở nơi khác (trừ `scrollbar-width: none`): có là Chrome vẽ lại thanh cuộn hệ thống.
+- **Ô chọn người** hiện ảnh, tên và dòng phụ vai trò · email (người dùng yêu cầu 22-12-2026: danh sách chỉ ghi "PM", "QA" trông như vai trò). Dùng `personOption()` ở `lib/people.ts`; server trả thành viên bằng `Mentions::options()`.
 - Mọi control dùng được bằng bàn phím: mũi tên, Enter, Esc, Tab; nhãn `<label for>` trỏ đúng ô.
 
 ## Chữ và bố cục

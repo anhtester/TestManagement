@@ -369,7 +369,7 @@ class TicketController extends Controller
             'filters' => $filters,
             'creatable' => fn () => $access->creatable(),
             'closeBug' => fn () => $access->has('bug.close'),
-            'members' => fn () => Mentions::members($project)->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name]),
+            'members' => fn () => Mentions::options($project),
             'labels' => fn () => Label::query()->where('project_id', $project->id)->withCount('workItems')->orderBy('name')->get()
                 ->map(fn (Label $l) => ['id' => $l->id, 'name' => $l->name, 'color' => $l->color, 'count' => $l->work_items_count]),
             'epics' => fn () => $this->epics($project),

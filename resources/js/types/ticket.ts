@@ -25,7 +25,14 @@ export type TicketType = (typeof TICKET_TYPES)[number];
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
 export type Person = { id: number; name: string; avatar: string | null };
-export type Member = { id: number; name: string };
+/** Thành viên giao việc, nhắc tên được */
+export type Member = {
+    id: number;
+    name: string;
+    email: string;
+    avatar: string | null;
+    roles: string[];
+};
 export type LabelColor =
     | 'blue'
     | 'teal'

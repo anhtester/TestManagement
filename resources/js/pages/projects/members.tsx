@@ -27,6 +27,7 @@ import {
 import { useInitials } from '@/hooks/use-initials';
 import ProjectLayout from '@/layouts/project-layout';
 import { useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 type Permission = { default: boolean; effective: boolean };
@@ -159,10 +160,9 @@ function AddMemberDialog({
                                     value={userId}
                                     onChange={setUserId}
                                     placeholder={t('projects.member_pick')}
-                                    options={candidates.map((u) => ({
-                                        value: String(u.id),
-                                        label: `${u.name} · ${u.email}`,
-                                    }))}
+                                    options={candidates.map((u) =>
+                                        personOption(u, t),
+                                    )}
                                 />
                                 {candidates.length === 0 && (
                                     <p className="help">

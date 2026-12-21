@@ -30,6 +30,7 @@ import ProjectLayout from '@/layouts/project-layout';
 import { changeLines, propertyLines } from '@/lib/audit';
 import type { AuditChanges } from '@/lib/audit';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 type LogRow = {
@@ -454,10 +455,7 @@ export default function AuditIndex({
                     value={filters.causer}
                     options={[
                         { value: 'system', label: t('audit.system') },
-                        ...causers.map((c) => ({
-                            value: String(c.id),
-                            label: `${c.name} (${c.email})`,
-                        })),
+                        ...causers.map((c) => personOption(c, t)),
                     ]}
                     onChange={(causer) => apply({ causer })}
                 />

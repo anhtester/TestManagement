@@ -9,6 +9,7 @@ import TicketDialog from '@/components/tickets/ticket-dialog';
 import { Button } from '@/components/ui/button';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import { ticketPages } from '@/lib/project-tabs';
 import type { ProjectAbilities } from '@/types/project';
 import { SEVERITIES } from '@/types/run';
@@ -189,10 +190,7 @@ export default function TicketToolbar({
                     options={[
                         { value: 'me', label: t('tickets.me') },
                         { value: 'none', label: t('tickets.unassigned') },
-                        ...context.members.map((m) => ({
-                            value: String(m.id),
-                            label: m.name,
-                        })),
+                        ...context.members.map((m) => personOption(m, t)),
                     ]}
                     onChange={(assignee) => apply({ assignee })}
                 />

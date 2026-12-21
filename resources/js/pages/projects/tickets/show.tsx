@@ -55,6 +55,7 @@ import { useClipboard } from '@/hooks/use-clipboard';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { BugInfo, RunStats } from '@/types/run';
 import { PRIORITIES, TICKET_STATUSES } from '@/types/ticket';
@@ -298,10 +299,9 @@ function Side({
                             placeholder={ticket.assignee?.name}
                             options={[
                                 { value: '', label: t('tickets.unassigned') },
-                                ...context.members.map((m) => ({
-                                    value: String(m.id),
-                                    label: m.name,
-                                })),
+                                ...context.members.map((m) =>
+                                    personOption(m, t),
+                                ),
                             ]}
                             onChange={(id) => save({ assignee_id: toId(id) })}
                         />

@@ -1,7 +1,9 @@
 import { useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import PersonRow from '@/components/person-row';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
+import { personNote } from '@/lib/people';
 import { matches } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import type { Member } from '@/types/ticket';
@@ -134,7 +136,11 @@ export default function MentionTextarea({
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => pick(m)}
                             >
-                                {m.name}
+                                <PersonRow
+                                    name={m.name}
+                                    note={personNote(m, t)}
+                                    avatar={m.avatar}
+                                />
                             </li>
                         ))}
                     </ul>

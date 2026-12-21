@@ -42,6 +42,16 @@ class TicketTest extends TestCase
         return app(WorkItemService::class)->create($this->project, $by ?? $this->pm, ['type' => $type, 'title' => "Ticket {$type}", ...$data]);
     }
 
+    public function test_people_to_assign_come_with_role_and_email()
+    {
+        $qa = $this->member($this->project, ['qa']);
+
+        $this->actingAs($qa)->get('/projects/CRM/tickets')->assertInertia(fn ($page) => $page
+            ->where('members', fn ($members) => collect($members)->firstWhere('id', $qa->id) === [
+                'id' => $qa->id, 'name' => $qa->name, 'email' => $qa->email, 'avatar' => null, 'roles' => ['qa'],
+            ]));
+    }
+
     public function test_keys_count_up_and_hierarchy_is_enforced()
     {
         $this->actingAs($this->pm);

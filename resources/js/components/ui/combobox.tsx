@@ -2,12 +2,20 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import PersonRow from '@/components/person-row';
 import { returnFocusForKeyboard } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
 import { plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 
-export type ComboboxOption = { value: string; label: string };
+export type ComboboxOption = {
+    value: string;
+    label: string;
+    /** Dòng phụ dưới tên; ô tìm cũng dò trong dòng này */
+    note?: string;
+    /** Có khai (kể cả null) thì mục này là một người: hiện ảnh hoặc chữ cái đầu */
+    avatar?: string | null;
+};
 
 /** Nhiều hơn số này thì dropdown có ô tìm (cùng ngưỡng với design/ui-kit/kit.js) */
 const SEARCH_FROM = 8;
@@ -47,7 +55,9 @@ export function Combobox({
     const hasSearch = searchable || options.length >= SEARCH_FROM;
     const needle = plain(query.trim());
     const shown = needle
-        ? options.filter((o) => plain(o.label).includes(needle))
+        ? options.filter((o) =>
+              plain(`${o.label} ${o.note ?? ''}`).includes(needle),
+          )
         : options;
     const selected = options.find((o) => o.value === value);
     const optionId = (i: number) => `${listId}-${i}`;
@@ -142,7 +152,15 @@ export function Combobox({
                         !selected && 'is-placeholder',
                     )}
                 >
-                    {selected?.label ?? placeholder}
+                    {selected?.avatar !== undefined ? (
+                        <PersonRow
+                            compact
+                            name={selected.label}
+                            avatar={selected.avatar}
+                        />
+                    ) : (
+                        (selected?.label ?? placeholder)
+                    )}
                 </span>
                 <ChevronDown
                     className="dropdown__chev size-4"
@@ -220,7 +238,15 @@ export function Combobox({
                                 onMouseMove={() => i !== active && setActive(i)}
                                 onClick={() => choose(o)}
                             >
-                                {o.label}
+                                {o.avatar !== undefined ? (
+                                    <PersonRow
+                                        name={o.label}
+                                        note={o.note}
+                                        avatar={o.avatar}
+                                    />
+                                ) : (
+                                    o.label
+                                )}
                             </li>
                         ))}
                         {shown.length === 0 && (

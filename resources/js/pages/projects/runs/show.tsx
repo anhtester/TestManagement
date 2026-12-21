@@ -47,6 +47,7 @@ import { Input } from '@/components/ui/input';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import { matches } from '@/lib/search';
 import type { Job } from '@/types/job';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -366,10 +367,9 @@ function Queue({
                                             count: picked.size,
                                         })}
                                         options={[
-                                            ...members.map((m) => ({
-                                                value: String(m.id),
-                                                label: m.name,
-                                            })),
+                                            ...members.map((m) =>
+                                                personOption(m, t),
+                                            ),
                                             {
                                                 value: 'none',
                                                 label: t('tickets.unassigned'),

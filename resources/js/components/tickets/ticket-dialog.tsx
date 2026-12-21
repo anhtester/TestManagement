@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import { PRIORITIES } from '@/types/ticket';
 import type { TicketContext, TicketType } from '@/types/ticket';
 
@@ -217,10 +218,7 @@ function TicketForm({
                         value={String(data.assignee_id ?? '')}
                         options={[
                             { value: '', label: t('tickets.unassigned') },
-                            ...context.members.map((m) => ({
-                                value: String(m.id),
-                                label: m.name,
-                            })),
+                            ...context.members.map((m) => personOption(m, t)),
                         ]}
                         onChange={(id) => setData('assignee_id', toId(id))}
                     />
