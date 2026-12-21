@@ -2,6 +2,7 @@
 
 namespace App\Ingest;
 
+use App\Automation\AutomationService;
 use App\Enums\NoteStatus;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
@@ -38,7 +39,7 @@ class IngestService
         'risk' => [ModuleNote::class, 'code'],
     ];
 
-    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution) {}
+    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation) {}
 
     private Project $project;
 
@@ -108,6 +109,7 @@ class IngestService
             foreach ($batch->items()->whereIn('result', ['created', 'updated', 'deleted'])->orderByDesc('id')->get() as $item) {
                 $problem = match (true) {
                     $item->result === 'deleted' => $this->trash->undo($item),
+                    $item->entity_type === 'automation_run' => $this->automation->revert($item, $user),
                     in_array($item->entity_type, ['test_run', 'test_result'], true) => $this->runs->revert($item, $user),
                     isset($item->before['new']) || $item->entity_type === 'comment' => $this->tickets->revert($item, $user),
                     $item->entity_type === 'work_item' => $this->revertStory($item, $user),

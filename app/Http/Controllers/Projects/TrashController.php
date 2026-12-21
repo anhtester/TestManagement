@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
+use App\Models\AutomationRun;
 use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -22,7 +23,7 @@ use Inertia\Response;
  */
 class TrashController extends Controller
 {
-    private const TYPES = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class];
+    private const TYPES = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class];
 
     public function index(Request $request, Project $project): Response
     {
@@ -40,6 +41,7 @@ class TrashController extends Controller
             ...$scope(WorkItem::query())->map(fn (WorkItem $w) => $this->row('work_item', $w, $project->code.'-'.$w->number, $w->title, $user))->all(),
             ...$scope(ModuleNote::query())->map(fn (ModuleNote $n) => $this->row('module_note', $n, $n->code, $n->title, $user))->all(),
             ...$scope(TestRun::query())->map(fn (TestRun $r) => $this->row('test_run', $r, $project->code.'-R'.$r->number, $r->name, $user))->all(),
+            ...$scope(AutomationRun::query())->map(fn (AutomationRun $r) => $this->row('automation_run', $r, $project->code.'-A'.$r->number, $r->name, $user))->all(),
         ];
 
         usort($items, fn ($a, $b) => strcmp((string) $b['deleted_at'], (string) $a['deleted_at']));
@@ -55,7 +57,7 @@ class TrashController extends Controller
     public function restore(Request $request, Project $project, string $type, int $id): RedirectResponse
     {
         abort_unless(isset(self::TYPES[$type]), 404);
-        /** @var Requirement|TestCase|WorkItem|ModuleNote|TestRun $item */
+        /** @var Requirement|TestCase|WorkItem|ModuleNote|TestRun|AutomationRun $item */
         $item = self::TYPES[$type]::query()->onlyTrashed()->where('project_id', $project->id)->findOrFail($id);
 
         // kể cả Admin cũng không phục hồi được mục đã xoá vĩnh viễn
@@ -78,7 +80,7 @@ class TrashController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function row(string $type, Requirement|TestCase|WorkItem|ModuleNote|TestRun $item, string $key, ?string $title, User $user): array
+    private function row(string $type, Requirement|TestCase|WorkItem|ModuleNote|TestRun|AutomationRun $item, string $key, ?string $title, User $user): array
     {
         return [
             'type' => $type,

@@ -8,6 +8,9 @@ return [
     'max_file_kb' => 10 * 1024,
     'max_total_kb' => 20 * 1024,
 
+    // file kết quả automation (JUnit, Playwright JSON, Allure .zip): phải nhỏ hơn upload_max_filesize
+    'automation_max_kb' => 11 * 1024,
+
     // REST API, MCP: cỡ một lô và số lần gọi mỗi phút
     'api' => [
         'max_rows' => (int) env('INGEST_API_MAX_ROWS', 500),

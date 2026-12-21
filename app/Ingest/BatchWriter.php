@@ -21,19 +21,20 @@ use Illuminate\Validation\ValidationException;
 abstract class BatchWriter
 {
     /**
+     * @param  ApiToken|null  $token  null: người dùng làm trên web
      * @param  array<string, mixed>  $payload
      * @param  callable(IngestBatch): list<Row>  $write
      * @return array{batch: IngestBatch|null, replayed: bool} batch null khi không có gì thay đổi
      */
-    protected function batch(Project $project, ApiToken $token, User $owner, string $kind, array $payload, string $source, ?string $model, ?string $key, callable $write): array
+    protected function batch(Project $project, ?ApiToken $token, User $owner, string $kind, array $payload, string $source, ?string $model, ?string $key, callable $write): array
     {
         $hash = hash('sha256', (string) json_encode($payload));
 
-        if ($key !== null && $old = PushService::replay($token, $key, $hash)) {
+        if ($token !== null && $key !== null && $old = PushService::replay($token, $key, $hash)) {
             return ['batch' => $old['batch'], 'replayed' => true];
         }
 
-        $origin = new Origin($source, $token, PushService::label($token->agent, 50), PushService::label($model, 100), $key, $hash);
+        $origin = new Origin($source, $token, PushService::label($token?->agent, 50), PushService::label($model, 100), $key, $hash);
 
         try {
             $batch = DB::transaction(function () use ($project, $owner, $kind, $origin, $write): ?IngestBatch {
@@ -61,7 +62,7 @@ abstract class BatchWriter
                 return $batch;
             });
         } catch (UniqueConstraintViolationException $e) {
-            $old = $key !== null ? PushService::replay($token, $key, $hash) : null;
+            $old = $token !== null && $key !== null ? PushService::replay($token, $key, $hash) : null;
 
             return $old !== null ? ['batch' => $old['batch'], 'replayed' => true] : throw $e;
         }

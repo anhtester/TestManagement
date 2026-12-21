@@ -9,6 +9,7 @@ use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Projects\AttachmentController;
+use App\Http\Controllers\Projects\AutomationController;
 use App\Http\Controllers\Projects\ImportController;
 use App\Http\Controllers\Projects\JobController;
 use App\Http\Controllers\Projects\LabelController;
@@ -115,6 +116,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('runs/{number}/results/{result}', [RunController::class, 'removeCase'])->whereNumber(['number', 'result'])->name('runs.remove-case');
             Route::post('runs/{number}/results/{result}/evidence', [RunController::class, 'evidence'])->whereNumber(['number', 'result'])->name('runs.evidence');
         });
+
+        // Automation: kết quả CI, trạng thái automate từng test case. {number} là số trong mã CRM-A12
+        Route::get('automation', [AutomationController::class, 'index'])->name('automation.index');
+        Route::get('automation/cases', [AutomationController::class, 'cases'])->name('automation.cases');
+        Route::get('automation/{number}', [AutomationController::class, 'show'])->whereNumber('number')->name('automation.show');
+        Route::post('automation', [AutomationController::class, 'store'])->middleware('throttle:30,1')->name('automation.store');
+        Route::delete('automation/{number}', [AutomationController::class, 'destroy'])->whereNumber('number')->name('automation.destroy');
 
         // Agent: job giao từ web, runner trên máy tester, nhật ký hoạt động. {number} là số trong mã CRM-J5
         Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');

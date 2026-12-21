@@ -131,6 +131,7 @@ const GROUP: Record<string, string> = {
     test_case: 'pill-blue',
     work_item: 'pill-indigo',
     test_run: 'pill-pink',
+    automation_run: 'pill-purple',
     module_note: 'pill-amber',
     ingest: 'pill-orange',
     token: 'pill-purple',

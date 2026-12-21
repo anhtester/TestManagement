@@ -29,6 +29,8 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | `GET /projects/{code}/work-items/{CRM-12}` | One ticket with its child tickets, links, and comments | |
 | `GET /projects/{code}/runs` | Test runs, newest first, with a count of each result | `q`, `platform`, `status` (`open`, `done`), `module` |
 | `GET /projects/{code}/runs/{CRM-R12}` | One test run with the result of each test case | |
+| `GET /projects/{code}/automation` | Automation (CI) runs, newest first | `q` `platform` `result=fail\|flaky` |
+| `GET /projects/{code}/automation/cases` | Automation status of each test case | `module` `platform` `kind=automated\|planned\|manual` `last` `flaky=yes` `q` |
 | `GET /projects/{code}/requirements` | Requirement list | `module` `platform` `status` `covered=yes\|no` `q` |
 | `GET /projects/{code}/requirements/{REQ ID}` | One requirement with the TC IDs that cover it | |
 | `GET /projects/{code}/test-cases` | Test case list | `module` `platform` `priority` `tag` `round` `state=active\|deprecated` `q` |
@@ -217,6 +219,25 @@ A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Recording the same test case again replaces its result; the old one stays in the history of the test run.
 - `finish` closes the test run only when no row was blocked. A closed test run accepts no more results.
 - To upload, send the raw content with `PUT` to the `url` in the result (`curl -T file "<url>"`); the link lasts 2 hours and takes up to 10 MB. If the network or hosting limits the size of a request, split the file and add `&offset=<bytes already sent>`.
+
+## Automation results from CI
+
+`POST /projects/{code}/automation`, with the file as `multipart/form-data`. Needs the "Create test runs, record results" permission. Each file is one batch and can be undone.
+
+```bash
+curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automation \
+  -H "Authorization: Bearer $TM_TOKEN" -H "Accept: application/json" \
+  -F "file=@results.json" -F "run_id=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+  -F "branch=$GITHUB_REF_NAME" -F "commit=$GITHUB_SHA"
+```
+
+- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), or a `.zip` of an `allure-results` folder or several JUnit files. Up to 11 MB.
+- Optional fields: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`.
+- Files with the same `run_id` are merged into one run (`CRM-A12`), which suits sharded CI jobs. If a test is already in the run, the later result replaces the earlier one; if they differ, the test is marked flaky.
+- Tests are linked to test cases by **TC ID**: an Allure `testId` label, JUnit `properties`, an annotation, a tag, or a TC ID in the test name. Tests without a TC ID are still accepted and listed under "Not linked".
+- The response has the run key, a link to open it, and the count of each result. An unreadable file returns `422`.
+
+Automation numbers are never added to manual results.
 
 ## Bugs
 

@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Automation;
+
+use App\Enums\Platform;
+use App\Ingest\BatchWriter;
+use App\Ingest\Message;
+use App\Ingest\SecretScanner;
+use App\Models\ApiToken;
+use App\Models\AutomationResult;
+use App\Models\AutomationRun;
+use App\Models\IngestBatch;
+use App\Models\IngestBatchItem;
+use App\Models\Project;
+use App\Models\TestCase;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/**
+ * Ghi kết quả automation từ CI hoặc file người dùng tải lên (docs/PLAN.md mục 4, hạng mục 9). Mỗi file là một lô, hoàn tác được.
+ * Cùng run_id thì các file gộp vào một lần chạy (CI chia shard); test đã có trong đó thì kết quả sau thay kết quả trước.
+ *
+ * @phpstan-import-type Test from ReportFile
+ */
+class AutomationService extends BatchWriter
+{
+    public const FIELDS = ['name', 'platform', 'branch', 'commit', 'build', 'environment', 'ci_url'];
+
+    /** Cột của một kết quả được thay khi có file sau, và trả lại khi hoàn tác */
+    private const REPLACED = ['ingest_batch_id', 'result', 'retries', 'is_flaky', 'duration_ms', 'error'];
+
+    /** @return array<string, list<mixed>> */
+    public static function rules(): array
+    {
+        return [
+            'file' => ['required', 'file', 'extensions:xml,json,zip', 'max:'.config('ingest.automation_max_kb')],
+            'run_id' => ['nullable', 'string', 'max:120'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'platform' => ['nullable', Rule::enum(Platform::class)],
+            'branch' => ['nullable', 'string', 'max:255'],
+            'commit' => ['nullable', 'string', 'max:64'],
+            'build' => ['nullable', 'string', 'max:255'],
+            'environment' => ['nullable', 'string', 'max:500'],
+            'ci_url' => ['nullable', 'url:http,https', 'max:500'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  FIELDS và run_id, đã kiểm
+     * @return array{batch: IngestBatch|null, replayed: bool, run: AutomationRun|null}
+     */
+    public function store(Project $project, User $user, ReportFile $report, array $data, ?ApiToken $token = null, ?string $key = null): array
+    {
+        $done = $this->batch($project, $token, $user, 'automation', ['data' => $data, 'tests' => $report->tests], $token === null ? 'upload_ci' : 'api', null, $key,
+            fn (IngestBatch $batch): array => [$this->row('automation_run', $data['run_id'] ?? $data['name'] ?? '', 'record', fn (): array => $this->write($project, $user, $report, $data, $batch, $token !== null))]);
+        $run = AutomationRun::query()->whereKey($done['batch']?->items()->value('entity_id') ?? 0)->first();
+
+        return [...$done, 'run' => $run?->setRelation('project', $project)];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function write(Project $project, User $user, ReportFile $report, array $data, IngestBatch $batch, bool $fromCi): array
+    {
+        $this->allow($user->canInProject($project, 'test_run.manage'), 'test_run.manage');
+        $this->clean(array_intersect_key($data, array_flip(self::FIELDS)));
+        $external = ($data['run_id'] ?? '') === '' ? null : $data['run_id'];
+
+        // khoá project trước khi tìm: hai shard gửi cùng lúc không tạo hai lần chạy
+        $number = (int) DB::table('projects')->where('id', $project->id)->lockForUpdate()->value('next_automation_number');
+        $run = $external === null ? null : AutomationRun::withTrashed()->where('project_id', $project->id)->where('external_code', $external)->first();
+
+        if ($run?->deleted_at !== null) {
+            if ($run->purged_at !== null || ! IngestBatchItem::wasReverted('automation_run', $run->id, $run->deleted_at)) {
+                $this->fail($run->purged_at !== null ? 'ingest.purged' : 'ingest.in_trash');
+            }
+
+            $run->restoreFromTrash();
+        }
+
+        $startedAt = $report->startedAt === null ? CarbonImmutable::now() : CarbonImmutable::createFromTimestampMsUTC($report->startedAt);
+        $isNew = $run === null;
+
+        if ($run === null) {
+            DB::table('projects')->where('id', $project->id)->update(['next_automation_number' => $number + 1]);
+            $local = $startedAt->setTimezone((string) config('app.local_timezone'))->format('d-m-Y H:i');
+            $run = new AutomationRun([
+                ...array_intersect_key($data, array_flip(self::FIELDS)), 'name' => $data['name'] ?? $external ?? ucfirst($report->format).' · '.$local,
+                'platform' => $data['platform'] ?? $this->platform($project, $report),
+                'project_id' => $project->id, 'number' => $number, 'external_code' => $external, 'format' => $report->format,
+                // đồng hồ máy CI chạy sai: không để lần chạy nằm ở tương lai
+                'started_at' => $startedAt->isAfter(now()->addDay()) ? now() : $startedAt, 'duration_ms' => $report->durationMs, 'source' => $fromCi ? 'api' : 'web',
+            ]);
+            $run->forceFill(['created_by' => $user->id])->save();
+        } else {
+            // shard chạy song song: thời lượng là của shard lâu nhất
+            $run->fill(['duration_ms' => max($run->duration_ms, $report->durationMs), 'started_at' => $startedAt->min($run->started_at)])->saveQuietly();
+        }
+
+        $run->setRelation('project', $project);
+        $replaced = $this->save($run, $report->tests, $batch);
+
+        return ['key' => $run->key(), 'result' => $isNew ? 'created' : 'updated', 'id' => $run->id, 'before' => ['created' => $isNew, 'replaced' => $replaced]];
+    }
+
+    /**
+     * @param  list<Test>  $tests
+     * @return array<int, array<string, mixed>> kết quả cũ bị thay, theo id
+     */
+    private function save(AutomationRun $run, array $tests, IngestBatch $batch): array
+    {
+        $rows = [];
+
+        foreach ($tests as $test) {
+            $hash = sha1(implode('|', [$test['file'], $test['title'], $test['variant'], $test['tc_key']]));
+            $row = [
+                'automation_run_id' => $run->id, 'ingest_batch_id' => $batch->id, 'test_hash' => $hash,
+                ...array_intersect_key($test, array_flip(['tc_key', 'title', 'file', 'variant', 'result', 'retries', 'is_flaky'])),
+                'duration_ms' => min($test['duration_ms'], 4294967295), 'error' => $test['error'] === null ? null : SecretScanner::redact($test['error']),
+            ];
+            $rows[$hash] = isset($rows[$hash]) ? $this->merge($rows[$hash], $row) : $row;
+        }
+
+        $replaced = [];
+
+        foreach (array_chunk($rows, 300, true) as $chunk) {
+            $have = AutomationResult::query()->where('automation_run_id', $run->id)->whereIn('test_hash', array_keys($chunk))->get()->keyBy('test_hash');
+
+            foreach ($have as $hash => $old) {
+                $replaced[$old->id] = $old->only(self::REPLACED);
+                $old->update($this->merge($old->only(['result', 'retries', 'is_flaky']), $chunk[$hash]));
+            }
+
+            AutomationResult::query()->insert(array_values(array_diff_key($chunk, $have->all())));
+        }
+
+        return $replaced;
+    }
+
+    /**
+     * Cùng một test chạy hai lần trong một lần chạy: lấy lần sau; lần sau khác lần trước là không ổn định.
+     *
+     * @param  array<string, mixed>  $first
+     * @param  array<string, mixed>  $next
+     * @return array<string, mixed>
+     */
+    private function merge(array $first, array $next): array
+    {
+        $flipped = $first['result'] !== $next['result'] && ! in_array('skipped', [$first['result'], $next['result']], true);
+
+        return [...$next, 'retries' => $first['retries'] + $next['retries'] + 1, 'is_flaky' => $first['is_flaky'] || $next['is_flaky'] || $flipped];
+    }
+
+    /** CI không nói nền tảng: lấy theo test case, chỉ khi mọi test cùng một nền tảng */
+    private function platform(Project $project, ReportFile $report): ?string
+    {
+        $keys = array_slice(array_values(array_unique(array_filter(array_column($report->tests, 'tc_key')))), 0, 500);
+        $platforms = TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', $keys)->toBase()->distinct()->pluck('platform');
+
+        return $platforms->count() === 1 ? (string) $platforms->first() : null;
+    }
+
+    /** Hoàn tác một file: bỏ kết quả file đó đưa vào, trả lại kết quả bị nó thay. Không còn kết quả nào thì bỏ cả lần chạy. */
+    public function revert(IngestBatchItem $item, User $user): ?string
+    {
+        $run = AutomationRun::query()->find($item->entity_id);
+
+        if ($run === null) {
+            return Message::get('revert.deleted');
+        }
+
+        $replaced = (array) ($item->before['replaced'] ?? []);
+        $own = AutomationResult::query()->where('automation_run_id', $run->id)->where('ingest_batch_id', $item->ingest_batch_id);
+        (clone $own)->whereNotIn('id', array_keys($replaced))->delete();
+
+        foreach ((clone $own)->get() as $result) {
+            $result->update(array_intersect_key((array) ($replaced[$result->id] ?? []), array_flip(self::REPLACED)));
+        }
+
+        if (! $run->results()->exists()) {
+            $run->moveToTrash($user);
+        }
+
+        return null;
+    }
+}

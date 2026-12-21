@@ -71,6 +71,7 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_request_upload` | Xin link tải một file evidence; trả về lệnh `curl` gửi thẳng file, không qua MCP |
 | `tm_create_bug` | Mở bug gắn với test case và lần chạy; bug mang dấu "Chưa xác nhận" tới khi có người xác nhận |
 | `tm_retest_bug` | Ghi kết quả retest: đã sửa thì đóng bug, còn lỗi thì đưa về To Do |
+| `tm_search_automation` | Trạng thái automate từng test case theo kết quả CI, test không ổn định |
 | `tm_search_notes` | Điểm chưa rõ (AMB), rủi ro (RISK) |
 | `tm_get_batch` | Kết quả một lô, đã duyệt hay chưa |
 | `tm_push_requirements`, `tm_push_testcases`, `tm_push_notes` | Tạo, sửa theo lô |

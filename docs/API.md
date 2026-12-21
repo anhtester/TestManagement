@@ -29,6 +29,8 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | `GET /projects/{mã}/work-items/{CRM-12}` | Một ticket kèm ticket con, liên kết, comment | |
 | `GET /projects/{mã}/runs` | Lần chạy, mới nhất trước, kèm số lượng từng kết quả | `q`, `platform`, `status` (`open`, `done`), `module` |
 | `GET /projects/{mã}/runs/{CRM-R12}` | Một lần chạy kèm kết quả từng test case | |
+| `GET /projects/{mã}/automation` | Lần chạy automation (CI), mới nhất trước | `q` `platform` `result=fail\|flaky` |
+| `GET /projects/{mã}/automation/cases` | Trạng thái automate từng test case | `module` `platform` `kind=automated\|planned\|manual` `last` `flaky=yes` `q` |
 | `GET /projects/{mã}/requirements` | Danh sách requirement | `module` `platform` `status` `covered=yes\|no` `q` |
 | `GET /projects/{mã}/requirements/{REQ ID}` | Một requirement, kèm TC ID đang phủ | |
 | `GET /projects/{mã}/test-cases` | Danh sách test case | `module` `platform` `priority` `tag` `round` `state=active\|deprecated` `q` |
@@ -217,6 +219,25 @@ Mã lần chạy là `CRM-R12`; mã `run_…` của repo skills cũng nhận. C�
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Ghi lại cùng test case là thay kết quả; kết quả cũ còn trong lịch sử lần chạy.
 - `finish` chỉ kết thúc lần chạy khi không dòng nào bị chặn. Lần chạy đã kết thúc thì không ghi thêm được.
 - Tải file: gửi nội dung thô bằng `PUT` tới `url` trong kết quả (`curl -T file "<url>"`), hạn 2 giờ, tối đa 10 MB. Mạng hay hosting giới hạn cỡ mỗi lần gửi thì chia khúc, thêm `&offset=<số byte đã gửi>`.
+
+## Kết quả automation từ CI
+
+`POST /projects/{mã}/automation`, gửi file dạng `multipart/form-data`. Cần quyền "Tạo lần chạy, chấm kết quả". Mỗi file là một lô, hoàn tác được.
+
+```bash
+curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automation \
+  -H "Authorization: Bearer $TM_TOKEN" -H "Accept: application/json" \
+  -F "file=@results.json" -F "run_id=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+  -F "branch=$GITHUB_REF_NAME" -F "commit=$GITHUB_SHA"
+```
+
+- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), hoặc `.zip` chứa thư mục `allure-results` hay nhiều file JUnit. Tối đa 11 MB.
+- Trường thêm, không bắt buộc: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`.
+- Các file cùng `run_id` gộp vào một lần chạy (`CRM-A12`), dùng khi CI chia nhiều máy. Test đã có trong lần chạy thì kết quả sau thay kết quả trước; hai kết quả khác nhau thì test bị đánh dấu không ổn định.
+- Test nối về test case bằng **TC ID**: nhãn `testId` của Allure, `properties` của JUnit, annotation, tag, hoặc TC ID ghi trong tên test. Không có TC ID thì vẫn nhận, nằm ở mục "Chưa nối test case".
+- Trả về mã lần chạy, link mở trên web và số lượng từng kết quả. File không đọc được trả `422`.
+
+Số của automation không cộng vào kết quả chạy tay.
 
 ## Bug
 

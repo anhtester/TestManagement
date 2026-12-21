@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Automation\AutomationService;
+use App\Automation\AutomationStatus;
+use App\Automation\ReportFile;
+use App\Http\Controllers\Controller;
+use App\Models\AutomationResult;
+use App\Models\AutomationRun;
+use App\Models\Module;
+use App\Models\Project;
+use App\Models\TestCase;
+use App\Queries\AutomationQuery;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Automation (docs/PLAN.md mục 4, hạng mục 9): lần chạy trên CI, trạng thái automate từng test case, test không ổn định. */
+class AutomationController extends Controller
+{
+    private const PER_PAGE = 30;
+
+    public function index(Request $request, Project $project): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $filters = $this->filters($request, AutomationQuery::runRules());
+        $page = AutomationQuery::runs($project, $filters)->with('creator')->paginate(self::PER_PAGE)->withQueryString();
+        $stats = AutomationStatus::stats(array_values(array_map(fn (AutomationRun $r) => $r->id, $page->items())));
+
+        return Inertia::render('projects/automation/index', [
+            ...$this->shared($request, $project), 'filters' => $filters,
+            'runs' => $page->through(fn (AutomationRun $r) => [...self::runProps($r->setRelation('project', $project)), 'stats' => $stats[$r->id]]),
+            'endpoint' => url("/api/v1/projects/{$project->code}/automation"),
+        ]);
+    }
+
+    public function cases(Request $request, Project $project): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $filters = $this->filters($request, AutomationQuery::caseRules());
+        $found = AutomationQuery::cases($project, $filters);
+
+        return Inertia::render('projects/automation/cases', [
+            ...$this->shared($request, $project), 'filters' => $filters, 'summary' => $found['summary'], 'window' => AutomationStatus::WINDOW,
+            'modules' => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+            'cases' => AutomationQuery::paginate($found['rows'], $request->integer('page', 1), 50, $request->url(), array_filter($filters)),
+        ]);
+    }
+
+    public function show(Request $request, Project $project, int $number): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $run = $this->find($project, $number)->load('creator');
+        $filters = $this->filters($request, [
+            'show' => ['nullable', Rule::in(['fail', 'flaky', 'unlinked', 'skipped', 'pass'])], 'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $like = '%'.addcslashes($filters['q'], '%_\\').'%';
+        $page = $run->results()
+            ->when(in_array($filters['show'], ['fail', 'pass', 'skipped'], true), fn ($q) => $q->where('result', $filters['show']))
+            ->when($filters['show'] === 'flaky', fn ($q) => $q->where('is_flaky', true))
+            ->when($filters['show'] === 'unlinked', fn ($q) => $q->whereNull('tc_key'))
+            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('tc_key', 'like', $like)->orWhere('file', 'like', $like)))
+            ->orderByRaw("case result when 'fail' then 0 when 'pass' then 1 else 2 end")->orderByDesc('is_flaky')->orderBy('tc_key')->orderBy('id')
+            ->paginate(50)->withQueryString();
+        $keys = array_values(array_filter(array_map(fn (AutomationResult $r) => $r->tc_key, $page->items())));
+        $cases = TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', $keys)->get()->keyBy('tc_id');
+
+        return Inertia::render('projects/automation/show', [
+            ...$this->shared($request, $project), 'filters' => $filters, 'run' => self::runProps($run), 'stats' => AutomationStatus::stats([$run->id])[$run->id],
+            'results' => $page->through(function (AutomationResult $r) use ($cases): array {
+                $case = $r->tc_key === null ? null : $cases->get($r->tc_key);
+
+                return [
+                    ...$r->only(['id', 'title', 'file', 'variant', 'result', 'retries', 'is_flaky', 'duration_ms', 'error']), 'key' => $r->tc_key,
+                    'known' => $case !== null, 'scenario' => $case?->scenario, 'deprecated' => $case !== null && $case->is_deprecated,
+                ];
+            }),
+        ]);
+    }
+
+    /** Người dùng tải file kết quả lên, khi CI chưa gửi tự động */
+    public function store(Request $request, Project $project, AutomationService $service): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $data = $request->validate(AutomationService::rules());
+        set_time_limit(120);
+        $report = new ReportFile((string) $request->file('file')->getRealPath(), $request->file('file')->getClientOriginalName(), $project->code);
+        $done = $service->store($project, $request->user(), $report, array_diff_key($data, ['file' => 1]));
+
+        if ($done['run'] === null) {
+            return back()->withErrors(['file' => $done['batch']?->items()->value('message') ?? __('automation.error.no_tests')]);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('automation.toast.received', ['key' => $done['run']->key(), 'count' => count($report->tests)])]);
+
+        return redirect("/projects/{$project->code}/automation/{$done['run']->number}");
+    }
+
+    public function destroy(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $run = $this->find($project, $number);
+        $run->moveToTrash($request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.deleted', ['key' => $run->key()])]);
+
+        return redirect("/projects/{$project->code}/automation");
+    }
+
+    /** @return array<string, mixed> */
+    public static function runProps(AutomationRun $r): array
+    {
+        return [
+            ...$r->only(['id', 'number', 'external_code', 'name', 'format', 'branch', 'commit', 'build', 'environment', 'ci_url', 'duration_ms', 'source']),
+            'key' => $r->key(), 'platform' => $r->platform?->value, 'creator' => $r->creator?->name, 'started_at' => $r->started_at->toIso8601String(),
+        ];
+    }
+
+    private function find(Project $project, int $number): AutomationRun
+    {
+        return AutomationRun::query()->where('project_id', $project->id)->where('number', $number)->firstOrFail()->setRelation('project', $project);
+    }
+
+    /**
+     * @param  array<string, list<mixed>>  $rules
+     * @return array<string, string>
+     */
+    private function filters(Request $request, array $rules): array
+    {
+        $data = $request->validate([...$rules, 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
+        unset($data['page']);
+
+        return array_map(fn ($v) => (string) $v, [...array_fill_keys(array_keys($rules), ''), ...array_filter($data, fn ($v) => $v !== null)]);
+    }
+
+    /** @return array<string, mixed> */
+    private function shared(Request $request, Project $project): array
+    {
+        return ['project' => ProjectController::projectProps($project), 'can' => ProjectController::abilities($request->user(), $project)];
+    }
+}

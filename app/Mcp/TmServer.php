@@ -21,6 +21,7 @@ use App\Mcp\Tools\PushTestcases;
 use App\Mcp\Tools\ReportResult;
 use App\Mcp\Tools\RequestUpload;
 use App\Mcp\Tools\RetestBug;
+use App\Mcp\Tools\SearchAutomation;
 use App\Mcp\Tools\SearchNotes;
 use App\Mcp\Tools\SearchRequirements;
 use App\Mcp\Tools\SearchRuns;
@@ -60,7 +61,7 @@ class TmServer extends Server
         ListModules::class, ListStories::class, SearchWorkItems::class, GetWorkItem::class,
         SearchRequirements::class, GetRequirement::class,
         SearchTestcases::class, GetTestcase::class,
-        GetTraceability::class, SearchNotes::class, GetBatch::class,
+        GetTraceability::class, SearchAutomation::class, SearchNotes::class, GetBatch::class,
         PushRequirements::class, PushTestcases::class, PushNotes::class,
         CreateWorkItem::class, UpdateWorkItem::class, AddComment::class,
         SearchRuns::class, GetRun::class, CreateRun::class, ReportResult::class, RequestUpload::class,

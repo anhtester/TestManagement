@@ -9,6 +9,7 @@ import {
     Search,
     ShieldAlert,
     SquareKanban,
+    Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ import { useNavGroups } from '@/hooks/use-nav-groups';
 import { useT } from '@/lib/i18n';
 import {
     agentPages,
+    automationPages,
     projectTabs,
     requirementPages,
     ticketPages,
@@ -45,6 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
     test_case: ListChecks,
     work_item: SquareKanban,
     test_run: CirclePlay,
+    automation_run: Workflow,
     ambiguity: CircleHelp,
     risk: ShieldAlert,
 };
@@ -73,7 +76,10 @@ function usePages(): { url: string; label: string; icon: LucideIcon }[] {
                   ...projectTabs(project.code, can),
                   ...ticketPages(project.code).slice(1),
                   ...(can.viewTestCases
-                      ? agentPages(project.code, can).slice(1)
+                      ? [
+                            ...automationPages(project.code).slice(1),
+                            ...agentPages(project.code, can).slice(1),
+                        ]
                       : []),
                   ...(can.viewRequirements
                       ? requirementPages(project.code).slice(1)

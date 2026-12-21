@@ -1,0 +1,178 @@
+<?php
+
+namespace Tests\Feature\Projects;
+
+use App\Automation\AutomationStatus;
+use App\Models\AutomationResult;
+use App\Models\AutomationRun;
+use App\Models\IngestBatch;
+use App\Models\Project;
+use App\Models\TestCase as TestCaseModel;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Testing\TestResponse;
+use Tests\Concerns\ProjectFixtures;
+use Tests\TestCase;
+use ZipArchive;
+
+/** Nhận kết quả CI: JUnit, Playwright JSON, Allure; nối theo TC ID, gộp shard, phát hiện flaky, hoàn tác. */
+class AutomationTest extends TestCase
+{
+    use ProjectFixtures, RefreshDatabase;
+
+    private Project $project;
+
+    private User $qa;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->project = $this->project();
+        $this->qa = $this->member($this->project, ['qa']);
+        $module = $this->project->modules()->create(['prefix' => 'LOGIN', 'name' => 'Đăng nhập']);
+
+        foreach (['001' => 'yes', '002' => 'yes', '003' => 'no', '004' => 'partial'] as $n => $automation) {
+            (new TestCaseModel(['project_id' => $this->project->id, 'module_id' => $module->id]))
+                ->applyVersioned(['tc_id' => "CRM_LOGIN_TC_{$n}", 'platform' => 'web', 'scenario' => "Kịch bản {$n}", 'automation' => $automation], 'upload');
+        }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function send(string $name, string $content, array $data = [], ?User $user = null): TestResponse
+    {
+        return $this->actingAs($user ?? $this->qa)->post('/projects/CRM/automation', ['file' => UploadedFile::fake()->createWithContent($name, $content), ...$data]);
+    }
+
+    /** @param  array<string, string>  $results  TC ID hoặc tên test => pass | fail | skipped */
+    private function junit(array $results, string $at = '2026-12-20T01:00:00'): string
+    {
+        $cases = '';
+
+        foreach ($results as $name => $result) {
+            $cases .= "<testcase name=\"{$name} - đăng nhập\" classname=\"LoginTest\" time=\"1.5\">".match ($result) {
+                'fail' => '<failure message="Expected 200">at LoginTest password: Zx9!kLm27q</failure>', 'skipped' => '<skipped/>', default => '',
+            }.'</testcase>';
+        }
+
+        return "<?xml version=\"1.0\"?><testsuites><testsuite name=\"Login\" timestamp=\"{$at}\">{$cases}</testsuite></testsuites>";
+    }
+
+    public function test_junit_file_becomes_a_run_linked_by_tc_id()
+    {
+        $this->send('results.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass', 'CRM_LOGIN_TC_002' => 'fail', 'Không có mã' => 'pass', 'CRM_LOGIN_TC_099' => 'skipped']))
+            ->assertSessionHasNoErrors()->assertRedirect('/projects/CRM/automation/1');
+
+        $run = AutomationRun::sole();
+        $this->assertSame(['junit', 'web', 6000, 'CRM-A1'], [$run->format, $run->platform?->value, $run->duration_ms, $run->key()]);
+        $this->assertSame(['CRM_LOGIN_TC_001', 'CRM_LOGIN_TC_002', null, 'CRM_LOGIN_TC_099'], AutomationResult::orderBy('id')->pluck('tc_key')->all());
+        $error = (string) AutomationResult::where('result', 'fail')->sole()->error;
+        $this->assertStringContainsString('Expected 200', $error);
+        $this->assertStringNotContainsString('Zx9!kLm27q', $error); // mật khẩu trong log của CI bị che
+
+        $this->get('/projects/CRM/automation/1?show=unlinked')->assertInertia(fn ($p) => $p->where('results.total', 1)->where('stats.unlinked', 1)->where('stats.fail', 1));
+        $this->get('/projects/CRM/automation/cases')->assertInertia(fn ($p) => $p
+            ->where('summary', ['total' => 4, 'automated' => 2, 'planned' => 1, 'manual' => 1, 'flaky' => 0, 'failing' => 1, 'deprecated' => 0])
+            ->where('cases.data.0.state.last', 'pass')->where('cases.data.2.state', null));
+        $this->get('/projects/CRM/automation/cases?kind=planned')->assertInertia(fn ($p) => $p->where('cases.total', 1)->where('cases.data.0.key', 'CRM_LOGIN_TC_004'));
+    }
+
+    public function test_playwright_json_reads_annotations_allure_labels_and_retries()
+    {
+        $label = base64_encode((string) json_encode(['type' => 'metadata', 'data' => ['labels' => [['name' => 'testId', 'value' => 'CRM_LOGIN_TC_002']]]]));
+        $test = fn (string $status, array $results, array $notes = []) => ['projectName' => 'chromium', 'status' => $status, 'annotations' => $notes, 'results' => $results];
+        $result = fn (string $status, ?string $error = null, array $files = []) => ['status' => $status, 'duration' => 100, 'startTime' => '2026-12-20T01:00:00.000Z', 'attachments' => $files] + ($error ? ['error' => ['message' => "\e[31m{$error}\e[39m"]] : []);
+        $json = ['stats' => ['startTime' => '2026-12-20T01:00:00.000Z', 'duration' => 900], 'suites' => [['title' => 'login.spec.ts', 'file' => 'login.spec.ts', 'specs' => [], 'suites' => [[
+            'title' => 'Đăng nhập', 'file' => 'login.spec.ts', 'specs' => [
+                ['title' => 'đúng mật khẩu', 'file' => 'login.spec.ts', 'tests' => [$test('expected', [$result('passed')], [['type' => 'testId', 'description' => 'CRM_LOGIN_TC_001']])]],
+                ['title' => 'sai mật khẩu', 'file' => 'login.spec.ts', 'tests' => [$test('flaky', [$result('failed', 'Timeout'), $result('passed', null, [['name' => 'm', 'contentType' => 'application/vnd.allure.message+json', 'body' => $label]])])]],
+            ],
+        ]]]]];
+        $this->send('results.json', (string) json_encode($json), ['run_id' => 'gh-1', 'branch' => 'main'])->assertRedirect('/projects/CRM/automation/1');
+
+        [$first, $second] = AutomationResult::orderBy('id')->get()->all();
+        $this->assertSame(['CRM_LOGIN_TC_001', 'Đăng nhập › đúng mật khẩu', 'chromium', 'pass', false], [$first->tc_key, $first->title, $first->variant, $first->result, $first->is_flaky]);
+        $this->assertSame(['CRM_LOGIN_TC_002', 'pass', 1, true, 'Timeout'], [$second->tc_key, $second->result, $second->retries, $second->is_flaky, $second->error]);
+        $this->assertSame('2026-12-20 01:00:00', AutomationRun::sole()->started_at->toDateTimeString());
+        $this->assertTrue(AutomationStatus::for($this->project)['CRM_LOGIN_TC_002']['flaky']);
+    }
+
+    public function test_allure_zip_uses_the_test_id_label_and_last_attempt()
+    {
+        $zip = new ZipArchive;
+        $zip->open($path = (string) tempnam(sys_get_temp_dir(), 'tm'), ZipArchive::OVERWRITE);
+        $row = fn (string $status, int $start) => (string) json_encode(['uuid' => "u{$start}", 'name' => 'Đăng nhập đúng', 'fullName' => 'LoginTest.ok', 'status' => $status, 'start' => $start, 'stop' => $start + 50, 'labels' => [['name' => 'testId', 'value' => 'CRM_LOGIN_TC_001']]]);
+        $zip->addFromString('b-result.json', $row('passed', 1766192500000));
+        $zip->addFromString('a-result.json', $row('broken', 1766192400000));
+        $zip->addFromString('x-container.json', '{"uuid":"c","children":[]}');
+        $zip->close();
+
+        $this->send('allure.zip', (string) file_get_contents($path))->assertSessionHasNoErrors();
+        unlink($path);
+        $result = AutomationResult::sole();
+        $this->assertSame(['pass', 1, true], [$result->result, $result->retries, $result->is_flaky]);
+    }
+
+    public function test_shards_of_one_run_are_merged_and_each_file_can_be_undone()
+    {
+        $this->send('1.xml', $this->junit(['CRM_LOGIN_TC_001' => 'fail']), ['run_id' => 'gh-7']);
+        $this->send('2.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass', 'CRM_LOGIN_TC_002' => 'pass']), ['run_id' => 'gh-7']);
+        $this->assertSame([1, 2], [AutomationRun::count(), AutomationResult::count()]);
+        $this->assertTrue(AutomationResult::where('tc_key', 'CRM_LOGIN_TC_001')->sole()->is_flaky);
+
+        [$first, $second] = IngestBatch::orderBy('id')->get()->all();
+        $this->post("/projects/CRM/imports/{$second->code}/revert")->assertRedirect();
+        $left = AutomationResult::sole();
+        $this->assertSame(['fail', false], [$left->result, $left->is_flaky]);
+
+        $this->post("/projects/CRM/imports/{$first->code}/revert");
+        $this->assertSame([0, 1], [AutomationRun::count(), AutomationRun::onlyTrashed()->count()]);
+
+        // gửi lại sau khi hoàn tác thì được; người dùng đã xoá thì không tự sống lại
+        $this->send('1.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass']), ['run_id' => 'gh-7'])->assertSessionHasNoErrors();
+        $this->delete('/projects/CRM/automation/1')->assertRedirect('/projects/CRM/automation');
+        $this->send('1.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass']), ['run_id' => 'gh-7'])->assertSessionHasErrors('file');
+        $this->get('/projects/CRM/trash')->assertInertia(fn ($p) => $p->where('items.0.key', 'CRM-A1'));
+        $this->post('/projects/CRM/trash/automation_run/'.AutomationRun::onlyTrashed()->sole()->id.'/restore');
+        $this->assertSame(1, AutomationRun::count());
+    }
+
+    public function test_flipping_results_across_runs_are_flaky()
+    {
+        foreach (['pass', 'fail', 'pass'] as $i => $result) {
+            $this->send('r.xml', $this->junit(['CRM_LOGIN_TC_001' => $result, 'CRM_LOGIN_TC_002' => $i === 0 ? 'pass' : 'fail'], '2026-12-1'.$i.'T01:00:00'));
+        }
+
+        $state = AutomationStatus::for($this->project);
+        $this->assertSame([true, 2, 'pass'], [$state['CRM_LOGIN_TC_001']['flaky'], $state['CRM_LOGIN_TC_001']['flips'], $state['CRM_LOGIN_TC_001']['last']]);
+        $this->assertSame([false, 1, 'fail'], [$state['CRM_LOGIN_TC_002']['flaky'], $state['CRM_LOGIN_TC_002']['flips'], $state['CRM_LOGIN_TC_002']['last']]); // hỏng thật, không phải flaky
+    }
+
+    public function test_bad_files_and_missing_permission_are_refused()
+    {
+        $this->send('x.xml', '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x SYSTEM "file:///etc/passwd">]><testsuite><testcase name="&x;"/></testsuite>')->assertSessionHasErrors('file');
+        $this->send('x.xml', '<testsuite')->assertSessionHasErrors('file');
+        $this->send('x.json', '{"a":1}')->assertSessionHasErrors('file');
+        $this->send('x.txt', 'abc')->assertSessionHasErrors('file');
+        $this->send('ok.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass']), user: $this->member($this->project, ['developer']))->assertForbidden();
+        $this->assertSame([0, 0], [AutomationRun::count(), IngestBatch::where('status', 'applied')->count()]);
+    }
+
+    public function test_ci_sends_results_with_a_token()
+    {
+        $token = (string) $this->actingAs($this->qa)->postJson('/projects/CRM/tokens', ['name' => 'CI', 'write' => true, 'days' => 30])->json('token');
+        $this->app['auth']->forgetGuards();
+        $send = fn (string $key) => $this->withToken($token)->post('/api/v1/projects/CRM/automation', [
+            'file' => UploadedFile::fake()->createWithContent('r.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass', 'CRM_LOGIN_TC_002' => 'fail'])), 'run_id' => 'gh-9', 'ci_url' => 'https://ci.example.com/9',
+        ], ['Accept' => 'application/json', 'Idempotency-Key' => $key]);
+
+        $send('k1')->assertOk()->assertJsonPath('data.run', 'CRM-A1')->assertJsonPath('data.stats.fail', 1)->assertJsonPath('meta.replayed', false);
+        $send('k1')->assertOk()->assertJsonPath('meta.replayed', true);
+        $this->withToken($token)->getJson('/api/v1/projects/CRM/automation')->assertJsonPath('data.0.key', 'CRM-A1')->assertJsonPath('data.0.stats.pass', 1);
+        $this->withToken($token)->getJson('/api/v1/projects/CRM/automation/cases?last=fail')->assertJsonPath('data.0.tc_id', 'CRM_LOGIN_TC_002')->assertJsonPath('meta.total', 1);
+
+        $result = $this->withToken($token)->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'tm_search_automation', 'arguments' => ['kind' => 'automated']]],
+            ['Accept' => 'application/json, text/event-stream'])->json('result.content.0.text');
+        $this->assertSame(2, json_decode((string) $result, true)['total']);
+    }
+}

@@ -71,6 +71,7 @@ Never commit a token to Git. Keep any file that holds a plain token outside the 
 | `tm_request_upload` | Ask for a link to upload one evidence file; returns a `curl` command that sends the file directly, not through MCP |
 | `tm_create_bug` | Open a bug linked to a test case and test run; it is marked "Not confirmed" until someone confirms it |
 | `tm_retest_bug` | Record a retest: fixed closes the bug, still failing moves it back to To Do |
+| `tm_search_automation` | Automation status of each test case from CI results, including flaky ones |
 | `tm_search_notes` | Ambiguities (AMB) and risks (RISK) |
 | `tm_get_batch` | Result of a batch and whether it has been approved |
 | `tm_push_requirements`, `tm_push_testcases`, `tm_push_notes` | Create and edit in batches |

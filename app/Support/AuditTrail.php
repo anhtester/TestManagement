@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\AgentJob;
 use App\Models\ApiToken;
 use App\Models\AuditLog;
+use App\Models\AutomationRun;
 use App\Models\IngestBatch;
 use App\Models\Module;
 use App\Models\ModuleNote;
@@ -50,6 +51,7 @@ class AuditTrail
             'created', 'updated', 'deleted', 'restored', 'result_recorded', 'evidence_added', 'evidence_removed',
             'run_assigned', 'run_cases_added', 'run_case_removed',
         ],
+        'automation_run' => ['created', 'updated', 'deleted', 'restored'],
         'module_note' => ['created', 'updated', 'deleted', 'restored'],
         'trash' => ['restored', 'purged'],
         'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
@@ -63,7 +65,7 @@ class AuditTrail
     ];
 
     /** Đối tượng có mã riêng trong project */
-    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class];
+    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class];
 
     /** Giá trị lọc "người làm" cho dòng không gắn tài khoản nào */
     public const SYSTEM = 'system';
@@ -155,6 +157,11 @@ class AuditTrail
                 ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
         }
 
+        if (preg_match('/^([A-Z][A-Z0-9]*)-A(\d{1,9})$/i', $term, $m)) {
+            $subjects[AutomationRun::class] = AutomationRun::withTrashed()->where('number', (int) $m[2])
+                ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
+        }
+
         if (preg_match('/^([A-Z][A-Z0-9]*)-J(\d{1,9})$/i', $term, $m)) {
             $subjects[AgentJob::class] = AgentJob::query()->where('number', (int) $m[2])
                 ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
@@ -181,7 +188,7 @@ class AuditTrail
     {
         return $query->with([
             'causer',
-            'subject' => fn (MorphTo $morph) => $morph->morphWith(array_fill_keys([WorkItem::class, TestRun::class, AgentJob::class], ['project' => fn ($q) => $q->withTrashed()])),
+            'subject' => fn (MorphTo $morph) => $morph->morphWith(array_fill_keys([WorkItem::class, TestRun::class, AutomationRun::class, AgentJob::class], ['project' => fn ($q) => $q->withTrashed()])),
         ]);
     }
 
@@ -239,6 +246,7 @@ class AuditTrail
             WorkItem::class => 'work_item',
             ModuleNote::class => 'module_note',
             TestRun::class => 'test_run',
+            AutomationRun::class => 'automation_run',
             IngestBatch::class => 'ingest',
             ApiToken::class => 'token',
             Runner::class => 'runner',
@@ -265,7 +273,7 @@ class AuditTrail
             $subject instanceof Requirement => $subject->req_id,
             $subject instanceof TestCase => $subject->tc_id,
             $subject instanceof WorkItem => $subject->key(),
-            $subject instanceof TestRun => $subject->key(),
+            $subject instanceof TestRun, $subject instanceof AutomationRun => $subject->key(),
             $subject instanceof ModuleNote => $subject->code,
             // lô gọi qua API không có tên file: dùng mã lô
             $subject instanceof IngestBatch => $subject->file_name !== null ? basename($subject->file_name) : $subject->code,

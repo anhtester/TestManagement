@@ -1,5 +1,6 @@
 import {
     Activity,
+    BadgeCheck,
     Bot,
     CircleHelp,
     CirclePlay,
@@ -18,6 +19,7 @@ import {
     SquareKanban,
     Trash2,
     Users,
+    Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ProjectAbilities } from '@/types/project';
@@ -50,6 +52,12 @@ export function projectTabs(
             can.viewTestCases,
         ),
         ...tab('/runs', 'projects.tab.runs', CirclePlay, can.viewTestCases),
+        ...tab(
+            '/automation',
+            'projects.tab.automation',
+            Workflow,
+            can.viewTestCases,
+        ),
         ...tab('/jobs', 'projects.tab.agents', Bot, can.viewTestCases),
         ...tab('/members', 'projects.tab.members', Users),
         ...tab('/imports', 'projects.tab.imports', FileInput),
@@ -87,6 +95,20 @@ export function requirementPages(code: string): ProjectPage[] {
         },
         { href: `${base}/risks`, label: 'notes.risks', icon: ShieldAlert },
         { href: `${base}/changes`, label: 'notes.changes', icon: FileClock },
+    ];
+}
+
+/** Hai mục của tab Automation */
+export function automationPages(code: string): ProjectPage[] {
+    const base = `/projects/${code}/automation`;
+
+    return [
+        { href: base, label: 'automation.runs', icon: Workflow },
+        {
+            href: `${base}/cases`,
+            label: 'automation.cases',
+            icon: BadgeCheck,
+        },
     ];
 }
 

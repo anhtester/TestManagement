@@ -12,7 +12,8 @@ type TrashItem = {
         | 'test_case'
         | 'work_item'
         | 'module_note'
-        | 'test_run';
+        | 'test_run'
+        | 'automation_run';
     id: number;
     key: string;
     title: string | null;

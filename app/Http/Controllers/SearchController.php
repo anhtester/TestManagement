@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AutomationRun;
 use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -70,7 +71,8 @@ class SearchController extends Controller
             ];
         }
 
-        $groups['test_run'] = $this->runs($projects, $visible['test_case.view'], $current, $words, $exact);
+        $groups['test_run'] = $this->runs(TestRun::query()->toBase(), 'R', 'runs', $projects, $visible['test_case.view'], $current, $words, $exact);
+        $groups['automation_run'] = $this->runs(AutomationRun::query()->toBase(), 'A', 'automation', $projects, $visible['test_case.view'], $current, $words, $exact);
 
         return response()->json(['data' => array_filter($groups, fn (array $group) => $group['items'] !== [])]);
     }
@@ -120,24 +122,24 @@ class SearchController extends Controller
     }
 
     /**
-     * Lần chạy: tìm theo mã, tên, mã run_…
+     * Lần chạy tay và automation: tìm theo mã, tên, mã run_… hoặc mã trên CI
      *
      * @param  Collection<int, Project>  $projects
      * @param  list<int>  $projectIds
      * @param  list<string>  $words
      * @return array{items: list<array<string, string|null>>, more: bool}
      */
-    private function runs(Collection $projects, array $projectIds, int $current, array $words, string $exact): array
+    private function runs(Builder $query, string $letter, string $page, Collection $projects, array $projectIds, int $current, array $words, string $exact): array
     {
         $found = [];
 
-        foreach (TestRun::query()->toBase()->whereIn('project_id', $projectIds)
+        foreach ($query->whereIn('project_id', $projectIds)
             ->orderByRaw('case when project_id = ? then 0 else 1 end', [$current])->orderByDesc('number')->get(['project_id', 'number', 'name', 'external_code']) as $row) {
             $code = $projects[$row->project_id]->code;
-            $key = "{$code}-R{$row->number}";
+            $key = "{$code}-{$letter}{$row->number}";
 
             if (Search::matches($words, $key, $row->external_code, $row->name)) {
-                $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => $row->name, 'project' => $code, 'url' => "/projects/{$code}/runs/{$row->number}"];
+                $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => $row->name, 'project' => $code, 'url' => "/projects/{$code}/{$page}/{$row->number}"];
                 $exact === $key ? array_unshift($found, $item) : $found[] = $item;
             }
         }

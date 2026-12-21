@@ -173,7 +173,7 @@ Ba điểm then chốt:
 | `run_<timestamp>` | `test_runs` + `test_results` | Mỗi run một nền tảng, mã hiển thị `<PROJECT>-R<số>`, mã gốc ở `external_code`. Lịch sử chấm nằm ở audit log của run |
 | `evidence/`, `video/` | `attachments` | Đa hình: gắn vào kết quả từng TC, ticket, comment |
 | `BUG_<module>_<ts>_<TC_ID>` | `work_items` (`type = bug`) + `bug_details` + `bug_retests` | Mã gốc lưu ở `external_code`. Evidence chỉ liên kết, không nhân bản |
-| Kết quả automation | `automation_results` | Nối theo `testId` |
+| Kết quả automation | `automation_runs` + `automation_results` | Mã hiển thị `<PROJECT>-A<số>`; nối về TC theo mã (`tc_key` = `testId`), không theo id, nên TC nhập sau vẫn khớp. Tách khỏi `test_runs`: số automation không cộng vào số chạy tay |
 | Ticket, impact, delta | `change_requests` | Đánh dấu TC cần xem lại; trỏ tới ticket nguồn trong `work_items` |
 | — | `work_items`, `work_item_comments`, `work_item_links`, `work_item_watchers`, `labels` | Quản lý công việc (mục 5.1) |
 | — | `ingest_batches` + `ingest_batch_items` | Lô ghi: mỗi lần tải file, gọi REST hay MCP là một lô. Cũng là **hàng chờ duyệt** (lô ở trạng thái `pending_review`). Mục 5.4 |
@@ -351,6 +351,7 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 | Công cụ | Quyền | Mô tả |
 |---|---|---|
 | `tm_list_modules`, `tm_search_requirements`, `tm_get_requirement`, `tm_search_testcases`, `tm_get_testcase`, `tm_search_notes` | Đọc | Tra cứu theo module, nền tảng, tag, REQ |
+| `tm_search_automation` | Đọc | Trạng thái automate từng TC theo kết quả CI, test không ổn định |
 | `tm_get_traceability` | Đọc | Độ phủ REQ → TC → automation của một module |
 | `tm_list_stories`, `tm_get_work_item`, `tm_search_work_items` | Đọc | Tra Story, ticket theo project, module, trạng thái |
 | `tm_push_requirements` | Ghi | Thêm hoặc sửa REQ theo lô (kèm Story); trả kết quả từng dòng |

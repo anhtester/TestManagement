@@ -275,8 +275,8 @@ const ITEMS=[
 {p:5,g:8,s:'done',d:'22-12-2026',n:'Báo cho người giao khi xong hoặc hỏng; nút chạy tiếp phần còn lại',t:'Theo dõi tiến độ job trực tiếp, huỷ job, nhật ký chạy'},
 {p:5,g:11,s:'done',d:'22-12-2026',n:'45 workflow, trỏ về .claude/skills nên không có bản thứ hai; MCP do runner đưa vào, không khai trong .mcp.json',t:'Repo skills: AGENTS.md, .agents/skills/, mục MCP trong .mcp.json'},
 
-{p:6,g:9,s:'todo',t:'Nhận kết quả CI: JUnit, Playwright JSON, Allure; nối theo testId'},
-{p:6,g:9,s:'todo',t:'Trạng thái automate từng test case, phát hiện flaky'},
+{p:6,g:9,s:'done',d:'22-12-2026',n:'Gửi bằng curl qua API hoặc tải file trên web; file cùng run_id gộp một lần chạy, hoàn tác được',t:'Nhận kết quả CI: JUnit, Playwright JSON, Allure; nối theo testId'},
+{p:6,g:9,s:'done',d:'22-12-2026',n:'Không ổn định = fail rồi pass khi chạy lại, hoặc lật từ 2 lần trong 10 lần chạy gần nhất',t:'Trạng thái automate từng test case, phát hiện flaky'},
 {p:6,g:5,s:'todo',t:'Mốc release, test plan, tiêu chí exit'},
 {p:6,g:5,s:'todo',t:'Bộ regression, checklist dạng snapshot mã CL-…'},
 {p:6,g:2,s:'todo',t:'Change request: ticket, impact, delta; đánh dấu test case cần xem lại'},
@@ -332,6 +332,7 @@ const LOG=[
 {d:'22-12-2026',t:'Thông báo lỗi nêu quy tắc và ví dụ thay cho câu chung chung; form báo lỗi tiếng Việt ngay dưới ô; mã dự án và prefix gõ chữ thường cũng nhận. Trang Hướng dẫn kết nối xem tài liệu REST API, MCP, Runner ngay trong app, có bản English. 250 test đạt.'},
 {d:'22-12-2026',t:'Ô Namespace của dự án đổi thành "Thư mục trong repo skills": ghi rõ khi nào cần điền, tự thêm dấu gạch dưới. Màn Nhập gom file bị bỏ qua theo lý do và chỉ chỗ sửa.'},
 {d:'22-12-2026',t:'Trang Hướng dẫn kết nối: tô màu mã bằng highlight.js, mục lục sáng theo khi cuộn, nút Sao chép nằm trong khung mã. Khung lệnh ở tab API, Runner và khối mã trong ticket cũng tô màu.'}
+{d:'22-12-2026',t:'Giai đoạn 6: nhận kết quả CI (JUnit, Playwright JSON, Allure), trạng thái automate và test không ổn định'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

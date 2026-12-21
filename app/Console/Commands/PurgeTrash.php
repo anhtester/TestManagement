@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AutomationRun;
 use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\TestCase;
@@ -25,13 +26,13 @@ class PurgeTrash extends Command
         $uploads->prune(); // file tải lên dở đã quá hạn
         $total = 0;
 
-        foreach ([Requirement::class, TestCase::class, ModuleNote::class, TestRun::class, WorkItem::class] as $model) {
+        foreach ([Requirement::class, TestCase::class, ModuleNote::class, TestRun::class, AutomationRun::class, WorkItem::class] as $model) {
             $model::query()->dueForPurge()->chunkById(200, function ($items) use (&$total): void {
                 foreach ($items as $item) {
                     $id = match (true) {
                         $item instanceof TestCase => $item->tc_id,
                         $item instanceof Requirement => $item->req_id,
-                        $item instanceof WorkItem, $item instanceof TestRun => $item->key(),
+                        $item instanceof WorkItem, $item instanceof TestRun, $item instanceof AutomationRun => $item->key(),
                         default => $item->code,
                     };
                     $item->purge();
