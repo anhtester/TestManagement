@@ -23,6 +23,10 @@ window.__scan = function () {
     out.native.push(el.tagName + (el.type ? '[' + el.type + ']' : '') + '#' + (el.id || el.className));
   });
   const layer = el => { for (let e = el; e; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return e; return null; };
+  // chữ đang cuộn khuất trong một khung cuộn: người dùng không thấy, không tính là đè lên chữ ngoài khung
+  const scrolledAway = (el, rc) => { for (let e = el.parentElement; e; e = e.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(e).overflowY)) { const b = e.getBoundingClientRect(); if (rc.top >= b.bottom - 2 || rc.bottom <= b.top + 2) return true; } return false; };
+  // nhãn 1px chỉ dành cho trình đọc màn hình (cách làm của Radix, cmdk)
+  const srOnly = el => { const b = el.getBoundingClientRect(); return b.width <= 1 && b.height <= 1; };
   const texts = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
@@ -46,7 +50,7 @@ window.__scan = function () {
     const gap = rb.left - ra.right;
     if (gap >= -1 && gap < 2 && !(a.el.closest('.diff') && b.el.closest('.diff'))) out.stuck.push('"' + a.txt + '" | "' + b.txt + '" gap ' + gap.toFixed(1));
     // hai đoạn chữ đè lên nhau thật: cùng một lớp hiển thị (không phải menu, lịch, hộp thoại, thanh dính nổi đè lên trang)
-    if (gap < -3 && ra.right < rb.right && !a.el.closest('.sr-only') && !b.el.closest('.sr-only') && layer(a.el) === layer(b.el) && !a.el.contains(b.el) && !b.el.contains(a.el)) out.overlap.push('"' + a.txt + '" x "' + b.txt + '" ' + gap.toFixed(1));
+    if (gap < -3 && ra.right < rb.right && !a.el.closest('.sr-only') && !b.el.closest('.sr-only') && layer(a.el) === layer(b.el) && !a.el.contains(b.el) && !b.el.contains(a.el) && !scrolledAway(a.el, ra) && !scrolledAway(b.el, rb)) out.overlap.push('"' + a.txt + '" x "' + b.txt + '" ' + gap.toFixed(1));
   }
   const parse = c => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : null; };
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -59,7 +63,7 @@ window.__scan = function () {
     if (ratio < 4.5) out.contrast.push(el.tagName + '.' + el.className + ' "' + el.textContent.trim().slice(0, 24) + '" ' + ratio.toFixed(2));
   });
   document.querySelectorAll('body *').forEach(el => {
-    if (!vis(el) || el.matches('.sr-only')) return; const cs = getComputedStyle(el);
+    if (!vis(el) || el.matches('.sr-only') || srOnly(el)) return; const cs = getComputedStyle(el);
     if (/(hidden|clip)/.test(cs.overflowX + cs.overflowY) && !el.matches('.table,.section-card,.progress,.chart-plot,.dropdown__list,.toc,.table-wrap,.nav,.calendar__grid') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) out.cut.push(el.tagName + '.' + el.className);
     if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) out.cut.push('ellipsis ' + el.tagName + '.' + el.className);
   });

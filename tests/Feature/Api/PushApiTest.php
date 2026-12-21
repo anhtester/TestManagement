@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\ApiToken;
 use App\Models\IngestBatch;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase as TestCaseModel;
@@ -218,11 +219,11 @@ class PushApiTest extends TestCase
     public function test_large_change_waits_unless_the_token_is_trusted()
     {
         $token = $this->token($this->qa, days: 365);
-        $this->api('POST', 'projects/CRM/batches', $token, $this->rows(20, fn ($n) => $this->tc($n)))->assertOk();
+        $this->api('POST', 'projects/CRM/batches', $token, $this->rows(40, fn ($n) => $this->tc($n)))->assertOk();
         $edit = fn (int $count, string $to) => $this->rows($count, fn ($n) => $this->tc($n, ['scenario' => "{$to} {$n}"]));
 
-        $this->api('POST', 'projects/CRM/batches', $token, $edit(6, 'Đúng 30%'))->assertOk();
-        $this->api('POST', 'projects/CRM/batches', $token, $edit(7, 'Trên 30%'))->assertStatus(202)->assertJsonPath('data.review_reason', 'over_threshold');
+        $this->api('POST', 'projects/CRM/batches', $token, $edit(12, 'Đúng 30%'))->assertOk();
+        $this->api('POST', 'projects/CRM/batches', $token, $edit(13, 'Trên 30%'))->assertStatus(202)->assertJsonPath('data.review_reason', 'over_threshold');
 
         // từ chối: không ghi gì
         $batch = IngestBatch::where('status', 'pending_review')->sole();
@@ -235,13 +236,66 @@ class PushApiTest extends TestCase
         $this->actingAs($this->qa)->patch("/projects/CRM/tokens/{$id}/trust", ['trusted' => true])->assertForbidden();
         $this->actingAs($this->pm)->patch("/projects/CRM/tokens/{$id}/trust", ['trusted' => true])->assertRedirect();
         $this->assertTrue(ApiToken::sole()->expires_at->lessThanOrEqualTo(now()->addDays(90)));
-        $this->api('POST', 'projects/CRM/batches', $token, $edit(7, 'Tin cậy'))->assertOk();
-        $this->assertSame(7, TestCaseModel::where('scenario', 'like', 'Tin cậy%')->count());
+        $this->api('POST', 'projects/CRM/batches', $token, $edit(13, 'Tin cậy'))->assertOk();
+        $this->assertSame(13, TestCaseModel::where('scenario', 'like', 'Tin cậy%')->count());
+    }
+
+    public function test_project_manager_sets_review_limits_for_the_project()
+    {
+        $token = $this->token($this->qa);
+        $limits = ['updated_rows' => 200, 'module_percent' => 30, 'module_min_rows' => 2, 'deprecated_rows' => 10];
+        $edit = fn (int $count, string $to) => $this->rows($count, fn ($n) => $this->tc($n, ['scenario' => "{$to} {$n}"]));
+        $this->api('POST', 'projects/CRM/batches', $token, $edit(3, 'Mới'))->assertOk();
+
+        // mức chung: module nhỏ sửa hết vẫn ghi thẳng vì chưa đủ 10 test case
+        $this->api('POST', 'projects/CRM/batches', $token, $edit(3, 'Lần hai'))->assertOk();
+
+        $this->actingAs($this->qa)->patch('/projects/CRM/review-limits', $limits)->assertForbidden();
+        $this->actingAs($this->pm)->patch('/projects/CRM/review-limits', ['module_percent' => 0, 'updated_rows' => 'x'])
+            ->assertSessionHasErrors(['module_percent', 'updated_rows', 'module_min_rows', 'deprecated_rows']);
+        $this->actingAs($this->pm)->patch('/projects/CRM/review-limits', array_map(strval(...), $limits))->assertSessionHasNoErrors();
+        $this->assertEquals($limits, $this->project->refresh()->review_limits);
+        $this->actingAs($this->pm)->get('/projects/CRM/tokens')->assertInertia(fn ($p) => $p->where('limits.module_min_rows', 2)->where('defaultLimits.module_min_rows', 10));
+        $this->assertSame(2, $this->api('GET', 'me', $token)->json('data.limits.review.module_min_rows'));
+
+        $this->api('POST', 'projects/CRM/batches', $token, $edit(1, 'Một mục'))->assertOk();
+        $this->api('POST', 'projects/CRM/batches', $token, $edit(2, 'Hai mục'))->assertStatus(202);
+        $this->assertStringContainsString('review_limits', (string) DB::table('activity_log')->where('log_name', 'project')->latest('id')->value('attribute_changes'));
+
+        // về mức chung thì không giữ mức riêng
+        $this->actingAs($this->pm)->patch('/projects/CRM/review-limits', [...$limits, 'module_min_rows' => 10])->assertSessionHasNoErrors();
+        $this->assertNull($this->project->refresh()->review_limits);
+    }
+
+    public function test_agent_pushes_ambiguities_risks_and_change_log()
+    {
+        $token = $this->token($this->qa);
+        $body = [
+            'ambiguities' => [['amb_id' => 'AMB-LOGIN-01', 'question' => 'Khoá tài khoản sau mấy lần sai?', 'level' => 'high'], ['amb_id' => 'AMB-LOGIN-02', 'level' => 'low'], ['amb_id' => 'LOGIN-3', 'question' => 'x']],
+            'risks' => [['risk_id' => 'RISK-LOGIN-01', 'title' => 'Dữ liệu dùng chung', 'mitigation' => "Tách\nmôi trường"]],
+            'changes' => [['module' => 'LOGIN', 'date' => '2026-12-21', 'summary' => 'Thêm khoá tài khoản', 'type' => 'Thêm'], ['module' => 'LOGIN', 'date' => '21-12-2026', 'summary' => 'x']],
+        ];
+        $response = $this->api('POST', 'projects/CRM/batches', $token, $body)->assertOk();
+        $this->assertSame(['created', 'blocked', 'blocked', 'created', 'created', 'blocked'], $response->json('data.results.*.result'));
+        $this->assertStringContainsString('question', $response->json('data.results.1.message'));
+        $this->assertSame('notes', IngestBatch::sole()->kind);
+
+        $amb = $this->api('GET', 'projects/CRM/ambiguities?status=open&q=khoa', $token)->assertOk()->json('data.0');
+        $this->assertSame(['AMB-LOGIN-01', 'LOGIN', 'open', 'high', null], [$amb['amb_id'], $amb['module'], $amb['status'], $amb['level'], $amb['conclusion']]);
+        $this->assertSame('Tách<br>môi trường', $this->api('GET', 'projects/CRM/risks', $token)->assertOk()->json('data.0.mitigation'));
+        $this->assertSame(['2026-12-21'], $this->api('GET', 'projects/CRM/changes?module=LOGIN', $token)->assertOk()->json('data.*.date'));
+
+        // trả lời: chỉ gửi trường cần sửa; gửi lại thì không đổi gì
+        $answer = ['ambiguities' => [['amb_id' => 'AMB-LOGIN-01', 'status' => 'answered', 'conclusion' => '5 lần']]];
+        $this->assertSame(2, $this->api('POST', 'projects/CRM/batches', $token, $answer)->assertOk()->json('data.results.0.version'));
+        $this->assertNull($this->api('POST', 'projects/CRM/batches', $token, $answer)->assertOk()->json('data.batch'));
+        $this->assertSame('Khoá tài khoản sau mấy lần sai?', ModuleNote::where('code', 'AMB-LOGIN-01')->sole()->title);
     }
 
     public function test_revoking_a_token_stops_it_and_rejects_its_pending_batches()
     {
         $token = $this->token($this->qa);
+        $this->project->update(['review_limits' => ['module_min_rows' => 1]]);
         $this->api('POST', 'projects/CRM/batches', $token, ['test_cases' => [$this->tc(1)]])->assertOk();
         $this->api('POST', 'projects/CRM/batches', $token, ['test_cases' => [$this->tc(1, ['scenario' => 'Khác'])]])->assertStatus(202);
         $id = ApiToken::sole()->id;

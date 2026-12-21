@@ -25,10 +25,10 @@ python -m http.server 8765 --bind 127.0.0.1
 
 | Hạng mục | Chốt |
 |---|---|
-| Hệ màu | Theo AT UI kit: **nút chính** xanh da trời = hành động chính (1 nút / màn hình), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); đỏ = nguy hiểm; slate = xuất file. Màu lớn để trung tính |
+| Hệ màu | Theo AT UI kit: **nút chính** xanh da trời = hành động chính (1 nút / màn hình), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); đỏ = nguy hiểm. Màu lớn để trung tính |
 | Màu đang chọn | Mặc định **xanh dương** (thay xanh lá logo của LMS). Người dùng đổi được: Xanh lá logo, Teal, Chàm, Tím. |
 | Nút chính | Mặc định xanh da trời phẳng `#008AEE`, chữ trắng đậm 700 (người dùng chọn 21-12-2026). Đổi được 11 màu phẳng theo phần mềm Vancor người dùng đang xài (`tokens.css`, `[data-primary]`) |
-| Nút khác | Xanh dương, đỏ, slate đạt 4.5:1 với chữ trắng |
+| Nút khác | Xanh dương, đỏ đạt 4.5:1 với chữ trắng. Xuất file, tải file dùng màu nút chính; **không có nút đen** (người dùng chốt 21-12-2026) |
 | Rê chuột | **Mọi nút chỉ đậm lại, không đổi màu** |
 | Tone phụ | 12 tone của LMS cho ô icon thẻ số liệu, nhãn, biểu đồ (theo ảnh dashboard người dùng thích): xanh dương, teal, xanh lá logo, tím, mint, hồng, chàm, cam, xanh trời, vàng, đỏ, slate |
 | Cỡ chữ | Nền 16px, **không có chữ nào dưới 16px** (ô nhập dưới 16px bị điện thoại tự phóng to) |

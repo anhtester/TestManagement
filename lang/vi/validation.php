@@ -175,6 +175,10 @@ return [
     ],
 
     'attributes' => [
+        'updated_rows' => 'sửa mục đã có',
+        'module_percent' => 'tỉ lệ test case của module',
+        'module_min_rows' => 'số test case ít nhất',
+        'deprecated_rows' => 'số mục chuyển Deprecated',
         'phone' => 'số điện thoại',
         'job_title' => 'chức danh',
         'department' => 'đơn vị',

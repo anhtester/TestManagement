@@ -29,3 +29,5 @@ Ngày 20-12-2026, theo thứ tự:
 **Màu nút theo ý nghĩa (21-12-2026):** "Save màu xanh dương thì Approve xanh lá chẳng hạn"; kèm ảnh phần mềm Vancor họ đang dùng làm bảng màu (nút phẳng, bo góc, xanh `#008AEE`, xanh lá `#009766`, đỏ `#FB2C36`). Quy ước ở rule `giao-dien`.
 
 **Bóng nút (21-12-2026):** gửi ảnh Vancor: "Các button có đổ bóng nhẹ" → nút màu có bóng nhạt cùng màu, đổ xuống dưới; thay quy định cũ "chỉ bóng xám mảnh".
+
+**Bỏ nút đen (21-12-2026):** gửi ảnh nút tải file mẫu nền đen: "Các màu button bạn đừng dùng màu đen này, thay màu khác" → Claude đổi sang chàm, người dùng chọn lại "dùng màu xanh dương chính luôn đi" → nút xuất / tải file dùng luôn màu nút chính, không có màu riêng. Không dùng nút đen hay xám đậm ở bất kỳ đâu.

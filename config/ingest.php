@@ -17,10 +17,11 @@ return [
         'read_per_minute' => (int) env('INGEST_API_READ_PER_MINUTE', 300),
     ],
 
-    // lô của token thường vượt một trong các ngưỡng này thì chờ người duyệt
+    // lô của token thường vượt một trong các ngưỡng này thì chờ người duyệt; mức riêng của từng project: ReviewLimits
     'review' => [
         'updated_rows' => (int) env('INGEST_REVIEW_UPDATED_ROWS', 200),            // sửa trên N bản ghi đã có
-        'module_percent' => (int) env('INGEST_REVIEW_MODULE_PERCENT', 30),         // sửa trên N% test case của một module
+        'module_percent' => (int) env('INGEST_REVIEW_MODULE_PERCENT', 30),         // sửa trên N% test case của một module…
+        'module_min_rows' => (int) env('INGEST_REVIEW_MODULE_MIN_ROWS', 10),       // …và ít nhất N test case, để module nhỏ không vướng
         'deprecated_rows' => (int) env('INGEST_REVIEW_DEPRECATED_ROWS', 10),       // chuyển Deprecated từ N mục
     ],
 

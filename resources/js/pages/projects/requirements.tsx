@@ -15,6 +15,7 @@ import {
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
+import RequirementTabs from '@/components/requirement-tabs';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import ProjectLayout from '@/layouts/project-layout';
@@ -259,6 +260,7 @@ export default function Requirements({
                 title={`${item ? item.key : t('projects.tab.requirements')} · ${project.code}`}
             />
             <ProjectLayout project={project} can={can}>
+                <RequirementTabs project={project.code} />
                 <AssetBrowser
                     url={url}
                     filters={filters}

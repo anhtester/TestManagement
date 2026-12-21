@@ -1,0 +1,65 @@
+import {
+    CircleHelp,
+    FileClock,
+    FileInput,
+    FileText,
+    History,
+    KeyRound,
+    LayoutGrid,
+    ListChecks,
+    ShieldAlert,
+    Trash2,
+    Users,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { ProjectAbilities } from '@/types/project';
+
+/** label là khoá dịch */
+export type ProjectPage = { href: string; label: string; icon: LucideIcon };
+
+/** Các tab của một dự án mà người dùng mở được */
+export function projectTabs(
+    code: string,
+    can: ProjectAbilities,
+): ProjectPage[] {
+    const base = `/projects/${code}`;
+    const tab = (path: string, label: string, icon: LucideIcon, show = true) =>
+        show ? [{ href: base + path, label, icon }] : [];
+
+    return [
+        ...tab('', 'projects.tab.overview', LayoutGrid),
+        ...tab(
+            '/requirements',
+            'projects.tab.requirements',
+            FileText,
+            can.viewRequirements,
+        ),
+        ...tab(
+            '/test-cases',
+            'projects.tab.test_cases',
+            ListChecks,
+            can.viewTestCases,
+        ),
+        ...tab('/members', 'projects.tab.members', Users),
+        ...tab('/imports', 'projects.tab.imports', FileInput),
+        ...tab('/tokens', 'projects.tab.tokens', KeyRound, can.tokens),
+        ...tab('/audit', 'projects.tab.audit', History, can.viewAudit),
+        ...tab('/trash', 'projects.tab.trash', Trash2),
+    ];
+}
+
+/** Bốn mục của tab Requirement */
+export function requirementPages(code: string): ProjectPage[] {
+    const base = `/projects/${code}/requirements`;
+
+    return [
+        { href: base, label: 'projects.tab.requirements', icon: FileText },
+        {
+            href: `${base}/ambiguities`,
+            label: 'notes.ambiguities',
+            icon: CircleHelp,
+        },
+        { href: `${base}/risks`, label: 'notes.risks', icon: ShieldAlert },
+        { href: `${base}/changes`, label: 'notes.changes', icon: FileClock },
+    ];
+}

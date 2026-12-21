@@ -5,13 +5,14 @@ namespace App\Ingest;
 use App\Enums\Platform;
 
 /**
- * Nội dung một lô, đã đọc ra Story, requirement, test case; IngestService ghi mọi loại lô theo cùng một bộ luật.
+ * Nội dung một lô, đã đọc ra Story, requirement, test case, AMB, RISK, nhật ký thay đổi; IngestService ghi mọi loại lô theo cùng một bộ luật.
  * Nguồn: file Markdown (MarkdownDocument) hoặc JSON của REST API / MCP (JsonDocument).
  *
  * attributes chỉ gồm những trường nguồn có ghi: thiếu trường nào thì bản ghi đang có giữ nguyên trường đó.
  * required: trường phải có khi tạo mới mà dòng này thiếu.
  *
  * @phpstan-type Entry array{type: string, key: string, line: int, title: string, story: string|null, attributes: array<string, mixed>, error: string|null, warnings: list<string>, required: list<string>}
+ * @phpstan-type Change array{line: int, module: string|null, title: string, attributes: array<string, string|null>, error: string|null}
  */
 abstract class Document
 {
@@ -20,6 +21,12 @@ abstract class Document
 
     /** @var list<Entry> */
     public array $testCases = [];
+
+    /** @var list<Entry> type = ambiguity | risk */
+    public array $notes = [];
+
+    /** @var list<Change> dòng nhật ký thay đổi; module là prefix */
+    public array $changes = [];
 
     /**
      * Story xuất hiện trong lô. canonical = tên chuẩn, được phép đổi tên Story đã có.
@@ -41,7 +48,8 @@ abstract class Document
 
     public function isEmpty(): bool
     {
-        return $this->requirements === [] && $this->testCases === [] && $this->stories === [] && $this->errors === [];
+        return $this->requirements === [] && $this->testCases === [] && $this->stories === []
+            && $this->notes === [] && $this->changes === [] && $this->errors === [];
     }
 
     /** Thư mục hệ thống trong repo skills (_book-api), để so với namespace của project */

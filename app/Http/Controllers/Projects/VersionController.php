@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Projects;
 
 use App\Http\Controllers\Controller;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
@@ -10,7 +11,7 @@ use App\Models\WorkItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Nội dung từng phiên bản của một requirement hoặc test case, để so sánh hai phiên bản. */
+/** Nội dung từng phiên bản của một requirement, test case, AMB hoặc RISK, để so sánh hai phiên bản. */
 class VersionController extends Controller
 {
     /** Số phiên bản mới nhất trả về */
@@ -18,12 +19,14 @@ class VersionController extends Controller
 
     public function index(Request $request, Project $project, string $type, int $id): JsonResponse
     {
-        $this->authorize($type === 'requirement' ? 'viewRequirements' : 'viewTestCases', $project);
+        $this->authorize($type === 'test_case' ? 'viewTestCases' : 'viewRequirements', $project);
 
         // mục trong thùng rác không mở được từ hai màn này, nên cũng không xem phiên bản ở đây
-        $item = $type === 'requirement'
-            ? Requirement::query()->where('project_id', $project->id)->findOrFail($id)
-            : TestCase::query()->where('project_id', $project->id)->findOrFail($id);
+        $item = match ($type) {
+            'requirement' => Requirement::query()->where('project_id', $project->id)->findOrFail($id),
+            'test_case' => TestCase::query()->where('project_id', $project->id)->findOrFail($id),
+            default => ModuleNote::query()->where('project_id', $project->id)->findOrFail($id),
+        };
 
         $versions = $item->versions()->with('author')->limit(self::LIMIT)->get();
 

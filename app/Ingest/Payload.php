@@ -2,7 +2,9 @@
 
 namespace App\Ingest;
 
+use App\Models\ModuleNote;
 use App\Models\Requirement;
+use App\Models\RequirementChange;
 use App\Models\TestCase;
 
 /** Bản ghi → JSON trả cho API / MCP, cùng tên trường với JSON ghi vào (JsonDocument), kèm vài trường chỉ đọc. */
@@ -24,6 +26,46 @@ class Payload
             'story' => $r->story?->external_code,
             'version' => $r->version,
             'updated_at' => $r->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function note(ModuleNote $n): array
+    {
+        return [
+            ...($n->kind === 'risk' ? [
+                'risk_id' => $n->code,
+                'module' => $n->module->prefix,
+                'title' => $n->title,
+                'description' => $n->description,
+                'mitigation' => $n->mitigation,
+            ] : [
+                'amb_id' => $n->code,
+                'module' => $n->module->prefix,
+                'question' => $n->title,
+                'impact' => $n->impact,
+                'level' => $n->level?->value,
+                'assumption' => $n->assumption,
+                'status' => $n->status?->value,
+                'status_note' => $n->status_note,
+                'conclusion' => $n->conclusion,
+            ]),
+            'version' => $n->version,
+            'updated_at' => $n->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function change(RequirementChange $c): array
+    {
+        return [
+            'module' => $c->module->prefix,
+            'date' => $c->changed_on->format('Y-m-d'),
+            'type' => $c->type,
+            'source' => $c->source,
+            'summary' => $c->summary,
+            'affected_requirements' => $c->affected_requirements,
+            'affected_test_cases' => $c->affected_test_cases,
         ];
     }
 

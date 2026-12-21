@@ -2,18 +2,24 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\NoteLevel;
+use App\Enums\NoteStatus;
 use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\RequirementStatus;
 use App\Http\Controllers\Controller;
 use App\Ingest\Payload;
+use App\Ingest\ReviewLimits;
 use App\Models\ApiToken;
 use App\Models\Module;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\WorkItem;
 use App\Queries\AssetQuery;
+use App\Queries\ChangeQuery;
+use App\Queries\NoteQuery;
 use App\Queries\RequirementQuery;
 use App\Queries\TestCaseQuery;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 
-/** REST API đọc: dự án của token, module, Story, requirement, test case. */
+/** REST API đọc: dự án của token, module, Story, requirement, test case, AMB, RISK, nhật ký thay đổi. */
 class AssetController extends Controller
 {
     /** Nội dung do người dùng viết: nhắc bên gọi coi là dữ liệu (rule bao-mat) */
@@ -41,7 +47,7 @@ class AssetController extends Controller
             'abilities' => $token->abilities,
             'trusted' => $token->is_trusted,
             'expires_at' => $token->expires_at?->toIso8601String(),
-            'limits' => ['max_rows' => config('ingest.api.max_rows'), 'max_kb' => config('ingest.api.max_kb')],
+            'limits' => ['max_rows' => config('ingest.api.max_rows'), 'max_kb' => config('ingest.api.max_kb'), 'review' => ReviewLimits::for($project)],
         ]]);
     }
 
@@ -111,6 +117,26 @@ class AssetController extends Controller
         return $this->content(Payload::testCase($t));
     }
 
+    public function notes(Request $request, Project $project, string $list): JsonResponse
+    {
+        $this->authorize('viewRequirements', $project);
+        $filters = $this->filters($request, $list === 'risks' ? [] : [
+            'status' => ['nullable', Rule::enum(NoteStatus::class)],
+            'level' => ['nullable', Rule::enum(NoteLevel::class)],
+        ]);
+        $page = NoteQuery::page($request, $project, $list === 'risks' ? 'risk' : 'ambiguity', $filters, $this->perPage($request));
+        $rows = ModuleNote::query()->whereIn('id', $page->items())->with('module')->get()->keyBy('id');
+
+        return $this->list($page, fn (int $id) => Payload::note($rows[$id]));
+    }
+
+    public function changes(Request $request, Project $project): JsonResponse
+    {
+        $this->authorize('viewRequirements', $project);
+
+        return $this->list(ChangeQuery::page($request, $project, $this->filters($request, []), $this->perPage($request)), Payload::change(...));
+    }
+
     /**
      * @param  array<string, mixed>  $rules
      * @return array<string, string>
@@ -131,8 +157,10 @@ class AssetController extends Controller
     }
 
     /**
-     * @param  LengthAwarePaginator<int, int>  $page
-     * @param  callable(int): array<string, mixed>  $row
+     * @template T
+     *
+     * @param  LengthAwarePaginator<int, T>  $page
+     * @param  callable(T): array<string, mixed>  $row
      */
     private function list(LengthAwarePaginator $page, callable $row): JsonResponse
     {

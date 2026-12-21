@@ -18,11 +18,17 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $name
  * @property string|null $namespace
  * @property string|null $description
+ * @property array<string, int>|null $review_limits ngưỡng chờ duyệt riêng, null = mức chung (ReviewLimits)
  */
-#[Fillable(['code', 'name', 'namespace', 'description', 'created_by'])]
+#[Fillable(['code', 'name', 'namespace', 'description', 'review_limits', 'created_by'])]
 class Project extends Model
 {
     use LogsActivity, SoftDeletes;
+
+    protected function casts(): array
+    {
+        return ['review_limits' => 'array'];
+    }
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -45,6 +51,18 @@ class Project extends Model
     public function testCases(): HasMany
     {
         return $this->hasMany(TestCase::class);
+    }
+
+    /** @return HasMany<ModuleNote, $this> */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(ModuleNote::class);
+    }
+
+    /** @return HasMany<RequirementChange, $this> */
+    public function requirementChanges(): HasMany
+    {
+        return $this->hasMany(RequirementChange::class);
     }
 
     /** @return HasMany<IngestBatch, $this> */

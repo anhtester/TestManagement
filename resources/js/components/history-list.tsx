@@ -15,7 +15,11 @@ import { changeLines, formatDateTime } from '@/lib/audit';
 import type { AuditChanges } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
 
-export type HistoryType = 'requirement' | 'test_case' | 'work_item';
+export type HistoryType =
+    | 'requirement'
+    | 'test_case'
+    | 'work_item'
+    | 'module_note';
 
 type HistoryRow = {
     id: number;

@@ -3,10 +3,12 @@ import {
     Bot,
     CheckCircle2,
     CircleHelp,
+    Clock,
     Eye,
     Globe,
     Pencil,
     PencilLine,
+    SkipForward,
     Smartphone,
     Webhook,
 } from 'lucide-react';
@@ -19,6 +21,7 @@ import type {
     RequirementStatus,
     ReviewStatus,
 } from '@/types/asset';
+import type { NoteLevel, NoteStatus } from '@/types/note';
 
 function Pill({
     tone,
@@ -73,6 +76,44 @@ export function ReviewPill({ status }: { status: ReviewStatus }) {
         <Pill tone={tone} icon={icon}>
             {t(`audit.value.${status}`)}
         </Pill>
+    );
+}
+
+const NOTE: Record<NoteStatus, [string, LucideIcon]> = {
+    open: ['pill-amber', Clock],
+    answered: ['pill-teal', CheckCircle2],
+    skipped: ['', SkipForward],
+};
+
+/** Trạng thái của điểm chưa rõ (AMB) */
+export function NoteStatusPill({ status }: { status: NoteStatus }) {
+    const t = useT();
+    const [tone, icon] = NOTE[status];
+
+    return (
+        <Pill tone={tone} icon={icon}>
+            {t(`audit.value.${status}`)}
+        </Pill>
+    );
+}
+
+/** Màu chấm theo ký hiệu trong tài liệu: 🔴 🟠 🟡 🟢 */
+const NOTE_LEVEL: Record<NoteLevel, Level> = {
+    high: 'critical',
+    elevated: 'high',
+    medium: 'medium',
+    low: 'low',
+};
+
+export function NoteLevelDot({ level }: { level: NoteLevel | null }) {
+    const t = useT();
+
+    return level ? (
+        <span className={`prio prio-${NOTE_LEVEL[level]}`}>
+            {t(`notes.level.${level}`)}
+        </span>
+    ) : (
+        <span className="text-[var(--muted)]">—</span>
     );
 }
 

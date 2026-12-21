@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ModuleNote;
+use App\Models\Project;
+use App\Models\Requirement;
+use App\Models\TestCase;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Support\Search;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use stdClass;
+
+/**
+ * Ctrl+K: tìm dự án, User Story, requirement, test case, AMB, RISK trong mọi dự án người dùng được xem.
+ * Dự án đang mở đứng trước; gõ đúng mã thì mục đó đứng đầu.
+ */
+class SearchController extends Controller
+{
+    /** Số mục tối đa của mỗi loại */
+    private const LIMIT = 6;
+
+    public function __invoke(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100'],
+            'project' => ['nullable', 'string', 'max:20'],
+        ]);
+        $user = $request->user();
+        $words = Search::words($data['q']);
+        /** @var Collection<int, Project> $projects */
+        $projects = $user->accessibleProjects()->orderBy('code')->get()->keyBy('id');
+        $current = (int) $projects->firstWhere('code', $data['project'] ?? '')?->id;
+        $exact = mb_strtoupper(trim($data['q']));
+
+        if ($words === []) {
+            return response()->json(['data' => []]);
+        }
+
+        $visible = ['requirement.view' => [], 'test_case.view' => []];
+
+        foreach ($visible as $permission => $_) {
+            $visible[$permission] = $this->visible($user, $projects, $permission);
+        }
+
+        // [câu truy vấn, quyền cần có, cột mã, cột tên, trang mở ra]
+        $kinds = [
+            'requirement' => [Requirement::query()->toBase(), 'requirement.view', 'req_id', 'title', 'requirements?open='],
+            'test_case' => [TestCase::query()->toBase(), 'test_case.view', 'tc_id', 'scenario', 'test-cases?open='],
+            'work_item' => [WorkItem::query()->where('type', 'story')->whereNotNull('external_code')->toBase(), 'requirement.view', 'external_code', 'title', 'requirements?group='],
+            'ambiguity' => [ModuleNote::query()->where('kind', 'ambiguity')->toBase(), 'requirement.view', 'code', 'title', 'requirements/ambiguities?open='],
+            'risk' => [ModuleNote::query()->where('kind', 'risk')->toBase(), 'requirement.view', 'code', 'title', 'requirements/risks?open='],
+        ];
+        $groups = ['project' => $this->projects($projects, $words)];
+
+        foreach ($kinds as $kind => [$query, $permission, $key, $title, $page]) {
+            [$rows, $more] = $this->find($query, $visible[$permission], $current, $words, $exact, $key, $title);
+            $groups[$kind] = [
+                'items' => array_map(fn (stdClass $row) => [
+                    'key' => (string) $row->item_key,
+                    'title' => mb_substr((string) $row->item_title, 0, 300),
+                    'project' => $projects[$row->project_id]->code,
+                    // User Story chưa có trang riêng: mở danh sách requirement của nó
+                    'url' => "/projects/{$projects[$row->project_id]->code}/{$page}".rawurlencode((string) ($kind === 'work_item' ? $row->id : $row->item_key)),
+                ], $rows),
+                'more' => $more,
+            ];
+        }
+
+        return response()->json(['data' => array_filter($groups, fn (array $group) => $group['items'] !== [])]);
+    }
+
+    /**
+     * @param  Collection<int, Project>  $projects
+     * @return list<int>
+     */
+    private function visible(User $user, Collection $projects, string $permission): array
+    {
+        return array_values($projects->filter(fn (Project $p) => $user->canInProject($p, $permission))->map(fn (Project $p) => $p->id)->all());
+    }
+
+    /**
+     * @param  Collection<int, Project>  $projects
+     * @param  list<string>  $words
+     * @return array{items: list<array<string, string|null>>, more: bool}
+     */
+    private function projects(Collection $projects, array $words): array
+    {
+        $found = $projects->filter(fn (Project $p) => Search::matches($words, $p->code, $p->name))->values();
+
+        return [
+            'items' => array_values($found->take(self::LIMIT)->map(fn (Project $p) => ['key' => $p->code, 'title' => $p->name, 'project' => null, 'url' => "/projects/{$p->code}"])->all()),
+            'more' => $found->count() > self::LIMIT,
+        ];
+    }
+
+    /**
+     * So chữ bằng PHP (Search: không dấu, không phân biệt đ / d), đủ số mục thì dừng.
+     *
+     * @param  list<int>  $projectIds
+     * @param  list<string>  $words
+     * @param  literal-string  $key
+     * @param  literal-string  $title
+     * @return array{0: list<stdClass>, 1: bool} các dòng khớp, và còn nữa hay không
+     */
+    private function find(Builder $query, array $projectIds, int $current, array $words, string $exact, string $key, string $title): array
+    {
+        $rows = $query->whereIn('project_id', $projectIds)
+            ->orderByRaw("case when {$key} = ? then 0 when project_id = ? then 1 else 2 end", [$exact, $current])
+            ->orderBy('project_id')->orderByRaw("length({$key})")->orderBy($key)
+            ->select(['id', 'project_id', "{$key} as item_key", "{$title} as item_title"])->cursor();
+        $found = [];
+
+        foreach ($rows as $row) {
+            if (! Search::matches($words, $row->item_key, $row->item_title)) {
+                continue;
+            }
+
+            if (count($found) === self::LIMIT) {
+                return [$found, true];
+            }
+
+            $found[] = $row;
+        }
+
+        return [$found, false];
+    }
+}

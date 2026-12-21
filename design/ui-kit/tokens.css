@@ -50,19 +50,18 @@
   --row-h: 48px;     /* chiều cao dòng bảng (mật độ Vừa), tính cả đường kẻ 1px */
   --cell-px: 12px;
 
-  /* Nút có chữ. Xanh dương, đỏ, slate đạt 4.5:1 với chữ trắng. */
+  /* Nút có chữ. Xanh dương, đỏ đạt 4.5:1 với chữ trắng. */
   --primary-1: #008AEE; --primary-2: #008AEE;   /* nút chính: xanh da trời, phẳng (người dùng chọn 21-12-2026); đổi được qua data-primary */
   --primary-hover-1: #0072C6; --primary-hover-2: #0072C6;   /* rê chuột: đậm lại */
   --primary-text-shadow: none;
   --info-1: #1A6FC9;    --info-2: #1557A8;      /* xanh dương: thông tin */
   --danger-1: #E0222C;  --danger-2: #E0222C;    /* đỏ: xoá, gỡ, khoá */
   --success-1: #009766; --success-2: #009766;   /* xanh lá: duyệt, xác nhận, phục hồi (bảng màu người dùng gửi 21-12-2026) */
-  --slate-1: #475569;   --slate-2: #1E293B;     /* slate: xuất file, in */
+  --slate-2: #1E293B;                           /* nền tối của gợi ý, thanh chọn nhiều; không dùng cho nút */
   --grad-primary: linear-gradient(135deg, var(--primary-1), var(--primary-2));
   --grad-info:    linear-gradient(135deg, var(--info-1), var(--info-2));
   --grad-danger:  linear-gradient(135deg, var(--danger-1), var(--danger-2));
   --grad-success: linear-gradient(135deg, var(--success-1), var(--success-2));
-  --grad-slate:   linear-gradient(135deg, var(--slate-1), var(--slate-2));
   /* Nút màu đặc: bóng đổ nhẹ cùng màu nút, theo mẫu người dùng gửi 21-12-2026. Giữ nhạt: trước đó quầng đậm bị chê "nổi quá" */
   --btn-shadow:   0 1px 2px rgba(15, 23, 42, .14);   /* tab, phân trang đang chọn */
   --glow-primary: 0 5px 14px color-mix(in srgb, var(--primary-2) 24%, transparent);
@@ -70,7 +69,6 @@
   --glow-info:    0 5px 14px color-mix(in srgb, var(--info-2) 24%, transparent);
   --glow-success: 0 5px 14px color-mix(in srgb, var(--success-2) 24%, transparent);
   --glow-danger:  0 5px 14px color-mix(in srgb, var(--danger-2) 24%, transparent);
-  --glow-slate:   0 5px 14px color-mix(in srgb, var(--slate-2) 24%, transparent);
   --gloss: inset 0 1px 0 rgba(255, 255, 255, .2);
   --on-solid: #FFFFFF;
 

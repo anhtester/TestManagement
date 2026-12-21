@@ -113,6 +113,7 @@ class ImportTest extends TestCase
 
         $this->import($pm, $files);
         $this->assertSame([3, 3, 2], [$project->requirements()->count(), $project->testCases()->count(), WorkItem::count()]);
+        $this->assertSame([3, 1], [$project->notes()->count(), $project->requirementChanges()->count()]);
         $this->assertSame('Module mẫu', $project->modules()->sole()->name);
         $this->assertSame(4, DB::table('requirement_test_case')->count());
 

@@ -37,9 +37,7 @@ class PushRequest extends FormRequest
             'modules.*.prefix' => ['required', 'string', 'max:30', 'regex:/^[A-Z][A-Z0-9]*$/'],
             'modules.*.name' => ['nullable', 'string', 'max:255'],
             'modules.*.folder' => ['nullable', 'string', 'max:100'],
-            'stories' => ['array', 'list'],
-            'requirements' => ['array', 'list'],
-            'test_cases' => ['array', 'list'],
+            ...array_fill_keys(array_keys(JsonDocument::LISTS), ['array', 'list']),
             'idempotency_key' => ['nullable', 'string', 'max:100'],
         ];
     }
@@ -52,8 +50,8 @@ class PushRequest extends FormRequest
                 return;
             }
 
-            $unknown = array_diff(array_keys($this->payload()), ['agent', 'model', 'modules', ...JsonDocument::LISTS]);
-            $rows = array_sum(array_map(fn ($list) => count($this->payload()[$list] ?? []), JsonDocument::LISTS));
+            $unknown = array_diff(array_keys($this->payload()), ['agent', 'model', 'modules', ...array_keys(JsonDocument::LISTS)]);
+            $rows = array_sum(array_map(fn ($list) => count($this->payload()[$list] ?? []), array_keys(JsonDocument::LISTS)));
 
             if ($unknown !== []) {
                 $validator->errors()->add('body', __('ingest.unknown_field', ['fields' => implode(', ', $unknown)]));

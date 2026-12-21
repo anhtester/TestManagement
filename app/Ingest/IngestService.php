@@ -2,11 +2,14 @@
 
 namespace App\Ingest;
 
+use App\Enums\NoteStatus;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\Module;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
+use App\Models\RequirementChange;
 use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
@@ -19,12 +22,21 @@ use Illuminate\Support\Facades\DB;
  * - xem trước (preview) và ghi (apply) đi cùng một đường tính, nên con số xem trước đúng với kết quả ghi.
  *
  * @phpstan-import-type Entry from Document
+ * @phpstan-import-type Change from Document
  *
  * @phpstan-type PlannedRow array{type: string, key: string, line: int, title: string, result: string, message: string|null, changed: list<string>, suspect: bool, warnings: list<string>}
  * @phpstan-type FileReport array{path: string, status: string, message: string|null, platform: string|null, needs_platform: bool, stats: array<string, int>, new_modules: list<string>, errors: list<string>, rows: list<PlannedRow>, batch: string|null}
  */
 class IngestService
 {
+    /** Bản ghi có mã, có phiên bản: loại dòng => [model, cột mã] */
+    private const RECORDS = [
+        'requirement' => [Requirement::class, 'req_id'],
+        'test_case' => [TestCase::class, 'tc_id'],
+        'ambiguity' => [ModuleNote::class, 'code'],
+        'risk' => [ModuleNote::class, 'code'],
+    ];
+
     private Project $project;
 
     private User $user;
@@ -41,7 +53,7 @@ class IngestService
     /** @var array<string, WorkItem> mã Story => ticket */
     private array $stories = [];
 
-    /** @var array<string, Requirement|TestCase> loại:ID => bản ghi, kể cả trong thùng rác */
+    /** @var array<string, Requirement|TestCase|ModuleNote> loại:ID => bản ghi, kể cả trong thùng rác */
     private array $existing = [];
 
     /** @var array<string, string> loại:ID => file đã có dòng này trong cùng lần nhập */
@@ -88,9 +100,11 @@ class IngestService
 
             // ngược thứ tự ghi: test case, requirement rồi mới tới Story chứa chúng
             foreach ($batch->items()->whereIn('result', ['created', 'updated'])->orderByDesc('id')->get() as $item) {
-                $problem = $item->entity_type === 'work_item'
-                    ? $this->revertStory($item, $user)
-                    : $this->revertRecord($item, $user);
+                $problem = match ($item->entity_type) {
+                    'work_item' => $this->revertStory($item, $user),
+                    'change' => $this->revertChange($item),
+                    default => $this->revertRecord($item, $user),
+                };
 
                 $item->update(['result' => $problem === null ? 'reverted' : 'revert_skipped', 'message' => $problem]);
                 $count[$problem === null ? 'reverted' : 'skipped']++;
@@ -166,26 +180,25 @@ class IngestService
     {
         $this->modules = $this->project->modules()->get()->keyBy('prefix')->all();
         $this->stories = $this->existing = [];
-        $keys = ['requirement' => [], 'test_case' => []];
+        $keys = [];
 
         foreach ($documents as $d) {
-            array_push($keys['requirement'], ...array_column($d->requirements, 'key'));
-            array_push($keys['test_case'], ...array_column($d->testCases, 'key'));
+            foreach ([...$d->requirements, ...$d->testCases, ...$d->notes] as $entry) {
+                $keys[$entry['type']][] = $entry['key'];
+            }
         }
 
         foreach (WorkItem::withTrashed()->where('project_id', $this->project->id)->whereNotNull('external_code')->get() as $story) {
             $this->stories[(string) $story->external_code] = $story;
         }
 
-        foreach (array_chunk($keys['requirement'], 500) as $chunk) {
-            foreach (Requirement::withTrashed()->where('project_id', $this->project->id)->whereIn('req_id', $chunk)->get() as $r) {
-                $this->existing['requirement:'.$r->req_id] = $r;
-            }
-        }
+        foreach ($keys as $type => $list) {
+            [$class, $column] = self::RECORDS[$type];
 
-        foreach (array_chunk($keys['test_case'], 500) as $chunk) {
-            foreach (TestCase::withTrashed()->where('project_id', $this->project->id)->whereIn('tc_id', $chunk)->get() as $t) {
-                $this->existing['test_case:'.$t->tc_id] = $t;
+            foreach (array_chunk($list, 500) as $chunk) {
+                foreach ($class::withTrashed()->where('project_id', $this->project->id)->whereIn($column, $chunk)->get() as $model) {
+                    $this->existing[$type.':'.$model->getAttribute($column)] = $model;
+                }
             }
         }
     }
@@ -223,8 +236,14 @@ class IngestService
             $items[] = $this->story($story, $d, $batch);
         }
 
-        foreach ([...$d->requirements, ...$d->testCases] as $entry) {
+        foreach ([...$d->requirements, ...$d->testCases, ...$d->notes] as $entry) {
             $items[] = $this->record($entry, $d, $batch);
+        }
+
+        $occurrences = [];
+
+        foreach ($d->changes as $change) {
+            $items[] = $this->change($change, $d, $batch, $occurrences);
         }
 
         foreach ($items as [$row]) {
@@ -243,7 +262,12 @@ class IngestService
 
     public static function kind(Document $d): string
     {
-        return $d->testCases !== [] ? 'test_cases' : ($d->requirements !== [] ? 'requirements' : 'stories');
+        return match (true) {
+            $d->testCases !== [] => 'test_cases',
+            $d->requirements !== [] => 'requirements',
+            $d->stories !== [] => 'stories',
+            default => 'notes',
+        };
     }
 
     /** Lô mới, hoặc lô đang chờ duyệt nay được ghi (bỏ các dòng "chờ duyệt" để ghi kết quả thật vào chỗ đó). */
@@ -266,7 +290,9 @@ class IngestService
 
     private function denied(Document $d): ?string
     {
-        foreach (['requirement' => $d->requirements !== [] || $d->stories !== [], 'test_case' => $d->testCases !== []] as $type => $has) {
+        $aboutRequirements = $d->requirements !== [] || $d->stories !== [] || $d->notes !== [] || $d->changes !== [];
+
+        foreach (['requirement' => $aboutRequirements, 'test_case' => $d->testCases !== []] as $type => $has) {
             if ($has && ! $this->user->canInProject($this->project, $type.'.import')) {
                 return Message::get('denied', ['permission' => __('perm.'.$type.'.import')]);
             }
@@ -405,7 +431,7 @@ class IngestService
             return $blocked($entry['error']);
         }
 
-        $prefix = $this->prefix($entry['key'], $entry['type'] === 'test_case' ? 'TC' : 'REQ');
+        $prefix = $this->prefix($entry['key'], $entry['type'] === 'test_case' ? 'TC' : '');
 
         if ($prefix === null) {
             return $blocked(Message::get('other_project', ['code' => $this->project->code]));
@@ -454,6 +480,10 @@ class IngestService
 
         $attributes = [...$entry['attributes'], 'project_id' => $this->project->id, 'module_id' => $module->id, ...($d->path === '' ? [] : ['source_file' => mb_substr($d->path, -255)])];
 
+        if ($model === null && $entry['type'] === 'ambiguity') {
+            $attributes += ['status' => NoteStatus::Open->value]; // nguồn không nói gì thì là chưa trả lời
+        }
+
         if ($entry['type'] === 'requirement') {
             $story = $this->stories[$entry['story'] ?? $this->storyMap[$entry['key']] ?? ''] ?? null;
 
@@ -463,7 +493,7 @@ class IngestService
             }
         }
 
-        $model ??= $entry['type'] === 'test_case' ? new TestCase : new Requirement;
+        $model ??= new (self::RECORDS[$entry['type']][0]);
         $before = $model->exists ? $model->version : null;
         $changed = $model->changedBy($attributes);
 
@@ -484,6 +514,63 @@ class IngestService
             [...$row, 'result' => $before === null ? 'created' : 'updated', 'changed' => $before === null ? [] : $changed],
             ['id' => $model->id, 'module' => $module->id, 'before' => $before, 'after' => $model->version, 'fields' => $trashed ? ['trashed' => true] : null],
         ];
+    }
+
+    /**
+     * Một dòng nhật ký thay đổi. Dòng không có mã nên nhận ra bằng vân tay; tóm tắt và TC cần xử lý thì sửa được.
+     *
+     * @param  Change  $change
+     * @param  array<string, int>  $occurrences  số lần đã gặp mỗi vân tay trong lô này
+     * @return array{0: PlannedRow, 1: array<string, mixed>|null}
+     */
+    private function change(array $change, Document $d, ?IngestBatch $batch, array &$occurrences): array
+    {
+        $attributes = $change['attributes'];
+        $row = $this->row('change', implode(' · ', array_filter([$change['module'], $attributes['changed_on'] ?? null])), $change['line'], $change['title']);
+        $blocked = fn (string $message, bool $suspect = false) => [[...$row, 'result' => 'blocked', 'message' => $message, 'suspect' => $suspect], null];
+
+        if ($change['error'] !== null || $change['module'] === null) {
+            return $blocked($change['error'] ?? Message::get('change_no_module'));
+        }
+
+        foreach (SecretScanner::scan(implode("\n", array_filter($attributes))) as $secret) {
+            if ($secret['certain'] || ! $this->acceptSuspects) {
+                return $blocked(Message::get('secret.'.$secret['kind'], ['hint' => $secret['hint']]), ! $secret['certain']);
+            }
+        }
+
+        [$module, $problem] = $this->module($change['module'], $d);
+
+        if ($module === null) {
+            return $blocked((string) $problem);
+        }
+
+        $base = $module->prefix.RequirementChange::fingerprint($attributes);
+        $occurrences[$base] = ($occurrences[$base] ?? -1) + 1;
+        $fingerprint = RequirementChange::fingerprint($attributes, $occurrences[$base]);
+        $row['key'] .= ' · '.substr($fingerprint, 0, 6);
+        $model = $module->exists ? RequirementChange::query()->where('module_id', $module->id)->where('fingerprint', $fingerprint)->first() : null;
+        $editable = array_intersect_key($attributes, array_flip(RequirementChange::EDITABLE));
+
+        if ($model === null) {
+            $model = new RequirementChange([...$attributes, 'project_id' => $this->project->id, 'module_id' => $module->id, 'fingerprint' => $fingerprint, 'ingest_batch_id' => $batch?->id]);
+            $this->write && $model->save();
+
+            return [[...$row, 'result' => 'created'], ['id' => $model->id, 'module' => $module->id]];
+        }
+
+        $before = $model->only(RequirementChange::EDITABLE);
+        $changed = array_keys(array_diff_assoc($editable, $before));
+
+        if ($changed === []) {
+            return [[...$row, 'result' => 'unchanged'], ['id' => $model->id, 'module' => $module->id]];
+        }
+
+        if ($this->write) {
+            $model->update([...$editable, 'ingest_batch_id' => $batch?->id]);
+        }
+
+        return [[...$row, 'result' => 'updated', 'changed' => $changed], ['id' => $model->id, 'module' => $module->id, 'fields' => $before]];
     }
 
     /** @return PlannedRow */
@@ -551,7 +638,7 @@ class IngestService
 
     private function revertRecord(IngestBatchItem $item, User $user): ?string
     {
-        $class = $item->entity_type === 'test_case' ? TestCase::class : Requirement::class;
+        [$class] = self::RECORDS[$item->entity_type];
         $model = $class::withTrashed()->find($item->entity_id);
 
         if ($model === null || $model->purged_at !== null || $model->deleted_at !== null) {
@@ -581,6 +668,28 @@ class IngestService
         }
 
         $model->applyVersioned($snapshot, 'revert', $user, $item->ingest_batch_id);
+
+        return null;
+    }
+
+    /** Dòng nhật ký không có thùng rác: lô tạo ra thì bỏ, lô đã sửa thì về chữ cũ. */
+    private function revertChange(IngestBatchItem $item): ?string
+    {
+        $change = RequirementChange::query()->find($item->entity_id);
+
+        if ($change === null) {
+            return Message::get('revert.deleted');
+        }
+
+        if ($change->ingest_batch_id !== $item->ingest_batch_id) {
+            return Message::get('revert.changed');
+        }
+
+        if ($item->result === 'created') {
+            $change->delete();
+        } else {
+            $change->update([...(array) $item->before, 'ingest_batch_id' => null]);
+        }
 
         return null;
     }

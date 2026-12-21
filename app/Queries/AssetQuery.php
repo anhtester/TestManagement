@@ -2,6 +2,7 @@
 
 namespace App\Queries;
 
+use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Support\Search;
@@ -10,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
- * Phần chung của danh sách requirement và test case, dùng cho web, REST API và MCP: tìm, phân trang, mở đúng trang
+ * Phần chung của danh sách requirement, test case, AMB và RISK, dùng cho web, REST API và MCP: tìm, phân trang, mở đúng trang
  * có mục đang xem.
  */
 abstract class AssetQuery
@@ -23,7 +24,7 @@ abstract class AssetQuery
      *
      * Địa chỉ có ?open=<mã> mà không có ?page thì mở trang chứa mục đó (link từ màn khác tới).
      *
-     * @template T of Requirement|TestCase
+     * @template T of Requirement|TestCase|ModuleNote
      *
      * @param  Builder<T>  $query  đã lọc theo project và bộ lọc
      * @param  literal-string  $idColumn

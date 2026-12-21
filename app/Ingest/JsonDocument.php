@@ -3,6 +3,8 @@
 namespace App\Ingest;
 
 use App\Enums\Automation;
+use App\Enums\NoteLevel;
+use App\Enums\NoteStatus;
 use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\RequirementStatus;
@@ -16,16 +18,25 @@ use Illuminate\Support\Facades\Validator;
  * - Nội dung lưu đúng như một ô của bảng Markdown: xuống dòng là <br>, để nhập file và gọi API không đánh nhau.
  *
  * @phpstan-import-type Entry from Document
+ * @phpstan-import-type Change from Document
  */
 class JsonDocument extends Document
 {
-    public const LISTS = ['stories', 'requirements', 'test_cases'];
+    /** Danh sách trong lô => loại dòng */
+    public const LISTS = [
+        'stories' => 'work_item', 'requirements' => 'requirement', 'test_cases' => 'test_case',
+        'ambiguities' => 'ambiguity', 'risks' => 'risk', 'changes' => 'change',
+    ];
 
     private const TC_ID = 'regex:/^[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+$/';
 
     private const REQ_ID = 'regex:/^REQ(-[A-Z0-9]+)+-\d+$/';
 
     private const STORY_ID = 'regex:/^STORY(-[A-Z0-9]+)+-\d+$/';
+
+    private const AMB_ID = 'regex:/^AMB(-[A-Z0-9]+)+-\d+$/';
+
+    private const RISK_ID = 'regex:/^RISK(-[A-Z0-9]+)+-\d+$/';
 
     private const TEXT = ['nullable', 'string', 'max:20000'];
 
@@ -52,6 +63,18 @@ class JsonDocument extends Document
         foreach ($this->list('test_cases') as $i => $row) {
             $this->testCases[] = $this->readTestCase($row, $i + 1);
         }
+
+        foreach ($this->list('ambiguities') as $i => $row) {
+            $this->notes[] = $this->readAmbiguity($row, $i + 1);
+        }
+
+        foreach ($this->list('risks') as $i => $row) {
+            $this->notes[] = $this->readRisk($row, $i + 1);
+        }
+
+        foreach ($this->list('changes') as $i => $row) {
+            $this->changes[] = $this->readChange($row, $i + 1);
+        }
     }
 
     public function moduleInfo(string $prefix): array
@@ -71,12 +94,12 @@ class JsonDocument extends Document
 
         foreach ($rows as $row) {
             if ($row['result'] === 'blocked') {
-                $list = ['work_item' => 'stories', 'requirement' => 'requirements', 'test_case' => 'test_cases'][$row['type']];
+                $list = array_flip(self::LISTS)[$row['type']];
                 unset($payload[$list][$row['line'] - 1]);
             }
         }
 
-        foreach (self::LISTS as $list) {
+        foreach (array_keys(self::LISTS) as $list) {
             $payload[$list] = array_values($payload[$list] ?? []);
         }
 
@@ -193,6 +216,83 @@ class JsonDocument extends Document
         return $this->entry('test_case', $row['tc_id'] ?? null, $line, $row['scenario'] ?? null, null, $attributes, $error, ['scenario', 'platform']);
     }
 
+    /** @return Entry */
+    private function readAmbiguity(mixed $row, int $line): array
+    {
+        $error = $this->problem($row, [
+            'amb_id' => ['required', 'string', 'max:60', self::AMB_ID],
+            'question' => ['string', 'max:20000'],
+            'impact' => self::TEXT,
+            'level' => ['nullable', 'string'],
+            'assumption' => self::TEXT,
+            'status' => ['string'],
+            'status_note' => ['nullable', 'string', 'max:255'],
+            'conclusion' => self::TEXT,
+        ]);
+        $row = is_array($row) ? $row : [];
+        $attributes = [];
+
+        if ($error === null) {
+            $texts = $this->texts($row, ['question', 'impact', 'assumption', 'status_note', 'conclusion']);
+            $attributes = ['kind' => 'ambiguity', 'code' => $row['amb_id'], ...(array_key_exists('question', $texts) ? ['title' => $texts['question']] : []), ...$texts];
+            unset($attributes['question']);
+
+            if (isset($row['status'])) {
+                $attributes['status'] = $this->choice(NoteStatus::tryFrom(strtolower($row['status'])), 'status', $row['status'], $error);
+            }
+
+            if (array_key_exists('level', $row)) {
+                $attributes['level'] = $row['level'] === null ? null : $this->choice(NoteLevel::tryFrom(strtolower(trim($row['level']))), 'level', $row['level'], $error);
+            }
+        }
+
+        $entry = $this->entry('ambiguity', $row['amb_id'] ?? null, $line, $row['question'] ?? null, null, $attributes, $error, ['title']);
+
+        // tên trường của bên gọi là question
+        return [...$entry, 'required' => $entry['required'] === [] ? [] : ['question']];
+    }
+
+    /** @return Entry */
+    private function readRisk(mixed $row, int $line): array
+    {
+        $error = $this->problem($row, [
+            'risk_id' => ['required', 'string', 'max:60', self::RISK_ID],
+            'title' => ['string', 'max:20000'],
+            'description' => self::TEXT,
+            'mitigation' => self::TEXT,
+        ]);
+        $row = is_array($row) ? $row : [];
+        $attributes = $error === null ? ['kind' => 'risk', 'code' => $row['risk_id'], ...$this->texts($row, ['title', 'description', 'mitigation'])] : [];
+
+        return $this->entry('risk', $row['risk_id'] ?? null, $line, $row['title'] ?? null, null, $attributes, $error, ['title']);
+    }
+
+    /** @return Change */
+    private function readChange(mixed $row, int $line): array
+    {
+        $error = $this->problem($row, [
+            'module' => ['required', 'string', 'max:30', 'regex:/^[A-Z][A-Z0-9]*$/'],
+            'date' => ['required', 'string', 'date_format:Y-m-d'],
+            'summary' => ['required', 'string', 'max:20000'],
+            'type' => ['nullable', 'string', 'max:100'],
+            'source' => self::TEXT,
+            'affected_requirements' => self::TEXT,
+            'affected_test_cases' => self::TEXT,
+        ]);
+        $row = is_array($row) ? $row : [];
+
+        return [
+            'line' => $line,
+            'module' => is_string($row['module'] ?? null) ? mb_substr($row['module'], 0, 30) : null,
+            'title' => is_string($row['summary'] ?? null) ? mb_substr(MarkdownTables::plain($row['summary']), 0, 200) : '',
+            'attributes' => $error !== null ? [] : [
+                'changed_on' => $row['date'], 'type' => null, 'source' => null, 'affected_requirements' => null, 'affected_test_cases' => null,
+                ...$this->texts($row, ['type', 'source', 'affected_requirements', 'affected_test_cases', 'summary']),
+            ],
+            'error' => $error,
+        ];
+    }
+
     /**
      * Lỗi đầu tiên của một dòng, null nếu hợp lệ.
      *
@@ -238,7 +338,7 @@ class JsonDocument extends Document
         return $out;
     }
 
-    private function choice(Platform|RiskLevel|Priority|Automation|RequirementStatus|null $value, string $field, string $given, ?string &$error): ?string
+    private function choice(Platform|RiskLevel|Priority|Automation|RequirementStatus|NoteStatus|NoteLevel|null $value, string $field, string $given, ?string &$error): ?string
     {
         if ($value === null) {
             $error ??= Message::get('bad_value', ['column' => $field, 'value' => mb_substr($given, 0, 30)]);

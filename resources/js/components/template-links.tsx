@@ -17,7 +17,7 @@ export default function TemplateLinks({
     return (
         <div className="flex flex-wrap items-center gap-3">
             {kinds.map((kind) => (
-                <Button key={kind} variant="slate" size="sm" asChild>
+                <Button key={kind} size="sm" asChild>
                     {/* tải file: đi thẳng tới server, không qua Inertia */}
                     <a
                         href={`/projects/${projectCode}/imports/templates/${kind}`}

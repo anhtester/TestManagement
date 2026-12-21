@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Enums\ProjectRole;
 use App\Http\Controllers\Controller;
+use App\Ingest\ReviewLimits;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\MembershipService;
@@ -98,6 +99,20 @@ class ProjectController extends Controller
         ]));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.updated')]);
+
+        return back();
+    }
+
+    /** Ngưỡng chờ duyệt của lô API / MCP trong project này. Đúng bằng mức chung thì không lưu riêng. */
+    public function reviewLimits(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('update', $project);
+        $limits = array_map(intval(...), $request->validate(array_map(
+            fn (array $range) => ['required', 'integer', "between:{$range[0]},{$range[1]}"], ReviewLimits::RANGES,
+        )));
+
+        $project->update(['review_limits' => $limits == ReviewLimits::defaults() ? null : $limits]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.review_limits_saved')]);
 
         return back();
     }

@@ -47,14 +47,18 @@ function query(filters: Record<string, string>): Record<string, string> {
 /** Link mở một mục ở màn requirement hoặc test case từ màn khác */
 export function assetUrl(
     project: string,
-    page: 'requirements' | 'test-cases',
+    page:
+        | 'requirements'
+        | 'test-cases'
+        | 'requirements/ambiguities'
+        | 'requirements/risks',
     filters: Record<string, string>,
 ): string {
     return `/projects/${project}/${page}?${new URLSearchParams(query(filters))}`;
 }
 
 /**
- * Khung chung của màn Requirement và Test case: cây module, ô tìm, bộ lọc, danh sách và chi tiết cạnh nhau.
+ * Khung chung của màn Requirement, Test case, AMB và RISK: cây module, ô tìm, bộ lọc, danh sách và chi tiết cạnh nhau.
  * Mọi trạng thái nằm trên địa chỉ trang nên gửi link là người khác thấy đúng như vậy.
  */
 export default function AssetBrowser<T extends Row>({
@@ -112,7 +116,7 @@ export default function AssetBrowser<T extends Row>({
 
     const apply = (next: Record<string, string>) =>
         router.get(url, query({ ...filters, q, ...next }), {
-            only: ['filters', 'items', 'item', 'coverage'],
+            only: ['filters', 'items', 'item', 'coverage', 'waiting'],
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -259,17 +263,19 @@ export default function AssetBrowser<T extends Row>({
                                 }
                             />
                         </div>
-                        <Button
-                            variant="outline"
-                            aria-expanded={showFilters}
-                            aria-controls="asset-filters"
-                            data-test="toggle-filters"
-                            onClick={() => setShowFilters((s) => !s)}
-                        >
-                            <ListFilter />
-                            {t('assets.filters')}
-                            {active > 0 && ` (${active})`}
-                        </Button>
+                        {filterKeys.length > 0 && (
+                            <Button
+                                variant="outline"
+                                aria-expanded={showFilters}
+                                aria-controls="asset-filters"
+                                data-test="toggle-filters"
+                                onClick={() => setShowFilters((s) => !s)}
+                            >
+                                <ListFilter />
+                                {t('assets.filters')}
+                                {active > 0 && ` (${active})`}
+                            </Button>
+                        )}
                         {filtered && (
                             <Button
                                 variant="ghost"

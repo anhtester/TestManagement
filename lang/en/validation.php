@@ -198,6 +198,10 @@ return [
     */
 
     'attributes' => [
+        'updated_rows' => 'existing items edited',
+        'module_percent' => 'share of module test cases',
+        'module_min_rows' => 'minimum test cases',
+        'deprecated_rows' => 'items moved to Deprecated',
         'job_title' => 'job title',
         'avatar' => 'avatar',
     ],

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
@@ -14,7 +15,7 @@ use App\Models\WorkItem;
  */
 class TrashPolicy
 {
-    public function restore(User $user, Requirement|TestCase|WorkItem $item): bool
+    public function restore(User $user, Requirement|TestCase|WorkItem|ModuleNote $item): bool
     {
         if ($item->purged_at !== null || $item->deleted_at === null) {
             return false;

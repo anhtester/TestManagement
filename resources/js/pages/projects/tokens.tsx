@@ -14,6 +14,8 @@ import type { FormEvent } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import ReviewLimits from '@/components/review-limits';
+import type { Limits } from '@/components/review-limits';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import {
@@ -278,6 +280,8 @@ export default function Tokens({
     days,
     trustedMaxDays,
     apiUrl,
+    limits,
+    defaultLimits,
     tokens,
 }: {
     project: ProjectSummary;
@@ -287,6 +291,8 @@ export default function Tokens({
     days: number[];
     trustedMaxDays: number;
     apiUrl: string;
+    limits: Limits;
+    defaultLimits: Limits;
     tokens: TokenRow[];
 }) {
     const t = useT();
@@ -481,6 +487,12 @@ export default function Tokens({
                         </ul>
                     )}
                 </section>
+                <ReviewLimits
+                    project={project.code}
+                    limits={limits}
+                    defaults={defaultLimits}
+                    canEdit={can.update}
+                />
                 <section className="card grid gap-4">
                     <Heading
                         variant="small"

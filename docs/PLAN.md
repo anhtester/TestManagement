@@ -163,7 +163,8 @@ Ba điểm then chốt:
 | Thư mục module + prefix | `modules` | Prefix duy nhất trong project |
 | `STORY-<MODULE>-<nn>` | `work_items` (`type = story`) | Mã gốc lưu ở `external_code` |
 | `REQ-<MODULE>-<nn>` | `requirements` + `requirement_versions` | Kèm AC, nguồn, trạng thái; `story_id` trỏ `work_items` |
-| `AMB-…`, `RISK-…` | `ambiguities`, `risks` | Đánh số riêng từng module; gắn Story hoặc Epic |
+| `AMB-…`, `RISK-…` | `module_notes` (`kind` = `ambiguity` · `risk`) + `module_note_versions` | Đánh số riêng từng module, mã không cấp lại; gắn Story hoặc Epic ở giai đoạn 3 |
+| Bảng "Nhật ký Thay đổi" của module | `requirement_changes` | Dòng không có mã: nhận ra bằng ngày, nguồn, REQ ảnh hưởng, loại |
 | Dòng bảng test case | `test_cases` + `test_case_versions` | Nhiều-nhiều với requirements; lưu nền tảng, nhóm, vòng, tags |
 | Checklist | `checklists` + `checklist_items` | Snapshot, không sửa tại chỗ |
 | Mốc release, test plan | `milestones`, `test_plans` | Tiêu chí exit có cấu trúc |
@@ -272,7 +273,7 @@ Giữ nguyên: `projects`, `modules`, `test_cases`, `requirement_test_case`, c�
 | `id`, `code` | `code` là mã lô (ULID), trả về cho bên gọi, hiện trên giao diện |
 | `project_id`, `module_id` (null) | |
 | `source` | `upload_md` · `upload_xlsx` · `api` · `mcp` |
-| `kind` | `requirements` · `test_cases` · `stories` · `work_items` · `bugs` · `execution_report` · `results` |
+| `kind` | `requirements` · `test_cases` · `stories` · `notes` · `work_items` · `bugs` · `execution_report` · `results` |
 | `token_id` (null), `user_id` | Token đã dùng và **người sở hữu token**; tải file thì chỉ có `user_id` |
 | `agent`, `model` (null) | Bên gọi tự khai: `claude-code`, `codex`, `antigravity`, tên model. Là cờ nguồn gốc, không dùng để phân quyền |
 | `idempotency_key` (null) | `unique(token_id, idempotency_key)`. Gửi lại cùng khoá trả về kết quả của lô cũ, không ghi lần hai |
@@ -440,7 +441,7 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - Bàn phím là chính: Ctrl+K tìm mọi thứ, phím tắt P / F / B / S chấm kết quả khi chạy test.
 - **UI Kit làm nền từ đầu**: mọi màu, cỡ chữ, khoảng cách, bo góc, đổ bóng và kích thước control (nút, ô nhập, dòng bảng, badge, icon) lấy từ một bộ design token duy nhất. Màn hình chỉ ghép component của UI Kit, không đặt giá trị cứng, để tone màu và kích cỡ đồng nhất trên mọi trang.
 - **Chuyển sáng / tối**: người dùng tự chọn sáng, tối hoặc theo hệ thống; lưu theo tài khoản. Hai chế độ dùng chung bộ token.
-- **Cùng hệ AT UI kit của AnhTester LMS**: **nút chính** xanh da trời `#008AEE` = hành động chính (mỗi màn hình 1 nút; người dùng đổi được màu, thay cam LMS từ 21-12-2026), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link), đỏ = nguy hiểm, slate = xuất file. Màu đậm chỉ cho điểm nhấn nhỏ; mảng lớn để trung tính.
+- **Cùng hệ AT UI kit của AnhTester LMS**: **nút chính** xanh da trời `#008AEE` = hành động chính (mỗi màn hình 1 nút; người dùng đổi được màu, thay cam LMS từ 21-12-2026), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link), đỏ = nguy hiểm. Màu đậm chỉ cho điểm nhấn nhỏ; mảng lớn để trung tính.
 - **Màu đang chọn đổi được**: Xanh dương (mặc định), Xanh lá logo, Teal, Chàm, Tím. Màu nút chính chọn riêng: Xanh da trời (mặc định) và 10 màu khác; màu kết quả Pass / Fail / Blocked / Skip cố định.
 - **Rê chuột: mọi nút chỉ đậm lại, không đổi màu.**
 - **Không dùng control của hệ điều hành**: dropdown, chọn ngày, chọn file, ô tick, radio, tooltip đều tự vẽ theo UI Kit và dùng được bằng bàn phím.
@@ -670,7 +671,7 @@ Lý do của thứ tự:
 | 9 | Bug có bộ trạng thái riêng (New, Reopened, Won't fix…) hay dùng chung | **Dùng chung** bộ 6 trạng thái; kết luận xử lý ghi ở `bug_details.resolution` (fixed, won't fix, duplicate, cannot reproduce). Ánh xạ khi nhập: 🔴 Đang mở → To Do, 🟡 Chờ retest → Testing, đã đóng → Done |
 | 10 | Epic khi nhập từ repo skills (repo không có mã Epic) | Không tự tạo. Story nhập vào chưa thuộc Epic nào; người dùng gom Epic trên web |
 | 11 | Thư viện đọc / ghi Excel (thêm công nghệ mới vào stack) | `openspout/openspout`: nhẹ, đọc theo dòng, hợp shared hosting. Phương án khác: `phpoffice/phpspreadsheet` (nặng hơn, nhiều tính năng hơn) |
-| 12 | Ngưỡng "thay đổi lớn" khiến lô của token thường phải chờ duyệt | Lô sửa **trên 200 bản ghi đã có**, hoặc trên 30% test case của một module. Tạo mới không tính. Chỉnh được theo project |
+| 12 | Ngưỡng "thay đổi lớn" khiến lô của token thường phải chờ duyệt | Lô sửa **trên 200 bản ghi đã có**, hoặc trên 30% và ít nhất 10 test case của một module. Tạo mới không tính. Project Manager chỉnh theo project ở tab API |
 | 13 | "Deprecated hàng loạt" là từ mấy dòng | Từ **10 test case / requirement** trong một lô. Dưới mức đó ghi thẳng, vì gắn `@Deprecated` là việc thường ngày của repo skills |
 | 14 | Bug do agent mở sau lần chạy: vào Kanban ngay hay chờ người xác nhận (plan gốc: chờ xác nhận) | Theo quyết định ghi thẳng: **vào ngay** ở To Do, gắn cờ nguồn gốc AI và lọc được "chưa ai xác nhận" |
 | 15 | Giới hạn tần suất và cỡ lô của cổng AI | Mặc định 60 lần gọi ghi / phút / token, 500 dòng hoặc 2 MB mỗi lô. Chỉnh trong `.env` theo sức hosting |

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
   - primary (xanh da trời, người dùng đổi được): hành động chính, MỖI MÀN HÌNH 1 NÚT. "default" = primary để giữ API shadcn.
   - accent (màu đang chọn): hành động phụ, đi tiếp, lọc.
   - success / ghost-success (xanh lá): duyệt, xác nhận, phục hồi. destructive / ghost-danger (đỏ): xoá, gỡ, khoá.
-  - neutral (xám, viền nhẹ): Huỷ, Đóng, Quay lại. outline / soft / ghost: hành động phụ. slate: xuất file.
+  - neutral (xám, viền nhẹ): Huỷ, Đóng, Quay lại. outline / soft / ghost: hành động phụ. Xuất file, tải file: default.
   Rê chuột: chỉ đậm lại (kit tự lo).
 */
 const buttonVariants = cva("btn", {
@@ -28,7 +28,6 @@ const buttonVariants = cva("btn", {
       success: "btn-success",
       "ghost-success": "btn-ghost-success",
       info: "btn-info",
-      slate: "btn-slate",
       link: "btn-link",
     },
     size: {

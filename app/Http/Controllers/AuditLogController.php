@@ -61,7 +61,7 @@ class AuditLogController extends Controller
         abort_unless(isset(AuditTrail::PROJECT_ITEMS[$type]), 404);
 
         // vai trò bị tắt quyền xem requirement / test case thì cũng không xem được lịch sử của chúng
-        abort_unless($request->user()->canInProject($project, $type === 'work_item' ? 'project.view' : $type.'.view'), 403);
+        abort_unless($request->user()->canInProject($project, ['work_item' => 'project.view', 'module_note' => 'requirement.view'][$type] ?? $type.'.view'), 403);
 
         $model = AuditTrail::PROJECT_ITEMS[$type];
         $item = $model::withTrashed()->where('project_id', $project->id)->findOrFail($id);

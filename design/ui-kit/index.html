@@ -182,7 +182,7 @@
         <div class="card role"><button class="btn btn-accent" type="button" style="justify-self:start" data-i18n="btn.filter">Lọc kết quả</button><strong>Xanh dương: đang chọn</strong><p>Nút phụ, bộ lọc, tab, mục menu, link. Người dùng đổi được ở Cài đặt giao diện.</p></div>
         <div class="card role"><button class="btn btn-success" type="button" style="justify-self:start" data-i18n="btn.approve">Duyệt</button><strong>Xanh lá: đồng ý</strong><p>Duyệt, xác nhận, phục hồi. Khác với Lưu / Tạo dùng màu nút chính.</p></div>
         <div class="card role"><button class="btn btn-danger" type="button" style="justify-self:start" data-i18n="btn.revoke">Thu hồi token</button><strong>Đỏ: nguy hiểm</strong><p>Thu hồi, huỷ, từ chối. Luôn kèm hộp xác nhận.</p></div>
-        <div class="card role"><button class="btn btn-slate" type="button" style="justify-self:start" data-i18n="btn.export">Xuất Excel</button><strong>Slate: trung tính tối</strong><p>Xuất file, in, sao chép.</p></div>
+        <div class="card role"><button class="btn btn-primary" type="button" style="justify-self:start" data-i18n="btn.export">Xuất Excel</button><strong>Nút chính: xuất file, tải file</strong><p>Xuất Excel, CSV, tải file mẫu. Dùng luôn màu nút chính, không có nút đen.</p></div>
       </div>
       <div class="card stack" style="margin-top:var(--space-4)">
         <div class="card-title">Tone phụ cho icon thẻ số liệu, nhãn, biểu đồ</div>
@@ -200,7 +200,7 @@
           <div class="tone-tile"><span class="stat__icon tone-red"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Đỏ</div>
           <div class="tone-tile"><span class="stat__icon tone-slate"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>Slate</div>
         </div>
-        <p class="note">Ô icon dùng đúng gradient của LMS (chỉ trang trí, chữ nằm bên cạnh). Nút xanh dương, đỏ, slate đạt tương phản 4.5:1; nút cam dùng đúng màu LMS, chữ đậm kèm bóng chữ.</p>
+        <p class="note">Ô icon dùng đúng gradient của LMS (chỉ trang trí, chữ nằm bên cạnh). Nút xanh dương, đỏ đạt tương phản 4.5:1; nút cam dùng đúng màu LMS, chữ đậm kèm bóng chữ.</p>
       </div>
     </section>
 
@@ -338,7 +338,7 @@
         <div class="row">
           <button class="btn btn-info" type="button" data-i18n="btn.preview">Xem trước</button>
           <button class="btn btn-danger" type="button" data-tm-open="dlg-revoke" data-i18n="btn.revoke">Thu hồi token</button>
-          <button class="btn btn-slate" type="button" data-i18n="btn.export">Xuất Excel</button>
+          <button class="btn btn-primary" type="button" data-i18n="btn.export">Xuất Excel</button>
           <button class="btn" type="button" disabled data-i18n="btn.locked">Đang khoá</button>
           <button class="btn btn-icon" type="button" data-i18n-label="btn.filter" data-i18n-tip="btn.filter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
           <button class="btn btn-primary" type="button" id="btn-loading"><span class="spinner" hidden></span><span class="btn-label" data-i18n="btn.save">Lưu thay đổi</span></button>
@@ -488,6 +488,21 @@
         </div>
         <details class="accordion" open><summary>Nhóm B · Đăng nhập thành công (6 test case)<svg class="i i-sm dropdown__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="accordion__body">CRM_LOGIN_TC_005 đến CRM_LOGIN_TC_010</div></details>
         <details class="accordion"><summary>Nhóm C · Dữ liệu đầu vào (11 test case)<svg class="i i-sm dropdown__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="accordion__body">CRM_LOGIN_TC_011 đến CRM_LOGIN_TC_021</div></details>
+      </div>
+    </section>
+
+    <section class="section" id="tim-nhanh" aria-labelledby="h-tn">
+      <h2 id="h-tn">Tìm nhanh Ctrl+K</h2>
+      <p class="lede">Mở từ ô tìm trên thanh đầu trang hoặc phím Ctrl+K. Kết quả chia theo loại, mục đang trỏ tô màu đang chọn; đi bằng phím mũi tên.</p>
+      <div class="card palette" style="padding:0;max-width:672px">
+        <div class="palette__head" style="padding-right:var(--space-4)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input class="palette__input" type="text" value="đăng nhập" aria-label="Tìm nhanh"></div>
+        <div class="palette__list">
+          <div class="palette__label">Requirement</div>
+          <div class="palette__item" data-selected="true"><span class="palette__text"><span class="row"><strong class="mono">REQ-LOGIN-06</strong><span class="palette__meta">CRM</span></span><span>Đăng nhập bằng email và mật khẩu</span></span></div>
+          <div class="palette__item"><span class="palette__text"><span class="row"><strong class="mono">REQ-LOGIN-07</strong><span class="palette__meta">CRM</span></span><span>Báo lỗi khi đăng nhập sai</span></span></div>
+          <p class="palette__note">Còn nữa, gõ thêm để thu hẹp</p>
+        </div>
+        <div class="palette__foot">Dùng phím mũi tên để chọn, Enter để mở, Esc để đóng.</div>
       </div>
     </section>
 
@@ -643,7 +658,7 @@ const COLORS = [
   ['--accent','Màu đang chọn: chữ, link, icon'],['--accent-bg','Màu đang chọn: nền nhạt'],['--accent-line','Màu đang chọn: viền nhạt'],
   ['--sel-1','Màu đang chọn: gradient (điểm sáng)'],['--sel-2','Màu đang chọn: gradient (điểm đậm)'],
   ['--primary-1','Nút chính (điểm sáng)'],['--primary-2','Nút chính (điểm đậm)'],
-  ['--info-1','Nút thông tin'],['--danger-1','Nút nguy hiểm'],['--slate-1','Nút trung tính tối'],
+  ['--info-1','Nút thông tin'],['--danger-1','Nút nguy hiểm'],
   ['--pass','Chữ Pass'],['--pass-bg','Nền badge Pass'],['--fail','Chữ Fail, lỗi'],['--fail-bg','Nền badge Fail'],
   ['--block','Chữ Blocked'],['--block-bg','Nền badge Blocked'],['--skip','Chữ Skipped'],['--skip-bg','Nền badge Skipped, pill trung tính'],
   ['--chart-1','Biểu đồ: chuỗi 1 (xanh dương)'],['--chart-2','Biểu đồ: chuỗi 2 (mint)'],['--chart-pass','Biểu đồ: pass'],['--chart-fail','Biểu đồ: fail'],['--chart-block','Biểu đồ: blocked'],['--chart-idle','Biểu đồ: skip, chưa chạy']

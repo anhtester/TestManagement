@@ -7,12 +7,14 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Projects\ImportController;
 use App\Http\Controllers\Projects\MemberController;
 use App\Http\Controllers\Projects\ModuleController;
+use App\Http\Controllers\Projects\NoteController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\RequirementController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TokenController;
 use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
+use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
 // Ứng dụng nội bộ: trang gốc vào thẳng Tổng quan (chưa đăng nhập thì middleware auth đưa sang trang đăng nhập)
@@ -27,10 +29,14 @@ Route::middleware(['guest', 'throttle:10,1'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 
+    // Ctrl+K
+    Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
+
     Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+    Route::patch('projects/{project}/review-limits', [ProjectController::class, 'reviewLimits'])->name('projects.review-limits');
 
     Route::post('projects/{project}/modules', [ModuleController::class, 'store'])->name('projects.modules.store');
     Route::patch('projects/{project}/modules/{module}', [ModuleController::class, 'update'])->name('projects.modules.update');
@@ -44,10 +50,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Xem requirement, test case; ?open=<mã> mở chi tiết bên phải
     Route::get('projects/{project}/requirements', [RequirementController::class, 'index'])->name('projects.requirements.index');
+    Route::get('projects/{project}/requirements/ambiguities', [NoteController::class, 'ambiguities'])->name('projects.ambiguities.index');
+    Route::get('projects/{project}/requirements/risks', [NoteController::class, 'risks'])->name('projects.risks.index');
+    Route::get('projects/{project}/requirements/changes', [NoteController::class, 'changes'])->name('projects.changes.index');
     Route::get('projects/{project}/test-cases', [TestCaseController::class, 'index'])->name('projects.test-cases.index');
     Route::patch('projects/{project}/requirements/{reqId}/story', [RequirementController::class, 'story'])->name('projects.requirements.story');
     Route::patch('projects/{project}/test-cases/{tcId}/review', [TestCaseController::class, 'review'])->name('projects.test-cases.review');
-    Route::get('projects/{project}/versions/{type}/{id}', [VersionController::class, 'index'])->whereIn('type', ['requirement', 'test_case'])->whereNumber('id')->name('projects.versions');
+    Route::get('projects/{project}/versions/{type}/{id}', [VersionController::class, 'index'])->whereIn('type', ['requirement', 'test_case', 'module_note'])->whereNumber('id')->name('projects.versions');
 
     Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');
     Route::get('projects/{project}/audit/export', [AuditLogController::class, 'exportProject'])->middleware('throttle:10,1')->name('projects.audit.export');

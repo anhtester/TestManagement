@@ -166,7 +166,7 @@ export default function AuditIndex({
                             {t('audit.clear')}
                         </Button>
                     )}
-                    <Button variant="slate" asChild>
+                    <Button asChild>
                         {/* tải file: đi thẳng tới server, không qua Inertia */}
                         <a
                             href={`${url}/export?${new URLSearchParams(toQuery(filters))}`}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Http\Controllers\Controller;
 use App\Ingest\PushService;
+use App\Ingest\ReviewLimits;
 use App\Models\ApiToken;
 use App\Models\IngestBatch;
 use App\Models\Project;
@@ -40,6 +41,8 @@ class TokenController extends Controller
             'days' => config('ingest.token.days'),
             'trustedMaxDays' => config('ingest.token.trusted_max_days'),
             'apiUrl' => url('/api/v1'),
+            'limits' => ReviewLimits::for($project),
+            'defaultLimits' => ReviewLimits::defaults(),
             'tokens' => $tokens->map(fn (ApiToken $t) => [
                 'id' => $t->id,
                 'name' => $t->name,

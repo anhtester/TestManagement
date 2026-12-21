@@ -134,12 +134,13 @@ class PushService
     }
 
     /**
-     * Vì sao lô phải chờ duyệt, null nếu ghi thẳng được. Ngưỡng ở config/ingest.php.
+     * Vì sao lô phải chờ duyệt, null nếu ghi thẳng được. Ngưỡng của project: ReviewLimits.
      *
      * @param  FileReport  $plan
      */
     private function reviewReason(Project $project, JsonDocument $document, array $plan): ?string
     {
+        $limits = ReviewLimits::for($project);
         $updated = array_values(array_filter($plan['rows'], fn ($row) => $row['result'] === 'updated'));
         $deprecating = [];
 
@@ -152,11 +153,11 @@ class PushService
         $deprecated = array_filter($updated, fn ($row) => isset($deprecating[$row['type'].':'.$row['key']])
             && array_intersect($row['changed'], ['is_deprecated', 'status']) !== []);
 
-        if (count($deprecated) >= config('ingest.review.deprecated_rows')) {
+        if (count($deprecated) >= $limits['deprecated_rows']) {
             return 'bulk_deprecate';
         }
 
-        if (count($updated) > config('ingest.review.updated_rows')) {
+        if (count($updated) > $limits['updated_rows']) {
             return 'over_threshold';
         }
 
@@ -165,6 +166,7 @@ class PushService
             fn ($row) => explode('_', $row['key'])[1] ?? '',
             array_filter($updated, fn ($row) => $row['type'] === 'test_case'),
         ));
+        $changed = array_filter($changed, fn (int $count) => $count >= $limits['module_min_rows']);
 
         if ($changed === []) {
             return null;
@@ -175,7 +177,7 @@ class PushService
             ->selectRaw('modules.prefix as prefix, count(*) as total')->groupBy('modules.prefix')->pluck('total', 'prefix');
 
         foreach ($changed as $prefix => $count) {
-            if ($count * 100 > (int) ($totals[$prefix] ?? 0) * config('ingest.review.module_percent')) {
+            if ($count * 100 > (int) ($totals[$prefix] ?? 0) * $limits['module_percent']) {
                 return 'over_threshold';
             }
         }

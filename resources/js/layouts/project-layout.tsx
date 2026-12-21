@@ -1,19 +1,10 @@
 import { Link, setLayoutProps } from '@inertiajs/react';
-import {
-    FileInput,
-    FileText,
-    History,
-    KeyRound,
-    LayoutGrid,
-    ListChecks,
-    Trash2,
-    Users,
-} from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
+import { projectTabs } from '@/lib/project-tabs';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 /** Khung trang trong một project: tiêu đề + menu con (Tổng quan, Requirement, Test case, Thành viên…). */
@@ -55,56 +46,7 @@ export default function ProjectLayout({
             { title: project.code, href: base },
         ],
     });
-    const tabs = [
-        {
-            href: base,
-            label: t('projects.tab.overview'),
-            icon: LayoutGrid,
-            show: true,
-        },
-        {
-            href: `${base}/requirements`,
-            label: t('projects.tab.requirements'),
-            icon: FileText,
-            show: can.viewRequirements,
-        },
-        {
-            href: `${base}/test-cases`,
-            label: t('projects.tab.test_cases'),
-            icon: ListChecks,
-            show: can.viewTestCases,
-        },
-        {
-            href: `${base}/members`,
-            label: t('projects.tab.members'),
-            icon: Users,
-            show: true,
-        },
-        {
-            href: `${base}/imports`,
-            label: t('projects.tab.imports'),
-            icon: FileInput,
-            show: true,
-        },
-        {
-            href: `${base}/tokens`,
-            label: t('projects.tab.tokens'),
-            icon: KeyRound,
-            show: can.tokens,
-        },
-        {
-            href: `${base}/audit`,
-            label: t('projects.tab.audit'),
-            icon: History,
-            show: can.viewAudit,
-        },
-        {
-            href: `${base}/trash`,
-            label: t('projects.tab.trash'),
-            icon: Trash2,
-            show: true,
-        },
-    ].filter((tab) => tab.show);
+    const tabs = projectTabs(project.code, can);
 
     return (
         <div className="p-4 md:p-6">
@@ -130,7 +72,7 @@ export default function ProjectLayout({
                             aria-current={active ? 'page' : undefined}
                         >
                             <tab.icon className="size-5" aria-hidden="true" />
-                            {tab.label}
+                            {t(tab.label)}
                         </Link>
                     );
                 })}

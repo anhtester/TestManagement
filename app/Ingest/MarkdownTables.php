@@ -26,6 +26,11 @@ class MarkdownTables
                 $fenced = ! $fenced;
             }
 
+            // dòng trống lọt vào giữa bảng: các dòng sau vẫn thuộc bảng đó, bỏ đi là mất dữ liệu mà không ai biết
+            if ($line === '' && ! $fenced) {
+                continue;
+            }
+
             if ($fenced || ! str_starts_with($line, '|')) {
                 if ($table !== null) {
                     $tables[] = $table;

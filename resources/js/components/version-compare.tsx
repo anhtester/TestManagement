@@ -24,6 +24,8 @@ const VALUE_PREFIX: Record<string, string> = {
     priority: 'assets.level',
     risk_level: 'assets.level',
     automation: 'assets.automation',
+    level: 'notes.level',
+    kind: 'audit.value',
 };
 
 function toText(
@@ -57,7 +59,7 @@ export default function VersionCompare({
     id,
 }: {
     projectCode: string;
-    type: 'requirement' | 'test_case';
+    type: 'requirement' | 'test_case' | 'module_note';
     id: number;
 }) {
     const t = useT();

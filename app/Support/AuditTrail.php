@@ -6,6 +6,7 @@ use App\Models\ApiToken;
 use App\Models\AuditLog;
 use App\Models\IngestBatch;
 use App\Models\Module;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\Role;
@@ -38,6 +39,7 @@ class AuditTrail
         'requirement' => ['created', 'updated', 'deleted', 'restored'],
         'test_case' => ['created', 'updated', 'deleted', 'restored'],
         'work_item' => ['created', 'updated', 'deleted', 'restored'],
+        'module_note' => ['created', 'updated', 'deleted', 'restored'],
         'trash' => ['restored', 'purged'],
         'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
         'token' => ['token_created', 'token_trusted', 'token_untrusted', 'token_revoked'],
@@ -45,7 +47,7 @@ class AuditTrail
     ];
 
     /** Đối tượng có mã riêng trong project */
-    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class];
+    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class];
 
     /** Giá trị lọc "người làm" cho dòng không gắn tài khoản nào */
     public const SYSTEM = 'system';
@@ -121,6 +123,7 @@ class AuditTrail
             Module::class => Module::withTrashed()->where('prefix', 'like', $like)->select('id'),
             Requirement::class => Requirement::withTrashed()->where('req_id', 'like', $like)->select('id'),
             TestCase::class => TestCase::withTrashed()->where('tc_id', 'like', $like)->select('id'),
+            ModuleNote::class => ModuleNote::withTrashed()->where('code', 'like', $like)->select('id'),
         ];
 
         // mã ticket ghép từ mã project và số thứ tự
@@ -165,6 +168,7 @@ class AuditTrail
             Requirement::class => 'requirement',
             TestCase::class => 'test_case',
             WorkItem::class => 'work_item',
+            ModuleNote::class => 'module_note',
             IngestBatch::class => 'ingest',
             ApiToken::class => 'token',
             default => null,
@@ -189,6 +193,7 @@ class AuditTrail
             $subject instanceof Requirement => $subject->req_id,
             $subject instanceof TestCase => $subject->tc_id,
             $subject instanceof WorkItem => $subject->key(),
+            $subject instanceof ModuleNote => $subject->code,
             // lô gọi qua API không có tên file: dùng mã lô
             $subject instanceof IngestBatch => $subject->file_name !== null ? basename($subject->file_name) : $subject->code,
             $subject instanceof ApiToken => $subject->name,

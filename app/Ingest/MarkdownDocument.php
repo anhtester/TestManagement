@@ -3,13 +3,15 @@
 namespace App\Ingest;
 
 use App\Enums\Automation;
+use App\Enums\NoteLevel;
+use App\Enums\NoteStatus;
 use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\RequirementStatus;
 use App\Enums\RiskLevel;
 
 /**
- * Một file Markdown của repo skills → story, requirement, test case (docs/PLAN.md mục 2.2).
+ * Một file Markdown của repo skills → story, requirement, test case, AMB, RISK, nhật ký thay đổi (docs/PLAN.md mục 2.2).
  * Nhận theo CỘT của bảng, không theo tên file: requirement còn nằm ở stories/story_*.md và file index,
  * test case còn nằm ở parts/part_*.md. File không có bảng nào hợp thì isEmpty() = true.
  *
@@ -26,6 +28,13 @@ class MarkdownDocument extends Document
     private const REQUIREMENT_COLUMNS = [
         'REQ ID', 'Tên yêu cầu', 'Mô tả', 'Acceptance Criteria', 'Trạng thái', 'Cập nhật lần cuối', 'Nguồn',
     ];
+
+    /** Trạng thái, Kết luận chỉ có ở file index của module; báo cáo phân tích ticket không có hai cột này */
+    private const AMBIGUITY_COLUMNS = ['Mã', 'Câu hỏi', 'Nguy cơ', 'Mức độ', 'Assumption tạm'];
+
+    private const RISK_COLUMNS = ['Mã', 'Rủi ro', 'Mô tả', 'Mitigation'];
+
+    private const CHANGE_COLUMNS = ['Ngày', 'Nguồn', 'REQ ảnh hưởng', 'Loại', 'Tóm tắt thay đổi', 'TC cần xử lý'];
 
     private const STORY = '/\bSTORY(?:-[A-Z0-9]+)+-\d+\b/';
 
@@ -50,6 +59,9 @@ class MarkdownDocument extends Document
                 in_array('TC ID', $headers, true) && in_array('Test Steps', $headers, true) => $this->readTestCases($table),
                 in_array('REQ ID', $headers, true) && in_array('Acceptance Criteria', $headers, true) => $this->readRequirements($table),
                 in_array('Story ID', $headers, true) && in_array('Tên Story', $headers, true) => $this->readStories($table),
+                in_array('Câu hỏi', $headers, true) && in_array('Assumption tạm', $headers, true) => $this->readNotes($table, 'ambiguity', self::AMBIGUITY_COLUMNS),
+                in_array('Rủi ro', $headers, true) && in_array('Mitigation', $headers, true) => $this->readNotes($table, 'risk', self::RISK_COLUMNS),
+                in_array('Ngày', $headers, true) && in_array('Tóm tắt thay đổi', $headers, true) => $this->readChanges($table),
                 default => null,
             };
         }
@@ -236,6 +248,103 @@ class MarkdownDocument extends Document
     }
 
     /**
+     * @param  Table  $table
+     * @param  list<string>  $columns
+     */
+    private function readNotes(array $table, string $kind, array $columns): void
+    {
+        if ($this->missingColumns($table, $columns)) {
+            return;
+        }
+
+        $name = $kind === 'risk' ? 'Rủi ro' : 'Câu hỏi';
+
+        foreach ($table['rows'] as $row) {
+            $c = $row['cells'];
+            $id = MarkdownTables::plain($c['Mã'] ?? '');
+            $error = $row['error'];
+            $attributes = [];
+
+            if ($error === null) {
+                $attributes = ['kind' => $kind, 'code' => $id, 'title' => self::text($c[$name])];
+                $attributes += $kind === 'risk'
+                    ? ['description' => self::text($c['Mô tả']), 'mitigation' => self::text($c['Mitigation'])]
+                    : $this->ambiguity($c, $error);
+
+                if (! preg_match($kind === 'risk' ? '/^RISK(-[A-Z0-9]+)+-\d+$/' : '/^AMB(-[A-Z0-9]+)+-\d+$/', $id)) {
+                    $error = Message::get('bad_note_id', ['example' => $kind === 'risk' ? 'RISK-LOGIN-01' : 'AMB-LOGIN-01']);
+                } elseif ($attributes['title'] === null) {
+                    $error = Message::get('empty_cell', ['column' => $name]);
+                }
+            }
+
+            $this->notes[] = $this->entry($kind, $id, $row, $c[$name] ?? '', null, $attributes, $error);
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $c
+     * @return array<string, string|null>
+     */
+    private function ambiguity(array $c, ?string &$error): array
+    {
+        $level = self::text($c['Mức độ']);
+        $status = trim((string) preg_replace('/[❓✅⏭]\x{FE0F}?/u', '', MarkdownTables::plain($c['Trạng thái'] ?? '')));
+
+        return [
+            'impact' => self::text($c['Nguy cơ']),
+            'level' => $level === null ? null : $this->choice(NoteLevel::fromCell(MarkdownTables::plain($level)), 'Mức độ', $c, $error),
+            'assumption' => self::text($c['Assumption tạm']),
+            // bảng không có hai cột này thì giữ câu trả lời đang có
+            ...(isset($c['Trạng thái']) ? ['status' => NoteStatus::fromCell($c['Trạng thái'])->value, 'status_note' => self::text(mb_substr($status, 0, 255))] : []),
+            ...(isset($c['Kết luận']) ? ['conclusion' => self::text($c['Kết luận'])] : []),
+        ];
+    }
+
+    /** @param  Table  $table */
+    private function readChanges(array $table): void
+    {
+        if ($this->missingColumns($table, self::CHANGE_COLUMNS)) {
+            return;
+        }
+
+        foreach ($table['rows'] as $row) {
+            $c = $row['cells'];
+            $error = $row['error'];
+            $attributes = [];
+
+            if ($error === null) {
+                $valid = preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', MarkdownTables::plain($c['Ngày']), $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3]);
+                $attributes = [
+                    'changed_on' => $valid ? "{$m[3]}-{$m[2]}-{$m[1]}" : null,
+                    'type' => self::text(mb_substr(MarkdownTables::plain($c['Loại']), 0, 100)),
+                    'source' => self::text($c['Nguồn']),
+                    'affected_requirements' => self::text($c['REQ ảnh hưởng']),
+                    'affected_test_cases' => self::text($c['TC cần xử lý']),
+                    'summary' => self::text($c['Tóm tắt thay đổi']),
+                ];
+                $error = match (true) {
+                    ! $valid => Message::get('bad_date', ['value' => mb_substr($c['Ngày'], 0, 30)]),
+                    $attributes['summary'] === null => Message::get('empty_cell', ['column' => 'Tóm tắt thay đổi']),
+                    default => null,
+                };
+            }
+
+            $this->changes[] = [
+                'line' => $row['line'], 'module' => $this->module['prefix'] ?? null,
+                'title' => mb_substr(MarkdownTables::plain($c['Tóm tắt thay đổi'] ?? ''), 0, 200),
+                'attributes' => $attributes, 'error' => $error,
+            ];
+        }
+    }
+
+    /** Ô ghi "—" là ô trống */
+    private static function text(string $cell): ?string
+    {
+        return in_array(trim($cell), ['', '—', '-', '–'], true) ? null : $cell;
+    }
+
+    /**
      * "REQ-LOGIN-01 → 05 · **36** · **37**" → 01, 02, 03, 04, 05, 36, 37 (giữ số chữ số như trong tài liệu).
      *
      * @return list<string>
@@ -346,7 +455,7 @@ class MarkdownDocument extends Document
      *
      * @param  array<string, string>  $cells
      */
-    private function choice(RiskLevel|Priority|Automation|null $value, string $column, array $cells, ?string &$error): ?string
+    private function choice(RiskLevel|Priority|Automation|NoteLevel|null $value, string $column, array $cells, ?string &$error): ?string
     {
         if ($value === null) {
             $error ??= Message::get('bad_value', ['column' => $column, 'value' => mb_substr($cells[$column], 0, 30)]);
