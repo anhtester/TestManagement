@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Boxes, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import Progress from '@/components/runs/progress';
@@ -73,7 +74,7 @@ function ModuleDialog({
                         : t('projects.module_add')}
                 </DialogTitle>
                 <DialogDescription>
-                    {t('projects.module_help')}
+                    <CodeText text={t('projects.module_help')} />
                 </DialogDescription>
                 <Form
                     action={
@@ -107,11 +108,13 @@ function ModuleDialog({
                                     }
                                 />
                                 <p id="prefix-help" className="help">
-                                    {t(
-                                        locked
-                                            ? 'projects.prefix_locked'
-                                            : 'projects.prefix_help',
-                                    )}
+                                    <CodeText
+                                        text={t(
+                                            locked
+                                                ? 'projects.prefix_locked'
+                                                : 'projects.prefix_help',
+                                        )}
+                                    />
                                 </p>
                                 <InputError message={errors.prefix} />
                             </div>
@@ -148,7 +151,9 @@ function ModuleDialog({
                                     }
                                 />
                                 <p id="folder-help" className="help">
-                                    {t('projects.folder_help')}
+                                    <CodeText
+                                        text={t('projects.folder_help')}
+                                    />
                                 </p>
                                 <InputError message={errors.folder} />
                             </div>

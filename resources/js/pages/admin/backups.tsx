@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { DatabaseBackup, Download, Info, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import { fileSize } from '@/components/tickets/attachments';
@@ -120,8 +121,14 @@ export default function Backups({ backups }: { backups: Backup[] }) {
                     <div className="callout callout-blue">
                         <Info className="i" aria-hidden="true" />
                         <div className="grid gap-1">
-                            <span>{t('admin.backups.help')}</span>
-                            <span>{t('admin.backups.help_restore')}</span>
+                            <span>
+                                <CodeText text={t('admin.backups.help')} />
+                            </span>
+                            <span>
+                                <CodeText
+                                    text={t('admin.backups.help_restore')}
+                                />
+                            </span>
                         </div>
                     </div>
                     <section className="card grid gap-4">

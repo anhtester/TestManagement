@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { FolderKanban, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import RolePill from '@/components/role-pill';
@@ -57,7 +58,7 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
             <DialogContent className="sm:max-w-2xl">
                 <DialogTitle>{t('projects.create')}</DialogTitle>
                 <DialogDescription>
-                    {t('projects.create_description')}
+                    <CodeText text={t('projects.create_description')} />
                 </DialogDescription>
                 <Form
                     action="/projects"
@@ -86,7 +87,9 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
                                         }
                                     />
                                     <p id="code-help" className="help">
-                                        {t('projects.code_help')}
+                                        <CodeText
+                                            text={t('projects.code_help')}
+                                        />
                                     </p>
                                     <InputError message={errors.code} />
                                 </div>
@@ -125,7 +128,9 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
                                         }
                                     />
                                     <p id="ns-help" className="help">
-                                        {t('projects.namespace_help')}
+                                        <CodeText
+                                            text={t('projects.namespace_help')}
+                                        />
                                     </p>
                                     <InputError message={errors.namespace} />
                                 </div>

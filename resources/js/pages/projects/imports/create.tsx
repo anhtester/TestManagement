@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { FileText, FolderOpen, TriangleAlert, Upload } from 'lucide-react';
 import { useState } from 'react';
+import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
 import ImportRows, {
     ResultFilter,
@@ -255,10 +256,16 @@ export default function ImportCreate({
                                 </span>
                                 <span className="file__body">
                                     <span className="file__title">
-                                        {t(`imports.pick_${kind}`)}
+                                        <CodeText
+                                            text={t(`imports.pick_${kind}`)}
+                                        />
                                     </span>
                                     <span className="file__meta">
-                                        {t(`imports.pick_${kind}_help`)}
+                                        <CodeText
+                                            text={t(
+                                                `imports.pick_${kind}_help`,
+                                            )}
+                                        />
                                     </span>
                                 </span>
                             </label>
@@ -373,7 +380,9 @@ export default function ImportCreate({
                                         </div>
                                         {file.status === 'denied' && (
                                             <p className="text-[var(--fail)]">
-                                                {file.message}
+                                                <CodeText
+                                                    text={file.message ?? ''}
+                                                />
                                             </p>
                                         )}
                                         {file.errors.map((e) => (
@@ -381,7 +390,7 @@ export default function ImportCreate({
                                                 key={e}
                                                 className="text-[var(--fail)]"
                                             >
-                                                {e}
+                                                <CodeText text={e} />
                                             </p>
                                         ))}
                                         {(file.needs_platform ||

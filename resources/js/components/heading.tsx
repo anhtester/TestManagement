@@ -1,4 +1,5 @@
 import type { InertiaLinkProps } from '@inertiajs/react';
+import CodeText from '@/components/code-text';
 import BackButton from '@/components/back-button';
 
 /**
@@ -23,7 +24,11 @@ export default function Heading({
         return (
             <header className="grid gap-1">
                 <h3>{title}</h3>
-                {description && <p className="muted">{description}</p>}
+                {description && (
+                    <p className="muted">
+                        <CodeText text={description} />
+                    </p>
+                )}
             </header>
         );
     }
@@ -37,7 +42,9 @@ export default function Heading({
                         <h1>{title}</h1>
                     </div>
                     {description && (
-                        <p className="page-head__sub">{description}</p>
+                        <p className="page-head__sub">
+                            <CodeText text={description} />
+                        </p>
                     )}
                 </div>
             </div>

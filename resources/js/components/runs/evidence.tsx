@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Images } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
 import { AttachmentList, FileButton } from '@/components/tickets/attachments';
 import { Button } from '@/components/ui/button';
@@ -217,7 +218,7 @@ export function BulkEvidence({
             <DialogContent className="max-h-[92svh] overflow-y-auto">
                 <DialogTitle>{t('runs.bulk_evidence')}</DialogTitle>
                 <DialogDescription>
-                    {t('runs.bulk_evidence_help')}
+                    <CodeText text={t('runs.bulk_evidence_help')} />
                 </DialogDescription>
                 <div className="justify-self-start">
                     <FileButton

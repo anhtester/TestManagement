@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import CodeText from '@/components/code-text';
 import { Button } from '@/components/ui/button';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ImportResult, ImportStats } from '@/types/import';
@@ -187,7 +188,7 @@ export default function ImportRows({ rows }: { rows: RowView[] }) {
                                                         : undefined
                                                 }
                                             >
-                                                {row.message}
+                                                <CodeText text={row.message} />
                                             </span>
                                         )}
                                         {row.changed &&

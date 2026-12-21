@@ -41,6 +41,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - Font: **Inter** cho giao diện, JetBrains Mono cho mã (người dùng chốt 21-12-2026); luôn tải đủ bộ `latin` và `vietnamese` (`vite.config.ts`).
 - **Chữ từ 16px trở lên ở mọi nơi**, kể cả badge, nhãn cột, chữ phụ, ô nhập. Phân cấp bằng màu, độ đậm, chữ in hoa. Trang HTML để đọc (lộ trình, báo cáo): nội dung chính 18px.
 - Không cắt chữ bằng "…": chữ dài thì xuống dòng; ô nhập tên dài dùng `textarea[data-autosize]`.
+- **Tên file, đường dẫn, lệnh, mã nằm trong câu phải tô nổi** (người dùng yêu cầu 22-12-2026): đặt giữa hai dấu `` ` `` trong `lang/*.json` và hiện bằng `components/code-text.tsx` (`.code-inline`). `Heading`, `ConfirmDialog`, `InputError` và toast đã tự làm; chỗ khác phải bọc `<CodeText>`, nếu không dấu sẽ lộ ra.
 - Hai đoạn chữ cạnh nhau phải có khoảng cách (gap); không để nhãn và số dính nhau.
 - Nhãn luôn sát ô của nó: khối lưới chứa nhãn – ô – gợi ý đặt `align-content: start`, vì thẻ cùng hàng bị kéo cao bằng nhau sẽ làm lưới chia khoảng trống thừa vào giữa (đã gặp 20-12-2026). Nút / icon trong ô (mắt, kính lúp, mũi tên, lịch) nằm giữa chiều cao ô.
 - Popover có bề rộng riêng (lịch) thì không kéo theo bề rộng ô; canh mép trái ô.

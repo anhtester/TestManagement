@@ -1,3 +1,4 @@
+import CodeText from '@/components/code-text';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -33,7 +34,9 @@ export default function ConfirmDialog({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent>
                 <DialogTitle>{title}</DialogTitle>
-                <DialogDescription>{description}</DialogDescription>
+                <DialogDescription>
+                    <CodeText text={description} />
+                </DialogDescription>
                 <DialogFooter className="gap-2">
                     <Button variant="neutral" onClick={onClose}>
                         {t('common.cancel')}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CodeText from '@/components/code-text';
 import CopyBox from '@/components/copy-box';
 import { useT } from '@/lib/i18n';
 
@@ -72,7 +73,9 @@ export default function AgentSetup({
                     ))}
                 </div>
             )}
-            <p>{t(`tokens.setup.${current}`)}</p>
+            <p>
+                <CodeText text={t(`tokens.setup.${current}`)} />
+            </p>
             <CopyBox text={snippet(current, url, token)} />
         </div>
     );

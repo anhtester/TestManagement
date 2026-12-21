@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CirclePlay, FileInput, FilterX, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import CodeText from '@/components/code-text';
 import { PlatformLabel } from '@/components/asset-pills';
 import FilterSelect from '@/components/filter-select';
 import Pager from '@/components/pager';
@@ -89,7 +90,9 @@ export default function RunIndex({
                             <strong className="text-[var(--text)]">
                                 {t('runs.empty')}
                             </strong>
-                            <span>{t('runs.empty_help')}</span>
+                            <span>
+                                <CodeText text={t('runs.empty_help')} />
+                            </span>
                             <span className="flex flex-wrap justify-center gap-3">
                                 {can.import && (
                                     <Button variant="outline" asChild>

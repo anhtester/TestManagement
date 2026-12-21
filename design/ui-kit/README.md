@@ -57,7 +57,7 @@ Rà soát 20-12-2026 trên toàn bộ class `at-*` của `at-ui.css`.
 | `at-stat` + `__icon--{tone}`, `__more` | `.stat`, `.tone-*`, `.stat__more` | Có |
 | `at-metrics` | `.metrics` | Có |
 | `at-tabs`, `at-tabs--{tone}`, `at-tab` | `.seg`, `.seg-accent`, `.tabs` | Có |
-| `at-pill`, `at-count`, `at-tag`, `at-code` | `.pill-*`, `.count`, `.tag`, `.code-chip` | Có |
+| `at-pill`, `at-count`, `at-tag`, `at-code` | `.pill-*`, `.count`, `.tag`, `.code-chip`, `.code-inline` (trong câu) | Có |
 | `at-ico` | `.ico-*` | Có |
 | `at-input`, `at-field-*`, `at-search` | `.input`, `.field`, `.help`, `.error-text`, `.input-icon` | Có |
 | `at-select2` | `select[data-tm-select]` | Có, có ô tìm từ 8 lựa chọn |
