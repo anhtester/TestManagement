@@ -11,7 +11,7 @@ Máy cần Node 20 trở lên, repo skills, và ít nhất một agent **đã đ
 1. Trên web: dự án → tab **Agent** → **Runner** → **Thêm runner**. Token chỉ hiện một lần.
 2. Ghi vào `.env` ở gốc repo skills:
 
-   ```
+   ```ini
    TM_URL=https://tm.example.com
    TM_RUNNER_TOKEN=<token>
    ```

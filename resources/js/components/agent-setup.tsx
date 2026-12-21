@@ -14,6 +14,12 @@ type Agent = (typeof AGENTS)[number][0];
 
 const NAME = 'testmanagement';
 
+const LANGUAGES: Record<Agent, string> = {
+    'claude-code': 'bash',
+    codex: 'toml',
+    antigravity: 'json',
+};
+
 /** Cấu hình theo tài liệu chính thức của từng agent (docs/MCP.md) */
 function snippet(agent: Agent, url: string, token: string): string {
     switch (agent) {
@@ -76,7 +82,10 @@ export default function AgentSetup({
             <p>
                 <CodeText text={t(`tokens.setup.${current}`)} />
             </p>
-            <CopyBox text={snippet(current, url, token)} />
+            <CopyBox
+                text={snippet(current, url, token)}
+                language={LANGUAGES[current]}
+            />
         </div>
     );
 }

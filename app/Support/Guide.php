@@ -13,6 +13,9 @@ class Guide
     /** tên trên địa chỉ => file */
     public const FILES = ['api' => 'API.md', 'mcp' => 'MCP.md', 'runner' => 'RUNNER.md'];
 
+    /** Tên hiện ở đầu khung mã; ngôn ngữ khác thì viết hoa (JSON, TOML). Giống languageLabel() trong resources/js/lib/highlight.ts */
+    private const LABELS = ['' => '', 'bash' => 'Bash', 'ini' => '.env'];
+
     /** Địa chỉ mẫu viết trong tài liệu, thay bằng địa chỉ thật của hệ thống để chép là chạy được */
     private const SAMPLE_URLS = ['https://tm.example.com', '&lt;địa chỉ hệ thống&gt;', '&lt;system address&gt;'];
 
@@ -48,14 +51,18 @@ class Guide
             $html = str_replace('href="'.$file.'"', 'href="/guides/'.$page.'"', $html);
         }
 
-        $copy = '<button type="button" class="btn btn-outline btn-sm" data-copy>'.e(__('common.copy')).'</button>';
+        $copy = '<button type="button" class="codebox__copy" data-copy><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>'.e(__('common.copy')).'</span></button>';
+        $html = (string) preg_replace_callback(
+            '~<pre><code(?: class="language-([\w-]+)")?>~',
+            fn (array $m): string => '<div class="codebox"><div class="codebox__bar"><span>'.e(self::LABELS[$m[1] ?? ''] ?? Str::upper($m[1] ?? '')).'</span>'.$copy.'</div>'.$m[0],
+            $html,
+        );
 
         return [
             'html' => strtr($html, [
                 '<table>' => '<div class="table-wrap" tabindex="0"><table class="table">',
                 '</table>' => '</table></div>',
-                '<pre>' => '<div class="doc__code"><pre>',
-                '</pre>' => '</pre>'.$copy.'</div>',
+                '</pre>' => '</pre></div>',
             ]),
             'sections' => $sections,
         ];

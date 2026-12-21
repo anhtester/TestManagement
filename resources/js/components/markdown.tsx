@@ -1,6 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
+import { highlight } from '@/lib/highlight';
 import { cellToMarkdown, isBlank } from '@/lib/markdown';
 import { cn } from '@/lib/utils';
 
@@ -50,6 +51,22 @@ function markMentions(text: string, names: string[]): string {
 
 const BLOCK: Components = {
     ...BASE,
+    // khối ```json, ```sql…: tô màu; `mã` trong câu và khối không ghi ngôn ngữ thì để nguyên
+    code: ({ className, children }) => {
+        const html =
+            typeof children === 'string'
+                ? highlight(
+                      children.replace(/\n$/, ''),
+                      /language-([\w-]+)/.exec(className ?? '')?.[1],
+                  )
+                : null;
+
+        return html === null ? (
+            <code>{children}</code>
+        ) : (
+            <code dangerouslySetInnerHTML={{ __html: html }} />
+        );
+    },
     // đường dẫn tương đối trỏ vào file trong repo skills, bấm vào đây sẽ hỏng: để chữ thường
     a: ({ href, children }) =>
         href && EXTERNAL.test(href) ? (

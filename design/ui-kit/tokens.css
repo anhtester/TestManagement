@@ -129,6 +129,9 @@
   --indigo-bg: #E0E7FF; --indigo-ink: #4338CA;
   --pink-bg: #FCE7F3;   --pink-ink: #BE185D;
 
+  /* Tô màu mã (highlight.js), đạt 4.5:1 trên --sunken; cố định, không đổi theo màu đang chọn */
+  --code-key: #1D4ED8; --code-string: #166534; --code-number: #9A3412; --code-keyword: #6D28D9; --code-comment: #526075;
+
   /* Biểu đồ: mảng lớn không dùng xanh logo chói (theo LMS) */
   --chart-pass: #4CAF6A;
   --chart-fail: #E5534B;
@@ -143,6 +146,7 @@
   --bg: #0F131B;
   --surface: #161B26;
   --sunken: #1E2533;
+  --code-key: #93C5FD; --code-string: #86EFAC; --code-number: #FDBA74; --code-keyword: #C4B5FD; --code-comment: #9AA7BB;
   --side: #121722;
   --border: #273042;
   --border-strong: #3A4558;

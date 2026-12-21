@@ -11,7 +11,7 @@ The machine needs Node 20 or later, the skills repo, and at least one agent that
 1. On the web: project → **Agents** tab → **Runners** → **Add runner**. The token is shown only once.
 2. Put these in `.env` at the root of the skills repo:
 
-   ```
+   ```ini
    TM_URL=https://tm.example.com
    TM_RUNNER_TOKEN=<token>
    ```

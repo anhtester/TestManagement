@@ -75,12 +75,14 @@ function SetupDialog({
                     </p>
                     <CopyBox
                         test="runner-env"
+                        language="env"
                         text={`TM_URL=${serverUrl}\nTM_RUNNER_TOKEN${suffix(namespace)}=${token}`}
                     />
                 </div>
                 <div className="grid gap-2">
                     <p>{t('runners.step_run')}</p>
                     <CopyBox
+                        language="bash"
                         text={`node scripts/test-management/tm-runner.mjs${namespace ? ` --system ${namespace}` : ''}`}
                     />
                 </div>

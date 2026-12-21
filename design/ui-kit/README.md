@@ -79,6 +79,7 @@ Rà soát 20-12-2026 trên toàn bộ class `at-*` của `at-ui.css`.
 | `at-bulkbar` | `.bulkbar` | Có |
 | `at-timeline` | `.timeline` | Có |
 | — | `.runlog` (nhật ký chạy của agent) | Có |
+| — | `.codebox` (khung mã, nút Sao chép trong khung), `.hljs-*` (tô màu) | Có |
 | `at-accordion` | `details.accordion` | Có |
 | `at-progress`, `at-progress-list` | `.progress`, `.progress-list` | Có |
 | `at-row`, `at-cell`, `at-dl`, `at-kv` | `.detail-grid`, `.cell-title`, `.cell-meta` | Có ở mức cơ bản |

@@ -487,6 +487,7 @@ export default function Tokens({
                         description={t('tokens.usage_help')}
                     />
                     <CopyBox
+                        language="bash"
                         text={`curl -H "Authorization: Bearer <TOKEN>" -H "Accept: application/json" ${apiUrl}/me`}
                     />
                     <GuideLink guide="api" />

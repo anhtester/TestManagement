@@ -436,6 +436,7 @@ Laravel và React nối với nhau bằng Inertia.js: trang viết bằng React,
 | Style | Tailwind CSS |
 | Bộ component | shadcn/ui (dựng trên Radix UI) |
 | Icon | lucide-react |
+| Tô màu mã | highlight.js, chỉ nạp ngôn ngữ cần dùng (`resources/js/lib/highlight.ts`) |
 | Bảng test case hàng nghìn dòng | TanStack Table + TanStack Virtual (chưa cần tới: danh sách phân trang ở server) |
 | Biểu đồ dashboard | Recharts |
 | Bảng lệnh nhanh Ctrl+K | cmdk |

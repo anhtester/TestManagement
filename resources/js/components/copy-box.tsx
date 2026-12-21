@@ -1,37 +1,51 @@
 import { Check, Copy } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { highlight, languageLabel } from '@/lib/highlight';
 import { useT } from '@/lib/i18n';
 
-/** Chuỗi dài (token, lệnh) kèm nút sao chép */
+/** Khung mã (UI Kit .codebox) có nút sao chép nằm trong khung: lệnh, cấu hình, token */
 export default function CopyBox({
     text,
     test,
+    language,
 }: {
     text: string;
     test?: string;
+    /** bash, json, env…: hiện tên và tô màu; bỏ trống với giá trị một dòng như token */
+    language?: string;
 }) {
     const t = useT();
     const [copied, copy] = useClipboard();
+    const html = highlight(text, language);
+    const done = copied === text;
+    const button = (
+        <button
+            type="button"
+            className="codebox__copy"
+            onClick={() => void copy(text)}
+        >
+            {done ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            {t(done ? 'common.copied' : 'common.copy')}
+        </button>
+    );
 
     return (
-        <div className="grid gap-3">
-            <code
-                className="block rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--sunken)] p-3 [overflow-wrap:anywhere] whitespace-pre-wrap"
-                data-test={test}
-            >
-                {text}
-            </code>
-            <div>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void copy(text)}
-                >
-                    {copied === text ? <Check /> : <Copy />}
-                    {t(copied === text ? 'common.copied' : 'common.copy')}
-                </Button>
-            </div>
+        <div className={language ? 'codebox' : 'codebox codebox--line'}>
+            {language && (
+                <div className="codebox__bar">
+                    <span>{languageLabel(language)}</span>
+                    {button}
+                </div>
+            )}
+            <pre>
+                <code
+                    data-test={test}
+                    {...(html === null
+                        ? { children: text }
+                        : { dangerouslySetInnerHTML: { __html: html } })}
+                />
+            </pre>
+            {!language && button}
         </div>
     );
 }

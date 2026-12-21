@@ -1,8 +1,11 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Bot, Code, MonitorCog } from 'lucide-react';
+import { useMemo } from 'react';
 import type { MouseEvent } from 'react';
 import Heading from '@/components/heading';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { useScrollSpy } from '@/hooks/use-scroll-spy';
+import { highlightHtml } from '@/lib/highlight';
 import { useT } from '@/lib/i18n';
 
 const GUIDES = [
@@ -23,6 +26,8 @@ export default function Guide({
 }) {
     const t = useT();
     const [, copy] = useClipboard();
+    const [reading, pick] = useScrollSpy(sections.map((s) => s.id));
+    const content = useMemo(() => ({ __html: highlightHtml(html) }), [html]);
 
     // nút Sao chép và link sang hướng dẫn khác nằm trong HTML của server nên bắt chung ở khung ngoài
     const onClick = (e: MouseEvent<HTMLElement>) => {
@@ -31,13 +36,16 @@ export default function Guide({
         const link = target.closest<HTMLAnchorElement>('a[href^="/guides/"]');
 
         if (button) {
-            const text = button.previousElementSibling?.textContent ?? '';
+            const text =
+                button.closest('.codebox')?.querySelector('pre')?.textContent ??
+                '';
+            const label = button.querySelector('span');
 
             void copy(text.trimEnd()).then((ok) => {
-                if (ok) {
-                    button.textContent = t('common.copied');
+                if (ok && label) {
+                    label.textContent = t('common.copied');
                     setTimeout(() => {
-                        button.textContent = t('common.copy');
+                        label.textContent = t('common.copy');
                     }, 2000);
                 }
             });
@@ -85,7 +93,17 @@ export default function Guide({
                             <ul>
                                 {sections.map(({ id, title }) => (
                                     <li key={id}>
-                                        <a href={`#${id}`}>{title}</a>
+                                        <a
+                                            href={`#${id}`}
+                                            aria-current={
+                                                reading === id
+                                                    ? 'location'
+                                                    : undefined
+                                            }
+                                            onClick={() => pick(id)}
+                                        >
+                                            {title}
+                                        </a>
                                     </li>
                                 ))}
                             </ul>
@@ -96,7 +114,7 @@ export default function Guide({
                             className="card doc"
                             data-test="guide"
                             onClick={onClick}
-                            dangerouslySetInnerHTML={{ __html: html }}
+                            dangerouslySetInnerHTML={content}
                         />
                     </div>
                 </div>
