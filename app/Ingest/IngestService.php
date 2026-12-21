@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * - một dòng lỗi không làm hỏng cả lô; mỗi file là một lô, hoàn tác được cả lô;
  * - xem trước (preview) và ghi (apply) đi cùng một đường tính, nên con số xem trước đúng với kết quả ghi.
  *
- * @phpstan-import-type Entry from MarkdownDocument
+ * @phpstan-import-type Entry from Document
  *
  * @phpstan-type PlannedRow array{type: string, key: string, line: int, title: string, result: string, message: string|null, changed: list<string>, suspect: bool, warnings: list<string>}
  * @phpstan-type FileReport array{path: string, status: string, message: string|null, platform: string|null, needs_platform: bool, stats: array<string, int>, new_modules: list<string>, errors: list<string>, rows: list<PlannedRow>, batch: string|null}
@@ -32,6 +32,8 @@ class IngestService
     private bool $write = false;
 
     private bool $acceptSuspects = false;
+
+    private Origin $origin;
 
     /** @var array<string, Module> prefix => module; module chưa ghi thì chưa có id */
     private array $modules = [];
@@ -51,7 +53,7 @@ class IngestService
     /**
      * Xem trước: không ghi gì vào cơ sở dữ liệu.
      *
-     * @param  list<MarkdownDocument>  $documents
+     * @param  list<Document>  $documents
      * @return list<FileReport>
      */
     public function preview(Project $project, User $user, array $documents, bool $acceptSuspects = false): array
@@ -60,12 +62,12 @@ class IngestService
     }
 
     /**
-     * @param  list<MarkdownDocument>  $documents
+     * @param  list<Document>  $documents
      * @return list<FileReport>
      */
-    public function apply(Project $project, User $user, array $documents, bool $acceptSuspects = false): array
+    public function apply(Project $project, User $user, array $documents, bool $acceptSuspects = false, ?Origin $origin = null): array
     {
-        $reports = $this->run($project, $user, $documents, $acceptSuspects, write: true);
+        $reports = $this->run($project, $user, $documents, $acceptSuspects, write: true, origin: $origin);
         $this->relink($project);
 
         return $reports;
@@ -97,7 +99,7 @@ class IngestService
             $batch->update(['status' => 'reverted', 'reverted_by' => $user->id, 'reverted_at' => now()]);
             $this->relink($batch->project);
             activity('ingest')->causedBy($user)->performedOn($batch)->event('batch_reverted')
-                ->withProperties(['file' => $batch->file_name, ...$count])->log('batch_reverted');
+                ->withProperties([...array_filter(['file' => $batch->file_name]), ...$count])->log('batch_reverted');
 
             return $count;
         });
@@ -135,17 +137,18 @@ class IngestService
     }
 
     /**
-     * @param  list<MarkdownDocument>  $documents
+     * @param  list<Document>  $documents
      * @return list<FileReport>
      */
-    private function run(Project $project, User $user, array $documents, bool $acceptSuspects, bool $write): array
+    private function run(Project $project, User $user, array $documents, bool $acceptSuspects, bool $write, ?Origin $origin = null): array
     {
+        $this->origin = $origin ?? new Origin;
         [$this->project, $this->user, $this->acceptSuspects, $this->write] = [$project, $user, $acceptSuspects, $write];
         $this->seen = $this->storyMap = [];
         $this->load($documents);
 
         // bảng Story trước (có tên chuẩn), rồi requirement, sau cùng là test case
-        $rank = fn (MarkdownDocument $d) => $d->storyOfRequirement !== [] ? 0 : ($d->requirements !== [] ? 1 : 2);
+        $rank = fn (Document $d) => $d->storyOfRequirement !== [] ? 0 : ($d->requirements !== [] ? 1 : 2);
         usort($documents, fn ($a, $b) => [$rank($a), $a->path] <=> [$rank($b), $b->path]);
 
         foreach ($documents as $document) {
@@ -153,12 +156,12 @@ class IngestService
         }
 
         return array_map(
-            fn (MarkdownDocument $d) => $write ? DB::transaction(fn () => $this->file($d)) : $this->file($d),
+            fn (Document $d) => $write ? DB::transaction(fn () => $this->file($d)) : $this->file($d),
             $documents,
         );
     }
 
-    /** @param  list<MarkdownDocument>  $documents */
+    /** @param  list<Document>  $documents */
     private function load(array $documents): void
     {
         $this->modules = $this->project->modules()->get()->keyBy('prefix')->all();
@@ -188,7 +191,7 @@ class IngestService
     }
 
     /** @return FileReport */
-    private function file(MarkdownDocument $d): array
+    private function file(Document $d): array
     {
         $report = [
             'path' => $d->path, 'status' => 'ready', 'message' => null, 'platform' => $d->platform?->value,
@@ -206,7 +209,6 @@ class IngestService
             return [...$report, 'status' => 'ignored', 'message' => Message::get('other_namespace', ['namespace' => $d->namespace() ?? 'docs/'])];
         }
 
-        $kind = $d->testCases !== [] ? 'test_cases' : ($d->requirements !== [] ? 'requirements' : 'stories');
         $denied = $this->denied($d);
 
         if ($denied !== null) {
@@ -214,11 +216,7 @@ class IngestService
         }
 
         $modulesBefore = $this->modules;
-        $batch = $this->write ? new IngestBatch([
-            'project_id' => $this->project->id, 'source' => 'upload_md', 'kind' => $kind, 'user_id' => $this->user->id,
-            'file_name' => mb_substr($d->path, -255), 'platform' => $d->platform?->value, 'status' => 'applied',
-        ]) : null;
-        $batch?->save();
+        $batch = $this->write ? $this->openBatch($d) : null;
         $items = [];
 
         foreach ($d->stories as $story) {
@@ -243,7 +241,30 @@ class IngestService
         return $report;
     }
 
-    private function denied(MarkdownDocument $d): ?string
+    public static function kind(Document $d): string
+    {
+        return $d->testCases !== [] ? 'test_cases' : ($d->requirements !== [] ? 'requirements' : 'stories');
+    }
+
+    /** Lô mới, hoặc lô đang chờ duyệt nay được ghi (bỏ các dòng "chờ duyệt" để ghi kết quả thật vào chỗ đó). */
+    private function openBatch(Document $d): IngestBatch
+    {
+        $batch = $this->origin->batch;
+
+        if ($batch !== null) {
+            $batch->items()->delete();
+
+            return $batch;
+        }
+
+        return IngestBatch::create([
+            ...$this->origin->batchAttributes(),
+            'project_id' => $this->project->id, 'kind' => self::kind($d), 'user_id' => $this->user->id,
+            'file_name' => $d->path === '' ? null : mb_substr($d->path, -255), 'platform' => $d->platform?->value, 'status' => 'applied',
+        ]);
+    }
+
+    private function denied(Document $d): ?string
     {
         foreach (['requirement' => $d->requirements !== [] || $d->stories !== [], 'test_case' => $d->testCases !== []] as $type => $has) {
             if ($has && ! $this->user->canInProject($this->project, $type.'.import')) {
@@ -264,7 +285,7 @@ class IngestService
     {
         $stats = $report['stats'];
 
-        if ($stats['created'] + $stats['updated'] + $stats['blocked'] === 0 && $report['errors'] === []) {
+        if (! $this->origin->keepsEmptyBatch() && $stats['created'] + $stats['updated'] + $stats['blocked'] === 0 && $report['errors'] === []) {
             $batch->delete();
 
             return null;
@@ -293,7 +314,7 @@ class IngestService
             'status' => $stats['created'] + $stats['updated'] + $stats['unchanged'] > 0 ? 'applied' : 'blocked',
         ]);
         activity('ingest')->causedBy($this->user)->performedOn($batch)->event('batch_applied')
-            ->withProperties(['file' => $batch->file_name, ...$stats])->log('batch_applied');
+            ->withProperties([...array_filter(['file' => $batch->file_name, 'agent' => $batch->agent, 'model' => $batch->model]), ...$stats])->log('batch_applied');
 
         return $batch->code;
     }
@@ -302,7 +323,7 @@ class IngestService
      * @param  array{code: string, title: string, line: int, canonical: bool}  $story
      * @return array{0: PlannedRow, 1: array<string, mixed>|null}
      */
-    private function story(array $story, MarkdownDocument $d, ?IngestBatch $batch): array
+    private function story(array $story, Document $d, ?IngestBatch $batch): array
     {
         $row = $this->row('work_item', $story['code'], $story['line'], $story['title']);
         $prefix = $this->prefix($story['code'], 'STORY');
@@ -374,7 +395,7 @@ class IngestService
      * @param  Entry  $entry
      * @return array{0: PlannedRow, 1: array<string, mixed>|null}
      */
-    private function record(array $entry, MarkdownDocument $d, ?IngestBatch $batch): array
+    private function record(array $entry, Document $d, ?IngestBatch $batch): array
     {
         $row = [...$this->row($entry['type'], $entry['key'], $entry['line'], $entry['title']), 'warnings' => $entry['warnings']];
         $blocked = fn (string $message, bool $suspect = false) => [[...$row, 'result' => 'blocked', 'message' => $message, 'suspect' => $suspect], null];
@@ -404,8 +425,18 @@ class IngestService
 
         $model = $this->existing[$id] ?? null;
 
+        // API chỉ gửi trường cần sửa: lấy tên đang có để người duyệt biết là mục nào
+        if ($row['title'] === '' && $model !== null) {
+            $row['title'] = mb_substr(MarkdownTables::plain((string) ($model instanceof TestCase ? $model->scenario : $model->title)), 0, 200);
+        }
+
         if ($model?->purged_at !== null) {
             return $blocked(Message::get('purged'));
+        }
+
+        // gọi API được phép chỉ gửi trường cần sửa, nhưng tạo mới thì phải đủ trường tối thiểu
+        if ($model === null && $entry['required'] !== []) {
+            return $blocked(Message::get('required', ['fields' => implode(', ', $entry['required'])]));
         }
 
         $trashed = $model?->deleted_at !== null;
@@ -421,7 +452,7 @@ class IngestService
             return $blocked((string) $problem);
         }
 
-        $attributes = [...$entry['attributes'], 'project_id' => $this->project->id, 'module_id' => $module->id, 'source_file' => mb_substr($d->path, -255)];
+        $attributes = [...$entry['attributes'], 'project_id' => $this->project->id, 'module_id' => $module->id, ...($d->path === '' ? [] : ['source_file' => mb_substr($d->path, -255)])];
 
         if ($entry['type'] === 'requirement') {
             $story = $this->stories[$entry['story'] ?? $this->storyMap[$entry['key']] ?? ''] ?? null;
@@ -445,7 +476,7 @@ class IngestService
                 $model->restoreFromTrash();
             }
 
-            $model->applyVersioned($attributes, 'upload', $this->user, $batch?->id);
+            $model->applyVersioned($attributes, $this->origin->changeSource(), $this->user, $batch?->id);
             $this->existing[$id] = $model;
         }
 
@@ -487,7 +518,7 @@ class IngestService
      *
      * @return array{0: Module|null, 1: string|null}
      */
-    private function module(string $prefix, MarkdownDocument $d): array
+    private function module(string $prefix, Document $d): array
     {
         if (isset($this->modules[$prefix])) {
             return [$this->modules[$prefix], null];
@@ -502,11 +533,8 @@ class IngestService
             return [null, Message::get('module_deleted', ['prefix' => $prefix])];
         }
 
-        $module = new Module([
-            'prefix' => $prefix,
-            'name' => $d->module !== null && $d->module['prefix'] === $prefix ? $d->module['name'] : $prefix,
-            'folder' => $d->folder(),
-        ]);
+        $info = $d->moduleInfo($prefix);
+        $module = new Module(['prefix' => $prefix, 'name' => $info['name'] ?? $prefix, 'folder' => $info['folder']]);
 
         if ($this->write) {
             $this->project->modules()->save($module);

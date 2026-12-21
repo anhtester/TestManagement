@@ -5,7 +5,9 @@ export type ImportResult =
     | 'unchanged'
     | 'blocked'
     | 'reverted'
-    | 'revert_skipped';
+    | 'revert_skipped'
+    | 'pending'
+    | 'rejected';
 
 export type ImportStats = Partial<
     Record<'created' | 'updated' | 'unchanged' | 'blocked', number>
@@ -48,5 +50,9 @@ export type ImportBatch = {
     status: string;
     stats: ImportStats;
     user: string | null;
+    /** Lô gọi qua API: token, agent, model */
+    token: string | null;
+    agent: string | null;
+    model: string | null;
     created_at: string | null;
 };

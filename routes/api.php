@@ -1,0 +1,26 @@
+<?php
+
+use App\Http\Controllers\Api\AssetController;
+use App\Http\Controllers\Api\BatchController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * REST API /api/v1 cho AI agent, CLI (docs/API.md). Chỉ nhận token của dự án, không nhận phiên đăng nhập web.
+ * Không có đường xoá, hoàn tác, duyệt lô hay quản lý token ở đây: những việc đó chỉ người làm trên web.
+ */
+Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['throttle:api-read', 'token:read'])->group(function () {
+        Route::get('me', [AssetController::class, 'me']);
+        Route::get('projects/{project}/modules', [AssetController::class, 'modules']);
+        Route::get('projects/{project}/stories', [AssetController::class, 'stories']);
+        Route::get('projects/{project}/requirements', [AssetController::class, 'requirements']);
+        Route::get('projects/{project}/requirements/{reqId}', [AssetController::class, 'requirement']);
+        Route::get('projects/{project}/test-cases', [AssetController::class, 'testCases']);
+        Route::get('projects/{project}/test-cases/{tcId}', [AssetController::class, 'testCase']);
+        Route::get('projects/{project}/batches/{code}', [BatchController::class, 'show']);
+    });
+
+    Route::middleware(['throttle:api-write', 'token:write'])->group(function () {
+        Route::post('projects/{project}/batches', [BatchController::class, 'store']);
+    });
+});

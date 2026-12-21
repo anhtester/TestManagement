@@ -4,24 +4,23 @@ namespace App\Http\Controllers\Projects;
 
 use App\Enums\Platform;
 use App\Enums\RequirementStatus;
+use App\Http\Controllers\Controller;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
-use Illuminate\Database\Eloquent\Builder;
+use App\Queries\RequirementQuery;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /** Xem requirement (docs/PLAN.md mục 4, hạng mục 2). Dữ liệu vào bằng đường nhập; màn này chỉ đọc. */
-class RequirementController extends AssetController
+class RequirementController extends Controller
 {
-    /** Giá trị "không có Story" của bộ lọc Story */
-    private const NO_STORY = 'none';
-
     public function index(Request $request, Project $project): Response
     {
         $this->authorize('viewRequirements', $project);
@@ -36,7 +35,35 @@ class RequirementController extends AssetController
             'coverage' => fn () => $this->coverage($project, $filters),
             'items' => fn () => $this->items($request, $project, $filters),
             'item' => fn () => $this->item($project, $user, $filters['open']),
+            // mọi Story của dự án, để gắn; chỉ gửi cho người sửa được
+            'stories' => fn () => $user->canInProject($project, 'requirement.edit') ? $this->stories($project) : null,
         ]);
+    }
+
+    /**
+     * Gắn requirement vào User Story, hoặc gỡ ra. Là trường quản lý nên sửa được trên web; tạo phiên bản mới nguồn web.
+     * Lần nhập sau có ghi Story cho requirement này thì theo file.
+     */
+    public function story(Request $request, Project $project, string $reqId): RedirectResponse
+    {
+        $this->authorize('editRequirements', $project);
+        $requirement = Requirement::query()->where('project_id', $project->id)->where('req_id', $reqId)->firstOrFail();
+        $data = $request->validate([
+            'story_id' => ['present', 'nullable', 'integer', Rule::exists('work_items', 'id')->where('project_id', $project->id)->where('type', 'story')->whereNull('deleted_at')],
+        ]);
+
+        $requirement->applyVersioned(['story_id' => $data['story_id'] === null ? null : (int) $data['story_id']], 'web', $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.story_saved', ['key' => $requirement->req_id])]);
+
+        return back();
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function stories(Project $project): array
+    {
+        return WorkItem::query()->where('project_id', $project->id)->where('type', 'story')
+            ->orderByRaw('length(external_code)')->orderBy('external_code')->get(['id', 'external_code', 'title', 'number'])
+            ->map(fn (WorkItem $s) => ['id' => $s->id, 'code' => $s->external_code ?? "{$project->code}-{$s->number}", 'title' => $s->title])->all();
     }
 
     /** @return array<string, string> */
@@ -87,7 +114,7 @@ class RequirementController extends AssetController
                         'name' => $s->title,
                         'count' => (int) $rows[$s->id]->total,
                     ])->values()->all(),
-                    ...($orphans > 0 ? [['key' => self::NO_STORY, 'code' => null, 'name' => null, 'count' => $orphans]] : []),
+                    ...($orphans > 0 ? [['key' => RequirementQuery::NO_STORY, 'code' => null, 'name' => null, 'count' => $orphans]] : []),
                 ],
             ];
         })->values()->all();
@@ -101,10 +128,10 @@ class RequirementController extends AssetController
      */
     private function coverage(Project $project, array $filters): array
     {
-        $query = $this->filtered($project, ['module' => $filters['module'], 'group' => $filters['group']])
+        $query = RequirementQuery::filtered($project, ['module' => $filters['module'], 'group' => $filters['group']])
             ->where('requirements.status', '!=', RequirementStatus::Deprecated);
 
-        return ['total' => (clone $query)->count(), 'covered' => $query->whereHas('testCases', $this->inUse(...))->count()];
+        return ['total' => (clone $query)->count(), 'covered' => $query->whereHas('testCases', RequirementQuery::inUse(...))->count()];
     }
 
     /**
@@ -113,11 +140,11 @@ class RequirementController extends AssetController
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = $this->pageOfIds($request, $this->filtered($project, $filters), 'req_id', ['title'], $filters['q'], $filters['open']);
+        $page = RequirementQuery::page($request, $project, $filters);
         $rows = Requirement::query()->whereIn('id', $page->items())
-            ->withCount(['testCases' => $this->inUse(...)])->get()->keyBy('id');
+            ->withCount(['testCases' => RequirementQuery::inUse(...)])->get()->keyBy('id');
 
-        return $this->present($page, fn (int $id) => [
+        return RequirementQuery::present($page, fn (int $id) => [
             'id' => $id,
             'key' => $rows[$id]->req_id,
             'title' => $rows[$id]->title,
@@ -125,34 +152,6 @@ class RequirementController extends AssetController
             'platforms' => $rows[$id]->platforms ?? [],
             'test_cases' => $rows[$id]->test_cases_count,
         ]);
-    }
-
-    /**
-     * @param  array<string, string>  $filters
-     * @return Builder<Requirement>
-     */
-    private function filtered(Project $project, array $filters): Builder
-    {
-        $f = fn (string $key) => $filters[$key] ?? '';
-
-        return Requirement::query()->where('requirements.project_id', $project->id)
-            ->when($f('module') !== '', fn ($q) => $q->whereIn('requirements.module_id', $project->modules()->reorder()->where('prefix', $f('module'))->select('id')))
-            ->when($f('group') === self::NO_STORY, fn ($q) => $q->whereDoesntHave('story'))
-            ->when(ctype_digit($f('group')), fn ($q) => $q->where('requirements.story_id', (int) $f('group')))
-            ->when($f('status') !== '', fn ($q) => $q->where('requirements.status', $f('status')))
-            ->when($f('platform') !== '', fn ($q) => $q->whereJsonContains('requirements.platforms', $f('platform')))
-            ->when($f('covered') === 'yes', fn ($q) => $q->whereHas('testCases', $this->inUse(...)))
-            ->when($f('covered') === 'no', fn ($q) => $q->whereDoesntHave('testCases', $this->inUse(...)));
-    }
-
-    /**
-     * Test case Deprecated không tính là phủ.
-     *
-     * @param  Builder<TestCase>  $query
-     */
-    private function inUse(Builder $query): void
-    {
-        $query->where('test_cases.is_deprecated', false);
     }
 
     /** @return array<string, mixed>|null */

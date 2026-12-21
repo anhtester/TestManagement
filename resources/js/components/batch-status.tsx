@@ -1,11 +1,24 @@
 import { useT } from '@/lib/i18n';
+import type { ImportBatch } from '@/types/import';
 
 const PILL: Record<string, string> = {
     applied: 'pill-teal',
     reverted: '',
     blocked: 'pill-red',
+    rejected: 'pill-red',
     failed: 'pill-red',
 };
+
+/** Tên lô: tên file, hoặc "Lô API · agent" nếu không đến từ file */
+export function useBatchName() {
+    const t = useT();
+
+    return (batch: ImportBatch) =>
+        batch.file?.split('/').pop() ??
+        [t('imports.api_batch'), batch.agent ?? batch.token]
+            .filter(Boolean)
+            .join(' · ');
+}
 
 /** Trạng thái một lô nhập (docs/PLAN.md mục 5.4) */
 export default function BatchStatus({ status }: { status: string }) {

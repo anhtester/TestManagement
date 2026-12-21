@@ -1,4 +1,11 @@
-import { ArrowRight, CircleSlash, Pencil, Plus, Undo2 } from 'lucide-react';
+import {
+    ArrowRight,
+    CircleSlash,
+    Clock,
+    Pencil,
+    Plus,
+    Undo2,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +20,8 @@ const RESULT: Record<ImportResult, [pill: string, icon: LucideIcon | null]> = {
     blocked: ['pill-red', CircleSlash],
     reverted: ['pill-blue', Undo2],
     revert_skipped: ['pill-amber', CircleSlash],
+    pending: ['pill-amber', Clock],
+    rejected: ['pill-red', CircleSlash],
 };
 
 export function ResultPill({

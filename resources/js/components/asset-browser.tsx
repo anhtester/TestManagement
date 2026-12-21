@@ -20,6 +20,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import VersionCompare from '@/components/version-compare';
+import TemplateLinks from '@/components/template-links';
+import type { TemplateKind } from '@/components/template-links';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -68,7 +70,9 @@ export default function AssetBrowser<T extends Row>({
     filterKeys,
     summary,
     labels,
-    importUrl,
+    project,
+    template,
+    canImport,
 }: {
     url: string;
     filters: AssetFilters;
@@ -93,7 +97,10 @@ export default function AssetBrowser<T extends Row>({
         search: string;
         empty: string;
     };
-    importUrl: string | null;
+    /** Mã project, và loại file mẫu mời tải khi chưa có dữ liệu */
+    project: string;
+    template: TemplateKind;
+    canImport: boolean;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -206,13 +213,20 @@ export default function AssetBrowser<T extends Row>({
                     <strong className="text-[var(--text)]">
                         {labels.empty}
                     </strong>
-                    {importUrl && (
-                        <Button asChild>
-                            <Link href={importUrl}>
-                                <FileInput />
-                                {t('imports.new')}
-                            </Link>
-                        </Button>
+                    {canImport && (
+                        <>
+                            <Button asChild>
+                                <Link href={`/projects/${project}/imports/new`}>
+                                    <FileInput />
+                                    {t('imports.new')}
+                                </Link>
+                            </Button>
+                            <span>{t('imports.template_help')}</span>
+                            <TemplateLinks
+                                projectCode={project}
+                                kinds={[template]}
+                            />
+                        </>
                     )}
                 </div>
             </section>

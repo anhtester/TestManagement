@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import { Check, PencilLine, Send } from 'lucide-react';
 import AssetBrowser, {
     AssetDetail,
     assetUrl,
@@ -16,6 +17,7 @@ import {
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
+import { Button } from '@/components/ui/button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
@@ -76,13 +78,55 @@ const FILTER_KEYS = [
     'state',
 ];
 
+/** Bước kế tiếp của từng trạng thái review: nháp → đang review → đã duyệt, hoặc trả về nháp */
+const NEXT_REVIEW: Record<ReviewStatus, ReviewStatus[]> = {
+    draft: ['in_review', 'approved'],
+    in_review: ['draft', 'approved'],
+    approved: ['draft'],
+};
+
+function ReviewActions({ project, item }: { project: string; item: Item }) {
+    const t = useT();
+
+    return (
+        <span className="flex flex-wrap gap-2">
+            {NEXT_REVIEW[item.review_status].map((next) => (
+                <Button
+                    key={next}
+                    size="sm"
+                    variant={next === 'approved' ? 'success' : 'neutral'}
+                    data-test={`review-${next}`}
+                    onClick={() =>
+                        router.patch(
+                            `/projects/${project}/test-cases/${item.key}/review`,
+                            { review_status: next },
+                            { preserveScroll: true, preserveState: true },
+                        )
+                    }
+                >
+                    {next === 'approved' ? (
+                        <Check />
+                    ) : next === 'draft' ? (
+                        <PencilLine />
+                    ) : (
+                        <Send />
+                    )}
+                    {t(`assets.review.${next}`)}
+                </Button>
+            ))}
+        </span>
+    );
+}
+
 function Detail({
     project,
     item,
+    canReview,
     closeUrl,
 }: {
     project: string;
     item: Item;
+    canReview: boolean;
     closeUrl: string;
 }) {
     const t = useT();
@@ -98,6 +142,9 @@ function Detail({
                 <>
                     {item.deprecated && <DeprecatedPill />}
                     <ReviewPill status={item.review_status} />
+                    {canReview && (
+                        <ReviewActions project={project} item={item} />
+                    )}
                 </>
             }
         >
@@ -206,6 +253,7 @@ export default function TestCases({
     tags,
     items,
     item,
+    canReview,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -214,6 +262,7 @@ export default function TestCases({
     tags: string[];
     items: Paginated<Row>;
     item: Item | null;
+    canReview: boolean;
 }) {
     const t = useT();
     const url = `/projects/${project.code}/test-cases`;
@@ -233,11 +282,9 @@ export default function TestCases({
                     filters={filters}
                     tree={tree}
                     items={items}
-                    importUrl={
-                        can.import
-                            ? `/projects/${project.code}/imports/new`
-                            : null
-                    }
+                    project={project.code}
+                    template="test_cases"
+                    canImport={can.import}
                     labels={{
                         item: 'Test case',
                         tree: t('assets.tree_groups'),
@@ -344,6 +391,7 @@ export default function TestCases({
                                 key={item.key}
                                 project={project.code}
                                 item={item}
+                                canReview={canReview}
                                 closeUrl={assetUrl(project.code, 'test-cases', {
                                     ...filters,
                                     open: '',

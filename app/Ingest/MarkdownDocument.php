@@ -14,10 +14,9 @@ use App\Enums\RiskLevel;
  * test case còn nằm ở parts/part_*.md. File không có bảng nào hợp thì isEmpty() = true.
  *
  * @phpstan-import-type Table from MarkdownTables
- *
- * @phpstan-type Entry array{type: string, key: string, line: int, title: string, story: string|null, attributes: array<string, mixed>, error: string|null, warnings: list<string>}
+ * @phpstan-import-type Entry from Document
  */
-class MarkdownDocument
+class MarkdownDocument extends Document
 {
     private const TEST_CASE_COLUMNS = [
         'TC ID', 'REQ ID', 'Module', 'Risk Level', 'Test Scenario', 'Pre-Condition', 'Test Steps', 'Test Data',
@@ -30,33 +29,12 @@ class MarkdownDocument
 
     private const STORY = '/\bSTORY(?:-[A-Z0-9]+)+-\d+\b/';
 
-    /** @var list<Entry> */
-    public array $requirements = [];
-
-    /** @var list<Entry> */
-    public array $testCases = [];
-
-    /**
-     * Story xuất hiện trong file. canonical = tên lấy từ bảng "Phân rã Epic / Story"; tên ở tiêu đề mục chỉ dùng
-     * khi chưa có Story đó, vì mỗi nền tảng đặt tiêu đề một kiểu.
-     *
-     * @var array<string, array{code: string, title: string, line: int, canonical: bool}>
-     */
-    public array $stories = [];
-
-    /** @var array<string, string> REQ ID => mã Story, từ cột "REQ bao phủ" của bảng Story */
-    public array $storyOfRequirement = [];
-
-    /** @var list<string> */
-    public array $errors = [];
-
-    public ?Platform $platform;
-
     /** @var array{prefix: string, name: string}|null Module ghi ở tiêu đề file */
     public ?array $module = null;
 
-    public function __construct(public readonly string $path, string $markdown, ?Platform $platform = null)
+    public function __construct(string $path, string $markdown, ?Platform $platform = null)
     {
+        $this->path = $path;
         $title = preg_match('/^#\s+(.+)$/mu', $markdown, $m) ? trim($m[1]) : '';
 
         if (preg_match('/Module\s+(.+?)\s*\(`([A-Z][A-Z0-9]*)`\)/u', $title, $m)) {
@@ -77,11 +55,6 @@ class MarkdownDocument
         }
     }
 
-    public function isEmpty(): bool
-    {
-        return $this->requirements === [] && $this->testCases === [] && $this->stories === [] && $this->errors === [];
-    }
-
     /** Thư mục namespace trong đường dẫn: docs/requirements/_book-api/user/… → _book-api. Bỏ qua thư mục hệ thống. */
     public function namespace(): ?string
     {
@@ -95,8 +68,16 @@ class MarkdownDocument
         return (bool) preg_match('~(?:^|/)(?:requirements|testcases)/~', $this->path);
     }
 
+    public function moduleInfo(string $prefix): array
+    {
+        return [
+            'name' => $this->module !== null && $this->module['prefix'] === $prefix ? $this->module['name'] : null,
+            'folder' => $this->folder(),
+        ];
+    }
+
     /** Tên thư mục module trong repo skills: …/customers/web/x.md → customers */
-    public function folder(): ?string
+    private function folder(): ?string
     {
         if (preg_match('~(?:requirements|testcases)/(?:_[a-z0-9-]+/)?([a-z0-9-]+)/~', $this->path, $m)) {
             return $m[1];
@@ -226,7 +207,12 @@ class MarkdownDocument
         }
     }
 
-    /** @param  Table  $table */
+    /**
+     * Bảng "Phân rã Epic / Story": tên ở đây là tên chuẩn. Tên ở tiêu đề mục (storyInHeadings) chỉ dùng khi chưa có
+     * Story đó, vì mỗi nền tảng đặt tiêu đề một kiểu.
+     *
+     * @param  Table  $table
+     */
     private function readStories(array $table): void
     {
         foreach ($table['rows'] as $row) {
@@ -401,6 +387,7 @@ class MarkdownDocument
             'attributes' => $attributes,
             'error' => $error,
             'warnings' => $row['repaired'] ? [Message::get('repaired_pipe')] : [],
+            'required' => [], // bảng Markdown luôn đủ cột, thiếu thì đã báo lỗi ở trên
         ];
     }
 }

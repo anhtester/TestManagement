@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đang code giai đoạn 2 (giai đoạn 1 đã xong phần chính; phần nhập Markdown và màn xem requirement, test case đã xong). Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đang code giai đoạn 2 (giai đoạn 1 đã xong phần chính; phần nhập Markdown và màn xem, REST API kèm token và hàng chờ duyệt đã xong). Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -280,6 +280,7 @@ Giữ nguyên: `projects`, `modules`, `test_cases`, `requirement_test_case`, c�
 | `file_name`, `platform` (null) | Cho lô tải file |
 | `row_count`, `stats` | `stats` = số dòng `created` · `updated` · `unchanged` · `blocked` |
 | `messages` | Lỗi, cảnh báo, giá trị bí mật bị chặn (đã che) |
+| `payload` (null) | Nội dung lô đang `pending_review`, đã bỏ dòng bị chặn; duyệt hoặc từ chối xong thì xoá ngay |
 | `status` | `applied` · `pending_review` · `rejected` · `reverted` · `blocked` · `failed` |
 | `review_reason` (null) | Vì sao vào hàng chờ: `delete` · `bulk_deprecate` · `over_threshold` |
 | `reviewed_by`, `reviewed_at` | Người duyệt hoặc từ chối |
@@ -296,7 +297,6 @@ Giữ nguyên: `projects`, `modules`, `test_cases`, `requirement_test_case`, c�
 | `result` | `created` · `updated` · `unchanged` · `blocked` · `pending` · `reverted` · `revert_skipped` |
 | `version_before`, `version_after` (null) | Phiên bản trước và sau của bản ghi; là căn cứ để hoàn tác |
 | `message` (null) | Lý do bị chặn hoặc không hoàn tác được |
-| `payload` (null) | Nội dung dòng; **chỉ giữ khi lô đang `pending_review`**, áp xong hoặc bị từ chối 30 ngày thì bỏ |
 
 Hàng chờ duyệt không có bảng riêng: đó là các lô `pending_review`. Lô lớn hơn một request của shared hosting thì bên gọi tự chia nhiều lô.
 

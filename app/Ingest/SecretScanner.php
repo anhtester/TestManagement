@@ -18,6 +18,7 @@ class SecretScanner
         'aws' => '/\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/',
         'github' => '/\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{40,})/',
         'api_key' => '/\b(?:sk-[A-Za-z0-9_-]{20,}|AIza[\w-]{35}|xox[abprs]-[A-Za-z0-9-]{10,})/',
+        'tm_token' => '/\b(?:\d+\|)?tm_[A-Za-z0-9]{30,}/',
         'private_key' => '/-----BEGIN [A-Z ]*PRIVATE KEY-----/',
         'bearer' => '/\bBearer\s+(?!eyJ)(?=[\w.~+\/-]*\d)[\w.~+\/-]{24,}/i',
         'url_password' => '~://[^/\s:@`<>{}]+:(?![<{*$…])[^/\s@`<>{}]{3,}@~u',

@@ -1,9 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
-import { FileInput, Plus } from 'lucide-react';
-import BatchStatus from '@/components/batch-status';
+import { Head, Link, router } from '@inertiajs/react';
+import { Clock, FileInput, Plus } from 'lucide-react';
+import BatchStatus, { useBatchName } from '@/components/batch-status';
+import FilterSelect from '@/components/filter-select';
 import { StatPills } from '@/components/import-rows';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
+import TemplateLinks from '@/components/template-links';
 import { Button } from '@/components/ui/button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
@@ -16,16 +18,34 @@ export default function ImportIndex({
     project,
     can,
     seesAll,
+    filters,
+    statuses,
+    sources,
+    pending,
     batches,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
     seesAll: boolean;
+    filters: { status: string; source: string };
+    statuses: string[];
+    sources: string[];
+    pending: number;
     batches: Paginated<ImportBatch>;
 }) {
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/imports`;
+    const nameOf = useBatchName();
+    const filtered = filters.status !== '' || filters.source !== '';
+    const apply = (next: Partial<typeof filters>) =>
+        router.get(
+            base,
+            Object.fromEntries(
+                Object.entries({ ...filters, ...next }).filter(([, v]) => v),
+            ),
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
 
     return (
         <>
@@ -48,7 +68,56 @@ export default function ImportIndex({
                     <p className="muted">
                         {t(seesAll ? 'imports.help_all' : 'imports.help_own')}
                     </p>
-                    {batches.data.length === 0 ? (
+                    {pending > 0 && filters.status !== 'pending_review' && (
+                        <div className="callout callout-amber flex-wrap items-center justify-between">
+                            <span className="flex items-center gap-3">
+                                <Clock className="i" aria-hidden="true" />
+                                <strong>
+                                    {t('imports.pending', { count: pending })}
+                                </strong>
+                            </span>
+                            <Button
+                                variant="neutral"
+                                size="sm"
+                                data-test="show-pending"
+                                onClick={() =>
+                                    apply({
+                                        status: 'pending_review',
+                                        source: '',
+                                    })
+                                }
+                            >
+                                {t('imports.pending_view')}
+                            </Button>
+                        </div>
+                    )}
+                    {(filtered || batches.data.length > 0) && (
+                        <div className="filters__grid items-start">
+                            <FilterSelect
+                                id="batch-status"
+                                label={t('imports.status')}
+                                value={filters.status}
+                                options={statuses.map((value) => ({
+                                    value,
+                                    label: t(`imports.status.${value}`),
+                                }))}
+                                onChange={(status) => apply({ status })}
+                            />
+                            <FilterSelect
+                                id="batch-source"
+                                label={t('imports.source')}
+                                value={filters.source}
+                                options={sources.map((value) => ({
+                                    value,
+                                    label: t(`imports.source.${value}`),
+                                }))}
+                                onChange={(source) => apply({ source })}
+                            />
+                        </div>
+                    )}
+                    {batches.data.length === 0 && filtered ? (
+                        <div className="empty">{t('common.no_results')}</div>
+                    ) : batches.data.length === 0 ? (
                         <div className="empty">
                             <span
                                 className="stat__icon tone-blue"
@@ -60,7 +129,10 @@ export default function ImportIndex({
                                 {t('imports.empty')}
                             </strong>
                             {can.import && (
-                                <span>{t('imports.empty_help')}</span>
+                                <>
+                                    <span>{t('imports.empty_help')}</span>
+                                    <TemplateLinks projectCode={project.code} />
+                                </>
                             )}
                         </div>
                     ) : (
@@ -98,7 +170,7 @@ export default function ImportIndex({
                                                     href={`${base}/${b.code}`}
                                                     className="font-semibold [overflow-wrap:anywhere] text-[var(--accent)]"
                                                 >
-                                                    {b.file?.split('/').pop()}
+                                                    {nameOf(b)}
                                                 </Link>
                                                 <span className="block text-[var(--muted)]">
                                                     {t(
@@ -106,6 +178,7 @@ export default function ImportIndex({
                                                     )}
                                                     {b.platform &&
                                                         ` · ${b.platform}`}
+                                                    {b.model && ` · ${b.model}`}
                                                 </span>
                                             </td>
                                             <td>

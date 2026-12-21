@@ -60,6 +60,9 @@ class TestCase extends Model
 
     public const PURGE_KEEP = ['tc_id', 'platform', 'is_deprecated'];
 
+    /** Có sẵn ngay khi tạo, để phiên bản đầu tiên ghi đủ giá trị và hoàn tác về được */
+    protected $attributes = ['is_deprecated' => false, 'review_status' => 'draft'];
+
     protected function casts(): array
     {
         return [

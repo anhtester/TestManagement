@@ -1,0 +1,221 @@
+<?php
+
+namespace App\Ingest;
+
+use App\Models\ApiToken;
+use App\Models\IngestBatch;
+use App\Models\IngestBatchItem;
+use App\Models\Project;
+use App\Models\TestCase;
+use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Cổng máy gọi (REST, MCP): ghi thường ghi thẳng, thao tác nguy hiểm của token thường vào hàng chờ duyệt
+ * (docs/PLAN.md mục 6.2). Việc ghi do IngestService làm, cùng bộ luật với nhập file.
+ *
+ * @phpstan-import-type FileReport from IngestService
+ */
+class PushService
+{
+    public function __construct(private IngestService $ingest) {}
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{batch: IngestBatch|null, report: FileReport|null, replayed: bool} batch null khi không có gì thay đổi
+     */
+    public function push(Project $project, ApiToken $token, User $owner, array $payload, string $source, ?string $key = null): array
+    {
+        $hash = hash('sha256', (string) json_encode($payload));
+
+        if ($key !== null && $old = $this->replay($token, $key, $hash)) {
+            return $old;
+        }
+
+        $document = new JsonDocument($payload);
+        $origin = new Origin(
+            source: $source,
+            token: $token,
+            agent: $this->label($payload['agent'] ?? $token->agent, 50),
+            model: $this->label($payload['model'] ?? null, 100),
+            idempotencyKey: $key,
+            payloadHash: $hash,
+        );
+
+        [$plan] = $this->ingest->preview($project, $owner, [$document]);
+        abort_if($plan['status'] === 'denied', 403, (string) $plan['message']);
+        $reason = $token->is_trusted ? null : $this->reviewReason($project, $document, $plan);
+
+        try {
+            if ($reason !== null) {
+                return ['batch' => $this->park($project, $owner, $document, $plan, $origin, $reason), 'report' => $plan, 'replayed' => false];
+            }
+
+            [$report] = $this->ingest->apply($project, $owner, [$document], origin: $origin);
+        } catch (UniqueConstraintViolationException $e) {
+            // hai lần gọi cùng khoá tới cùng lúc: lần sau nhận kết quả của lần trước
+            $old = $key !== null ? $this->replay($token, $key, $hash) : null;
+
+            return $old ?? throw $e;
+        }
+
+        return [
+            'batch' => $report['batch'] === null ? null : IngestBatch::query()->where('code', $report['batch'])->firstOrFail(),
+            'report' => $report,
+            'replayed' => false,
+        ];
+    }
+
+    /** Duyệt: tính lại trên dữ liệu hiện tại rồi ghi, đứng tên người sở hữu token. */
+    public function approve(IngestBatch $batch, User $reviewer): IngestBatch
+    {
+        return DB::transaction(function () use ($batch, $reviewer): IngestBatch {
+            $batch = $this->lockPending($batch);
+            $owner = $batch->user;
+            abort_if($owner === null || ! is_array($batch->payload), 422);
+
+            $origin = new Origin($batch->source, $batch->token, $batch->agent, $batch->model, $batch->idempotency_key, $batch->payload_hash, $batch);
+            [$report] = $this->ingest->apply($batch->project, $owner, [new JsonDocument($batch->payload)], origin: $origin);
+            abort_if($report['status'] === 'denied', 422, (string) $report['message']);
+
+            $batch->refresh()->update(['payload' => null, 'reviewed_by' => $reviewer->id, 'reviewed_at' => now()]);
+            activity('ingest')->causedBy($reviewer)->performedOn($batch)->event('batch_approved')
+                ->withProperties($batch->stats ?? [])->log('batch_approved');
+
+            return $batch;
+        });
+    }
+
+    public function reject(IngestBatch $batch, ?User $reviewer): void
+    {
+        DB::transaction(function () use ($batch, $reviewer): void {
+            $batch = $this->lockPending($batch);
+            $batch->items()->where('result', 'pending')->update(['result' => 'rejected']);
+            $batch->update(['status' => 'rejected', 'payload' => null, 'reviewed_by' => $reviewer?->id, 'reviewed_at' => now()]);
+            activity('ingest')->causedBy($reviewer)->performedOn($batch)->event('batch_rejected')->log('batch_rejected');
+        });
+    }
+
+    /**
+     * Xem trước một lô đang chờ, tính trên dữ liệu hiện tại.
+     *
+     * @return FileReport|null
+     */
+    public function plan(IngestBatch $batch): ?array
+    {
+        if ($batch->status !== 'pending_review' || ! is_array($batch->payload) || $batch->user === null) {
+            return null;
+        }
+
+        return $this->ingest->preview($batch->project, $batch->user, [new JsonDocument($batch->payload)])[0];
+    }
+
+    private function lockPending(IngestBatch $batch): IngestBatch
+    {
+        $batch = IngestBatch::query()->lockForUpdate()->findOrFail($batch->id);
+        abort_unless($batch->status === 'pending_review', 422);
+
+        return $batch;
+    }
+
+    /** @return array{batch: IngestBatch, report: null, replayed: true}|null */
+    private function replay(ApiToken $token, string $key, string $hash): ?array
+    {
+        $batch = IngestBatch::query()->where('token_id', $token->id)->where('idempotency_key', $key)->first();
+
+        if ($batch === null) {
+            return null;
+        }
+
+        abort_if($batch->payload_hash !== $hash, 409, Message::get('key_reused'));
+
+        return ['batch' => $batch, 'report' => null, 'replayed' => true];
+    }
+
+    /**
+     * Vì sao lô phải chờ duyệt, null nếu ghi thẳng được. Ngưỡng ở config/ingest.php.
+     *
+     * @param  FileReport  $plan
+     */
+    private function reviewReason(Project $project, JsonDocument $document, array $plan): ?string
+    {
+        $updated = array_values(array_filter($plan['rows'], fn ($row) => $row['result'] === 'updated'));
+        $deprecating = [];
+
+        foreach ([...$document->requirements, ...$document->testCases] as $entry) {
+            if (($entry['attributes']['is_deprecated'] ?? false) || ($entry['attributes']['status'] ?? null) === 'deprecated') {
+                $deprecating[$entry['type'].':'.$entry['key']] = true;
+            }
+        }
+
+        $deprecated = array_filter($updated, fn ($row) => isset($deprecating[$row['type'].':'.$row['key']])
+            && array_intersect($row['changed'], ['is_deprecated', 'status']) !== []);
+
+        if (count($deprecated) >= config('ingest.review.deprecated_rows')) {
+            return 'bulk_deprecate';
+        }
+
+        if (count($updated) > config('ingest.review.updated_rows')) {
+            return 'over_threshold';
+        }
+
+        // tỉ lệ test case bị sửa của từng module; tạo mới không tính
+        $changed = array_count_values(array_map(
+            fn ($row) => explode('_', $row['key'])[1] ?? '',
+            array_filter($updated, fn ($row) => $row['type'] === 'test_case'),
+        ));
+
+        if ($changed === []) {
+            return null;
+        }
+
+        $totals = TestCase::query()->join('modules', 'modules.id', '=', 'test_cases.module_id')
+            ->where('test_cases.project_id', $project->id)->whereIn('modules.prefix', array_keys($changed))->toBase()
+            ->selectRaw('modules.prefix as prefix, count(*) as total')->groupBy('modules.prefix')->pluck('total', 'prefix');
+
+        foreach ($changed as $prefix => $count) {
+            if ($count * 100 > (int) ($totals[$prefix] ?? 0) * config('ingest.review.module_percent')) {
+                return 'over_threshold';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Cất lô vào hàng chờ, chưa ghi gì vào requirement, test case.
+     *
+     * @param  FileReport  $plan
+     */
+    private function park(Project $project, User $owner, JsonDocument $document, array $plan, Origin $origin, string $reason): IngestBatch
+    {
+        return DB::transaction(function () use ($project, $owner, $document, $plan, $origin, $reason): IngestBatch {
+            $batch = IngestBatch::create([
+                ...$origin->batchAttributes(),
+                'project_id' => $project->id, 'user_id' => $owner->id, 'kind' => IngestService::kind($document),
+                'status' => 'pending_review', 'review_reason' => $reason,
+                'row_count' => count($plan['rows']), 'stats' => $plan['stats'], 'messages' => $plan['errors'] ?: null,
+                'payload' => $document->payloadWithoutBlocked($plan['rows']),
+            ]);
+
+            foreach (array_chunk($plan['rows'], 200) as $chunk) {
+                IngestBatchItem::query()->insert(array_map(fn ($row) => [
+                    'ingest_batch_id' => $batch->id, 'row_no' => $row['line'], 'entity_type' => $row['type'], 'entity_key' => $row['key'],
+                    'action' => 'upsert', 'result' => $row['result'] === 'blocked' ? 'blocked' : 'pending',
+                    'message' => $row['message'] === null ? null : mb_substr($row['message'], 0, 255),
+                ], $chunk));
+            }
+
+            activity('ingest')->causedBy($owner)->performedOn($batch)->event('batch_pending')
+                ->withProperties(['reason' => $reason, ...$plan['stats']])->log('batch_pending');
+
+            return $batch;
+        });
+    }
+
+    private function label(mixed $value, int $max): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? mb_substr(trim($value), 0, $max) : null;
+    }
+}

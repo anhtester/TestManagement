@@ -8,24 +8,20 @@ import ImportRows, {
     StatPills,
 } from '@/components/import-rows';
 import InputError from '@/components/input-error';
+import TemplateLinks from '@/components/template-links';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import ProjectLayout from '@/layouts/project-layout';
+import { postJson } from '@/lib/http';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { FileReport, ImportFile, ImportResult } from '@/types/import';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 /** File không có một trong các cột này thì chắc chắn không có gì để nhập: khỏi gửi lên server */
 const HAS_TABLE = /TC ID|REQ ID|Story ID/;
-
-function xsrfToken(): string {
-    const m = /(?:^|; )XSRF-TOKEN=([^;]+)/.exec(document.cookie);
-
-    return m ? decodeURIComponent(m[1]) : '';
-}
 
 export default function ImportCreate({
     project,
@@ -64,29 +60,18 @@ export default function ImportCreate({
         setError(undefined);
 
         try {
-            const res = await fetch(`${base}/preview`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-XSRF-TOKEN': xsrfToken(),
-                },
-                body: JSON.stringify({
-                    files: list,
-                    accept_suspects: acceptSuspects,
-                }),
-            });
-            const body = (await res.json()) as {
-                files?: FileReport[];
-                errors?: Record<string, string[]>;
-            };
+            const res = await postJson<{ files: FileReport[] }>(
+                `${base}/preview`,
+                { files: list, accept_suspects: acceptSuspects },
+            );
 
-            if (!res.ok || !body.files) {
-                throw new Error(Object.values(body.errors ?? {})[0]?.[0]);
+            if (!res.ok) {
+                throw new Error(Object.values(res.errors)[0]);
             }
 
-            const used = body.files.filter((f) => f.status !== 'ignored');
-            const ignored = body.files.filter((f) => f.status === 'ignored');
+            const found = res.data.files;
+            const used = found.filter((f) => f.status !== 'ignored');
+            const ignored = found.filter((f) => f.status === 'ignored');
             setReports(used);
             // lần gửi sau chỉ còn file có dữ liệu của project này
             setFiles(list.filter((f) => used.some((u) => u.path === f.path)));
@@ -250,6 +235,12 @@ export default function ImportCreate({
                                 </span>
                             </label>
                         ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                        <span className="muted">
+                            {t('imports.template_help')}
+                        </span>
+                        <TemplateLinks projectCode={project.code} />
                     </div>
                     <InputError message={error} />
                     {busy === 'read' && (

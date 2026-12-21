@@ -10,6 +10,7 @@ use App\Http\Controllers\Projects\ModuleController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\RequirementController;
 use App\Http\Controllers\Projects\TestCaseController;
+use App\Http\Controllers\Projects\TokenController;
 use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Xem requirement, test case; ?open=<mã> mở chi tiết bên phải
     Route::get('projects/{project}/requirements', [RequirementController::class, 'index'])->name('projects.requirements.index');
     Route::get('projects/{project}/test-cases', [TestCaseController::class, 'index'])->name('projects.test-cases.index');
+    Route::patch('projects/{project}/requirements/{reqId}/story', [RequirementController::class, 'story'])->name('projects.requirements.story');
+    Route::patch('projects/{project}/test-cases/{tcId}/review', [TestCaseController::class, 'review'])->name('projects.test-cases.review');
     Route::get('projects/{project}/versions/{type}/{id}', [VersionController::class, 'index'])->whereIn('type', ['requirement', 'test_case'])->whereNumber('id')->name('projects.versions');
 
     Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');
@@ -53,10 +56,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Nhập Markdown của repo skills; mỗi file là một lô, hoàn tác được
     Route::get('projects/{project}/imports', [ImportController::class, 'index'])->name('projects.imports.index');
     Route::get('projects/{project}/imports/new', [ImportController::class, 'create'])->name('projects.imports.create');
+    Route::get('projects/{project}/imports/templates/{kind}', [ImportController::class, 'template'])->whereIn('kind', ['requirements', 'test_cases'])->name('projects.imports.template');
     Route::post('projects/{project}/imports/preview', [ImportController::class, 'preview'])->middleware('throttle:60,1')->name('projects.imports.preview');
     Route::post('projects/{project}/imports', [ImportController::class, 'store'])->middleware('throttle:30,1')->name('projects.imports.store');
     Route::get('projects/{project}/imports/{batch:code}', [ImportController::class, 'show'])->withoutScopedBindings()->name('projects.imports.show');
     Route::post('projects/{project}/imports/{batch:code}/revert', [ImportController::class, 'revert'])->withoutScopedBindings()->name('projects.imports.revert');
+
+    // Token API / MCP; duyệt, từ chối lô đang chờ
+    Route::get('projects/{project}/tokens', [TokenController::class, 'index'])->name('projects.tokens.index');
+    Route::post('projects/{project}/tokens', [TokenController::class, 'store'])->middleware('throttle:20,1')->name('projects.tokens.store');
+    Route::patch('projects/{project}/tokens/{token}/trust', [TokenController::class, 'trust'])->withoutScopedBindings()->name('projects.tokens.trust');
+    Route::post('projects/{project}/tokens/{token}/revoke', [TokenController::class, 'revoke'])->withoutScopedBindings()->name('projects.tokens.revoke');
+    Route::post('projects/{project}/imports/{batch:code}/approve', [ImportController::class, 'approve'])->withoutScopedBindings()->name('projects.imports.approve');
+    Route::post('projects/{project}/imports/{batch:code}/reject', [ImportController::class, 'reject'])->withoutScopedBindings()->name('projects.imports.reject');
 
     Route::get('projects/{project}/trash', [TrashController::class, 'index'])->name('projects.trash.index');
     Route::post('projects/{project}/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->whereNumber('id')->name('projects.trash.restore');

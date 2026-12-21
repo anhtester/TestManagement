@@ -13,6 +13,7 @@ export default function ConfirmDialog({
     title,
     description,
     confirm,
+    variant = 'destructive',
     disabled,
     onConfirm,
     onClose,
@@ -20,6 +21,8 @@ export default function ConfirmDialog({
     title: string;
     description: string;
     confirm: string;
+    /** success: việc cần cân nhắc nhưng không mất dữ liệu */
+    variant?: 'destructive' | 'success';
     disabled?: boolean;
     onConfirm: () => void;
     onClose: () => void;
@@ -36,7 +39,7 @@ export default function ConfirmDialog({
                         {t('common.cancel')}
                     </Button>
                     <Button
-                        variant="destructive"
+                        variant={variant}
                         data-test="confirm"
                         disabled={disabled}
                         onClick={onConfirm}

@@ -2,6 +2,8 @@ import {
     CircleAlert,
     CircleCheck,
     CirclePlus,
+    CircleX,
+    Clock,
     Download,
     FileInput,
     KeyRound,
@@ -68,6 +70,13 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     invited: ['info', Mail],
     batch_applied: ['info', FileInput],
     batch_reverted: ['warn', RotateCcw],
+    batch_pending: ['warn', Clock],
+    batch_approved: ['good', CircleCheck],
+    batch_rejected: ['danger', CircleX],
+    token_created: ['good', KeyRound],
+    token_trusted: ['warn', ShieldAlert],
+    token_untrusted: ['info', ShieldAlert],
+    token_revoked: ['danger', KeyRound],
     logout: ['plain', LogOut],
 };
 

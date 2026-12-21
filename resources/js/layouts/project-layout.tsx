@@ -3,6 +3,7 @@ import {
     FileInput,
     FileText,
     History,
+    KeyRound,
     LayoutGrid,
     ListChecks,
     Trash2,
@@ -84,6 +85,12 @@ export default function ProjectLayout({
             label: t('projects.tab.imports'),
             icon: FileInput,
             show: true,
+        },
+        {
+            href: `${base}/tokens`,
+            label: t('projects.tab.tokens'),
+            icon: KeyRound,
+            show: can.tokens,
         },
         {
             href: `${base}/audit`,

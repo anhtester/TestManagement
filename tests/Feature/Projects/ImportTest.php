@@ -9,6 +9,7 @@ use App\Models\TestCase as TestCaseModel;
 use App\Models\User;
 use App\Models\WorkItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 
@@ -92,6 +93,31 @@ class ImportTest extends TestCase
         $project = $this->project();
 
         return [$project, $this->member($project, ['project_manager'])];
+    }
+
+    public function test_downloaded_templates_import_without_any_blocked_row()
+    {
+        [$project, $pm] = $this->setUpProject();
+        $files = [];
+
+        foreach (['requirements', 'test_cases'] as $kind) {
+            $response = $this->actingAs($pm)->get("/projects/CRM/imports/templates/{$kind}")->assertOk();
+            $this->assertStringContainsString("{$kind}_sample_web.md", (string) $response->headers->get('Content-Disposition'));
+            $files["{$kind}_sample_web.md"] = (string) $response->getContent();
+        }
+
+        $this->assertStringContainsString('CRM_SAMPLE_TC_001', $files['test_cases_sample_web.md']);
+        $reports = $this->preview($pm, $files);
+        $this->assertSame([0, 0], array_map(fn ($r) => $r['stats']['blocked'], $reports));
+        $this->assertSame([[], []], array_column($reports, 'errors'));
+
+        $this->import($pm, $files);
+        $this->assertSame([3, 3, 2], [$project->requirements()->count(), $project->testCases()->count(), WorkItem::count()]);
+        $this->assertSame('Module mẫu', $project->modules()->sole()->name);
+        $this->assertSame(4, DB::table('requirement_test_case')->count());
+
+        $this->get('/projects/CRM/imports/templates/khac')->assertNotFound();
+        $this->actingAs(User::factory()->create())->get('/projects/CRM/imports/templates/requirements')->assertForbidden();
     }
 
     public function test_imports_stories_requirements_and_test_cases_and_links_them()

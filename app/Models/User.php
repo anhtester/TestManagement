@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
@@ -55,8 +56,11 @@ use Spatie\Permission\Traits\HasRoles;
 #[Appends(['avatar'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    /**
+     * @use HasApiTokens<ApiToken>
+     * @use HasFactory<UserFactory>
+     */
+    use HasApiTokens, HasFactory, HasRoles, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
      * Ảnh đại diện lưu ngoài webroot (disk "local"), phục vụ qua URL ký có hạn (rule bao-mat).

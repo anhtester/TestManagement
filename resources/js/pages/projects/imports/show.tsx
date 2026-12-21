@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
-import { Undo2 } from 'lucide-react';
+import { Check, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
-import BatchStatus from '@/components/batch-status';
+import BatchStatus, { useBatchName } from '@/components/batch-status';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import ImportRows, { ResultFilter } from '@/components/import-rows';
@@ -12,7 +12,7 @@ import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
 import { matches } from '@/lib/search';
-import type { ImportBatch, ImportResult } from '@/types/import';
+import type { ImportBatch, ImportResult, ImportRow } from '@/types/import';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 type Item = {
@@ -32,6 +32,7 @@ export default function ImportShow({
     can,
     batch,
     items,
+    plan,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -40,32 +41,41 @@ export default function ImportShow({
         reverted_by: string | null;
         reverted_at: string | null;
         can_revert: boolean;
+        can_review: boolean;
+        review_reason: string | null;
+        reviewed_by: string | null;
+        reviewed_at: string | null;
     };
     items: Item[];
+    /** Lô đang chờ duyệt: từng dòng sẽ đổi gì */
+    plan: ImportRow[] | null;
 }) {
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/imports`;
     const [filter, setFilter] = useState<ImportResult | null>(null);
     const [query, setQuery] = useState('');
-    const [asking, setAsking] = useState(false);
+    const [asking, setAsking] = useState<'revert' | 'reject' | null>(null);
+    const name = useBatchName()(batch);
     const [busy, setBusy] = useState(false);
     const counts: Partial<Record<ImportResult, number>> = {};
 
-    for (const i of items) {
+    const rows = plan ?? items;
+
+    for (const i of rows) {
         counts[i.result] = (counts[i.result] ?? 0) + 1;
     }
 
-    const shown = items.filter(
+    const shown = rows.filter(
         (i) =>
             (!filter || i.result === filter) &&
             matches(query, i.key, i.message),
     );
 
-    const revert = () => {
-        setAsking(false);
+    const act = (action: 'revert' | 'approve' | 'reject') => {
+        setAsking(null);
         router.post(
-            `${base}/${batch.code}/revert`,
+            `${base}/${batch.code}/${action}`,
             {},
             {
                 preserveScroll: true,
@@ -80,14 +90,14 @@ export default function ImportShow({
 
     return (
         <>
-            <Head title={`${batch.file ?? batch.code} · ${project.code}`} />
+            <Head title={`${name} · ${project.code}`} />
             <ProjectLayout project={project} can={can} back={base}>
                 <section className="card grid gap-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
                             <Heading
                                 variant="small"
-                                title={batch.file?.split('/').pop() ?? ''}
+                                title={name}
                                 description={
                                     batch.file?.includes('/')
                                         ? batch.file
@@ -121,13 +131,65 @@ export default function ImportShow({
                                 variant="ghost-danger"
                                 disabled={busy}
                                 data-test="revert"
-                                onClick={() => setAsking(true)}
+                                onClick={() => setAsking('revert')}
                             >
                                 {busy ? <Spinner /> : <Undo2 />}
                                 {t('imports.revert')}
                             </Button>
                         )}
+                        {batch.can_review && (
+                            <span className="form-actions">
+                                <Button
+                                    variant="ghost-danger"
+                                    disabled={busy}
+                                    data-test="reject"
+                                    onClick={() => setAsking('reject')}
+                                >
+                                    <X />
+                                    {t('imports.reject')}
+                                </Button>
+                                <Button
+                                    variant="success"
+                                    disabled={busy}
+                                    data-test="approve"
+                                    onClick={() => act('approve')}
+                                >
+                                    {busy ? <Spinner /> : <Check />}
+                                    {t('imports.approve')}
+                                </Button>
+                            </span>
+                        )}
                     </div>
+                    {(batch.token || batch.model) && (
+                        <dl className="facts">
+                            {(['token', 'agent', 'model'] as const).map(
+                                (field) =>
+                                    batch[field] && (
+                                        <div key={field}>
+                                            <dt>{t(`audit.field.${field}`)}</dt>
+                                            <dd>{batch[field]}</dd>
+                                        </div>
+                                    ),
+                            )}
+                        </dl>
+                    )}
+                    {batch.review_reason && (
+                        <div className="callout callout-amber">
+                            <span>
+                                {t(`imports.reason.${batch.review_reason}`)}
+                                {batch.reviewed_at &&
+                                    ` ${t('imports.reviewed_by', {
+                                        name:
+                                            batch.reviewed_by ??
+                                            t('audit.system'),
+                                        time: formatDateTime(
+                                            batch.reviewed_at,
+                                            locale,
+                                        ),
+                                    })}.`}
+                            </span>
+                        </div>
+                    )}
                     {batch.messages.map((m) => (
                         <p key={m} className="text-[var(--fail)]">
                             {m}
@@ -153,21 +215,28 @@ export default function ImportShow({
                     ) : (
                         <ImportRows
                             key={`${filter}-${query}`}
-                            rows={shown.map((i) => ({
-                                ...i,
-                                versions: [i.version_before, i.version_after],
-                            }))}
+                            rows={shown.map((i) =>
+                                'version_before' in i
+                                    ? {
+                                          ...i,
+                                          versions: [
+                                              i.version_before,
+                                              i.version_after,
+                                          ] as [number | null, number | null],
+                                      }
+                                    : i,
+                            )}
                         />
                     )}
                 </section>
             </ProjectLayout>
             {asking && (
                 <ConfirmDialog
-                    title={t('imports.revert')}
-                    description={t('imports.revert_help')}
-                    confirm={t('imports.revert')}
-                    onConfirm={revert}
-                    onClose={() => setAsking(false)}
+                    title={t(`imports.${asking}`)}
+                    description={t(`imports.${asking}_help`)}
+                    confirm={t(`imports.${asking}`)}
+                    onConfirm={() => act(asking)}
+                    onClose={() => setAsking(null)}
                 />
             )}
         </>

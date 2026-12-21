@@ -42,6 +42,9 @@ class Requirement extends Model
     /** Còn giữ khi xoá vĩnh viễn */
     public const PURGE_KEEP = ['req_id', 'status'];
 
+    /** Có sẵn ngay khi tạo, để phiên bản đầu tiên ghi đủ giá trị và hoàn tác về được */
+    protected $attributes = ['status' => 'active'];
+
     protected function casts(): array
     {
         return [

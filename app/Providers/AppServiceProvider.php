@@ -2,11 +2,17 @@
 
 namespace App\Providers;
 
+use App\Models\ApiToken;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,6 +30,25 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureApi();
+    }
+
+    /** Token của REST API / MCP: model riêng gắn với project; bị thu hồi hoặc chủ bị khoá thì hết tác dụng. */
+    protected function configureApi(): void
+    {
+        Sanctum::usePersonalAccessTokenModel(ApiToken::class);
+        Sanctum::authenticateAccessTokensUsing(fn (ApiToken $token, bool $valid): bool => $valid
+            && $token->revoked_at === null
+            && $token->tokenable instanceof User
+            && ! $token->tokenable->isDisabled());
+
+        // theo token và theo dự án; vượt thì trả 429 kèm Retry-After
+        $token = fn (Request $request): string => (string) ($request->user()?->currentAccessToken()->id ?? $request->ip());
+        RateLimiter::for('api-read', fn (Request $request) => Limit::perMinute(config('ingest.api.read_per_minute'))->by('read:'.$token($request)));
+        RateLimiter::for('api-write', fn (Request $request) => [
+            Limit::perMinute(config('ingest.api.write_per_minute'))->by('write:'.$token($request)),
+            Limit::perMinute(config('ingest.api.project_write_per_minute'))->by('write-project:'.($request->user()?->currentAccessToken()->project_id ?? $request->ip())),
+        ]);
     }
 
     /**

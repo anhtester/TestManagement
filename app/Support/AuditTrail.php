@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\ApiToken;
 use App\Models\AuditLog;
 use App\Models\IngestBatch;
 use App\Models\Module;
@@ -38,7 +39,8 @@ class AuditTrail
         'test_case' => ['created', 'updated', 'deleted', 'restored'],
         'work_item' => ['created', 'updated', 'deleted', 'restored'],
         'trash' => ['restored', 'purged'],
-        'ingest' => ['batch_applied', 'batch_reverted'],
+        'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
+        'token' => ['token_created', 'token_trusted', 'token_untrusted', 'token_revoked'],
         'audit' => ['exported'],
     ];
 
@@ -72,6 +74,9 @@ class AuditTrail
 
             $q->orWhere(fn ($w) => $w->where('subject_type', IngestBatch::class)
                 ->whereIn('subject_id', IngestBatch::query()->where('project_id', $project->id)->select('id')));
+
+            $q->orWhere(fn ($w) => $w->where('subject_type', ApiToken::class)
+                ->whereIn('subject_id', ApiToken::query()->where('project_id', $project->id)->select('id')));
 
             foreach ([Module::class, ...array_values(self::PROJECT_ITEMS)] as $model) {
                 $q->orWhere(fn ($w) => $w->where('subject_type', $model)
@@ -161,6 +166,7 @@ class AuditTrail
             TestCase::class => 'test_case',
             WorkItem::class => 'work_item',
             IngestBatch::class => 'ingest',
+            ApiToken::class => 'token',
             default => null,
         };
     }
@@ -183,7 +189,9 @@ class AuditTrail
             $subject instanceof Requirement => $subject->req_id,
             $subject instanceof TestCase => $subject->tc_id,
             $subject instanceof WorkItem => $subject->key(),
-            $subject instanceof IngestBatch => basename((string) $subject->file_name),
+            // lô gọi qua API không có tên file: dùng mã lô
+            $subject instanceof IngestBatch => $subject->file_name !== null ? basename($subject->file_name) : $subject->code,
+            $subject instanceof ApiToken => $subject->name,
             // vai trò đã xoá: lấy tên đã ghi trong nhật ký; tài khoản đã xoá hẳn: chỉ còn số
             default => (string) ($log->properties->get('name') ?? $log->properties->get('role') ?? '#'.$log->subject_id),
         };

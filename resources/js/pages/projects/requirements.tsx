@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import AssetBrowser, {
     AssetDetail,
@@ -15,6 +15,8 @@ import {
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
+import { Combobox } from '@/components/ui/combobox';
+import { Label } from '@/components/ui/label';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -82,13 +84,55 @@ function Platforms({ platforms }: { platforms: Platform[] }) {
     );
 }
 
+/** Gắn requirement vào User Story; chọn là lưu ngay */
+function StorySelect({
+    project,
+    item,
+    stories,
+}: {
+    project: string;
+    item: Item;
+    stories: StoryRef[];
+}) {
+    const t = useT();
+
+    return (
+        <div className="field">
+            <Label htmlFor="req-story">{t('assets.story_edit')}</Label>
+            <Combobox
+                id="req-story"
+                searchable
+                value={item.story ? String(item.story.id) : ''}
+                options={[
+                    { value: '', label: t('assets.no_story') },
+                    ...stories.map((s) => ({
+                        value: String(s.id),
+                        label: [s.code, s.title].filter(Boolean).join(' · '),
+                    })),
+                ]}
+                onChange={(id) =>
+                    router.patch(
+                        `/projects/${project}/requirements/${item.key}/story`,
+                        { story_id: id === '' ? null : Number(id) },
+                        { preserveScroll: true, preserveState: true },
+                    )
+                }
+            />
+            <p className="help">{t('assets.story_help')}</p>
+        </div>
+    );
+}
+
 function Detail({
     project,
     item,
+    stories,
     closeUrl,
 }: {
     project: string;
     item: Item;
+    /** null: không được sửa */
+    stories: StoryRef[] | null;
     closeUrl: string;
 }) {
     const t = useT();
@@ -102,14 +146,19 @@ function Detail({
             closeUrl={closeUrl}
             badges={<RequirementStatusPill status={item.status} />}
         >
+            {stories && (
+                <StorySelect project={project} item={item} stories={stories} />
+            )}
             <dl className="facts">
-                <Fact label={t('audit.field.story_id')} wide>
-                    {item.story
-                        ? [item.story.code, item.story.title]
-                              .filter(Boolean)
-                              .join(' · ')
-                        : t('assets.no_story')}
-                </Fact>
+                {!stories && (
+                    <Fact label={t('audit.field.story_id')} wide>
+                        {item.story
+                            ? [item.story.code, item.story.title]
+                                  .filter(Boolean)
+                                  .join(' · ')
+                            : t('assets.no_story')}
+                    </Fact>
+                )}
                 <Fact label={t('assets.module')}>{item.module.name}</Fact>
                 <Fact label={t('audit.field.platforms')}>
                     <Platforms platforms={item.platforms} />
@@ -189,6 +238,7 @@ export default function Requirements({
     coverage,
     items,
     item,
+    stories,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -197,6 +247,7 @@ export default function Requirements({
     coverage: { total: number; covered: number };
     items: Paginated<Row>;
     item: Item | null;
+    stories: StoryRef[] | null;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -213,11 +264,9 @@ export default function Requirements({
                     filters={filters}
                     tree={tree}
                     items={items}
-                    importUrl={
-                        can.import
-                            ? `/projects/${project.code}/imports/new`
-                            : null
-                    }
+                    project={project.code}
+                    template="requirements"
+                    canImport={can.import}
                     labels={{
                         item: 'Requirement',
                         tree: t('assets.tree_stories'),
@@ -304,6 +353,7 @@ export default function Requirements({
                                 key={item.key}
                                 project={project.code}
                                 item={item}
+                                stories={stories}
                                 closeUrl={assetUrl(
                                     project.code,
                                     'requirements',

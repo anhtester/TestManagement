@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Ingest\IngestService;
 use App\Ingest\MarkdownDocument;
 use App\Ingest\Message;
+use App\Ingest\PushService;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\Project;
@@ -14,6 +15,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -25,7 +27,11 @@ use Inertia\Response;
  */
 class ImportController extends Controller
 {
-    public function __construct(private IngestService $ingest) {}
+    private const STATUSES = ['pending_review', 'applied', 'reverted', 'rejected', 'blocked'];
+
+    private const SOURCES = ['upload_md', 'api'];
+
+    public function __construct(private IngestService $ingest, private PushService $push) {}
 
     /** Các lô đã nhập: PM (và người có quyền hoàn tác mọi lô) thấy cả project, người khác thấy lô của mình. */
     public function index(Request $request, Project $project): Response
@@ -33,15 +39,25 @@ class ImportController extends Controller
         $this->authorize('view', $project);
         $user = $request->user();
         $all = $this->seesAll($user, $project);
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(self::STATUSES)],
+            'source' => ['nullable', Rule::in(self::SOURCES)],
+        ]);
+        $visible = fn () => IngestBatch::query()->where('project_id', $project->id)->when(! $all, fn ($q) => $q->where('user_id', $user->id));
 
-        $batches = IngestBatch::query()->where('project_id', $project->id)
-            ->when(! $all, fn ($q) => $q->where('user_id', $user->id))
-            ->with('user')->latest('id')->paginate(30)->withQueryString();
+        $batches = $visible()
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['source'] ?? null, fn ($q, $source) => $q->where('source', $source))
+            ->with(['user', 'token'])->latest('id')->paginate(30)->withQueryString();
 
         return Inertia::render('projects/imports/index', [
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($user, $project),
             'seesAll' => $all,
+            'filters' => ['status' => $filters['status'] ?? '', 'source' => $filters['source'] ?? ''],
+            'statuses' => self::STATUSES,
+            'sources' => self::SOURCES,
+            'pending' => $visible()->where('status', 'pending_review')->count(),
             'batches' => $batches->through(fn (IngestBatch $b) => $this->batchProps($b)),
         ]);
     }
@@ -58,6 +74,18 @@ class ImportController extends Controller
                 'fileKb' => (int) config('ingest.max_file_kb'),
                 'totalKb' => (int) config('ingest.max_total_kb'),
             ],
+        ]);
+    }
+
+    /** File mẫu Markdown, mã project điền sẵn vào TC ID. Module trong mẫu là SAMPLE nên không đụng tới module thật. */
+    public function template(Project $project, string $kind): HttpResponse
+    {
+        $this->authorize('view', $project);
+        $markdown = str_replace('{{CODE}}', $project->code, (string) file_get_contents(resource_path("templates/import/{$kind}.md")));
+
+        return response($markdown, 200, [
+            'Content-Type' => 'text/markdown; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$kind.'_sample_web.md"',
         ]);
     }
 
@@ -100,13 +128,19 @@ class ImportController extends Controller
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($user, $project),
             'batch' => [
-                ...$this->batchProps($batch->load(['user', 'revertedBy'])),
+                ...$this->batchProps($batch->load(['user', 'token', 'revertedBy', 'reviewedBy'])),
+                'review_reason' => $batch->review_reason,
+                'reviewed_by' => $batch->reviewedBy?->name,
+                'reviewed_at' => $batch->reviewed_at?->toIso8601String(),
+                'can_review' => $batch->status === 'pending_review' && $user->can('reviewBatches', $project),
                 'messages' => $batch->messages ?? [],
                 'reverted_by' => $batch->revertedBy?->name,
                 'reverted_at' => $batch->reverted_at?->toIso8601String(),
                 'can_revert' => $batch->status === 'applied' && $this->canRevert($user, $project, $batch)
                     && $batch->items()->whereIn('result', ['created', 'updated'])->exists(),
             ],
+            // lô đang chờ: nội dung sẽ đổi gì, tính trên dữ liệu hiện tại
+            'plan' => $this->push->plan($batch)['rows'] ?? null,
             'items' => $batch->items()->orderBy('id')->get()->map(fn (IngestBatchItem $i) => [
                 'id' => $i->id,
                 'line' => $i->row_no,
@@ -130,6 +164,32 @@ class ImportController extends Controller
         Inertia::flash('toast', ['type' => $count['skipped'] > 0 ? 'warning' : 'success', 'message' => __('imports.reverted', $count)]);
 
         return back();
+    }
+
+    public function approve(Request $request, Project $project, IngestBatch $batch): RedirectResponse
+    {
+        $this->authorizeReview($project, $batch);
+        set_time_limit(300);
+        $batch = $this->push->approve($batch, $request->user());
+        $stats = $batch->stats ?? [];
+        Inertia::flash('toast', ['type' => ($stats['blocked'] ?? 0) > 0 ? 'warning' : 'success', 'message' => __('imports.approved', $stats)]);
+
+        return back();
+    }
+
+    public function reject(Request $request, Project $project, IngestBatch $batch): RedirectResponse
+    {
+        $this->authorizeReview($project, $batch);
+        $this->push->reject($batch, $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('imports.rejected')]);
+
+        return back();
+    }
+
+    private function authorizeReview(Project $project, IngestBatch $batch): void
+    {
+        $this->authorize('reviewBatches', $project);
+        abort_unless($batch->project_id === $project->id, 404);
     }
 
     /**
@@ -188,6 +248,9 @@ class ImportController extends Controller
             'status' => $b->status,
             'stats' => $b->stats ?? [],
             'user' => $b->user?->name,
+            'token' => $b->token?->name,
+            'agent' => $b->agent,
+            'model' => $b->model,
             'created_at' => $b->created_at?->toIso8601String(),
         ];
     }

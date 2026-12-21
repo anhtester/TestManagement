@@ -14,5 +14,6 @@ export type ProjectAbilities = {
     viewTestCases: boolean;
     viewAudit: boolean;
     import: boolean;
+    tokens: boolean;
     manageTrash: boolean;
 };

@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Http\Controllers\Projects;
+namespace App\Queries;
 
-use App\Http\Controllers\Controller;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Support\Search;
@@ -11,11 +10,12 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
- * Phần chung của màn Requirement và Test case: tìm, phân trang và mở đúng trang có mục đang xem.
+ * Phần chung của danh sách requirement và test case, dùng cho web, REST API và MCP: tìm, phân trang, mở đúng trang
+ * có mục đang xem.
  */
-abstract class AssetController extends Controller
+abstract class AssetQuery
 {
-    protected const PER_PAGE = 50;
+    public const PER_PAGE = 50;
 
     /**
      * Danh sách đã lọc, theo thứ tự module rồi tới số trong mã. Tìm bằng PHP trên vài cột ngắn (Search), nên chỉ lấy đúng
@@ -30,7 +30,7 @@ abstract class AssetController extends Controller
      * @param  list<string>  $searchIn  các cột đem so với ô tìm
      * @return LengthAwarePaginator<int, int> trang chỉ gồm id
      */
-    protected function pageOfIds(Request $request, Builder $query, string $idColumn, array $searchIn, string $q, string $open): LengthAwarePaginator
+    protected static function pageOfIds(Request $request, Builder $query, string $idColumn, array $searchIn, string $q, string $open, int $perPage): LengthAwarePaginator
     {
         $table = $query->getModel()->getTable();
         $words = Search::words($q);
@@ -52,24 +52,24 @@ abstract class AssetController extends Controller
 
         if ($open !== '' && ! $request->has('page')) {
             $index = $rows->search(fn ($row) => $row->{$idColumn} === $open);
-            $page = $index === false ? 1 : intdiv((int) $index, static::PER_PAGE) + 1;
+            $page = $index === false ? 1 : intdiv((int) $index, $perPage) + 1;
         }
 
         return (new LengthAwarePaginator(
-            $rows->forPage($page, static::PER_PAGE)->pluck('id')->map(fn ($id) => (int) $id)->values(),
-            $rows->count(), static::PER_PAGE, $page,
+            $rows->forPage($page, $perPage)->pluck('id')->map(fn ($id) => (int) $id)->values(),
+            $rows->count(), $perPage, $page,
             ['path' => $request->url()],
         ))->appends($request->except(['page', 'open']));
     }
 
     /**
-     * Trang kết quả gửi ra giao diện: id thay bằng nội dung từng dòng.
+     * Trang kết quả gửi ra ngoài: id thay bằng nội dung từng dòng.
      *
      * @param  LengthAwarePaginator<int, int>  $page
      * @param  callable(int): array<string, mixed>  $row
      * @return array<string, mixed>
      */
-    protected function present(LengthAwarePaginator $page, callable $row): array
+    public static function present(LengthAwarePaginator $page, callable $row): array
     {
         return [...$page->toArray(), 'data' => array_map($row, $page->items())];
     }

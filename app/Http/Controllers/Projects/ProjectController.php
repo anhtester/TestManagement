@@ -120,6 +120,7 @@ class ProjectController extends Controller
             'viewTestCases' => $user->can('viewTestCases', $project),
             'viewAudit' => $user->can('viewAudit', $project),
             'import' => $user->can('import', $project),
+            'tokens' => $user->can('createToken', $project) || $user->can('trustToken', $project),
             'manageTrash' => $user->can('manageTrash', $project),
         ];
     }

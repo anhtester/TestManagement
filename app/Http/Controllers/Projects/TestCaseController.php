@@ -7,24 +7,23 @@ use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\ReviewStatus;
 use App\Enums\RiskLevel;
+use App\Http\Controllers\Controller;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
+use App\Queries\TestCaseQuery;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /** Xem test case đủ 13 cột (docs/PLAN.md mục 4, hạng mục 3). Dữ liệu vào bằng đường nhập; màn này chỉ đọc. */
-class TestCaseController extends AssetController
+class TestCaseController extends Controller
 {
     private const ROUNDS = ['V1', 'V2', 'V3', 'V4'];
-
-    /** Các bộ lọc so thẳng với một cột */
-    private const COLUMNS = ['platform' => 'platform', 'priority' => 'priority', 'risk' => 'risk_level', 'automation' => 'automation', 'round' => 'round', 'review' => 'review_status'];
 
     public function index(Request $request, Project $project): Response
     {
@@ -40,7 +39,21 @@ class TestCaseController extends AssetController
             'tags' => fn () => $this->tags($project),
             'items' => fn () => $this->items($request, $project, $filters),
             'item' => fn () => $this->item($project, $user, $filters['open']),
+            'canReview' => $user->can('reviewTestCases', $project),
         ]);
+    }
+
+    /** Đổi trạng thái review. Là trường quản lý, không phải nội dung, nên không tạo phiên bản; audit log ghi lại. */
+    public function review(Request $request, Project $project, string $tcId): RedirectResponse
+    {
+        $this->authorize('reviewTestCases', $project);
+        $case = TestCase::query()->where('project_id', $project->id)->where('tc_id', $tcId)->firstOrFail();
+        $data = $request->validate(['review_status' => ['required', Rule::enum(ReviewStatus::class)]]);
+
+        $case->update(['review_status' => $data['review_status']]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.review_saved', ['key' => $case->tc_id])]);
+
+        return back();
     }
 
     /** @return array<string, string> */
@@ -107,13 +120,11 @@ class TestCaseController extends AssetController
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = $this->pageOfIds(
-            $request, $this->filtered($project, $filters), 'tc_id', ['scenario', 'req_ids', 'group_name', 'tags'], $filters['q'], $filters['open'],
-        );
+        $page = TestCaseQuery::page($request, $project, $filters);
         $rows = TestCase::query()->whereIn('id', $page->items())
             ->get(['id', 'tc_id', 'scenario', 'platform', 'priority', 'automation', 'tags', 'review_status', 'is_deprecated'])->keyBy('id');
 
-        return $this->present($page, fn (int $id) => [
+        return TestCaseQuery::present($page, fn (int $id) => [
             'id' => $id,
             'key' => $rows[$id]->tc_id,
             'title' => $rows[$id]->scenario,
@@ -124,40 +135,6 @@ class TestCaseController extends AssetController
             'review_status' => $rows[$id]->review_status->value,
             'deprecated' => $rows[$id]->is_deprecated,
         ]);
-    }
-
-    /**
-     * @param  array<string, string>  $filters
-     * @return Builder<TestCase>
-     */
-    private function filtered(Project $project, array $filters): Builder
-    {
-        $query = TestCase::query()->where('test_cases.project_id', $project->id);
-
-        if ($filters['module'] !== '') {
-            $query->whereIn('test_cases.module_id', $project->modules()->reorder()->where('prefix', $filters['module'])->select('id'));
-        }
-
-        if ($filters['group'] !== '') {
-            [$code, $name] = array_pad(explode('|', $filters['group'], 2), 2, '');
-            $query->where('test_cases.group_code', $code === '' ? null : $code)->where('test_cases.group_name', $name === '' ? null : $name);
-        }
-
-        foreach (self::COLUMNS as $filter => $column) {
-            if ($filters[$filter] !== '') {
-                $query->where("test_cases.{$column}", $filters[$filter]);
-            }
-        }
-
-        if ($filters['tag'] !== '') {
-            $query->whereJsonContains('test_cases.tags', $filters['tag']);
-        }
-
-        if ($filters['state'] !== '') {
-            $query->where('test_cases.is_deprecated', $filters['state'] === 'deprecated');
-        }
-
-        return $query;
     }
 
     /** @return array<string, mixed>|null */

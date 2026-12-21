@@ -68,6 +68,34 @@ class ProjectPolicy
         return $user->canInProject($project, 'test_case.view');
     }
 
+    public function editRequirements(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'requirement.edit');
+    }
+
+    public function reviewTestCases(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'test_case.review');
+    }
+
+    /** Tạo token API / MCP của mình */
+    public function createToken(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'token.create');
+    }
+
+    /** Đánh dấu token tin cậy, xem và thu hồi token của người khác */
+    public function trustToken(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'token.trust');
+    }
+
+    /** Duyệt, từ chối lô đang chờ */
+    public function reviewBatches(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'batch.review');
+    }
+
     /** Nhập requirement hoặc test case (file, API / MCP) */
     public function import(User $user, Project $project): bool
     {

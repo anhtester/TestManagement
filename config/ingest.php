@@ -1,10 +1,31 @@
 <?php
 
-/** Giới hạn của cổng nhập (docs/PLAN.md mục 2.2, 6.2). */
+/** Giới hạn của cổng nhập (docs/PLAN.md mục 2.2, 6.2, 11.1). */
 return [
     'max_files' => 200,
 
     // một file Markdown, và tổng một lần gửi: phải nhỏ hơn post_max_size của hosting (public/.user.ini)
     'max_file_kb' => 10 * 1024,
     'max_total_kb' => 20 * 1024,
+
+    // REST API, MCP: cỡ một lô và số lần gọi mỗi phút
+    'api' => [
+        'max_rows' => (int) env('INGEST_API_MAX_ROWS', 500),
+        'max_kb' => (int) env('INGEST_API_MAX_KB', 2 * 1024),
+        'write_per_minute' => (int) env('INGEST_API_WRITE_PER_MINUTE', 60),
+        'project_write_per_minute' => (int) env('INGEST_API_PROJECT_WRITE_PER_MINUTE', 240),
+        'read_per_minute' => (int) env('INGEST_API_READ_PER_MINUTE', 300),
+    ],
+
+    // lô của token thường vượt một trong các ngưỡng này thì chờ người duyệt
+    'review' => [
+        'updated_rows' => (int) env('INGEST_REVIEW_UPDATED_ROWS', 200),            // sửa trên N bản ghi đã có
+        'module_percent' => (int) env('INGEST_REVIEW_MODULE_PERCENT', 30),         // sửa trên N% test case của một module
+        'deprecated_rows' => (int) env('INGEST_REVIEW_DEPRECATED_ROWS', 10),       // chuyển Deprecated từ N mục
+    ],
+
+    'token' => [
+        'days' => [30, 90, 365],
+        'trusted_max_days' => 90,
+    ],
 ];

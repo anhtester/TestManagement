@@ -25,6 +25,12 @@ class AuditLog extends Activity
             }
 
             $request = request();
+            $token = $request->user()?->currentAccessToken();
+
+            if ($token instanceof ApiToken) {
+                $log->properties = $log->properties->merge(['via' => 'api', 'token' => $token->name]);
+            }
+
             $log->properties = $log->properties->merge([
                 'ip' => $request->ip(),
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
