@@ -13,12 +13,15 @@ export default defineConfig({
             refresh: true,
             // Font theo UI Kit (design/ui-kit/tokens.css). Tải về lúc build và phục vụ ngay từ app,
             // không gọi Google Fonts lúc chạy (CSP, máy chủ không ra Internet).
+            // Mặc định thư viện chỉ tải 'latin': thiếu 'vietnamese' thì ư, ơ, ệ, ạ… rơi về font hệ điều hành.
             fonts: [
                 bunny('Inter', {
                     weights: [400, 500, 600, 700, 800],
+                    subsets: ['latin', 'vietnamese'],
                 }),
                 bunny('JetBrains Mono', {
                     weights: [400, 500],
+                    subsets: ['latin', 'vietnamese'],
                 }),
             ],
         }),

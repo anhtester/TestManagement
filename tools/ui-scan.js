@@ -5,7 +5,8 @@
     const r = await page.evaluate(() => window.__scan());
   Trả về: native (control HTML thuần còn hiện), small (chữ < 16px), stuck (hai đoạn chữ khác phần tử cách nhau < 2px trên cùng dòng), overlap (hai đoạn chữ đè lên nhau),
   contrast (< 4.5:1; bỏ qua chữ trên nền gradient — đo riêng), cut (bị cắt / ellipsis), overflowX (trang rộng hơn màn hình),
-  spacing (nhãn – ô – gợi ý cách nhau > 16px), offCenter (nút mắt, icon tìm, mũi tên, icon lịch lệch tâm ô > 2px).
+  spacing (nhãn – ô – gợi ý cách nhau > 16px), offCenter (nút mắt, icon tìm, mũi tên, icon lịch lệch tâm ô > 2px),
+  font (chữ cái không có trong font web đã khai: trình duyệt lấy font hệ điều hành thay, nhìn lẫn hai kiểu chữ).
   Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
 */
 window.__scan = function () {
@@ -82,5 +83,17 @@ window.__scan = function () {
       if (Math.abs(d) > 2) out.offCenter.push(inner + ' lệch ' + d.toFixed(1) + 'px');
     });
   });
+  /* Chữ rơi về font hệ điều hành: font web khai thiếu bộ chữ (vd chỉ 'latin', thiếu 'vietnamese') */
+  const clean = f => f.trim().replace(/^["']|["']$/g, '');
+  const ranges = {};
+  document.fonts.forEach(f => { (ranges[clean(f.family)] ||= []).push(...f.unicodeRange.split(',').map(u => { const [a, b] = u.trim().replace(/^U\+/i, '').split('-'); return [parseInt(a.replace(/\?/g, '0'), 16), parseInt((b || a).replace(/\?/g, 'F'), 16)]; })); });
+  const missing = {};
+  new Set(texts.map(t => t.el)).forEach(el => {
+    const family = clean(getComputedStyle(el).fontFamily.split(',')[0]);
+    if (/^(ui-|system-ui|-apple|sans-serif|serif|monospace)/.test(family)) return; // chủ ý dùng font hệ điều hành (vd trang lỗi mặc định)
+    const own = [...el.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join('');
+    for (const ch of own.match(/\p{L}/gu) || []) if (!(ranges[family] || []).some(([a, b]) => ch.codePointAt(0) >= a && ch.codePointAt(0) <= b)) (missing[family] ||= new Set()).add(ch);
+  });
+  out.font = Object.entries(missing).map(([f, set]) => f + ' thiếu: ' + [...set].join(''));
   return out;
 };

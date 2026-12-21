@@ -38,6 +38,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 
 ## Chữ và bố cục
 
+- Font: **Inter** cho giao diện, JetBrains Mono cho mã (người dùng chốt 21-12-2026); luôn tải đủ bộ `latin` và `vietnamese` (`vite.config.ts`).
 - **Chữ từ 16px trở lên ở mọi nơi**, kể cả badge, nhãn cột, chữ phụ, ô nhập. Phân cấp bằng màu, độ đậm, chữ in hoa. Trang HTML để đọc (lộ trình, báo cáo): nội dung chính 18px.
 - Không cắt chữ bằng "…": chữ dài thì xuống dòng; ô nhập tên dài dùng `textarea[data-autosize]`.
 - Hai đoạn chữ cạnh nhau phải có khoảng cách (gap); không để nhãn và số dính nhau.
@@ -54,6 +55,6 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Dùng Playwright MCP mở trình duyệt rời**, không dùng khung trình duyệt tích hợp của Claude desktop.
 - **Maximize cửa sổ thật** ngay sau lần mở trang đầu tiên của phiên, qua CDP bằng `browser_run_code_unsafe` (`Browser.getWindowForTarget` → `Browser.setWindowBounds` `windowState: 'maximized'`); cờ `--start-maximized` không có tác dụng trên máy này. `browser_resize` chỉ đổi viewport, không dùng để maximize. Thử bề rộng nhỏ trong tab riêng (`context().newPage()` + `setViewportSize`).
 - Playwright chặn `file://`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
-- **Chạy bộ dò `tools/ui-scan.js`** (cách dùng ở đầu file) sau khi tắt transition: phải sạch ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ các màu đang chọn và màu sidebar. Bộ dò bắt: control thuần, chữ < 16px, chữ dính, tương phản < 4.5:1, chữ bị cắt, tràn ngang, nhãn xa ô (> 16px), icon lệch tâm ô (> 2px). Gặp loại lỗi mới mà bộ dò chưa bắt được thì **thêm phép đo vào bộ dò** và thử nó trên đúng lỗi đó trước khi sửa.
+- **Chạy bộ dò `tools/ui-scan.js`** (cách dùng ở đầu file) sau khi tắt transition: phải sạch ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ các màu đang chọn và màu sidebar. Bộ dò bắt: control thuần, chữ < 16px, chữ dính, tương phản < 4.5:1, chữ bị cắt, tràn ngang, nhãn xa ô (> 16px), icon lệch tâm ô (> 2px), chữ rơi về font hệ điều hành (font web thiếu bộ `vietnamese`). Gặp loại lỗi mới mà bộ dò chưa bắt được thì **thêm phép đo vào bộ dò** và thử nó trên đúng lỗi đó trước khi sửa.
 - **Chỉ kiểm màn vừa làm và chỗ liên quan trực tiếp**, không dò lại cả app mỗi lần (người dùng dặn 21-12-2026, tránh mất thời gian).
 - Thử thao tác thật: mở / chọn bằng chuột và bàn phím, rê chuột, mở menu trong bảng, hộp thoại; chụp ảnh từng trạng thái mở và tự xem trước khi báo xong.
