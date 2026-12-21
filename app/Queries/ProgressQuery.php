@@ -2,7 +2,6 @@
 
 namespace App\Queries;
 
-use App\Enums\Automation;
 use App\Enums\RequirementStatus;
 use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
@@ -36,15 +35,17 @@ class ProgressQuery
         $total = self::EMPTY;
         $byModule = [];
         $automated = 0;
+        $scripts = array_fill_keys(DB::table('automation_results')->join('automation_runs', 'automation_runs.id', '=', 'automation_results.automation_run_id')
+            ->where('project_id', $project->id)->whereNull('deleted_at')->whereNotNull('tc_key')->distinct()->pluck('tc_key')->all(), true);
 
-        foreach (TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->toBase()->get(['id', 'module_id', 'automation']) as $case) {
+        foreach (TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->toBase()->get(['id', 'module_id', 'tc_id']) as $case) {
             $kind = $latest->get((int) $case->id)->result ?? 'untested';
             $byModule[$case->module_id] ??= self::EMPTY;
             $byModule[$case->module_id][$kind]++;
             $byModule[$case->module_id]['total']++;
             $total[$kind]++;
             $total['total']++;
-            $automated += $case->automation === Automation::Yes->value ? 1 : 0;
+            $automated += isset($scripts[$case->tc_id]) ? 1 : 0; // đã có script gửi kết quả về, giống tab Automation và báo cáo
         }
 
         return [

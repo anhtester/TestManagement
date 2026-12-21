@@ -33,8 +33,9 @@ export type OpenBugs = {
     severity: Partial<Record<Severity, number>>;
 };
 
+// làm tròn xuống như các báo cáo: gần đủ vẫn là chưa đủ
 const percent = (part: number, whole: number) =>
-    whole === 0 ? 0 : Math.round((part / whole) * 100);
+    whole === 0 ? 0 : Math.floor((part / whole) * 100);
 
 /** Thẻ số liệu; href: bấm vào thì mở danh sách tương ứng */
 export function Stat({
@@ -90,7 +91,7 @@ export default function Progress({
 
     return (
         <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="stats">
                 {progress && (
                     <Stat
                         icon={ListChecks}

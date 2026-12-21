@@ -17,10 +17,15 @@ export default function TemplateLinks({
     const t = useT();
 
     return (
-        <div className="grid gap-3">
+        <div className="grid gap-3 sm:w-fit">
             {kinds.map((kind) => (
-                <div key={kind} className="flex flex-wrap items-center gap-3">
-                    <span>{t(`imports.template.${kind}`)}</span>
+                <div
+                    key={kind}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2"
+                >
+                    <span className="w-full sm:mr-3 sm:w-auto sm:flex-1">
+                        {t(`imports.template.${kind}`)}
+                    </span>
                     {(['md', 'xlsx'] as const).map((format) => (
                         <Button key={format} size="sm" asChild>
                             {/* tải file: đi thẳng tới server, không qua Inertia */}

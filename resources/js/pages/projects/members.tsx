@@ -1,4 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { tableWidth } from '@/lib/utils';
 import { KeyRound, Pencil, Plus, RotateCcw, UserMinus } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
@@ -494,7 +495,10 @@ export default function ProjectMembers({
             >
                 <section className="card grid gap-4">
                     <div className="table-wrap">
-                        <table className="table" style={{ minWidth: 640 }}>
+                        <table
+                            className="table"
+                            style={{ minWidth: tableWidth(640) }}
+                        >
                             <thead>
                                 <tr>
                                     <th scope="col">{t('projects.member')}</th>

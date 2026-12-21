@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { tableWidth } from '@/lib/utils';
 import { Bug, CirclePlay, ShieldCheck, ShieldOff } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -249,7 +250,10 @@ export default function ReleaseReport({
                 help={t('plans.section.criteria_help')}
             >
                 <div className="table-wrap">
-                    <table className="table" style={{ minWidth: 820 }}>
+                    <table
+                        className="table"
+                        style={{ minWidth: tableWidth(820) }}
+                    >
                         <thead>
                             <tr>
                                 <th scope="col">{t('plans.criterion_name')}</th>
@@ -376,7 +380,10 @@ export default function ReleaseReport({
                     <div className="empty">{t('plans.no_units')}</div>
                 ) : (
                     <div className="table-wrap">
-                        <table className="table" style={{ minWidth: 860 }}>
+                        <table
+                            className="table"
+                            style={{ minWidth: tableWidth(860) }}
+                        >
                             <thead>
                                 <tr>
                                     <th scope="col">{t('assets.module')}</th>

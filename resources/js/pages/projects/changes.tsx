@@ -49,7 +49,7 @@ function ChangeEntry({ change }: { change: Change }) {
                 {change.type && <span>{change.type}</span>}
             </span>
             <Markdown text={change.summary} />
-            <dl className="facts">
+            <dl className="facts facts-roomy">
                 {FACTS.filter((field) => change[field]).map((field) => (
                     <Fact key={field} label={t(`audit.field.${field}`)}>
                         <Markdown inline text={change[field]} />

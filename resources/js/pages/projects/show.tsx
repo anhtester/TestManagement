@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { tableWidth } from '@/lib/utils';
 import { Boxes, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
@@ -320,11 +321,13 @@ export default function ProjectShow({
 
                 <section className="card grid gap-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                        <Heading
-                            variant="small"
-                            title={t('projects.modules_title')}
-                            description={t('projects.modules_description')}
-                        />
+                        <div className="min-w-0 flex-[1_1_300px]">
+                            <Heading
+                                variant="small"
+                                title={t('projects.modules_title')}
+                                description={t('projects.modules_description')}
+                            />
+                        </div>
                         {can.manageModules && (
                             <ModuleDialog project={project} />
                         )}
@@ -344,7 +347,10 @@ export default function ProjectShow({
                         </div>
                     ) : (
                         <div className="table-wrap">
-                            <table className="table" style={{ minWidth: 640 }}>
+                            <table
+                                className="table"
+                                style={{ minWidth: tableWidth(640) }}
+                            >
                                 <thead>
                                     <tr>
                                         <th scope="col">

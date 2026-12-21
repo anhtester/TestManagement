@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { tableWidth } from '@/lib/utils';
 import { ChartColumn } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -173,7 +174,7 @@ export default function TrendsPage({
                                 <div className="table-wrap">
                                     <table
                                         className="table"
-                                        style={{ minWidth: 820 }}
+                                        style={{ minWidth: tableWidth(820) }}
                                     >
                                         <thead>
                                             <tr>
@@ -379,7 +380,9 @@ export default function TrendsPage({
                                                     >
                                                         {c.key}
                                                     </Link>
-                                                    <span className="tag">
+                                                    <span
+                                                        className={`pill pill-no-dot ${c.kind === 'blocked' || c.kind === 'flip' ? 'pill-amber' : 'pill-red'}`}
+                                                    >
                                                         {t(
                                                             `reports.kind.${c.kind}`,
                                                         )}

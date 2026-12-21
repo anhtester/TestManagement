@@ -22,7 +22,7 @@ export default function PersonRow({
                 className={`${compact ? 'size-6' : 'size-9'} flex-none overflow-hidden rounded-full`}
             >
                 {avatar && <AvatarImage src={avatar} alt="" />}
-                <AvatarFallback className="rounded-full bg-[var(--accent-bg)] font-semibold text-[var(--accent)]">
+                <AvatarFallback className="rounded-full bg-[var(--accent-bg)] text-[length:min(var(--fs-body),16px)] leading-none font-semibold text-[var(--accent)]">
                     {initials(name).slice(0, 1)}
                 </AvatarFallback>
             </Avatar>

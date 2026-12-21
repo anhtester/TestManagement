@@ -100,7 +100,7 @@ export default function AutomationCases({
             label: t('runs.last_result'),
             cell: (c) =>
                 c.state ? (
-                    <span className="grid justify-items-start gap-1">
+                    <span className="grid w-max justify-items-start gap-1">
                         <OutcomeBadge result={c.state.last} />
                         <Link
                             className="text-link whitespace-nowrap"
@@ -163,7 +163,7 @@ export default function AutomationCases({
                     pages={automationPages(project.code)}
                     label={t('automation.nav')}
                 />
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="stats">
                     <Stat
                         icon={Bot}
                         tone="tone-purple"

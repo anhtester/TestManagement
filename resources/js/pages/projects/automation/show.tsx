@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ExternalLink, Trash2 } from 'lucide-react';
+import { ChevronDown, ExternalLink, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Fact } from '@/components/asset-browser';
 import { DeprecatedPill, PlatformLabel } from '@/components/asset-pills';
@@ -93,13 +93,24 @@ export default function AutomationShow({
                                 {run.name}
                             </h2>
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="ml-auto flex flex-wrap justify-end gap-2">
                             <HistoryDialog
                                 projectCode={project.code}
                                 type="automation_run"
                                 id={run.id}
                                 itemKey={run.key}
                             />
+                            {can.manageRuns && (
+                                <Button
+                                    variant="ghost-danger"
+                                    size="sm"
+                                    data-test="delete-automation"
+                                    onClick={() => setDeleting(true)}
+                                >
+                                    <Trash2 />
+                                    {t('common.delete')}
+                                </Button>
+                            )}
                             {run.ci_url && (
                                 <Button variant="outline" size="sm" asChild>
                                     <a
@@ -110,17 +121,6 @@ export default function AutomationShow({
                                         <ExternalLink />
                                         {t('automation.open_ci')}
                                     </a>
-                                </Button>
-                            )}
-                            {can.manageRuns && (
-                                <Button
-                                    variant="ghost-danger"
-                                    size="sm"
-                                    data-test="delete-automation"
-                                    onClick={() => setDeleting(true)}
-                                >
-                                    <Trash2 />
-                                    {t('common.delete')}
                                 </Button>
                             )}
                         </div>
@@ -238,6 +238,10 @@ export default function AutomationShow({
                                         <details className="accordion">
                                             <summary>
                                                 {t('automation.error_text')}
+                                                <ChevronDown
+                                                    className="i dropdown__chev"
+                                                    aria-hidden="true"
+                                                />
                                             </summary>
                                             <div className="accordion__body">
                                                 <pre className="m-0 max-h-96 overflow-auto font-mono [overflow-wrap:anywhere] whitespace-pre-wrap">

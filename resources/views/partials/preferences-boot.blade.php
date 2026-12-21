@@ -41,6 +41,7 @@
         root.setAttribute('lang', p.lang || 'vi');
         // cỡ chữ gốc; mọi cỡ khác tính theo (tokens.css)
         if (p.text_size && p.text_size !== 16) root.style.setProperty('--fs-base', p.text_size + 'px'); else root.style.removeProperty('--fs-base');
+        root.toggleAttribute('data-text-large', p.text_size >= 20);
         var sb = p.sidebar && p.sidebar !== 'default' ? sidebar(p.sidebar) : null;
         Object.keys(VARS).forEach(function (k) { if (sb) root.style.setProperty(VARS[k], sb[k]); else root.style.removeProperty(VARS[k]); });
         return sb;

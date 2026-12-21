@@ -209,7 +209,7 @@ export default function MilestoneShow({
                                 </span>
                             )}
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="ml-auto flex flex-wrap justify-end gap-2">
                             <HistoryDialog
                                 projectCode={project.code}
                                 type="milestone"

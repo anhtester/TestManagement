@@ -200,6 +200,11 @@ function RunLog({
                                     <time dateTime={e.at}>
                                         {new Date(e.at).toLocaleTimeString(
                                             locale === 'vi' ? 'vi-VN' : 'en-US',
+                                            {
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                second: '2-digit',
+                                            },
                                         )}
                                     </time>
                                 )}

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ComponentProps, CSSProperties } from 'react';
 import type { Columns } from '@/hooks/use-columns';
-import { cn } from '@/lib/utils';
+import { cn, tableWidth } from '@/lib/utils';
 
 /**
  * Bảng theo UI Kit với cột do useColumns sắp: ẩn, đổi thứ tự, ghim khi cuộn ngang.
@@ -86,7 +86,9 @@ export default function DataTable<T extends { id: number | string }>({
                 )}
                 style={
                     {
-                        '--table-min': `${Math.round((minWidth * shown.length) / total)}px`,
+                        '--table-min': tableWidth(
+                            (minWidth * shown.length) / total,
+                        ),
                     } as CSSProperties
                 }
             >

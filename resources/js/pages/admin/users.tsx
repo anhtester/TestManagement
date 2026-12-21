@@ -1,4 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { tableWidth } from '@/lib/utils';
 import {
     Ban,
     CircleCheck,
@@ -331,7 +332,10 @@ export default function AdminUsers({
                         }}
                     />
                     <div className="table-wrap">
-                        <table className="table" style={{ minWidth: 760 }}>
+                        <table
+                            className="table"
+                            style={{ minWidth: tableWidth(760) }}
+                        >
                             <thead>
                                 <tr>
                                     <th scope="col">{t('admin.users.user')}</th>

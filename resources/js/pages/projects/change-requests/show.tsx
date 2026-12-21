@@ -110,7 +110,7 @@ export default function ChangeRequestShow({
                                 </Link>
                             )}
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="ml-auto flex flex-wrap justify-end gap-2">
                             <HistoryDialog
                                 projectCode={project.code}
                                 type="change_request"
@@ -219,6 +219,7 @@ export default function ChangeRequestShow({
                             <Button
                                 variant="success"
                                 size="sm"
+                                className="h-auto min-h-[var(--control-sm)] max-w-full py-1 leading-[var(--lh-body)] whitespace-normal"
                                 data-test="resolve-updated"
                                 onClick={() =>
                                     mark(

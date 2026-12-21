@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { tableWidth } from '@/lib/utils';
 import { DatabaseBackup, Download, Info, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
@@ -25,7 +26,7 @@ function BackupTable({
     const locale = useLocale();
 
     return (
-        <table className="table" style={{ minWidth: 860 }}>
+        <table className="table" style={{ minWidth: tableWidth(860) }}>
             <thead>
                 <tr>
                     <th scope="col">{t('admin.backups.file')}</th>

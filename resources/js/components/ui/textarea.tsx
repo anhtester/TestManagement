@@ -21,6 +21,26 @@ function Textarea({
 
     React.useLayoutEffect(fit, [fit, props.value, props.defaultValue]);
 
+    // xoay máy, đổi cỡ cửa sổ: chữ xuống dòng khác đi nên phải đo lại; chỉ theo bề rộng để không tự lặp
+    React.useEffect(() => {
+        const el = ref.current;
+
+        if (!autosize || !el) {
+            return;
+        }
+
+        let width = el.clientWidth;
+        const observer = new ResizeObserver(() => {
+            if (el.clientWidth !== width) {
+                width = el.clientWidth;
+                fit();
+            }
+        });
+        observer.observe(el);
+
+        return () => observer.disconnect();
+    }, [autosize, fit]);
+
     return (
         <textarea
             ref={ref}

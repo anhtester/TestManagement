@@ -151,7 +151,7 @@ export function PersonLabel({ person }: { person: Person | null }) {
         <span className="inline-flex min-w-0 items-center gap-2">
             <Avatar className="size-7 flex-none overflow-hidden rounded-full">
                 {person.avatar && <AvatarImage src={person.avatar} alt="" />}
-                <AvatarFallback className="rounded-full bg-[var(--accent-bg)] font-semibold text-[var(--accent)]">
+                <AvatarFallback className="rounded-full bg-[var(--accent-bg)] text-[length:min(var(--fs-body),16px)] leading-none font-semibold text-[var(--accent)]">
                     {initials(person.name).slice(0, 1)}
                 </AvatarFallback>
             </Avatar>

@@ -101,7 +101,7 @@ export default function RunFields({
                                                 onChange({ [name]: value })
                                             }
                                         >
-                                            {value}
+                                            {value.replace(/\*\*|`/g, '')}
                                         </button>
                                     ))}
                                 </span>

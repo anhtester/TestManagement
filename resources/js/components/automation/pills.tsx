@@ -36,7 +36,7 @@ export function FlakyPill() {
 /** Kết quả các lần chạy gần đây, cũ bên trái, mới nhất bên phải */
 export function RunHistory({ state }: { state: AutomationState }) {
     return (
-        <span className="flex items-center gap-0.5">
+        <span className="flex w-max items-center gap-0.5">
             {state.history.toReversed().map((h) => (
                 <OutcomeIcon key={h.run} result={h.result} />
             ))}

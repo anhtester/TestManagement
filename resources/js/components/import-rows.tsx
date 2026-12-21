@@ -7,6 +7,7 @@ import {
     Trash2,
     Undo2,
 } from 'lucide-react';
+import { tableWidth } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
@@ -145,7 +146,7 @@ export default function ImportRows({ rows }: { rows: RowView[] }) {
     return (
         <div className="grid gap-3">
             <div className="table-wrap">
-                <table className="table" style={{ minWidth: 760 }}>
+                <table className="table" style={{ minWidth: tableWidth(760) }}>
                     <thead>
                         <tr>
                             <th scope="col">{t('imports.line')}</th>

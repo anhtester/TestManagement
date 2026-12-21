@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { tableWidth } from '@/lib/utils';
 import { ArchiveRestore, Trash2 } from 'lucide-react';
 import { HistoryDialog } from '@/components/history-list';
 import type { HistoryType } from '@/components/history-list';
@@ -60,7 +61,10 @@ export default function ProjectTrash({
                         </div>
                     ) : (
                         <div className="table-wrap">
-                            <table className="table" style={{ minWidth: 720 }}>
+                            <table
+                                className="table"
+                                style={{ minWidth: tableWidth(720) }}
+                            >
                                 <thead>
                                     <tr>
                                         <th scope="col">{t('trash.item')}</th>

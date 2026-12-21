@@ -247,7 +247,7 @@ export default function Profile({
 
             <section className="card grid gap-5">
                 <Heading variant="small" title={t('settings.account.title')} />
-                <dl className="grid gap-4 sm:grid-cols-3">
+                <dl className="facts facts-roomy">
                     <div className="grid content-start gap-1">
                         <dt className="muted">
                             {t('settings.account.joined')}

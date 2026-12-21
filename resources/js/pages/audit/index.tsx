@@ -358,6 +358,7 @@ export default function AuditIndex({
         {
             id: 'actor',
             label: t('audit.actor'),
+            className: 'min-w-52',
             cell: (row) => <Actor causer={row.causer} />,
         },
         {

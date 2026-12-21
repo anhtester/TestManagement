@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Flame, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { ChevronDown, Flame, ShieldCheck, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PlatformLabel } from '@/components/asset-pills';
 import FilterSelect from '@/components/filter-select';
@@ -204,7 +204,13 @@ export default function RiskPage({
                     </ul>
                 )}
                 <details className="accordion">
-                    <summary>{t('reports.method')}</summary>
+                    <summary>
+                        {t('reports.method')}
+                        <ChevronDown
+                            className="i dropdown__chev"
+                            aria-hidden="true"
+                        />
+                    </summary>
                     <div className="accordion__body grid gap-2">
                         <span>{t('reports.method_formula')}</span>
                         <span>{t('reports.method_levels')}</span>

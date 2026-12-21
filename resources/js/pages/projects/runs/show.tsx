@@ -276,9 +276,17 @@ function Queue({
 
     // mục đang mở luôn nằm trong tầm nhìn của hàng đợi
     useEffect(() => {
-        list.current
-            ?.querySelector('[aria-current=true]')
-            ?.scrollIntoView({ block: 'nearest' });
+        const box = list.current;
+        const row = box?.querySelector('[aria-current=true]');
+
+        if (!box || !row) {
+            return;
+        }
+
+        // chỉ cuộn trong danh sách: scrollIntoView kéo cả trang khi vừa mở
+        const [b, r] = [box, row].map((el) => el.getBoundingClientRect());
+        box.scrollTop +=
+            r.top < b.top ? r.top - b.top : Math.max(0, r.bottom - b.bottom);
     }, [open]);
 
     const visible = rows.map((r) => r.id);

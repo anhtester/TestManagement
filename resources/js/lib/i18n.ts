@@ -2,6 +2,24 @@ import { usePage } from '@inertiajs/react';
 import { useCallback } from 'react';
 import type { Locale } from '@/types/preferences';
 
+/** Danh từ đếm được trong lang/en.json, kèm chữ được phép đứng giữa số và danh từ; tiếng Việt không có các từ này */
+const COUNTED =
+    /:(\w+) ((?:(?:open|more|custom|live|changed|checklist|flaky|updated|test|Critical|Deprecated|P1) )*)(items|bugs|cases|runs|jobs|tickets|backups|months|days|hours|rows|files|requirements|permissions|points|subtasks|turns|writes|characters|results|scripts|batches|times)\b/g;
+
+/** "1 items" → "1 item" */
+function singular(
+    text: string,
+    params: Record<string, string | number>,
+): string {
+    return text.replace(
+        COUNTED,
+        (all, name: string, middle: string, noun: string) =>
+            String(params[name]) === '1'
+                ? `:${name} ${middle}${noun === 'batches' ? 'batch' : noun.slice(0, -1)}`
+                : all,
+    );
+}
+
 /**
  * Dịch chữ giao diện. Khoá nằm trong lang/vi.json và lang/en.json (rule song-ngu).
  * Tham số theo kiểu Laravel: t('pager.info', { from: 1, to: 20 }) với chuỗi ":from–:to".
@@ -15,6 +33,8 @@ export function translate(
     let text = dict[key] ?? key;
 
     if (params) {
+        text = singular(text, params);
+
         // thay khoá dài trước để ":count" không ăn vào ":countries"
         for (const name of Object.keys(params).sort(
             (a, b) => b.length - a.length,

@@ -364,25 +364,27 @@ export default function Appearance() {
                         <span className="label-col" id="lb-density">
                             {t('preferences.density')}
                         </span>
-                        <div
-                            className="seg"
-                            role="group"
-                            aria-labelledby="lb-density"
-                        >
-                            {DENSITIES.map((d) => (
-                                <button
-                                    key={d}
-                                    type="button"
-                                    aria-pressed={preferences.density === d}
-                                    onClick={() => update({ density: d })}
-                                >
-                                    {t(`preferences.density.${d}`)}
-                                </button>
-                            ))}
+                        <div className="grid flex-[1_1_300px] content-start justify-items-start gap-2">
+                            <div
+                                className="seg"
+                                role="group"
+                                aria-labelledby="lb-density"
+                            >
+                                {DENSITIES.map((d) => (
+                                    <button
+                                        key={d}
+                                        type="button"
+                                        aria-pressed={preferences.density === d}
+                                        onClick={() => update({ density: d })}
+                                    >
+                                        {t(`preferences.density.${d}`)}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="note">
+                                {t('preferences.density_note')}
+                            </p>
                         </div>
-                        <span className="note">
-                            {t('preferences.density_note')}
-                        </span>
                     </div>
                 </div>
             </section>
