@@ -35,6 +35,7 @@
         root.setAttribute('data-theme', dark ? 'dark' : 'light');
         root.classList.toggle('dark', dark);
         root.style.colorScheme = dark ? 'dark' : 'light';
+        if (p.primary && p.primary !== 'blue') root.setAttribute('data-primary', p.primary); else root.removeAttribute('data-primary');
         if (p.accent && p.accent !== 'blue') root.setAttribute('data-accent', p.accent); else root.removeAttribute('data-accent');
         root.setAttribute('data-density', p.density || 'default');
         root.setAttribute('lang', p.lang || 'vi');

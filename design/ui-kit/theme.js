@@ -2,7 +2,8 @@
   TestManagement UI Kit — cài đặt giao diện của từng người dùng.
   - Giao diện: light | dark | system (theo hệ điều hành, tự đổi khi hệ điều hành đổi).
   - Màu sidebar: 'default' (theo sáng / tối) hoặc một mã màu #RRGGBB.
-  - Màu đang chọn: blue (Xanh dương, mặc định) | green (Xanh lá logo) | teal | indigo | violet. Cam = hành động chính, cố định.
+  - Màu nút chính: blue (Xanh da trời, mặc định) | orange (cam LMS) | green | teal | indigo | violet.
+  - Màu đang chọn: blue (Xanh dương, mặc định) | green (Xanh lá logo) | teal | indigo | violet.
   - Mật độ: compact | default | comfortable.
   - Ngôn ngữ: vi (mặc định) | en. Đặt lang trên <html>; chữ giao diện do kit.js đổi theo.
 
@@ -14,8 +15,17 @@
 */
 (function () {
   var KEY = 'tm-ui-prefs';
-  var DEFAULTS = { theme: 'system', accent: 'blue', sidebar: 'default', density: 'default', lang: 'vi' };
-  /* Màu "đang chọn" (tab, chip, mục menu, nút phụ). Cam luôn là hành động chính, không nằm trong danh sách này. */
+  var DEFAULTS = { theme: 'system', primary: 'blue', accent: 'blue', sidebar: 'default', density: 'default', lang: 'vi' };
+  /* Màu nút chính (tokens.css, [data-primary]) */
+  var PRIMARIES = [
+    { id: 'blue', name: 'Xanh da trời', swatch: '#008AEE' },
+    { id: 'orange', name: 'Cam', swatch: '#F07519' },
+    { id: 'green', name: 'Xanh lá', swatch: '#009766' },
+    { id: 'teal', name: 'Teal', swatch: '#0E7C73' },
+    { id: 'indigo', name: 'Chàm', swatch: '#4F46E5' },
+    { id: 'violet', name: 'Tím', swatch: '#7C3AED' }
+  ];
+  /* Màu "đang chọn" (tab, chip, mục menu, nút phụ) */
   var ACCENTS = [
     { id: 'blue', name: 'Xanh dương', swatch: '#1A6FC9' },
     { id: 'green', name: 'Xanh lá logo', swatch: '#42BC40' },
@@ -125,6 +135,7 @@
     try { p = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
     return {
       theme: ['light', 'dark', 'system'].indexOf(p.theme) >= 0 ? p.theme : DEFAULTS.theme,
+      primary: PRIMARIES.some(function (a) { return a.id === p.primary; }) ? p.primary : DEFAULTS.primary,
       accent: ACCENTS.some(function (a) { return a.id === p.accent; }) ? p.accent : DEFAULTS.accent,
       sidebar: p.sidebar === 'default' || isHex(p.sidebar) ? p.sidebar : DEFAULTS.sidebar,
       density: ['compact', 'default', 'comfortable'].indexOf(p.density) >= 0 ? p.density : DEFAULTS.density,
@@ -148,6 +159,8 @@
     root.setAttribute('data-theme', resolvedTheme());
     root.setAttribute('data-density', prefs.density);
     root.setAttribute('lang', prefs.lang);
+    if (prefs.primary === 'blue') root.removeAttribute('data-primary');
+    else root.setAttribute('data-primary', prefs.primary);
     if (prefs.accent === 'blue') root.removeAttribute('data-accent');
     else root.setAttribute('data-accent', prefs.accent);
     var sb = prefs.sidebar === 'default' ? null : deriveSidebar(prefs.sidebar);
@@ -159,7 +172,7 @@
   }
 
   function get() {
-    return { theme: prefs.theme, resolved: resolvedTheme(), accent: prefs.accent, sidebar: prefs.sidebar, density: prefs.density, lang: prefs.lang };
+    return { theme: prefs.theme, resolved: resolvedTheme(), primary: prefs.primary, accent: prefs.accent, sidebar: prefs.sidebar, density: prefs.density, lang: prefs.lang };
   }
   function set(patch) {
     Object.keys(patch).forEach(function (k) { prefs[k] = patch[k]; });
@@ -180,6 +193,6 @@
   window.TMTheme = {
     get: get, set: set, onChange: onChange,
     deriveSidebar: deriveSidebar, contrast: contrast,
-    PRESETS: PRESETS, ACCENTS: ACCENTS
+    PRESETS: PRESETS, ACCENTS: ACCENTS, PRIMARIES: PRIMARIES
   };
 })();

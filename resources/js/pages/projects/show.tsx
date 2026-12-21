@@ -152,7 +152,7 @@ function ModuleDialog({
                             </div>
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
-                                    <Button type="button" variant="outline">
+                                    <Button type="button" variant="neutral">
                                         {t('common.cancel')}
                                     </Button>
                                 </DialogClose>

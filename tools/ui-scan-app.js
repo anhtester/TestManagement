@@ -68,12 +68,15 @@ async (page) => {
     const urls = auth
       ? ['/dashboard', '/settings/profile', '/settings/security', '/settings/appearance',
          '/projects', '/projects/CRM', '/projects/CRM/members', '/projects/CRM/audit', '/projects/CRM/trash',
-         '/admin/users', '/admin/audit']
+         '/admin/users', '/admin/roles', '/admin/audit']
       : ['/login', '/forgot-password'];
     // trạng thái mở cần dò: [trang, nút mở]
     const openStates = [
       ['/projects', '[data-test=create-project]'],
       ['/admin/users', '[data-test=create-user]'],
+      ['/admin/roles', '[data-test=add-role]'],
+      ['/admin/audit', '#audit-event'],
+      ['/admin/audit', '#audit-to'],
       ['/projects/CRM/members', '[data-test^=permissions-]'],
       ['/projects/CRM/members', '[data-test=add-member]'],
     ];

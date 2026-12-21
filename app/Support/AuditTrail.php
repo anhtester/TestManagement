@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\AuditLog;
+use App\Models\Module;
+use App\Models\Project;
+use App\Models\Requirement;
+use App\Models\Role;
+use App\Models\TestCase;
+use App\Models\User;
+use App\Models\WorkItem;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+
+/**
+ * Đọc audit log: phạm vi theo project, bộ lọc, tên đối tượng. Dùng chung cho màn xem, xuất CSV và hộp Lịch sử.
+ *
+ * @phpstan-type AuditFilters array{log: string, event: string, causer: string, from: string, to: string, q: string, tz: string}
+ */
+class AuditTrail
+{
+    /** Nhóm nhật ký và các thao tác của từng nhóm. Thêm thao tác mới thì thêm vào đây và lang/*.json (audit.event.*). */
+    public const EVENTS = [
+        'auth' => [
+            'login', 'logout', 'login_failed', 'registered', 'email_verified', 'password_changed', 'password_reset',
+            'two_factor_enabled', 'two_factor_disabled', 'two_factor_failed', 'recovery_codes_generated', 'recovery_code_used',
+        ],
+        'user' => ['created', 'updated', 'deleted', 'invited', 'invitation_accepted'],
+        'project' => ['created', 'updated', 'deleted', 'restored'],
+        'module' => ['created', 'updated', 'deleted', 'restored'],
+        'member' => ['member_added', 'member_removed', 'member_roles_changed', 'permission_changed', 'permissions_reset'],
+        'role' => ['role_created', 'role_updated', 'role_permissions_changed', 'role_deleted'],
+        'requirement' => ['created', 'updated', 'deleted', 'restored'],
+        'test_case' => ['created', 'updated', 'deleted', 'restored'],
+        'work_item' => ['created', 'updated', 'deleted', 'restored'],
+        'trash' => ['restored', 'purged'],
+        'audit' => ['exported'],
+    ];
+
+    /** Đối tượng có mã riêng trong project */
+    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class];
+
+    /** Giá trị lọc "người làm" cho dòng không gắn tài khoản nào */
+    public const SYSTEM = 'system';
+
+    /** @return list<string> */
+    public static function allEvents(): array
+    {
+        return array_values(array_unique(array_merge(...array_values(self::EVENTS))));
+    }
+
+    /**
+     * Nhật ký toàn hệ thống, hoặc chỉ những dòng có đối tượng thuộc một project.
+     *
+     * @return Builder<AuditLog>
+     */
+    public static function query(?Project $project): Builder
+    {
+        $query = AuditLog::query();
+
+        if ($project === null) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($project): void {
+            $q->where(fn ($w) => $w->where('subject_type', Project::class)->where('subject_id', $project->id));
+
+            foreach ([Module::class, ...array_values(self::PROJECT_ITEMS)] as $model) {
+                $q->orWhere(fn ($w) => $w->where('subject_type', $model)
+                    ->whereIn('subject_id', $model::withTrashed()->where('project_id', $project->id)->select('id')));
+            }
+        });
+    }
+
+    /**
+     * @param  Builder<AuditLog>  $query
+     * @param  AuditFilters  $filters
+     * @return Builder<AuditLog>
+     */
+    public static function filter(Builder $query, array $filters): Builder
+    {
+        // ngày người dùng chọn là ngày theo múi giờ của họ; cơ sở dữ liệu lưu UTC
+        $day = fn (string $date) => CarbonImmutable::parse($date, $filters['tz'])->startOfDay();
+
+        return $query
+            ->when($filters['log'] !== '', fn ($q) => $q->where('log_name', $filters['log']))
+            ->when($filters['event'] !== '', fn ($q) => $q->where('event', $filters['event']))
+            ->when($filters['causer'] === self::SYSTEM, fn ($q) => $q->whereNull('causer_id'))
+            ->when(ctype_digit($filters['causer']), fn ($q) => $q->where('causer_type', User::class)->where('causer_id', (int) $filters['causer']))
+            ->when($filters['from'] !== '', fn ($q) => $q->where('created_at', '>=', $day($filters['from'])->utc()))
+            ->when($filters['to'] !== '', fn ($q) => $q->where('created_at', '<', $day($filters['to'])->addDay()->utc()))
+            ->when($filters['q'] !== '', fn ($q) => self::search($q, $filters['q']));
+    }
+
+    /**
+     * Tìm theo mã đối tượng (TC ID, REQ ID, CRM-12, prefix, mã project), tên / email người làm, IP và nội dung kèm theo.
+     *
+     * @param  Builder<AuditLog>  $query
+     */
+    private static function search(Builder $query, string $term): void
+    {
+        $like = "%{$term}%";
+        $people = User::query()->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like))->select('id');
+
+        $subjects = [
+            User::class => $people,
+            Project::class => Project::withTrashed()->where('code', 'like', $like)->select('id'),
+            Module::class => Module::withTrashed()->where('prefix', 'like', $like)->select('id'),
+            Requirement::class => Requirement::withTrashed()->where('req_id', 'like', $like)->select('id'),
+            TestCase::class => TestCase::withTrashed()->where('tc_id', 'like', $like)->select('id'),
+        ];
+
+        // mã ticket ghép từ mã project và số thứ tự
+        if (preg_match('/^([A-Z][A-Z0-9]*)-(\d{1,9})$/i', $term, $m)) {
+            $subjects[WorkItem::class] = WorkItem::withTrashed()->where('number', (int) $m[2])
+                ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
+        }
+
+        $query->where(function (Builder $q) use ($like, $people, $subjects): void {
+            $q->where('event', 'like', $like)
+                ->orWhere('properties', 'like', $like)
+                ->orWhere(fn ($w) => $w->where('causer_type', User::class)->whereIn('causer_id', $people));
+
+            foreach ($subjects as $type => $ids) {
+                $q->orWhere(fn ($w) => $w->where('subject_type', $type)->whereIn('subject_id', $ids));
+            }
+        });
+    }
+
+    /**
+     * Nạp sẵn người làm và đối tượng (kể cả đối tượng đang trong thùng rác), tránh truy vấn từng dòng.
+     *
+     * @param  Builder<AuditLog>  $query
+     * @return Builder<AuditLog>
+     */
+    public static function withRelations(Builder $query): Builder
+    {
+        return $query->with([
+            'causer',
+            'subject' => fn (MorphTo $morph) => $morph->morphWith([WorkItem::class => ['project' => fn ($q) => $q->withTrashed()]]),
+        ]);
+    }
+
+    /** Loại đối tượng: khoá dịch audit.type.* */
+    public static function subjectType(AuditLog $log): ?string
+    {
+        return match ($log->subject_type) {
+            User::class => 'user',
+            Project::class => 'project',
+            Module::class => 'module',
+            Role::class => 'role',
+            Requirement::class => 'requirement',
+            TestCase::class => 'test_case',
+            WorkItem::class => 'work_item',
+            default => null,
+        };
+    }
+
+    /** Mã người đọc nhận ra được: TC ID, REQ ID, CRM-12, prefix, mã project, tên người */
+    public static function subjectLabel(AuditLog $log): ?string
+    {
+        if ($log->subject_id === null) {
+            return null;
+        }
+
+        /** @var Model|null $subject */
+        $subject = $log->subject;
+
+        return match (true) {
+            $subject instanceof User => $subject->name,
+            $subject instanceof Project => $subject->code,
+            $subject instanceof Module => $subject->prefix,
+            $subject instanceof Role => $subject->displayName(),
+            $subject instanceof Requirement => $subject->req_id,
+            $subject instanceof TestCase => $subject->tc_id,
+            $subject instanceof WorkItem => $subject->key(),
+            // vai trò đã xoá: lấy tên đã ghi trong nhật ký; tài khoản đã xoá hẳn: chỉ còn số
+            default => (string) ($log->properties->get('name') ?? $log->properties->get('role') ?? '#'.$log->subject_id),
+        };
+    }
+}

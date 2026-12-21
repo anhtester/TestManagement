@@ -15,6 +15,7 @@ import RolePill from '@/components/role-pill';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
 import {
     Dialog,
     DialogClose,
@@ -32,13 +33,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
@@ -146,27 +140,16 @@ function CreateUserDialog({
                                 <Label htmlFor="u-project">
                                     {t('admin.users.project')}
                                 </Label>
-                                <Select
+                                <Combobox
+                                    id="u-project"
+                                    searchable
                                     value={projectId}
-                                    onValueChange={setProjectId}
-                                >
-                                    <SelectTrigger
-                                        id="u-project"
-                                        className="w-full"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {projects.map((p) => (
-                                            <SelectItem
-                                                key={p.id}
-                                                value={String(p.id)}
-                                            >
-                                                {p.code} · {p.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                    onChange={setProjectId}
+                                    options={projects.map((p) => ({
+                                        value: String(p.id),
+                                        label: `${p.code} · ${p.name}`,
+                                    }))}
+                                />
                                 <InputError message={errors.project_id} />
                             </div>
                             <fieldset className="field">
@@ -213,7 +196,7 @@ function CreateUserDialog({
                             </p>
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
-                                    <Button type="button" variant="outline">
+                                    <Button type="button" variant="neutral">
                                         {t('common.cancel')}
                                     </Button>
                                 </DialogClose>

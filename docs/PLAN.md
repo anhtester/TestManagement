@@ -430,8 +430,8 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - Bàn phím là chính: Ctrl+K tìm mọi thứ, phím tắt P / F / B / S chấm kết quả khi chạy test.
 - **UI Kit làm nền từ đầu**: mọi màu, cỡ chữ, khoảng cách, bo góc, đổ bóng và kích thước control (nút, ô nhập, dòng bảng, badge, icon) lấy từ một bộ design token duy nhất. Màn hình chỉ ghép component của UI Kit, không đặt giá trị cứng, để tone màu và kích cỡ đồng nhất trên mọi trang.
 - **Chuyển sáng / tối**: người dùng tự chọn sáng, tối hoặc theo hệ thống; lưu theo tài khoản. Hai chế độ dùng chung bộ token.
-- **Cùng hệ AT UI kit của AnhTester LMS**: **cam** = hành động chính (mỗi màn hình 1 nút), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link), đỏ = nguy hiểm, slate = xuất file. Màu đậm chỉ cho điểm nhấn nhỏ; mảng lớn để trung tính.
-- **Màu đang chọn đổi được**: Xanh dương (mặc định), Xanh lá logo, Teal, Chàm, Tím. Cam luôn giữ cho hành động chính; màu kết quả Pass / Fail / Blocked / Skip cố định.
+- **Cùng hệ AT UI kit của AnhTester LMS**: **nút chính** xanh da trời `#008AEE` = hành động chính (mỗi màn hình 1 nút; người dùng đổi được màu, thay cam LMS từ 21-12-2026), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link), đỏ = nguy hiểm, slate = xuất file. Màu đậm chỉ cho điểm nhấn nhỏ; mảng lớn để trung tính.
+- **Màu đang chọn đổi được**: Xanh dương (mặc định), Xanh lá logo, Teal, Chàm, Tím. Màu nút chính chọn riêng: Xanh da trời (mặc định), Cam, Xanh lá, Teal, Chàm, Tím; màu kết quả Pass / Fail / Blocked / Skip cố định.
 - **Rê chuột: mọi nút chỉ đậm lại, không đổi màu.**
 - **Không dùng control của hệ điều hành**: dropdown, chọn ngày, chọn file, ô tick, radio, tooltip đều tự vẽ theo UI Kit và dùng được bằng bàn phím.
 - **Tuỳ biến màu sidebar trái**: người dùng chọn màu nền sidebar (bộ màu có sẵn và màu tự chọn). Màu chữ, icon và mục đang chọn trong sidebar tự tính theo nền để luôn đủ tương phản, ở cả sáng lẫn tối.
@@ -538,6 +538,8 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Thùng rác | Xoá vĩnh viễn trước hạn 30 ngày | — | — | — | — |
 
 - **Admin** là cờ trên `users` (hiện là `is_super_admin`, đổi tên thành `is_admin`), vượt mọi kiểm tra quyền (`Gate::before`). Cấp và gỡ cờ chỉ bằng lệnh console hoặc bởi Admin khác, có ghi audit log. Hệ thống luôn còn ít nhất một Admin.
+- **Vai trò và quyền chỉnh được trên web** (người dùng chốt 21-12-2026): ma trận trên là **mặc định**. Admin vào Quản trị → Vai trò và quyền để đổi quyền của từng vai trò và **tạo thêm vai trò** (Reviewer, Người duyệt, Chỉ xem…), tạo trống hoặc nhân bản; áp dụng cho mọi project. Bốn vai trò có sẵn không đổi tên, không xoá; vai trò tự tạo chỉ xoá được khi không còn ai giữ. Mọi thay đổi vào audit log.
+- **Quyền cố định**, không bật / tắt theo vai trò: thành viên nào cũng xem được project; quản lý project và thành viên chỉ thuộc Project Manager. Quyền xem requirement, test case tắt được theo vai trò; vai trò có quyền thao tác trên phần nào thì tự kèm quyền xem phần đó.
 - Người không thuộc project thì không thấy project đó. Không còn vai trò chỉ xem (Viewer cũ): xem mục 11.
 - Xoá vĩnh viễn trước hạn: không ai làm trên giao diện, kể cả Admin; chỉ lệnh `trash:purge` theo hạn 30 ngày.
 - Token mang quyền của vai trò người sở hữu tại thời điểm gọi: người bị gỡ khỏi project thì token hết tác dụng với project đó.

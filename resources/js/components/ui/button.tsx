@@ -6,9 +6,10 @@ import { cn } from "@/lib/utils"
 
 /*
   Nút theo UI Kit (design/ui-kit/components.css: .btn-*). Quy ước màu (rule giao-dien):
-  - primary (cam): hành động chính, MỖI MÀN HÌNH 1 NÚT. "default" = primary để giữ API shadcn.
+  - primary (xanh da trời, người dùng đổi được): hành động chính, MỖI MÀN HÌNH 1 NÚT. "default" = primary để giữ API shadcn.
   - accent (màu đang chọn): hành động phụ, đi tiếp, lọc.
-  - outline / soft / ghost: trung tính hoặc nhẹ. destructive / ghost-danger: nguy hiểm.
+  - success / ghost-success (xanh lá): duyệt, xác nhận, phục hồi. destructive / ghost-danger (đỏ): xoá, gỡ, khoá.
+  - neutral (xám, viền nhẹ): Huỷ, Đóng, Quay lại. outline / soft / ghost: hành động phụ. slate: xuất file.
   Rê chuột: chỉ đậm lại (kit tự lo).
 */
 const buttonVariants = cva("btn", {
@@ -24,6 +25,8 @@ const buttonVariants = cva("btn", {
       ghost: "btn-ghost",
       destructive: "btn-danger",
       "ghost-danger": "btn-ghost-danger",
+      success: "btn-success",
+      "ghost-success": "btn-ghost-success",
       info: "btn-info",
       slate: "btn-slate",
       link: "btn-link",

@@ -100,7 +100,7 @@ export default function ManageTwoFactor(props: Props) {
                             >
                                 {({ processing }) => (
                                     <Button
-                                        variant="outline"
+                                        variant="ghost-success"
                                         type="submit"
                                         disabled={processing}
                                     >

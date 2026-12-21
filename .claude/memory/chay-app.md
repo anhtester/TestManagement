@@ -10,8 +10,10 @@ App dựng ngày 20/21-12-2026 ở gốc repo (Laravel 13.48, PHP 8.4, Inertia 3
 - **PATH PHP của máy hỏng**: trỏ vào `php8.4.22` đã gỡ. Mọi lệnh `php`, `composer`, `npm run build` (Wayfinder gọi PHP) chạy kèm `export PATH="/c/wamp64/bin/php/php8.4.27.1:$PATH"`. Composer: `php /c/composer/composer.phar`. Đã đề xuất người dùng sửa PATH, chưa sửa.
 - **MySQL 8.4 của WAMP** là CSDL người dùng chọn (`.env`: `testmanagement`, root, không mật khẩu). Ngày 21-12-2026 đã tạo database `testmanagement` (utf8mb4_unicode_ci), migrate và seed 3 tài khoản test. Cách bật MySQL khi không có quyền admin: [[tu-bat-moi-truong]].
 - Không có MySQL thì chạy thử bằng SQLite tạm, ghi đè biến môi trường cho riêng phiên đó (không sửa `.env`): `DB_CONNECTION=sqlite DB_DATABASE=<file tạm> SESSION_DRIVER=file CACHE_STORE=file php artisan migrate --seed` rồi `php artisan serve` cùng biến đó.
-- Test: `php artisan test` (SQLite trong bộ nhớ theo `phpunit.xml`), 53 test đạt ngày 21-12-2026.
+- Test: `php artisan test` (SQLite trong bộ nhớ theo `phpunit.xml`), 147 test đạt ngày 21-12-2026; chia ba phần chạy song song thì khoảng 35 giây.
 - Kiểm giao diện cả app: `tools/ui-scan-app.js` chạy qua `browser_run_code_unsafe` với `filename`. Playwright MCP chỉ đọc file trong repo hoặc `AppData/Local/playwright-mcp-output`, không đọc được scratchpad.
+- **Có migration mới thì chạy `php artisan migrate --force` trên MySQL local cùng lúc với sửa mã** khi người dùng đang mở app: ngày 21-12-2026 sửa mã trước, migrate sau làm người dùng gặp lỗi 500 trên mọi trang.
+- Kiểm giao diện khi người dùng đang xem app: chạy server riêng trên SQLite tạm và mở trình duyệt ẩn (`browserType().launch({ headless: true })`) trong `browser_run_code_unsafe`, không đụng cửa sổ và dữ liệu của họ. Cửa sổ Playwright giữ hộp chọn file lại, người dùng thử tải ảnh thì dùng trình duyệt của họ.
 - Bẫy đã gặp: component trong `withApp` của `createInertiaApp` (Toaster) nằm ngoài cây Inertia, gọi `usePage` sẽ trắng trang; trang Bảo mật đòi xác nhận mật khẩu trước khi vào; cookie `tm_prefs` được mã hoá nên test phải đọc bằng `getCookie(..., true)`.
 
 Liên quan: [[kiem-tra-giao-dien]], [[huong-giao-dien]].

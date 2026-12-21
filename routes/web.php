@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\InvitationController;
@@ -37,18 +38,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('projects/{project}/members/{member}/reset', [MemberController::class, 'resetPermissions'])->name('projects.members.reset');
 
     Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');
+    Route::get('projects/{project}/audit/export', [AuditLogController::class, 'exportProject'])->middleware('throttle:10,1')->name('projects.audit.export');
+    Route::get('projects/{project}/history/{type}/{id}', [AuditLogController::class, 'history'])->whereNumber('id')->name('projects.history');
 
     Route::get('projects/{project}/trash', [TrashController::class, 'index'])->name('projects.trash.index');
     Route::post('projects/{project}/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->whereNumber('id')->name('projects.trash.restore');
 
-    // Quản trị hệ thống: chỉ Admin (UserPolicy, AuditLogController::index)
+    // Quản trị hệ thống: chỉ Admin (UserPolicy, RoleController, AuditLogController::index)
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::post('users', [UserController::class, 'store'])->name('users.store');
         Route::post('users/{user}/resend', [UserController::class, 'resendInvitation'])->name('users.resend');
         Route::post('users/{user}/toggle-disabled', [UserController::class, 'toggleDisabled'])->name('users.toggle-disabled');
         Route::post('users/{user}/toggle-admin', [UserController::class, 'toggleAdmin'])->name('users.toggle-admin');
+        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::patch('roles', [RoleController::class, 'update'])->name('roles.update');
+        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+        Route::patch('roles/{role}', [RoleController::class, 'rename'])->name('roles.rename');
+        Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('audit/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit.export');
     });
 });
 

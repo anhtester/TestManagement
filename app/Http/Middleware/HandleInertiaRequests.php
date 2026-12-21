@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\RolePermissionService;
 use App\Support\Preferences;
 use App\Support\Translations;
 use Illuminate\Http\Request;
@@ -48,7 +49,10 @@ class HandleInertiaRequests extends Middleware
             'locale' => app()->getLocale(),
             'locales' => Preferences::LOCALES,
             // Bản dịch giao diện của ngôn ngữ đang dùng (lang/{locale}.json), bản thiếu lấy từ tiếng Việt
-            'translations' => fn () => Translations::for(app()->getLocale()),
+            // kèm tên các vai trò Admin tự tạo (không dịch)
+            'translations' => fn () => $request->user()
+                ? [...Translations::for(app()->getLocale()), ...app(RolePermissionService::class)->customLabels()]
+                : Translations::for(app()->getLocale()),
         ];
     }
 }

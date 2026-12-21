@@ -9,7 +9,8 @@
   Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
 */
 window.__scan = function () {
-  const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && !el.closest('[hidden],dialog:not([open])'); };
+  // checkVisibility: bỏ qua nội dung của <details> đang đóng (có kích thước nhưng người dùng không thấy)
+  const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && (!el.checkVisibility || el.checkVisibility()) && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && !el.closest('[hidden],dialog:not([open])'); };
   const out = { native: [], small: [], stuck: [], contrast: [], cut: [], overflowX: document.documentElement.scrollWidth > innerWidth };
   document.querySelectorAll('select,input[type=date],input[type=file],input[type=color],input[type=checkbox],input[type=radio],[title]').forEach(el => {
     if (!vis(el)) return;

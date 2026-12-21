@@ -6,6 +6,7 @@ import RolePill from '@/components/role-pill';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
 import {
     Dialog,
     DialogClose,
@@ -16,13 +17,6 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -158,31 +152,17 @@ function AddMemberDialog({
                                 <Label htmlFor="member-user">
                                     {t('projects.member_user')}
                                 </Label>
-                                <Select
+                                <Combobox
+                                    id="member-user"
+                                    searchable
                                     value={userId}
-                                    onValueChange={setUserId}
-                                >
-                                    <SelectTrigger
-                                        id="member-user"
-                                        className="w-full"
-                                    >
-                                        <SelectValue
-                                            placeholder={t(
-                                                'projects.member_pick',
-                                            )}
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {candidates.map((u) => (
-                                            <SelectItem
-                                                key={u.id}
-                                                value={String(u.id)}
-                                            >
-                                                {u.name} · {u.email}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                    onChange={setUserId}
+                                    placeholder={t('projects.member_pick')}
+                                    options={candidates.map((u) => ({
+                                        value: String(u.id),
+                                        label: `${u.name} · ${u.email}`,
+                                    }))}
+                                />
                                 {candidates.length === 0 && (
                                     <p className="help">
                                         {t('projects.member_no_candidates')}
@@ -206,7 +186,7 @@ function AddMemberDialog({
                             </fieldset>
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
-                                    <Button type="button" variant="outline">
+                                    <Button type="button" variant="neutral">
                                         {t('common.cancel')}
                                     </Button>
                                 </DialogClose>
@@ -290,7 +270,7 @@ function EditRolesDialog({
                             />
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
-                                    <Button type="button" variant="outline">
+                                    <Button type="button" variant="neutral">
                                         {t('common.cancel')}
                                     </Button>
                                 </DialogClose>
@@ -411,7 +391,7 @@ function PermissionsDialog({
                         </Button>
                     )}
                     <DialogClose asChild>
-                        <Button type="button" variant="outline">
+                        <Button type="button" variant="neutral">
                             {t('common.close')}
                         </Button>
                     </DialogClose>
@@ -454,7 +434,7 @@ function RemoveMemberDialog({
                 </DialogDescription>
                 <DialogFooter className="gap-2">
                     <DialogClose asChild>
-                        <Button type="button" variant="outline">
+                        <Button type="button" variant="neutral">
                             {t('common.cancel')}
                         </Button>
                     </DialogClose>

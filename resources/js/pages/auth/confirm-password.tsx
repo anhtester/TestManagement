@@ -54,6 +54,7 @@ export default function ConfirmPassword() {
                         </div>
 
                         <Button
+                            variant="success"
                             size="lg"
                             className="w-full"
                             disabled={processing}

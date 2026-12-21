@@ -1,0 +1,107 @@
+import {
+    CircleAlert,
+    CircleCheck,
+    CirclePlus,
+    Download,
+    KeyRound,
+    LogIn,
+    LogOut,
+    Mail,
+    Pencil,
+    RotateCcw,
+    ShieldAlert,
+    Trash2,
+    UserMinus,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { AuditChanges } from '@/lib/audit';
+import { useT } from '@/lib/i18n';
+
+export type EventTone = 'danger' | 'warn' | 'good' | 'info' | 'plain';
+
+const PILL: Record<EventTone, string> = {
+    danger: 'pill-red',
+    warn: 'pill-amber',
+    good: 'pill-teal',
+    info: 'pill-blue',
+    plain: '', // .pill gốc đã là xám
+};
+
+/**
+ * Màu và icon của từng thao tác, để lướt nhật ký là thấy chỗ nguy hiểm (người dùng yêu cầu 21-12-2026):
+ * đỏ = mất dữ liệu, mất quyền vào, dấu hiệu tấn công; vàng cam = động tới quyền, mật khẩu, đưa dữ liệu ra ngoài.
+ */
+const EVENTS: Record<string, [EventTone, LucideIcon]> = {
+    deleted: ['danger', Trash2],
+    purged: ['danger', Trash2],
+    role_deleted: ['danger', Trash2],
+    member_removed: ['danger', UserMinus],
+    login_failed: ['danger', CircleAlert],
+    two_factor_failed: ['danger', CircleAlert],
+    two_factor_disabled: ['danger', ShieldAlert],
+    user_locked: ['danger', ShieldAlert],
+    admin_granted: ['danger', ShieldAlert],
+
+    admin_revoked: ['warn', ShieldAlert],
+    member_roles_changed: ['warn', KeyRound],
+    permission_changed: ['warn', KeyRound],
+    permissions_reset: ['warn', KeyRound],
+    role_permissions_changed: ['warn', KeyRound],
+    password_changed: ['warn', KeyRound],
+    password_reset: ['warn', KeyRound],
+    recovery_codes_generated: ['warn', KeyRound],
+    recovery_code_used: ['warn', KeyRound],
+    exported: ['warn', Download],
+
+    created: ['good', CirclePlus],
+    role_created: ['good', CirclePlus],
+    member_added: ['good', CirclePlus],
+    registered: ['good', CirclePlus],
+    login: ['good', LogIn],
+    restored: ['good', RotateCcw],
+    email_verified: ['good', CircleCheck],
+    invitation_accepted: ['good', CircleCheck],
+    two_factor_enabled: ['good', CircleCheck],
+    user_unlocked: ['good', CircleCheck],
+
+    invited: ['info', Mail],
+    logout: ['plain', LogOut],
+};
+
+/** Khoá tài khoản và cấp Admin được ghi là "sửa tài khoản": gọi đúng tên để không lẫn với sửa hồ sơ. */
+function eventName(event: string, log: string, changes: AuditChanges): string {
+    const next = changes?.attributes;
+
+    if (log !== 'user' || event !== 'updated' || !next) {
+        return event;
+    }
+
+    if ('is_admin' in next) {
+        return next.is_admin ? 'admin_granted' : 'admin_revoked';
+    }
+
+    if ('disabled_at' in next) {
+        return next.disabled_at ? 'user_locked' : 'user_unlocked';
+    }
+
+    return event;
+}
+
+type EventProps = { event: string; log: string; changes: AuditChanges };
+
+export function isDangerous({ event, log, changes }: EventProps): boolean {
+    return EVENTS[eventName(event, log, changes)]?.[0] === 'danger';
+}
+
+export default function AuditEvent({ event, log, changes }: EventProps) {
+    const t = useT();
+    const name = eventName(event, log, changes);
+    const [tone, Icon] = EVENTS[name] ?? ['info', Pencil];
+
+    return (
+        <span className={`pill pill-no-dot ${PILL[tone]}`} data-tone={tone}>
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            {t(`audit.event.${name}`)}
+        </span>
+    );
+}

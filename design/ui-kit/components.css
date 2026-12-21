@@ -124,13 +124,14 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; }
 
 /* Gradient đặc, chữ trắng, quầng sáng cùng màu */
-.btn-primary, .btn-accent, .btn-info, .btn-danger, .btn-slate { color: var(--on-solid); }
-.btn-primary { background: var(--grad-primary); box-shadow: var(--glow-primary), var(--gloss); font-weight: var(--fw-bold); text-shadow: var(--primary-text-shadow); }   /* CAM: hành động chính, 1 nút / màn hình */
-.btn-accent  { background: linear-gradient(135deg, var(--sel-1), var(--sel-2)); box-shadow: var(--glow-sel), var(--gloss); } /* hành động phụ, đi tiếp */
+.btn-primary, .btn-accent, .btn-info, .btn-success, .btn-danger, .btn-slate { color: var(--on-solid); }
+.btn-primary { background: var(--grad-primary); box-shadow: var(--glow-primary), var(--gloss); font-weight: var(--fw-bold); text-shadow: var(--primary-text-shadow); }   /* hành động chính, mỗi màn hình 1 nút; màu theo data-primary */
+.btn-accent  { background: linear-gradient(135deg, var(--sel-1), var(--sel-2)); box-shadow: var(--glow-accent), var(--gloss); } /* hành động phụ, đi tiếp */
 .btn-info    { background: var(--grad-info); box-shadow: var(--glow-info), var(--gloss); }
+.btn-success { background: var(--grad-success); box-shadow: var(--glow-success), var(--gloss); } /* duyệt, xác nhận, phục hồi */
 .btn-danger  { background: var(--grad-danger); box-shadow: var(--glow-danger), var(--gloss); }
 .btn-slate   { background: var(--grad-slate); box-shadow: var(--glow-slate), var(--gloss); }
-:is(.btn-accent, .btn-info, .btn-danger, .btn-slate):hover { filter: brightness(.88); }
+:is(.btn-accent, .btn-info, .btn-success, .btn-danger, .btn-slate):hover { filter: brightness(.88); }
 .btn-primary:hover { filter: none; background: linear-gradient(135deg, var(--primary-hover-1), var(--primary-hover-2)); box-shadow: var(--glow-primary), var(--gloss); }
 
 /* Nền nhạt / viền màu / trung tính: rê chuột cũng chỉ đậm lại theo quy tắc chung */
@@ -138,6 +139,7 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .btn-outline { background: var(--surface); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent-line); }
 .btn-ghost { color: var(--muted); }
 .btn-ghost-danger { color: var(--fail); }
+.btn-ghost-success { color: var(--pass); }
 
 .btn-sm { height: var(--control-sm); padding: 0 14px; border-radius: 10px; }
 .btn-lg { height: var(--control-lg); padding: 0 22px; border-radius: 12px; }

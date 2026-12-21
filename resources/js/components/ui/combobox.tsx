@@ -1,0 +1,245 @@
+import * as PopoverPrimitive from '@radix-ui/react-popover';
+import { ChevronDown } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+
+export type ComboboxOption = { value: string; label: string };
+
+/** Nhiều hơn số này thì dropdown có ô tìm (cùng ngưỡng với design/ui-kit/kit.js) */
+const SEARCH_FROM = 8;
+
+/** Bỏ dấu và hoa thường: gõ "dang nhap" vẫn ra "Đăng nhập" */
+function plain(text: string): string {
+    return text
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .replace(/đ/gi, 'd')
+        .toLowerCase();
+}
+
+/**
+ * Dropdown có ô tìm kiếm theo UI Kit (kit.js, select[data-tm-select]). Dùng cho danh sách dài hoặc danh sách
+ * tăng theo dữ liệu (người dùng, project, module); danh sách ngắn cố định thì ô tìm tự ẩn.
+ * searchable: luôn hiện ô tìm dù danh sách đang ngắn.
+ */
+export function Combobox({
+    id,
+    value,
+    options,
+    onChange,
+    placeholder,
+    searchable,
+    invalid,
+    className,
+}: {
+    id?: string;
+    value: string;
+    options: ComboboxOption[];
+    onChange: (value: string) => void;
+    placeholder?: string;
+    searchable?: boolean;
+    invalid?: boolean;
+    className?: string;
+}) {
+    const t = useT();
+    const listId = useId();
+    const search = useRef<HTMLInputElement>(null);
+    const list = useRef<HTMLUListElement>(null);
+    const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState('');
+    const [active, setActive] = useState(0);
+
+    const hasSearch = searchable || options.length >= SEARCH_FROM;
+    const needle = plain(query.trim());
+    const shown = needle
+        ? options.filter((o) => plain(o.label).includes(needle))
+        : options;
+    const selected = options.find((o) => o.value === value);
+    const optionId = (i: number) => `${listId}-${i}`;
+
+    // mục đang trỏ luôn nằm trong vùng nhìn thấy của danh sách
+    useEffect(() => {
+        if (open) {
+            list.current
+                ?.querySelector('.is-active')
+                ?.scrollIntoView({ block: 'nearest' });
+        }
+    }, [open, active, query]);
+
+    const toggle = (next: boolean) => {
+        if (next) {
+            setQuery('');
+            setActive(
+                Math.max(
+                    0,
+                    options.findIndex((o) => o.value === value),
+                ),
+            );
+        }
+
+        setOpen(next);
+    };
+
+    const choose = (option: ComboboxOption | undefined) => {
+        if (!option) {
+            return;
+        }
+
+        setOpen(false);
+
+        if (option.value !== value) {
+            onChange(option.value);
+        }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+        if (e.nativeEvent.isComposing) {
+            return; // đang gõ dấu tiếng Việt bằng bộ gõ
+        }
+
+        const last = shown.length - 1;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActive(Math.min(last, active + 1));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive(Math.max(0, active - 1));
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            choose(shown[active]);
+        } else if (e.key === 'Tab') {
+            setOpen(false);
+        } else if (!hasSearch && e.key.length === 1) {
+            // danh sách ngắn: gõ chữ đầu để nhảy tới lựa chọn
+            const hit = shown.findIndex((o) =>
+                plain(o.label).startsWith(plain(e.key)),
+            );
+
+            if (hit >= 0) {
+                setActive(hit);
+            }
+        }
+    };
+
+    return (
+        // modal: danh sách vẫn cuộn được khi dropdown nằm trong hộp thoại
+        <PopoverPrimitive.Root open={open} onOpenChange={toggle} modal>
+            <PopoverPrimitive.Trigger
+                id={id}
+                role="combobox"
+                aria-controls={open ? listId : undefined}
+                aria-invalid={invalid || undefined}
+                className={cn(
+                    'select dropdown__trigger w-full aria-invalid:border-[var(--fail)] data-[state=open]:border-[var(--accent)] data-[state=open]:shadow-[0_0_0_3px_var(--focus)] [&[data-state=open]>svg]:rotate-180',
+                    className,
+                )}
+                onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        toggle(true);
+                    }
+                }}
+            >
+                <span
+                    className={cn(
+                        'dropdown__value',
+                        !selected && 'is-placeholder',
+                    )}
+                >
+                    {selected?.label ?? placeholder}
+                </span>
+                <ChevronDown
+                    className="dropdown__chev size-4"
+                    aria-hidden="true"
+                />
+            </PopoverPrimitive.Trigger>
+            <PopoverPrimitive.Portal>
+                <PopoverPrimitive.Content
+                    align="start"
+                    sideOffset={6}
+                    collisionPadding={8}
+                    className="popover"
+                    // vị trí do Radix đặt ở khung ngoài
+                    style={{
+                        position: 'static',
+                        width: 'max-content',
+                        minWidth: 'var(--radix-popover-trigger-width)',
+                        maxWidth:
+                            'min(480px, var(--radix-popover-content-available-width))',
+                    }}
+                    onOpenAutoFocus={(e) => {
+                        e.preventDefault();
+                        (search.current ?? list.current)?.focus({
+                            preventScroll: true,
+                        });
+                    }}
+                >
+                    {hasSearch && (
+                        <input
+                            ref={search}
+                            type="text"
+                            className="input dropdown__search"
+                            role="combobox"
+                            aria-expanded="true"
+                            aria-autocomplete="list"
+                            aria-controls={listId}
+                            aria-activedescendant={
+                                shown.length ? optionId(active) : undefined
+                            }
+                            aria-label={t('common.search')}
+                            placeholder={t('common.search')}
+                            autoComplete="off"
+                            value={query}
+                            onChange={(e) => {
+                                setQuery(e.target.value);
+                                setActive(0);
+                            }}
+                            onKeyDown={onKeyDown}
+                        />
+                    )}
+                    <ul
+                        ref={list}
+                        id={listId}
+                        role="listbox"
+                        tabIndex={-1}
+                        className="dropdown__list"
+                        aria-activedescendant={
+                            !hasSearch && shown.length
+                                ? optionId(active)
+                                : undefined
+                        }
+                        onKeyDown={onKeyDown}
+                    >
+                        {shown.map((o, i) => (
+                            <li
+                                key={o.value}
+                                id={optionId(i)}
+                                role="option"
+                                aria-selected={o.value === value}
+                                className={cn(
+                                    'dropdown__opt',
+                                    i === active && 'is-active',
+                                )}
+                                onMouseMove={() => i !== active && setActive(i)}
+                                onClick={() => choose(o)}
+                            >
+                                {o.label}
+                            </li>
+                        ))}
+                        {shown.length === 0 && (
+                            <li
+                                className="dropdown__empty"
+                                role="presentation"
+                            >
+                                {t('common.no_results')}
+                            </li>
+                        )}
+                    </ul>
+                </PopoverPrimitive.Content>
+            </PopoverPrimitive.Portal>
+        </PopoverPrimitive.Root>
+    );
+}

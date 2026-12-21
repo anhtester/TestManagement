@@ -4,10 +4,10 @@ namespace App\Services;
 
 use App\Enums\ProjectRole;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -16,6 +16,8 @@ use Spatie\Permission\PermissionRegistrar;
  */
 class MembershipService
 {
+    public function __construct(private RolePermissionService $roles) {}
+
     /** @param  list<string>  $roles */
     public function setRoles(Project $project, User $user, array $roles, ?User $by): void
     {
@@ -43,8 +45,9 @@ class MembershipService
      */
     public function permissionMatrix(Project $project, User $user): array
     {
-        $defaults = collect($user->rolesInProject($project))
-            ->flatMap(fn ($r) => ProjectRole::from($r)->permissions())->unique()->all();
+        // theo bộ quyền Admin đang đặt cho vai trò, không phải mặc định trong mã
+        $current = $this->roles->current();
+        $defaults = collect($user->rolesInProject($project))->flatMap(fn ($r) => $current[$r] ?? [])->unique()->all();
         $granted = $this->granted($project, $user);
         $denied = DB::table('member_permission_denials')->where(['project_id' => $project->id, 'user_id' => $user->id])->pluck('permission')->all();
 

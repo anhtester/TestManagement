@@ -94,7 +94,7 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                     </DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>
-                            <Button variant="outline">
+                            <Button variant="neutral">
                                 {t('common.cancel')}
                             </Button>
                         </DialogClose>

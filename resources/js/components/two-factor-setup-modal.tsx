@@ -174,13 +174,14 @@ function TwoFactorVerificationStep({
                     <div className="form-actions w-full">
                         <Button
                             type="button"
-                            variant="outline"
+                            variant="neutral"
                             onClick={onBack}
                             disabled={processing}
                         >
                             {t('common.back')}
                         </Button>
                         <Button
+                            variant="success"
                             type="submit"
                             disabled={
                                 processing || code.length < OTP_MAX_LENGTH

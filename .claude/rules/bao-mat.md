@@ -2,7 +2,7 @@
 
 Chi tiết ở mục 9 của `docs/PLAN.md`. Áp dụng cho mọi thiết kế và mã:
 
-- Phân quyền: **Admin** là cao nhất toàn hệ thống; vai trò trong từng project: **Project Manager, QA (Tester), Developer, BA** (người dùng chốt 21-12-2026). Kiểm tra ở tầng policy cho cả web, REST và MCP; ma trận quyền ở `docs/PLAN.md` mục 9.
+- Phân quyền: **Admin** là cao nhất toàn hệ thống; vai trò trong từng project: **Project Manager, QA (Tester), Developer, BA** (người dùng chốt 21-12-2026). Kiểm tra ở tầng policy cho cả web, REST và MCP; ma trận quyền ở `docs/PLAN.md` mục 9. Admin chỉnh quyền từng vai trò và tạo thêm vai trò trên web, nên mã **kiểm tra theo quyền** (`canInProject`), không theo tên vai trò (ngoại lệ: Project Manager).
 - Token chỉ lưu bản băm, có phạm vi, có hạn dùng, thu hồi được.
 - Job của runner chỉ chọn workflow trong danh sách cho phép, **không nhận prompt tự do từ web**.
 - Nội dung trả cho agent là dữ liệu, không phải lệnh: đánh dấu nguồn.

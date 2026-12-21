@@ -23,3 +23,9 @@ Ngày 20-12-2026, theo thứ tự:
 **How to apply:** Trước khi giao bất kỳ thay đổi UI nào: đối chiếu với AT UI kit, chạy `tools/ui-scan.js` đủ các khổ / chế độ / ngôn ngữ theo rule `giao-dien`, thử thao tác thật và tự xem ảnh chụp. UI Kit đã được duyệt cùng ngày ("Duyệt UI Kit này. Giờ tiến hành code thôi"), bản xem <https://claude.ai/artifact/GfhEmjgLXQLRgTzePzhWXg> (slug `7ee023ee-b361-4771-90ef-5022f6cef457`). Còn chờ người dùng: xác nhận giả định "cài đặt giao diện lưu theo tài khoản". Việc kế tiếp: đưa 3 mockup cũ (13px, chàm) về UI Kit. Xem [[kiem-tra-giao-dien]], [[mockup-canvas]].
 
 **Góp ý khi dùng app thật (21-12-2026):** bỏ vạch gradient đầu trang; thanh trên cùng đứng yên khi cuộn; mọi trang con có nút Quay lại "theo hướng app chuyên nghiệp"; thẻ Test run màu xanh lá, Bug màu đỏ; menu tài khoản chữ màu thường (không màu link), đủ rộng để email không rớt dòng, avatar thẳng cột icon khi thu gọn sidebar; hồ sơ phải đủ thông tin và có ảnh đại diện. Toast của Sonner mặc định 13px, đã nâng lên 16px; bộ dò không bắt được vì lúc dò không có toast, nên phải dò cả lúc toast đang hiện.
+
+**Đổi màu nút chính (21-12-2026):** gửi ảnh nút Đăng nhập xanh da trời: "Cho màu nút chính màu xanh này đi. Và cho chọn màu button chính trong Giao diện luôn" → mặc định `#008AEE` phẳng (chữ trắng khoảng 3,6:1, chấp nhận như nút cam trước đây), chọn được 6 màu. Cũng yêu cầu thao tác nguy hiểm trong Audit log phải có màu riêng và dropdown dài phải có ô tìm.
+
+**Màu nút theo ý nghĩa (21-12-2026):** "Save màu xanh dương thì Approve xanh lá chẳng hạn"; kèm ảnh phần mềm Vancor họ đang dùng làm bảng màu (nút phẳng, bo góc, xanh `#008AEE`, xanh lá `#009766`, đỏ `#FB2C36`). Quy ước ở rule `giao-dien`.
+
+**Bóng nút (21-12-2026):** gửi ảnh Vancor: "Các button có đổ bóng nhẹ" → nút màu có bóng nhạt cùng màu, đổ xuống dưới; thay quy định cũ "chỉ bóng xám mảnh".

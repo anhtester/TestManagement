@@ -21,6 +21,7 @@ class PreferencesTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('locale', 'vi')
                 ->where('preferences.lang', 'vi')
+                ->where('preferences.primary', 'blue')
                 ->where('preferences.accent', 'blue')
                 ->where('preferences.theme', 'system'));
     }
@@ -49,6 +50,7 @@ class PreferencesTest extends TestCase
             ->patch(route('preferences.update'), [
                 'lang' => 'en',
                 'theme' => 'dark',
+                'primary' => 'orange',
                 'accent' => 'teal',
                 'sidebar' => '#1e3a8a',
                 'density' => 'compact',
@@ -58,6 +60,7 @@ class PreferencesTest extends TestCase
         $this->assertSame([
             'lang' => 'en',
             'theme' => 'dark',
+            'primary' => 'orange',
             'accent' => 'teal',
             'sidebar' => '#1E3A8A',
             'density' => 'compact',
@@ -66,6 +69,7 @@ class PreferencesTest extends TestCase
         $this->actingAs($user->fresh())
             ->get(route('appearance.edit'))
             ->assertSee('data-theme="dark"', false)
+            ->assertSee('data-primary="orange"', false)
             ->assertSee('data-accent="teal"', false)
             ->assertSee('data-density="compact"', false)
             ->assertInertia(fn (Assert $page) => $page
@@ -93,12 +97,13 @@ class PreferencesTest extends TestCase
         $this->actingAs($user)
             ->patch(route('preferences.update'), [
                 'lang' => 'fr',
+                'primary' => 'red',
                 'accent' => 'orange',
                 'sidebar' => 'red; background: url(x)',
                 'density' => 'huge',
                 'theme' => 'neon',
             ])
-            ->assertSessionHasErrors(['lang', 'accent', 'sidebar', 'density', 'theme']);
+            ->assertSessionHasErrors(['lang', 'primary', 'accent', 'sidebar', 'density', 'theme']);
 
         $this->assertNull($user->fresh()->preferences);
     }

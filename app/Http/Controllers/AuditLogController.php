@@ -4,68 +4,131 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Projects\ProjectController;
 use App\Models\AuditLog;
-use App\Models\Module;
 use App\Models\Project;
-use App\Models\Requirement;
-use App\Models\TestCase;
 use App\Models\User;
-use App\Models\WorkItem;
-use Illuminate\Database\Eloquent\Builder;
+use App\Support\AuditTrail;
+use App\Support\Csv;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Xem audit log (chỉ đọc — không có route sửa / xoá). Toàn hệ thống: Admin. Theo project: PM (quyền audit.view).
+ * Lịch sử của một requirement, test case, ticket: mọi thành viên (docs/PLAN.md mục 9.1).
+ *
+ * @phpstan-import-type AuditFilters from AuditTrail
  */
 class AuditLogController extends Controller
 {
+    /** Số dòng mới nhất hiện trong hộp Lịch sử */
+    private const HISTORY_LIMIT = 100;
+
     public function index(Request $request): Response
     {
         abort_unless($request->user()->is_admin, 403);
 
-        return $this->render($request, AuditLog::query(), null);
+        return $this->render($request, null);
     }
 
     public function project(Request $request, Project $project): Response
     {
         $this->authorize('viewAudit', $project);
 
-        $query = AuditLog::query()->where(function (Builder $q) use ($project) {
-            $q->where(fn ($w) => $w->where('subject_type', Project::class)->where('subject_id', $project->id))
-                ->orWhere(fn ($w) => $w->where('subject_type', Module::class)->whereIn('subject_id', Module::withTrashed()->where('project_id', $project->id)->select('id')))
-                ->orWhere(fn ($w) => $w->where('subject_type', Requirement::class)->whereIn('subject_id', Requirement::withTrashed()->where('project_id', $project->id)->select('id')))
-                ->orWhere(fn ($w) => $w->where('subject_type', TestCase::class)->whereIn('subject_id', TestCase::withTrashed()->where('project_id', $project->id)->select('id')))
-                ->orWhere(fn ($w) => $w->where('subject_type', WorkItem::class)->whereIn('subject_id', WorkItem::withTrashed()->where('project_id', $project->id)->select('id')));
-        });
-
-        return $this->render($request, $query, $project);
+        return $this->render($request, $project);
     }
 
-    /** @param  Builder<AuditLog>  $query */
-    private function render(Request $request, Builder $query, ?Project $project): Response
+    public function export(Request $request): StreamedResponse
     {
-        $filters = $request->validate([
-            'log' => ['nullable', 'string', 'max:30'],
+        abort_unless($request->user()->is_admin, 403);
+
+        return $this->csv($request, null);
+    }
+
+    public function exportProject(Request $request, Project $project): StreamedResponse
+    {
+        $this->authorize('viewAudit', $project);
+
+        return $this->csv($request, $project);
+    }
+
+    /** Lịch sử một mục. Không trả IP, trình duyệt, email: đó là dữ liệu của audit log, chỉ PM và Admin xem. */
+    public function history(Request $request, Project $project, string $type, int $id): JsonResponse
+    {
+        $this->authorize('view', $project);
+        abort_unless(isset(AuditTrail::PROJECT_ITEMS[$type]), 404);
+
+        // vai trò bị tắt quyền xem requirement / test case thì cũng không xem được lịch sử của chúng
+        abort_unless($request->user()->canInProject($project, $type === 'work_item' ? 'project.view' : $type.'.view'), 403);
+
+        $model = AuditTrail::PROJECT_ITEMS[$type];
+        $item = $model::withTrashed()->where('project_id', $project->id)->findOrFail($id);
+        abort_if($item->purged_at !== null, 410); // đã xoá vĩnh viễn: nội dung không còn để xem
+
+        $logs = AuditLog::query()->with('causer')
+            ->where('subject_type', $model)->where('subject_id', $item->id)
+            ->latest('id')->limit(self::HISTORY_LIMIT)->get();
+
+        return response()->json([
+            'data' => $logs->map(fn (AuditLog $l) => [
+                'id' => $l->id,
+                'log' => $l->log_name,
+                'event' => $l->event ?? $l->description,
+                'causer' => $l->causer instanceof User ? $l->causer->name : null,
+                'changes' => $l->attribute_changes,
+                'created_at' => $l->created_at?->toIso8601String(),
+            ]),
+        ]);
+    }
+
+    /** @return AuditFilters */
+    private function filters(Request $request): array
+    {
+        $data = $request->validate([
+            'log' => ['nullable', 'string', Rule::in(array_keys(AuditTrail::EVENTS))],
+            'event' => ['nullable', 'string', Rule::in(AuditTrail::allEvents())],
+            'causer' => ['nullable', 'string', 'regex:/^('.AuditTrail::SYSTEM.'|\d{1,18})$/'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
             'q' => ['nullable', 'string', 'max:100'],
+            'tz' => ['nullable', 'string', 'timezone:all_with_bc'],
         ]);
 
-        $logs = $query->with('causer')
-            ->when($filters['log'] ?? null, fn ($q, $log) => $q->where('log_name', $log))
-            ->when($filters['q'] ?? null, fn ($q, $s) => $q->where(fn ($w) => $w->where('event', 'like', "%{$s}%")->orWhere('properties', 'like', "%{$s}%")))
+        return [
+            'log' => $data['log'] ?? '',
+            'event' => $data['event'] ?? '',
+            'causer' => $data['causer'] ?? '',
+            'from' => $data['from'] ?? '',
+            'to' => $data['to'] ?? '',
+            'q' => $data['q'] ?? '',
+            'tz' => $data['tz'] ?? (string) config('app.timezone'),
+        ];
+    }
+
+    private function render(Request $request, ?Project $project): Response
+    {
+        $filters = $this->filters($request);
+        $logs = AuditTrail::withRelations(AuditTrail::filter(AuditTrail::query($project), $filters))
             ->latest('id')->paginate(50)->withQueryString();
 
         return Inertia::render('audit/index', [
             'project' => $project ? ProjectController::projectProps($project) : null,
             'can' => $project ? ProjectController::abilities($request->user(), $project) : null,
-            'filters' => ['log' => $filters['log'] ?? '', 'q' => $filters['q'] ?? ''],
-            'logNames' => ['auth', 'user', 'project', 'module', 'member', 'requirement', 'test_case', 'work_item', 'trash'],
+            'filters' => collect($filters)->except('tz')->all(),
+            'events' => AuditTrail::EVENTS,
+            // chỉ những người có mặt trong nhật ký của phạm vi này
+            'causers' => User::query()
+                ->whereIn('id', AuditTrail::query($project)->where('causer_type', User::class)->select('causer_id'))
+                ->orderBy('name')->get(['id', 'name', 'email'])
+                ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email]),
             'logs' => $logs->through(fn (AuditLog $l) => [
                 'id' => $l->id,
                 'log' => $l->log_name,
                 'event' => $l->event ?? $l->description,
-                'subject' => class_basename((string) $l->subject_type),
-                'subject_id' => $l->subject_id,
+                'subject_type' => AuditTrail::subjectType($l),
+                'subject' => AuditTrail::subjectLabel($l),
                 'causer' => $l->causer instanceof User ? ['name' => $l->causer->name, 'email' => $l->causer->email] : null,
                 'changes' => $l->attribute_changes ?? null,
                 'properties' => $l->properties->except(['user_agent'])->all(),
@@ -73,5 +136,75 @@ class AuditLogController extends Controller
                 'created_at' => $l->created_at?->toIso8601String(),
             ]),
         ]);
+    }
+
+    /** Xuất đúng những dòng đang lọc. Bản thân việc xuất cũng được ghi vào nhật ký. */
+    private function csv(Request $request, ?Project $project): StreamedResponse
+    {
+        $filters = $this->filters($request);
+
+        $entry = activity('audit')->causedBy($request->user())->event('exported')
+            ->withProperties(['filters' => array_filter($filters, fn ($v, $k) => $v !== '' && $k !== 'tz', ARRAY_FILTER_USE_BOTH)]);
+
+        if ($project !== null) {
+            $entry->performedOn($project);
+        }
+
+        $marker = $entry->log('exported');
+        $before = $marker instanceof AuditLog ? $marker->id : null;
+
+        // chỉ lấy các dòng có trước lúc bấm xuất, để file không đổi khi đang tải
+        $logs = AuditTrail::withRelations(AuditTrail::filter(AuditTrail::query($project), $filters))
+            ->when($before !== null, fn ($q) => $q->where('id', '<', $before));
+
+        $headers = array_map(fn (string $key) => __($key), [
+            'audit.time', 'audit.actor', 'audit.csv.email', 'audit.group', 'audit.action',
+            'audit.csv.subject_type', 'audit.subject', 'audit.csv.changes', 'audit.csv.extra', 'audit.csv.ip', 'audit.csv.user_agent',
+        ]);
+
+        $rows = (function () use ($logs, $filters) {
+            foreach ($logs->lazyByIdDesc(500) as $log) {
+                yield $this->csvRow($log, $filters['tz']);
+            }
+        })();
+
+        $name = 'audit-log-'.($project ? strtolower($project->code).'-' : '').now($filters['tz'])->format('Y-m-d-His').'.csv';
+
+        return Csv::download($name, $headers, $rows);
+    }
+
+    /** @return list<string> */
+    private function csvRow(AuditLog $log, string $tz): array
+    {
+        $causer = $log->causer instanceof User ? $log->causer : null;
+        $type = AuditTrail::subjectType($log);
+        $changes = collect($log->attribute_changes);
+        $old = (array) $changes->get('old', []);
+        $lines = [];
+
+        foreach ((array) $changes->get('attributes', []) as $field => $value) {
+            $lines[] = $field.': '.(array_key_exists($field, $old) ? $this->json($old[$field]).' → ' : '').$this->json($value);
+        }
+
+        $extra = $log->properties->except(['ip', 'user_agent']);
+
+        return [
+            (string) $log->created_at?->copy()->setTimezone($tz)->format('Y-m-d H:i:s'),
+            $causer !== null ? $causer->name : __('audit.system'),
+            (string) $causer?->email,
+            __('audit.log.'.$log->log_name),
+            __('audit.event.'.($log->event ?? $log->description)),
+            $type ? __('audit.type.'.$type) : '',
+            (string) AuditTrail::subjectLabel($log),
+            implode("\n", $lines),
+            $extra->isEmpty() ? '' : $this->json($extra->all()),
+            (string) $log->properties->get('ip'),
+            (string) $log->properties->get('user_agent'),
+        ];
+    }
+
+    private function json(mixed $value): string
+    {
+        return is_string($value) ? $value : (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }

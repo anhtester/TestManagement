@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { ArchiveRestore, Trash2 } from 'lucide-react';
+import { HistoryDialog } from '@/components/history-list';
 import { Button } from '@/components/ui/button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
@@ -119,24 +120,34 @@ export default function ProjectTrash({
                                                     : '—'}
                                             </td>
                                             <td className="text-right">
-                                                {item.can_restore && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            router.post(
-                                                                `/projects/${project.code}/trash/${item.type}/${item.id}/restore`,
-                                                                {},
-                                                                {
-                                                                    preserveScroll: true,
-                                                                },
-                                                            )
+                                                <div className="flex flex-wrap justify-end gap-2">
+                                                    <HistoryDialog
+                                                        projectCode={
+                                                            project.code
                                                         }
-                                                    >
-                                                        <ArchiveRestore />
-                                                        {t('trash.restore')}
-                                                    </Button>
-                                                )}
+                                                        type={item.type}
+                                                        id={item.id}
+                                                        itemKey={item.key}
+                                                    />
+                                                    {item.can_restore && (
+                                                        <Button
+                                                            variant="ghost-success"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    `/projects/${project.code}/trash/${item.type}/${item.id}/restore`,
+                                                                    {},
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                    },
+                                                                )
+                                                            }
+                                                        >
+                                                            <ArchiveRestore />
+                                                            {t('trash.restore')}
+                                                        </Button>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

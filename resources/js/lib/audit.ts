@@ -1,0 +1,167 @@
+import type { Locale } from '@/types/preferences';
+
+export type AuditChanges = {
+    attributes?: Record<string, unknown>;
+    old?: Record<string, unknown>;
+} | null;
+
+/** Một dòng chi tiết để đọc: "Trạng thái review: Nháp → Đã duyệt" */
+export type AuditLine = { label: string; old?: string; value: string };
+
+type Translate = (key: string) => string;
+
+/** Số nội bộ hoặc trùng thông tin đã hiện ở cột khác */
+const HIDDEN = [
+    'created_by',
+    'updated_by',
+    'deleted_by',
+    'user_id',
+    'id',
+    'role',
+];
+
+/** Ngày giờ theo ngôn ngữ và múi giờ của máy người xem */
+export function formatDateTime(iso: string | null, locale: Locale): string {
+    if (!iso) {
+        return '—';
+    }
+
+    return new Date(iso).toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+    });
+}
+
+/** Trường chưa có bản dịch thì hiện tên gốc */
+function label(field: string, t: Translate): string {
+    const key = `audit.field.${field}`;
+    const text = t(key);
+
+    return text === key ? field : text;
+}
+
+function show(
+    field: string,
+    value: unknown,
+    t: Translate,
+    locale: Locale,
+): string {
+    if (value === null || value === undefined || value === '') {
+        return t('audit.value.empty');
+    }
+
+    if (typeof value === 'boolean') {
+        return t(value ? 'audit.value.yes' : 'audit.value.no');
+    }
+
+    if (Array.isArray(value)) {
+        return value.length
+            ? value.map((v) => show(field, v, t, locale)).join(', ')
+            : t('audit.value.empty');
+    }
+
+    if (typeof value === 'object') {
+        return Object.entries(value)
+            .map(([k, v]) => `${label(k, t)} = ${show(k, v, t, locale)}`)
+            .join(', ');
+    }
+
+    const text = typeof value === 'string' ? value : JSON.stringify(value);
+
+    if (/^\d{4}-\d{2}-\d{2}T/.test(text)) {
+        return formatDateTime(text, locale);
+    }
+
+    // giá trị có tên hiển thị: vai trò, quyền, trạng thái, nhóm và thao tác trong bộ lọc đã xuất
+    const prefix = {
+        role: 'roles',
+        roles: 'roles',
+        permission: 'perm',
+        granted: 'perm',
+        revoked: 'perm',
+        review_status: 'audit.value',
+        status: 'audit.value',
+        log: 'audit.log',
+        event: 'audit.event',
+    }[field];
+    const key = `${prefix}.${text}`;
+
+    return prefix && t(key) !== key ? t(key) : text;
+}
+
+function describe(
+    field: string,
+    value: unknown,
+    old: Record<string, unknown> | undefined,
+    t: Translate,
+    locale: Locale,
+): Omit<AuditLine, 'label'> {
+    return {
+        old:
+            old && field in old
+                ? show(field, old[field], t, locale)
+                : undefined,
+        value: show(field, value, t, locale),
+    };
+}
+
+/** Các trường đã đổi. Lúc mới tạo chỉ liệt kê trường có giá trị. */
+export function changeLines(
+    changes: AuditChanges,
+    t: Translate,
+    locale: Locale,
+): AuditLine[] {
+    const old = changes?.old;
+
+    return Object.entries(changes?.attributes ?? {})
+        .filter(
+            ([field, value]) =>
+                !HIDDEN.includes(field) &&
+                (old !== undefined || (value !== null && value !== '')),
+        )
+        .map(([field, value]) => ({
+            label: label(field, t),
+            // đường dẫn file ảnh không giúp gì cho người đọc
+            ...(field === 'avatar_path' && value
+                ? { value: t('audit.value.changed') }
+                : describe(field, value, old, t, locale)),
+        }));
+}
+/** Thông tin kèm theo: thay đổi vai trò / quyền của thành viên, email, IP… */
+export function propertyLines(
+    properties: Record<string, unknown>,
+    t: Translate,
+    locale: Locale,
+): AuditLine[] {
+    const { old, attributes, permission, ...rest } = properties;
+    const lines = Object.entries(rest)
+        .filter(([key]) => !HIDDEN.includes(key))
+        .map(([key, value]) => ({
+            label: label(key, t),
+            value: show(key, value, t, locale),
+        }));
+
+    if (attributes === undefined) {
+        return lines;
+    }
+
+    // thành viên: đổi một quyền (true / false) hoặc đổi danh sách vai trò
+    return [
+        {
+            label:
+                permission === undefined
+                    ? label('roles', t)
+                    : show('permission', permission, t, locale),
+            old:
+                Array.isArray(old) && old.length === 0
+                    ? undefined // người mới vào project
+                    : show('roles', old, t, locale),
+            value: show('roles', attributes, t, locale),
+        },
+        ...lines,
+    ];
+}

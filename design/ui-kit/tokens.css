@@ -51,22 +51,26 @@
   --cell-px: 12px;
 
   /* Nút có chữ. Xanh dương, đỏ, slate đạt 4.5:1 với chữ trắng. */
-  --primary-1: #FB8A2E; --primary-2: #E06004;   /* cam: hành động chính, đúng màu LMS */
-  --primary-hover-1: #E06004; --primary-hover-2: #B84D00;   /* rê chuột: đậm lại */
-  --primary-text-shadow: 0 1px 1px rgba(120, 45, 0, .35);
+  --primary-1: #008AEE; --primary-2: #008AEE;   /* nút chính: xanh da trời, phẳng (người dùng chọn 21-12-2026); đổi được qua data-primary */
+  --primary-hover-1: #0072C6; --primary-hover-2: #0072C6;   /* rê chuột: đậm lại */
+  --primary-text-shadow: none;
   --info-1: #1A6FC9;    --info-2: #1557A8;      /* xanh dương: thông tin */
-  --danger-1: #C9302C;  --danger-2: #A3201C;    /* đỏ: xoá, huỷ */
+  --danger-1: #E0222C;  --danger-2: #E0222C;    /* đỏ: xoá, gỡ, khoá */
+  --success-1: #009766; --success-2: #009766;   /* xanh lá: duyệt, xác nhận, phục hồi (bảng màu người dùng gửi 21-12-2026) */
   --slate-1: #475569;   --slate-2: #1E293B;     /* slate: xuất file, in */
   --grad-primary: linear-gradient(135deg, var(--primary-1), var(--primary-2));
   --grad-info:    linear-gradient(135deg, var(--info-1), var(--info-2));
   --grad-danger:  linear-gradient(135deg, var(--danger-1), var(--danger-2));
+  --grad-success: linear-gradient(135deg, var(--success-1), var(--success-2));
   --grad-slate:   linear-gradient(135deg, var(--slate-1), var(--slate-2));
-  /* Nút màu đặc: chỉ bóng xám mảnh, không quầng màu phát sáng (người dùng bỏ 21-12-2026: nút cam "nổi quá") */
-  --btn-shadow:   0 1px 2px rgba(15, 23, 42, .14);
-  --glow-primary: var(--btn-shadow);
-  --glow-info:    var(--btn-shadow);
-  --glow-danger:  var(--btn-shadow);
-  --glow-slate:   var(--btn-shadow);
+  /* Nút màu đặc: bóng đổ nhẹ cùng màu nút, theo mẫu người dùng gửi 21-12-2026. Giữ nhạt: trước đó quầng đậm bị chê "nổi quá" */
+  --btn-shadow:   0 1px 2px rgba(15, 23, 42, .14);   /* tab, phân trang đang chọn */
+  --glow-primary: 0 5px 14px color-mix(in srgb, var(--primary-2) 24%, transparent);
+  --glow-accent:  0 5px 14px color-mix(in srgb, var(--sel-2) 24%, transparent);
+  --glow-info:    0 5px 14px color-mix(in srgb, var(--info-2) 24%, transparent);
+  --glow-success: 0 5px 14px color-mix(in srgb, var(--success-2) 24%, transparent);
+  --glow-danger:  0 5px 14px color-mix(in srgb, var(--danger-2) 24%, transparent);
+  --glow-slate:   0 5px 14px color-mix(in srgb, var(--slate-2) 24%, transparent);
   --gloss: inset 0 1px 0 rgba(255, 255, 255, .2);
   --on-solid: #FFFFFF;
 
@@ -179,8 +183,18 @@
 }
 
 /*
+  ---------- Màu nút chính do người dùng đổi (data-primary trên <html>) ----------
+  Không có data-primary = Xanh da trời. Giống nhau ở sáng và tối.
+*/
+[data-primary="orange"] { --primary-1: #FB8A2E; --primary-2: #E06004; --primary-hover-1: #E06004; --primary-hover-2: #B84D00; --primary-text-shadow: 0 1px 1px rgba(120, 45, 0, .35); } /* cam LMS */
+[data-primary="green"]  { --primary-1: #009766; --primary-2: #009766; --primary-hover-1: #007A52; --primary-hover-2: #007A52; }
+[data-primary="teal"]   { --primary-1: #0E7C73; --primary-2: #0B6B63; --primary-hover-1: #0B6B63; --primary-hover-2: #08524C; }
+[data-primary="indigo"] { --primary-1: #4F46E5; --primary-2: #3730A3; --primary-hover-1: #3730A3; --primary-hover-2: #2A2580; }
+[data-primary="violet"] { --primary-1: #7C3AED; --primary-2: #5B21B6; --primary-hover-1: #5B21B6; --primary-hover-2: #461A8C; }
+
+/*
   ---------- Màu đang chọn do người dùng đổi (data-accent trên <html>) ----------
-  Không có data-accent = Xanh dương. Cam luôn là hành động chính, không đổi.
+  Không có data-accent = Xanh dương.
 */
 [data-accent="teal"]   { --accent: #0F766E; --accent-bg: #E3F6F3; --accent-line: #A7E3DA; --sel-1: #0E7C73; --sel-2: #0B6B63; --focus: rgba(45, 212, 191, .3); }
 [data-accent="green"]  { --accent: #217E1E; --accent-bg: #EBF7EA; --accent-line: #BCE5BB; --sel-1: #24851F; --sel-2: #1B6B19; --focus: rgba(66, 188, 64, .28); }

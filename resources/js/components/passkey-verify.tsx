@@ -17,7 +17,7 @@ type Props = {
     separator?: string;
 };
 
-/** Đăng nhập / xác nhận bằng passkey. Nút viền (không phải nút chính): nút cam là nút gửi form bên dưới. */
+/** Đăng nhập / xác nhận bằng passkey. Nút viền (không phải nút chính): nút chính là nút gửi form bên dưới. */
 export default function PasskeyVerify({
     routes,
     label,

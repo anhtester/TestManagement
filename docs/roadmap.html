@@ -192,7 +192,10 @@ const ITEMS=[
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Khung app: thanh trên cùng đứng yên khi cuộn, nút Quay lại ở trang con, menu tài khoản theo UI Kit; nút hành động căn phải, thông báo theo màu trạng thái, nút không quầng phát sáng'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Database MySQL, 3 tài khoản test ở local (admin, pm, qa)'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Ghi đăng nhập, bảo mật tài khoản, project, module, thành viên, quyền, requirement, test case, ticket, thùng rác; chặn sửa / xoá',t:'Audit log không sửa, không xoá được: ghi mọi thao tác kèm người, token, agent, kênh, IP, giá trị cũ và mới'},
-{p:1,g:1,s:'doing',n:'Đã có: trang toàn hệ thống (Admin), trang theo project (PM), lọc theo nhóm, tìm. Còn: lọc theo người / ngày, xuất CSV, tab Lịch sử',t:'Màn xem audit log: lọc theo người, đối tượng, thao tác, ngày; xuất CSV; tab Lịch sử dùng chung'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Lịch sử từng mục đang mở được ở Thùng rác; trang chi tiết requirement, test case, ticket làm sau sẽ dùng lại',t:'Màn xem audit log: lọc theo người, đối tượng, thao tác, ngày; xuất CSV; tab Lịch sử dùng chung'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Người dùng yêu cầu 21-12-2026',t:'Màn Vai trò và quyền: Admin chỉnh quyền theo từng vai trò, thêm / nhân bản / đổi tên / xoá vai trò tự tạo, chọn tất cả theo nhóm; mọi thay đổi vào audit log'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Nút chính xanh da trời; chọn màu nút chính trong trang Giao diện; tô màu thao tác nguy hiểm trong Audit log'},
+{p:1,g:1,s:'done',d:'21-12-2026',t:'Dropdown dài có ô tìm (gõ không dấu cũng ra) và ô chọn ngày theo UI Kit, dùng chung cho mọi màn'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Ma trận quyền đã duyệt 21-12-2026',t:'Vai trò theo project: Project Manager, QA (Tester), Developer, BA; kiểm tra ở tầng policy'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Admin toàn hệ thống: quản lý người dùng, mọi project; luôn còn ít nhất một Admin'},
 {p:1,g:1,s:'done',d:'21-12-2026',t:'Tắt đăng ký công khai (trang Register của starter kit)'},
@@ -292,7 +295,8 @@ const LOG=[
 {d:'21-12-2026',t:'Sửa mất ngôn ngữ khi bấm Back; thanh trên cùng đứng yên, bỏ vạch gradient; nút Quay lại; ghi nhớ đăng nhập 30 ngày; thử 2FA TOTP từ đầu đến cuối.'},
 {d:'21-12-2026',t:'Sửa CI GitHub Actions (PHP 8.4, SQLite, định dạng mã); lệnh dọn ảnh mồ côi chạy hằng ngày; nút hành động căn phải, bỏ quầng phát sáng; thôi cập nhật bản lộ trình trên claude.ai.'},
 {d:'21-12-2026',t:'Lập lại kế hoạch: thêm mảng quản lý công việc (Epic, Story, Task, Subtask, Bug, comment, Kanban), không dùng Jira; Story là gốc truy vết; cổng AI đẩy dữ liệu tự động là lõi (ghi thẳng, hoàn tác theo lô, thao tác nguy hiểm chờ duyệt); Markdown là định dạng nhập chính, Excel đúng cột Markdown; vai trò mới Admin, Project Manager, QA, Developer, BA, chỉ Admin tạo tài khoản bằng email mời, PM phân quyền chi tiết từng thành viên; thùng rác 30 ngày, ai xoá thì phục hồi được. Lộ trình từ 6 lên 8 giai đoạn, thêm hạng mục 13.'},
-{d:'21-12-2026',t:'Giai đoạn 1 (Nền tảng): audit log không sửa được, Admin hệ thống + vai trò PM / QA / Developer / BA theo project, PM bật / tắt từng quyền cho từng người, chỉ Admin tạo tài khoản và gửi email mời, tắt đăng ký công khai, project / module / thành viên, thùng rác 30 ngày. 125 test đạt.'}
+{d:'21-12-2026',t:'Giai đoạn 1 (Nền tảng): audit log không sửa được, Admin hệ thống + vai trò PM / QA / Developer / BA theo project, PM bật / tắt từng quyền cho từng người, chỉ Admin tạo tài khoản và gửi email mời, tắt đăng ký công khai, project / module / thành viên, thùng rác 30 ngày. 125 test đạt.'},
+{d:'21-12-2026',t:'Hoàn thiện audit log: lọc theo người, nhóm, thao tác, khoảng ngày; tìm theo mã; xuất CSV; lịch sử từng mục; chi tiết dạng cũ → mới dễ đọc. Màn Vai trò và quyền: Admin chỉnh quyền từng vai trò, tạo và nhân bản vai trò riêng (Reviewer, Người duyệt, Chỉ xem…). Dropdown dài có ô tìm. Nút chính đổi sang xanh da trời, chọn được màu; nút có màu theo ý nghĩa (lưu xanh dương, duyệt xanh lá, xoá đỏ, huỷ xám) và bóng đổ nhẹ. 147 test đạt.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm'};

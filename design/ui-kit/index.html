@@ -138,10 +138,14 @@
           </div>
         </div>
         <div class="set-row">
+          <span class="label-col" id="lb-primary" data-i18n="set.primary">Màu nút chính</span>
+          <div class="swatches" role="group" aria-labelledby="lb-primary" id="primaries" style="flex:1 1 300px"></div>
+        </div>
+        <div class="set-row">
           <span class="label-col" id="lb-accent" data-i18n="set.accent">Màu đang chọn</span>
           <div class="stack" style="flex:1 1 300px;gap:var(--space-2)">
             <div class="swatches" role="group" aria-labelledby="lb-accent" id="accents"></div>
-            <p class="note">Đổi màu của tab, chip, mục menu, nút phụ, link và dòng đang chọn. <strong>Cam luôn dành cho hành động chính</strong>, không đổi.</p>
+            <p class="note">Đổi màu của tab, chip, mục menu, nút phụ, link và dòng đang chọn.</p>
           </div>
         </div>
         <div class="set-row">
@@ -176,6 +180,7 @@
       <div class="grid">
         <div class="card role"><button class="btn btn-primary" type="button" style="justify-self:start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span data-i18n="btn.newRun">Tạo lần chạy</span></button><strong>Cam: hành động chính</strong><p>Lưu, Tạo mới, Chạy, Gửi. Mỗi màn hình chỉ một nút cam.</p></div>
         <div class="card role"><button class="btn btn-accent" type="button" style="justify-self:start" data-i18n="btn.filter">Lọc kết quả</button><strong>Xanh dương: đang chọn</strong><p>Nút phụ, bộ lọc, tab, mục menu, link. Người dùng đổi được ở Cài đặt giao diện.</p></div>
+        <div class="card role"><button class="btn btn-success" type="button" style="justify-self:start" data-i18n="btn.approve">Duyệt</button><strong>Xanh lá: đồng ý</strong><p>Duyệt, xác nhận, phục hồi. Khác với Lưu / Tạo dùng màu nút chính.</p></div>
         <div class="card role"><button class="btn btn-danger" type="button" style="justify-self:start" data-i18n="btn.revoke">Thu hồi token</button><strong>Đỏ: nguy hiểm</strong><p>Thu hồi, huỷ, từ chối. Luôn kèm hộp xác nhận.</p></div>
         <div class="card role"><button class="btn btn-slate" type="button" style="justify-self:start" data-i18n="btn.export">Xuất Excel</button><strong>Slate: trung tính tối</strong><p>Xuất file, in, sao chép.</p></div>
       </div>
@@ -320,7 +325,7 @@
     <!-- Nút -->
     <section class="section" id="nut" aria-labelledby="h-nut">
       <h2 id="h-nut">Nút</h2>
-      <p class="lede">Gradient đặc có quầng sáng cùng màu và viền sáng phía trên. Rê chuột: chỉ đậm lại. Bấm: nhún nhẹ. Đang xử lý: vòng xoay và chữ "Đang lưu…", không bấm lại được.</p>
+      <p class="lede">Màu phẳng, có bóng đổ nhẹ cùng màu và viền sáng mảnh phía trên. Rê chuột: chỉ đậm lại. Bấm: nhún nhẹ. Đang xử lý: vòng xoay và chữ "Đang lưu…", không bấm lại được.</p>
       <div class="card stack">
         <div class="row">
           <button class="btn btn-primary" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span data-i18n="btn.newRun">Tạo lần chạy</span></button>
@@ -619,7 +624,7 @@ const COLORS = [
   ['--border','Viền thường'],['--border-strong','Viền ô nhập khi rê chuột'],['--check-line','Viền ô tick, radio'],['--text','Chữ chính'],['--muted','Chữ phụ, nhãn'],
   ['--accent','Màu đang chọn: chữ, link, icon'],['--accent-bg','Màu đang chọn: nền nhạt'],['--accent-line','Màu đang chọn: viền nhạt'],
   ['--sel-1','Màu đang chọn: gradient (điểm sáng)'],['--sel-2','Màu đang chọn: gradient (điểm đậm)'],
-  ['--primary-1','Cam hành động chính (điểm sáng)'],['--primary-2','Cam hành động chính (điểm đậm)'],
+  ['--primary-1','Nút chính (điểm sáng)'],['--primary-2','Nút chính (điểm đậm)'],
   ['--info-1','Nút thông tin'],['--danger-1','Nút nguy hiểm'],['--slate-1','Nút trung tính tối'],
   ['--pass','Chữ Pass'],['--pass-bg','Nền badge Pass'],['--fail','Chữ Fail, lỗi'],['--fail-bg','Nền badge Fail'],
   ['--block','Chữ Blocked'],['--block-bg','Nền badge Blocked'],['--skip','Chữ Skipped'],['--skip-bg','Nền badge Skipped, pill trung tính'],
@@ -638,6 +643,8 @@ function renderColors(accent) {
 /* ---- Bộ chọn màu ---- */
 $('accents').innerHTML = T.ACCENTS.map(a =>
   `<button class="swatch-btn" type="button" data-accent-pick="${esc(a.id)}" aria-pressed="false"><span class="dot" aria-hidden="true" style="background:${esc(a.swatch)}"></span><span>${esc(a.name)}</span></button>`).join('');
+$('primaries').innerHTML = T.PRIMARIES.map(a =>
+  `<button class="swatch-btn" type="button" data-primary-pick="${esc(a.id)}" aria-pressed="false"><span class="dot" aria-hidden="true" style="background:${esc(a.swatch)}"></span><span>${esc(a.name)}</span></button>`).join('');
 $('swatches').innerHTML = T.PRESETS.map(p => {
   const dot = p.id === 'default' ? '<span class="dot dot-split" aria-hidden="true"></span>' : `<span class="dot" aria-hidden="true" style="background:${esc(p.id)}"></span>`;
   return `<button class="swatch-btn" type="button" data-sb="${esc(p.id)}" aria-pressed="false">${dot}<span>${esc(p.name)}</span></button>`;
@@ -664,6 +671,7 @@ function sync(state, sb) {
   document.querySelectorAll('[data-density-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.densityPick === state.density)));
   document.querySelectorAll('[data-lang-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.langPick === state.lang)));
   document.querySelectorAll('[data-accent-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accentPick === state.accent)));
+  document.querySelectorAll('[data-primary-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.primaryPick === state.primary)));
   document.querySelectorAll('[data-sb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sb === state.sidebar)));
   if (state.accent !== lastAccent) { lastAccent = state.accent; renderColors(state.accent); }
   if (state.sidebar !== 'default') $('sb-hex').value = state.sidebar;
@@ -688,6 +696,7 @@ document.querySelectorAll('[data-theme-pick]').forEach(b => b.addEventListener('
 document.querySelectorAll('[data-density-pick]').forEach(b => b.addEventListener('click', () => T.set({ density: b.dataset.densityPick })));
 document.querySelectorAll('[data-lang-pick]').forEach(b => b.addEventListener('click', () => T.set({ lang: b.dataset.langPick })));
 $('lang-quick').addEventListener('click', () => T.set({ lang: T.get().lang === 'en' ? 'vi' : 'en' }));
+$('primaries').addEventListener('click', e => { const b = e.target.closest('[data-primary-pick]'); if (b) T.set({ primary: b.dataset.primaryPick }); });
 $('accents').addEventListener('click', e => { const b = e.target.closest('[data-accent-pick]'); if (b) T.set({ accent: b.dataset.accentPick }); });
 $('swatches').addEventListener('click', e => { const b = e.target.closest('[data-sb]'); if (b) T.set({ sidebar: b.dataset.sb }); });
 const applyHex = () => { const v = normHex($('sb-hex').value); $('sb-hex').setAttribute('aria-invalid', String(!v)); if (v) T.set({ sidebar: v }); };

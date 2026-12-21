@@ -7,6 +7,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
       data-theme="{{ $theme }}"
       data-density="{{ $prefs['density'] }}"
+      @if ($prefs['primary'] !== 'blue') data-primary="{{ $prefs['primary'] }}" @endif
       @if ($prefs['accent'] !== 'blue') data-accent="{{ $prefs['accent'] }}" @endif
       @class(['dark' => $theme === 'dark'])>
     <head>

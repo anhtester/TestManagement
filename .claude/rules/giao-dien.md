@@ -19,17 +19,20 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 
 ## Màu và tương tác
 
-- **Cam** = hành động chính, mỗi màn hình một nút. **Xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); người dùng đổi được sang Xanh lá logo, Teal, Chàm, Tím qua `data-accent`. Đỏ = nguy hiểm, slate = xuất file. Màn hình chỉ dùng `--accent`, `--accent-bg`, `--sel-1/2`… để đổi màu đang chọn là đổi cả app.
+- **Nút chính** = hành động chính, mỗi màn hình một nút: mặc định **xanh da trời phẳng `#008AEE`** (người dùng chọn 21-12-2026, thay cam LMS), đổi được trong trang Giao diện qua `data-primary` (cam, xanh lá, teal, chàm, tím). **Xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); người dùng đổi được sang Xanh lá logo, Teal, Chàm, Tím qua `data-accent`. Đỏ = nguy hiểm, slate = xuất file. Màn hình chỉ dùng `--accent`, `--accent-bg`, `--sel-1/2`… để đổi màu đang chọn là đổi cả app.
+- **Màu nút theo ý nghĩa** (người dùng chốt 21-12-2026): Lưu / Tạo / Thêm = nút chính (`default`); Duyệt / Xác nhận / Phục hồi = xanh lá (`success`, `ghost-success`); Xoá / Gỡ / Khoá = đỏ (`destructive`, `ghost-danger`); Huỷ / Đóng / Quay lại = xám viền nhẹ (`neutral`); Xuất file = `slate`. Đổi màu nút chính chỉ ảnh hưởng nhóm đầu. Nút đặc dùng **màu phẳng** theo phần mềm người dùng đang xài: xanh da trời `#008AEE`, xanh lá `#009766`, đỏ `#E0222C`.
 - Màu kết quả Pass / Fail / Blocked / Skip cố định, luôn kèm icon và chữ.
+- **Thao tác nguy hiểm phải có màu riêng, kèm icon** (người dùng yêu cầu 21-12-2026): đỏ = xoá, gỡ, khoá, đăng nhập sai, tắt 2FA; vàng cam = đổi quyền, mật khẩu, xuất dữ liệu; xanh lá = tạo, phục hồi, đăng nhập; xám = đăng xuất. Bảng màu thao tác ở `components/audit-event.tsx`.
 - Thông báo (toast) theo màu trạng thái như callout: thành công xanh lá, lỗi đỏ, cảnh báo vàng cam, thông tin xanh dương; nền nhạt + viền + icon đậm, chữ giữ màu thường (người dùng chốt 21-12-2026).
 - Màu đậm chỉ cho điểm nhấn nhỏ và thứ bấm được; nền, khung, thanh để trung tính ("không lòe" như LMS).
-- **Rê chuột: mọi nút chỉ đậm lại, không đổi màu** (filter brightness; nút cam dùng cặp gradient đậm hơn).
-- Nút màu đặc (cam, xanh, đỏ, slate) **không có quầng màu phát sáng**, chỉ bóng xám mảnh `--btn-shadow` (người dùng thấy nút cam "nổi quá", 21-12-2026).
+- **Rê chuột: mọi nút chỉ đậm lại, không đổi màu** (filter brightness; nút chính dùng cặp màu `--primary-hover-*`).
+- Nút màu đặc có **bóng đổ nhẹ cùng màu nút** (`--glow-*` trong `tokens.css`: 24%, đổ xuống), theo mẫu người dùng gửi 21-12-2026. Không làm đậm hơn: quầng đậm trước đó bị chê "nổi quá". Nút xám / viền không có bóng.
 - Sáng / tối / theo hệ thống; màu sidebar tuỳ biến, chữ trên sidebar tự tính để đạt 4.5:1.
 
 ## Không dùng control của hệ điều hành
 
 - Dropdown = `select[data-tm-select]`, chọn ngày = `input[data-tm-date]`, chọn file = `.file`, ô tick / radio = `.check` / `.tick`, gợi ý = `[data-tip]` (không dùng thuộc tính `title`), hộp xác nhận = `dialog.modal`. Không dùng `input[type=date|color]` hay `<select>` hiện ra.
+- **Dropdown dài phải có ô tìm** (người dùng chốt 21-12-2026): từ 8 lựa chọn, hoặc danh sách tăng theo dữ liệu (người dùng, project, module). Trong app dùng `components/ui/combobox.tsx`; chọn ngày dùng `components/ui/date-picker.tsx`.
 - Popover (dropdown, lịch, menu) đặt theo toạ độ màn hình (`position: fixed`), đi theo ô khi trang cuộn, để khung có `overflow` (bảng cuộn ngang) không cắt mất. Phần tử cha không được có `transform` / `filter` — nếu có, popover sẽ bị đặt sai chỗ.
 - Mọi control dùng được bằng bàn phím: mũi tên, Enter, Esc, Tab; nhãn `<label for>` trỏ đúng ô.
 
@@ -52,4 +55,5 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Maximize cửa sổ thật** ngay sau lần mở trang đầu tiên của phiên, qua CDP bằng `browser_run_code_unsafe` (`Browser.getWindowForTarget` → `Browser.setWindowBounds` `windowState: 'maximized'`); cờ `--start-maximized` không có tác dụng trên máy này. `browser_resize` chỉ đổi viewport, không dùng để maximize. Thử bề rộng nhỏ trong tab riêng (`context().newPage()` + `setViewportSize`).
 - Playwright chặn `file://`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
 - **Chạy bộ dò `tools/ui-scan.js`** (cách dùng ở đầu file) sau khi tắt transition: phải sạch ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ các màu đang chọn và màu sidebar. Bộ dò bắt: control thuần, chữ < 16px, chữ dính, tương phản < 4.5:1, chữ bị cắt, tràn ngang, nhãn xa ô (> 16px), icon lệch tâm ô (> 2px). Gặp loại lỗi mới mà bộ dò chưa bắt được thì **thêm phép đo vào bộ dò** và thử nó trên đúng lỗi đó trước khi sửa.
+- **Chỉ kiểm màn vừa làm và chỗ liên quan trực tiếp**, không dò lại cả app mỗi lần (người dùng dặn 21-12-2026, tránh mất thời gian).
 - Thử thao tác thật: mở / chọn bằng chuột và bàn phím, rê chuột, mở menu trong bảng, hộp thoại; chụp ảnh từng trạng thái mở và tự xem trước khi báo xong.

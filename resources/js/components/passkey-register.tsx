@@ -96,7 +96,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
             <div className="form-actions">
                 <Button
                     type="button"
-                    variant="ghost"
+                    variant="neutral"
                     onClick={() => {
                         setShowForm(false);
                         setName('');

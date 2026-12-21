@@ -1,5 +1,7 @@
 export type Locale = 'vi' | 'en';
 export type ThemeMode = 'light' | 'dark' | 'system';
+/** Màu nút chính (tokens.css, [data-primary]) */
+export type Primary = 'blue' | 'orange' | Exclude<Accent, 'blue'>;
 export type Accent = 'blue' | 'green' | 'teal' | 'indigo' | 'violet';
 export type Density = 'compact' | 'default' | 'comfortable';
 
@@ -7,6 +9,7 @@ export type Density = 'compact' | 'default' | 'comfortable';
 export type Preferences = {
     lang: Locale;
     theme: ThemeMode;
+    primary: Primary;
     accent: Accent;
     /** 'default' hoặc mã màu #RRGGBB */
     sidebar: string;

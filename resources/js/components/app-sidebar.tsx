@@ -5,6 +5,7 @@ import {
     LayoutGrid,
     Palette,
     Settings,
+    ShieldCheck,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -45,6 +46,7 @@ const adminGroup: NavGroup = {
     title: 'nav.group.admin',
     items: [
         { title: 'nav.users', href: '/admin/users', icon: Users },
+        { title: 'nav.roles', href: '/admin/roles', icon: ShieldCheck },
         { title: 'nav.audit', href: '/admin/audit', icon: History },
     ],
 };

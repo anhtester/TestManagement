@@ -87,7 +87,7 @@ export default function DeleteUser() {
                                     <DialogClose asChild>
                                         <Button
                                             type="button"
-                                            variant="outline"
+                                            variant="neutral"
                                             onClick={() =>
                                                 resetAndClearErrors()
                                             }

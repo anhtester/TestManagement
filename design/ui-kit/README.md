@@ -25,9 +25,9 @@ python -m http.server 8765 --bind 127.0.0.1
 
 | Hạng mục | Chốt |
 |---|---|
-| Hệ màu | Theo AT UI kit: **cam** = hành động chính (1 nút / màn hình), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); đỏ = nguy hiểm; slate = xuất file. Màu lớn để trung tính |
-| Màu đang chọn | Mặc định **xanh dương** (thay xanh lá logo của LMS). Người dùng đổi được: Xanh lá logo, Teal, Chàm, Tím. Cam luôn giữ cho hành động chính |
-| Nút cam | Đúng gradient LMS `#FB8A2E → #E06004`, chữ đậm 700 + bóng chữ (bản đậm hơn bị chê "tối sẫm") |
+| Hệ màu | Theo AT UI kit: **nút chính** xanh da trời = hành động chính (1 nút / màn hình), **xanh dương** = đang chọn (tab, chip, mục menu, nút phụ, link); đỏ = nguy hiểm; slate = xuất file. Màu lớn để trung tính |
+| Màu đang chọn | Mặc định **xanh dương** (thay xanh lá logo của LMS). Người dùng đổi được: Xanh lá logo, Teal, Chàm, Tím. |
+| Nút chính | Mặc định xanh da trời phẳng `#008AEE`, chữ trắng đậm 700 (người dùng chọn 21-12-2026). Đổi được: Cam LMS (`#FB8A2E → #E06004`), Xanh lá, Teal, Chàm, Tím |
 | Nút khác | Xanh dương, đỏ, slate đạt 4.5:1 với chữ trắng |
 | Rê chuột | **Mọi nút chỉ đậm lại, không đổi màu** |
 | Tone phụ | 12 tone của LMS cho ô icon thẻ số liệu, nhãn, biểu đồ (theo ảnh dashboard người dùng thích): xanh dương, teal, xanh lá logo, tím, mint, hồng, chàm, cam, xanh trời, vàng, đỏ, slate |
@@ -60,7 +60,7 @@ Rà soát 20-12-2026 trên toàn bộ class `at-*` của `at-ui.css`.
 | `at-pill`, `at-count`, `at-tag`, `at-code` | `.pill-*`, `.count`, `.tag`, `.code-chip` | Có |
 | `at-ico` | `.ico-*` | Có |
 | `at-input`, `at-field-*`, `at-search` | `.input`, `.field`, `.help`, `.error-text`, `.input-icon` | Có |
-| `at-select2` | `select[data-tm-select]` | Có, có ô tìm khi > 10 lựa chọn |
+| `at-select2` | `select[data-tm-select]` | Có, có ô tìm từ 8 lựa chọn |
 | flatpickr theo kit | `input[data-tm-date]` | Có, lịch tự vẽ, tuần bắt đầu thứ Hai |
 | `at-file` | `.file` | Có, kiểm loại file + dung lượng; thêm `.upload-list` cho evidence |
 | `at-password` | `.password` | Có |

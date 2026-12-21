@@ -7,7 +7,23 @@ import { Button } from '@/components/ui/button';
 import { usePreferences } from '@/hooks/use-preferences';
 import { useT } from '@/lib/i18n';
 import { edit as editAppearance } from '@/routes/appearance';
-import type { Accent, Density, Locale, ThemeMode } from '@/types/preferences';
+import type {
+    Accent,
+    Density,
+    Locale,
+    Primary,
+    ThemeMode,
+} from '@/types/preferences';
+
+/** Màu nút chính (khớp Preferences::PRIMARIES và tokens.css [data-primary]). */
+const PRIMARIES: { id: Primary; swatch: string }[] = [
+    { id: 'blue', swatch: '#008AEE' },
+    { id: 'orange', swatch: '#F07519' },
+    { id: 'green', swatch: '#009766' },
+    { id: 'teal', swatch: '#0E7C73' },
+    { id: 'indigo', swatch: '#4F46E5' },
+    { id: 'violet', swatch: '#7C3AED' },
+];
 
 /** Màu đang chọn (khớp Preferences::ACCENTS và tokens.css [data-accent]). */
 const ACCENTS: { id: Accent; swatch: string }[] = [
@@ -138,6 +154,46 @@ export default function Appearance() {
                                     <span>{t(`preferences.theme.${id}`)}</span>
                                 </button>
                             ))}
+                        </div>
+                    </div>
+
+                    <div className="set-row">
+                        <span className="label-col" id="lb-primary">
+                            {t('preferences.primary')}
+                        </span>
+                        <div className="grid flex-[1_1_300px] content-start gap-2">
+                            <div
+                                className="swatches"
+                                role="group"
+                                aria-labelledby="lb-primary"
+                            >
+                                {PRIMARIES.map((p) => (
+                                    <button
+                                        key={p.id}
+                                        type="button"
+                                        className="swatch-btn"
+                                        aria-pressed={
+                                            preferences.primary === p.id
+                                        }
+                                        onClick={() =>
+                                            update({ primary: p.id })
+                                        }
+                                        data-test={`primary-${p.id}`}
+                                    >
+                                        <span
+                                            className="dot"
+                                            aria-hidden="true"
+                                            style={{ background: p.swatch }}
+                                        />
+                                        <span>
+                                            {t(`preferences.primary.${p.id}`)}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="note">
+                                {t('preferences.primary_note')}
+                            </p>
                         </div>
                     </div>
 

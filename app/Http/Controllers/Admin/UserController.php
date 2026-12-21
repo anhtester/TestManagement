@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\ProjectRole;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\InvitationService;
 use App\Services\MembershipService;
+use App\Services\RolePermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +22,7 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
-    public function __construct(private InvitationService $invitations, private MembershipService $members) {}
+    public function __construct(private InvitationService $invitations, private MembershipService $members, private RolePermissionService $roles) {}
 
     public function index(Request $request): Response
     {
@@ -59,7 +59,7 @@ class UserController extends Controller
                 'is_self' => $u->id === $request->user()->id,
             ]),
             'projects' => Project::query()->orderBy('code')->get(['id', 'code', 'name']),
-            'roles' => array_column(ProjectRole::cases(), 'value'),
+            'roles' => $this->roles->names(),
         ]);
     }
 
@@ -72,7 +72,7 @@ class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
             'project_id' => ['required', 'integer', Rule::exists('projects', 'id')->whereNull('deleted_at')],
             'roles' => ['required', 'array', 'min:1'],
-            'roles.*' => [Rule::enum(ProjectRole::class)],
+            'roles.*' => [Rule::in($this->roles->names())],
         ]);
 
         $user = DB::transaction(function () use ($data, $request) {

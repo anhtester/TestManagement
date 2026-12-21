@@ -3,7 +3,7 @@
   Nạp cuối <body>, sau theme.js. Giai đoạn 1 mỗi phần ở đây thay bằng component React:
   dropdown → Select / Combobox (shadcn), chọn ngày → Calendar + Popover, menu → DropdownMenu, hộp thoại → Dialog.
 
-  - select[data-tm-select]     dropdown theo kit; > 10 lựa chọn (hoặc data-search="true") có ô tìm
+  - select[data-tm-select]     dropdown theo kit; từ 8 lựa chọn (hoặc data-search="true") có ô tìm
   - input[data-tm-date]        chọn ngày; value dạng yyyy-mm-dd, hiển thị theo ngôn ngữ
   - .password                  nút mắt hiện / ẩn mật khẩu
   - label.file                 chọn file: bấm hoặc kéo thả, kiểm accept + data-max-mb
@@ -28,12 +28,12 @@
       'nav.plans': 'Kế hoạch', 'nav.runs': 'Lần chạy', 'nav.bugs': 'Bug', 'nav.automation': 'Tự động hoá', 'nav.runners': 'Runner',
       'nav.trace': 'Truy vết', 'nav.system': 'Hệ thống', 'nav.uikit': 'UI Kit', 'nav.appearance': 'Cài đặt giao diện',
       'role.lead': 'Test Lead', 'top.search': 'Tìm TC, REQ, bug…', 'top.system': 'Hệ thống',
-      'set.theme': 'Giao diện', 'set.light': 'Sáng', 'set.dark': 'Tối', 'set.system': 'Theo hệ thống', 'set.accent': 'Màu đang chọn',
+      'set.theme': 'Giao diện', 'set.light': 'Sáng', 'set.dark': 'Tối', 'set.system': 'Theo hệ thống', 'set.primary': 'Màu nút chính', 'set.accent': 'Màu đang chọn',
       'set.sidebar': 'Màu sidebar', 'set.custom': 'Tự chọn', 'set.apply': 'Áp dụng', 'set.density': 'Mật độ',
       'set.compact': 'Gọn', 'set.default': 'Vừa', 'set.comfortable': 'Thoáng', 'set.lang': 'Ngôn ngữ',
       'btn.newRun': 'Tạo lần chạy', 'btn.aiRun': 'Giao AI chạy', 'btn.sync': 'Đồng bộ từ repo', 'btn.details': 'Xem chi tiết',
       'btn.cancel': 'Huỷ', 'btn.clearFilter': 'Xoá lọc', 'btn.preview': 'Xem trước', 'btn.revoke': 'Thu hồi token',
-      'btn.export': 'Xuất Excel', 'btn.locked': 'Đang khoá', 'btn.search': 'Tìm', 'btn.edit': 'Sửa', 'btn.more': 'Khác',
+      'btn.approve': 'Duyệt', 'btn.export': 'Xuất Excel', 'btn.locked': 'Đang khoá', 'btn.search': 'Tìm', 'btn.edit': 'Sửa', 'btn.more': 'Khác',
       'btn.save': 'Lưu thay đổi', 'btn.saving': 'Đang lưu…', 'btn.filter': 'Lọc kết quả', 'btn.viewAll': 'Xem tất cả',
       'f.title': 'Tên test case', 'f.titleHelp': 'Câu ngắn mô tả hành vi mong đợi.', 'f.prefix': 'Prefix module',
       'f.prefixErr': 'Prefix LOGIN đã có trong project này', 'f.platform': 'Nền tảng', 'f.module': 'Module', 'f.note': 'Ghi chú khi chấm Fail',
@@ -64,12 +64,12 @@
       'nav.plans': 'Plans', 'nav.runs': 'Test runs', 'nav.bugs': 'Bugs', 'nav.automation': 'Automation', 'nav.runners': 'Runners',
       'nav.trace': 'Traceability', 'nav.system': 'System', 'nav.uikit': 'UI Kit', 'nav.appearance': 'Appearance settings',
       'role.lead': 'Test Lead', 'top.search': 'Search TC, REQ, bugs…', 'top.system': 'System',
-      'set.theme': 'Theme', 'set.light': 'Light', 'set.dark': 'Dark', 'set.system': 'Follow system', 'set.accent': 'Selection color',
+      'set.theme': 'Theme', 'set.light': 'Light', 'set.dark': 'Dark', 'set.system': 'Follow system', 'set.primary': 'Main button color', 'set.accent': 'Selection color',
       'set.sidebar': 'Sidebar color', 'set.custom': 'Custom', 'set.apply': 'Apply', 'set.density': 'Density',
       'set.compact': 'Compact', 'set.default': 'Default', 'set.comfortable': 'Comfortable', 'set.lang': 'Language',
       'btn.newRun': 'Create test run', 'btn.aiRun': 'Run with AI agent', 'btn.sync': 'Sync from repository', 'btn.details': 'View details',
       'btn.cancel': 'Cancel', 'btn.clearFilter': 'Clear filters', 'btn.preview': 'Preview', 'btn.revoke': 'Revoke token',
-      'btn.export': 'Export to Excel', 'btn.locked': 'Locked', 'btn.search': 'Search', 'btn.edit': 'Edit', 'btn.more': 'More',
+      'btn.approve': 'Approve', 'btn.export': 'Export to Excel', 'btn.locked': 'Locked', 'btn.search': 'Search', 'btn.edit': 'Edit', 'btn.more': 'More',
       'btn.save': 'Save changes', 'btn.saving': 'Saving…', 'btn.filter': 'Filter results', 'btn.viewAll': 'View all',
       'f.title': 'Test case title', 'f.titleHelp': 'A short sentence describing the expected behavior.', 'f.prefix': 'Module prefix',
       'f.prefixErr': 'Prefix LOGIN already exists in this project', 'f.platform': 'Platform', 'f.module': 'Module', 'f.note': 'Note when marking Fail',
@@ -201,7 +201,7 @@
     pop.className = 'popover';
     pop.hidden = true;
     var search = null;
-    if (sel.options.length > 10 || sel.dataset.search === 'true') {
+    if (sel.options.length >= 8 || sel.dataset.search === 'true') {
       search = document.createElement('input');
       search.type = 'text';
       search.className = 'input dropdown__search';

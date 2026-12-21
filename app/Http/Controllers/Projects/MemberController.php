@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\MembershipService;
+use App\Services\RolePermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ use Inertia\Response;
  */
 class MemberController extends Controller
 {
-    public function __construct(private MembershipService $members) {}
+    public function __construct(private MembershipService $members, private RolePermissionService $roles) {}
 
     public function index(Request $request, Project $project): Response
     {
@@ -48,7 +49,7 @@ class MemberController extends Controller
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($user, $project),
             'members' => $members,
-            'roles' => array_column(ProjectRole::cases(), 'value'),
+            'roles' => $this->roles->names(),
             'permissions' => ProjectRole::adjustable(),
             'candidates' => $canManage
                 ? User::query()->whereNull('disabled_at')->whereNotIn('id', $memberIds)->orderBy('name')->get(['id', 'name', 'email'])
@@ -123,13 +124,13 @@ class MemberController extends Controller
     }
 
     /**
-     * PM chỉ gán Developer, BA, QA; Admin gán cả Project Manager.
+     * PM gán mọi vai trò trừ Project Manager; Admin gán cả Project Manager.
      *
      * @return list<string>
      */
     private function assignableRoles(User $user, Project $project): array
     {
-        $roles = array_column(ProjectRole::cases(), 'value');
+        $roles = $this->roles->names();
 
         return $user->can('assignManager', $project)
             ? $roles

@@ -22,14 +22,18 @@ class Preferences
     /** Màu "đang chọn". Cam luôn dành cho hành động chính nên không nằm ở đây. */
     public const ACCENTS = ['blue', 'green', 'teal', 'indigo', 'violet'];
 
+    /** Màu nút chính (tokens.css, [data-primary]). blue = xanh da trời, mặc định */
+    public const PRIMARIES = ['blue', 'orange', 'green', 'teal', 'indigo', 'violet'];
+
     public const DENSITIES = ['compact', 'default', 'comfortable'];
 
-    /** @return array{lang: string, theme: string, accent: string, sidebar: string, density: string} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string} */
     public static function defaults(): array
     {
         return [
             'lang' => in_array(config('app.locale'), self::LOCALES, true) ? config('app.locale') : 'vi',
             'theme' => 'system',
+            'primary' => 'blue',
             'accent' => 'blue',
             'sidebar' => 'default',
             'density' => 'default',
@@ -46,6 +50,7 @@ class Preferences
         return [
             'lang' => ['sometimes', 'string', 'in:'.implode(',', self::LOCALES)],
             'theme' => ['sometimes', 'string', 'in:'.implode(',', self::THEMES)],
+            'primary' => ['sometimes', 'string', 'in:'.implode(',', self::PRIMARIES)],
             'accent' => ['sometimes', 'string', 'in:'.implode(',', self::ACCENTS)],
             'sidebar' => ['sometimes', 'string', 'regex:/^(default|#[0-9A-Fa-f]{6})$/'],
             'density' => ['sometimes', 'string', 'in:'.implode(',', self::DENSITIES)],
@@ -64,6 +69,7 @@ class Preferences
         $allowed = [
             'lang' => self::LOCALES,
             'theme' => self::THEMES,
+            'primary' => self::PRIMARIES,
             'accent' => self::ACCENTS,
             'density' => self::DENSITIES,
         ];
@@ -91,7 +97,7 @@ class Preferences
         return is_array($decoded) ? self::sanitize($decoded) : [];
     }
 
-    /** @return array{lang: string, theme: string, accent: string, sidebar: string, density: string} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string} */
     public static function resolve(Request $request): array
     {
         /** @var User|null $user */
