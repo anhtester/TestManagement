@@ -1,8 +1,8 @@
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
-import MentionTextarea from '@/components/tickets/mention-textarea';
 import { CandidatePicker, MultiPicker } from '@/components/tickets/picker';
 import { LabelPill } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
@@ -96,210 +96,233 @@ function TicketForm({
                 submit();
             }}
         >
-            <div className="grid gap-5 sm:grid-cols-2">
-                <div className="field">
-                    <Label htmlFor="t-type">{t('audit.field.type')}</Label>
-                    <Combobox
-                        id="t-type"
-                        value={data.type}
-                        options={types.map((value) => ({
-                            value,
-                            label: t(`tickets.type.${value}`),
-                        }))}
-                        onChange={(type) => {
-                            setData({
-                                ...data,
-                                type: type as TicketType,
-                                parent_id: parent?.id ?? null,
-                            });
-                            setParentKey('');
-                        }}
+            <div className="form-split">
+                <div className="grid content-start gap-5">
+                    <div className="field">
+                        <Label htmlFor="t-title">
+                            {t('audit.field.title')}
+                        </Label>
+                        <Textarea
+                            id="t-title"
+                            rows={1}
+                            autosize
+                            required
+                            maxLength={500}
+                            value={data.title}
+                            aria-invalid={errors.title ? true : undefined}
+                            onChange={(e) =>
+                                // tiêu đề là một dòng: dán nhiều dòng thì nối lại
+                                setData(
+                                    'title',
+                                    e.target.value.replace(/\n+/g, ' '),
+                                )
+                            }
+                            onKeyDown={(e) => {
+                                if (
+                                    e.key === 'Enter' &&
+                                    !e.nativeEvent.isComposing
+                                ) {
+                                    e.preventDefault();
+                                    e.currentTarget.form?.requestSubmit();
+                                }
+                            }}
+                        />
+                        <InputError message={errors.title} />
+                    </div>
+                    <RichText
+                        id="t-description"
+                        label={t('audit.field.description')}
+                        rows={12}
+                        maxLength={50000}
+                        members={context.members}
+                        value={data.description}
+                        placeholder={t('tickets.description_placeholder')}
+                        error={errors.description}
+                        onChange={(value) => setData('description', value)}
+                        onMention={(id) =>
+                            setData((draft) => ({
+                                ...draft,
+                                mentions: [...draft.mentions, id],
+                            }))
+                        }
                     />
                 </div>
-                {!parent && data.type === 'subtask' && (
+                <div className="form-split__side">
                     <div className="field">
-                        <Label htmlFor="t-parent">
-                            {t('audit.field.parent_id')}
-                        </Label>
-                        <CandidatePicker
-                            project={project}
-                            kind="parent"
-                            placeholder={t('tickets.find_ticket')}
-                            onPick={(item) => {
-                                setData('parent_id', item.id);
-                                setParentKey(item.key);
-                            }}
-                            trigger={
-                                <Button
-                                    id="t-parent"
-                                    type="button"
-                                    variant="outline"
-                                    className="justify-start"
-                                >
-                                    {parentKey || t('tickets.pick_parent')}
-                                </Button>
-                            }
-                        />
-                        <InputError message={errors.parent_id} />
-                    </div>
-                )}
-                {!parent && data.type !== 'subtask' && data.type !== 'epic' && (
-                    <div className="field">
-                        <Label htmlFor="t-epic">{t('tickets.type.epic')}</Label>
+                        <Label htmlFor="t-type">{t('audit.field.type')}</Label>
                         <Combobox
-                            id="t-epic"
+                            id="t-type"
+                            value={data.type}
+                            options={types.map((value) => ({
+                                value,
+                                label: t(`tickets.type.${value}`),
+                            }))}
+                            onChange={(type) => {
+                                setData({
+                                    ...data,
+                                    type: type as TicketType,
+                                    parent_id: parent?.id ?? null,
+                                });
+                                setParentKey('');
+                            }}
+                        />
+                    </div>
+                    {!parent && data.type === 'subtask' && (
+                        <div className="field">
+                            <Label htmlFor="t-parent">
+                                {t('audit.field.parent_id')}
+                            </Label>
+                            <CandidatePicker
+                                project={project}
+                                kind="parent"
+                                placeholder={t('tickets.find_ticket')}
+                                onPick={(item) => {
+                                    setData('parent_id', item.id);
+                                    setParentKey(item.key);
+                                }}
+                                trigger={
+                                    <Button
+                                        id="t-parent"
+                                        type="button"
+                                        variant="outline"
+                                        className="justify-start"
+                                    >
+                                        {parentKey || t('tickets.pick_parent')}
+                                    </Button>
+                                }
+                            />
+                            <InputError message={errors.parent_id} />
+                        </div>
+                    )}
+                    {!parent &&
+                        data.type !== 'subtask' &&
+                        data.type !== 'epic' && (
+                            <div className="field">
+                                <Label htmlFor="t-epic">
+                                    {t('tickets.type.epic')}
+                                </Label>
+                                <Combobox
+                                    id="t-epic"
+                                    searchable
+                                    value={String(data.parent_id ?? '')}
+                                    options={[
+                                        {
+                                            value: '',
+                                            label: t('tickets.no_epic'),
+                                        },
+                                        ...context.epics.map((e) => ({
+                                            value: String(e.id),
+                                            label: `${e.key} · ${e.title ?? ''}`,
+                                        })),
+                                    ]}
+                                    onChange={(id) =>
+                                        setData('parent_id', toId(id))
+                                    }
+                                />
+                                <InputError message={errors.parent_id} />
+                            </div>
+                        )}
+                    <div className="field">
+                        <Label htmlFor="t-assignee">
+                            {t('audit.field.assignee_id')}
+                        </Label>
+                        <Combobox
+                            id="t-assignee"
                             searchable
-                            value={String(data.parent_id ?? '')}
+                            value={String(data.assignee_id ?? '')}
                             options={[
-                                { value: '', label: t('tickets.no_epic') },
-                                ...context.epics.map((e) => ({
-                                    value: String(e.id),
-                                    label: `${e.key} · ${e.title ?? ''}`,
+                                { value: '', label: t('tickets.unassigned') },
+                                ...context.members.map((m) =>
+                                    personOption(m, t),
+                                ),
+                            ]}
+                            onChange={(id) => setData('assignee_id', toId(id))}
+                        />
+                        <InputError message={errors.assignee_id} />
+                    </div>
+                    <div className="field">
+                        <Label htmlFor="t-priority">
+                            {t('audit.field.priority')}
+                        </Label>
+                        <Combobox
+                            id="t-priority"
+                            value={data.priority}
+                            options={[
+                                { value: '', label: t('tickets.no_priority') },
+                                ...PRIORITIES.map((value) => ({
+                                    value,
+                                    label: t(`assets.level.${value}`),
                                 })),
                             ]}
-                            onChange={(id) => setData('parent_id', toId(id))}
+                            onChange={(value) => setData('priority', value)}
                         />
-                        <InputError message={errors.parent_id} />
                     </div>
-                )}
-            </div>
-            <div className="field">
-                <Label htmlFor="t-title">{t('audit.field.title')}</Label>
-                <Textarea
-                    id="t-title"
-                    rows={1}
-                    autosize
-                    required
-                    maxLength={500}
-                    value={data.title}
-                    aria-invalid={errors.title ? true : undefined}
-                    onChange={(e) =>
-                        // tiêu đề là một dòng: dán nhiều dòng thì nối lại
-                        setData('title', e.target.value.replace(/\n+/g, ' '))
-                    }
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                            e.preventDefault();
-                            e.currentTarget.form?.requestSubmit();
-                        }
-                    }}
-                />
-                <InputError message={errors.title} />
-            </div>
-            <div className="field">
-                <Label htmlFor="t-description">
-                    {t('audit.field.description')}
-                </Label>
-                <MentionTextarea
-                    id="t-description"
-                    rows={4}
-                    maxLength={50000}
-                    members={context.members}
-                    value={data.description}
-                    placeholder={t('tickets.description_placeholder')}
-                    onChange={(value) => setData('description', value)}
-                    onMention={(id) =>
-                        setData((draft) => ({
-                            ...draft,
-                            mentions: [...draft.mentions, id],
-                        }))
-                    }
-                />
-                <InputError message={errors.description} />
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-                <div className="field">
-                    <Label htmlFor="t-assignee">
-                        {t('audit.field.assignee_id')}
-                    </Label>
-                    <Combobox
-                        id="t-assignee"
-                        searchable
-                        value={String(data.assignee_id ?? '')}
-                        options={[
-                            { value: '', label: t('tickets.unassigned') },
-                            ...context.members.map((m) => personOption(m, t)),
-                        ]}
-                        onChange={(id) => setData('assignee_id', toId(id))}
-                    />
-                    <InputError message={errors.assignee_id} />
-                </div>
-                <div className="field">
-                    <Label htmlFor="t-priority">
-                        {t('audit.field.priority')}
-                    </Label>
-                    <Combobox
-                        id="t-priority"
-                        value={data.priority}
-                        options={[
-                            { value: '', label: t('tickets.no_priority') },
-                            ...PRIORITIES.map((value) => ({
-                                value,
-                                label: t(`assets.level.${value}`),
-                            })),
-                        ]}
-                        onChange={(value) => setData('priority', value)}
-                    />
-                </div>
-                <div className="field">
-                    <Label htmlFor="t-due">{t('audit.field.due_date')}</Label>
-                    <DatePicker
-                        id="t-due"
-                        value={data.due_date}
-                        onChange={(value) => setData('due_date', value)}
-                    />
-                </div>
-                <div className="field">
-                    <Label htmlFor="t-module">{t('assets.module')}</Label>
-                    <Combobox
-                        id="t-module"
-                        searchable
-                        value={String(data.module_id ?? '')}
-                        options={[
-                            { value: '', label: t('tickets.no_module') },
-                            ...context.modules.map((m) => ({
-                                value: String(m.id),
-                                label: `${m.prefix} · ${m.name}`,
-                            })),
-                        ]}
-                        onChange={(id) => setData('module_id', toId(id))}
-                    />
-                </div>
-            </div>
-            {context.labels.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                    {context.labels
-                        .filter((l) => data.labels.includes(l.id))
-                        .map((l) => (
-                            <LabelPill
-                                key={l.id}
-                                name={l.name}
-                                color={l.color}
+                    <div className="field">
+                        <Label htmlFor="t-due">
+                            {t('audit.field.due_date')}
+                        </Label>
+                        <DatePicker
+                            id="t-due"
+                            value={data.due_date}
+                            onChange={(value) => setData('due_date', value)}
+                        />
+                    </div>
+                    <div className="field">
+                        <Label htmlFor="t-module">{t('assets.module')}</Label>
+                        <Combobox
+                            id="t-module"
+                            searchable
+                            value={String(data.module_id ?? '')}
+                            options={[
+                                { value: '', label: t('tickets.no_module') },
+                                ...context.modules.map((m) => ({
+                                    value: String(m.id),
+                                    label: `${m.prefix} · ${m.name}`,
+                                })),
+                            ]}
+                            onChange={(id) => setData('module_id', toId(id))}
+                        />
+                    </div>
+                    {context.labels.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {context.labels
+                                .filter((l) => data.labels.includes(l.id))
+                                .map((l) => (
+                                    <LabelPill
+                                        key={l.id}
+                                        name={l.name}
+                                        color={l.color}
+                                    />
+                                ))}
+                            <MultiPicker
+                                options={context.labels}
+                                value={data.labels}
+                                placeholder={t('tickets.find_label')}
+                                render={(l) => (
+                                    <LabelPill name={l.name} color={l.color} />
+                                )}
+                                onChange={(ids) => setData('labels', ids)}
+                                trigger={
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                    >
+                                        <Plus />
+                                        {t('tickets.labels')}
+                                    </Button>
+                                }
                             />
-                        ))}
-                    <MultiPicker
-                        options={context.labels}
-                        value={data.labels}
-                        placeholder={t('tickets.find_label')}
-                        render={(l) => (
-                            <LabelPill name={l.name} color={l.color} />
-                        )}
-                        onChange={(ids) => setData('labels', ids)}
-                        trigger={
-                            <Button type="button" variant="outline" size="sm">
-                                <Plus />
-                                {t('tickets.labels')}
-                            </Button>
-                        }
-                    />
+                        </div>
+                    )}
                 </div>
-            )}
+            </div>
             <SecretWarning
                 message={errors.secret}
                 disabled={form.processing}
                 onAccept={() => submit(true)}
             />
-            <DialogFooter className="gap-2">
+            <DialogFooter className="dialog-foot gap-2">
                 <Button type="button" variant="neutral" onClick={onDone}>
                     {t('common.cancel')}
                 </Button>
@@ -337,7 +360,9 @@ export default function TicketDialog({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>{trigger}</DialogTrigger>
             <DialogContent
-                className="max-h-[92svh] overflow-y-auto sm:max-w-2xl"
+                className="max-h-[92svh] overflow-y-auto sm:max-w-6xl"
+                // đang viết dài mà lỡ bấm ra ngoài thì không mất
+                onInteractOutside={(e) => e.preventDefault()}
                 // vào thẳng ô tiêu đề, không dừng ở ô loại
                 onOpenAutoFocus={(e) => {
                     e.preventDefault();

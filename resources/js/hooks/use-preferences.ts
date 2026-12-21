@@ -46,7 +46,11 @@ export function usePreferences() {
                 // trang đã prefetch mang cài đặt cũ: bỏ hết
                 onSuccess: () => router.flushAll(),
                 onFinish: () => {
-                    local = null;
+                    // còn lần đổi mới hơn đang chờ thì giữ giá trị mới, không nhảy về số cũ
+                    if (local === next) {
+                        local = null;
+                    }
+
                     listeners.forEach((fn) => fn());
                 },
             });

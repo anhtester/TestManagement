@@ -1,3 +1,4 @@
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
@@ -109,18 +110,16 @@ export default function RunFields({
                     </div>
                 ))}
             </div>
-            <div className="field">
-                <Label htmlFor="run-note">{t('runs.note')}</Label>
-                <Textarea
-                    id="run-note"
-                    rows={3}
-                    maxLength={20000}
-                    value={values.note}
-                    placeholder={t('runs.note_placeholder')}
-                    onChange={(e) => onChange({ note: e.target.value })}
-                />
-                <InputError message={errors.note} />
-            </div>
+            <RichText
+                id="run-note"
+                label={t('runs.note')}
+                rows={3}
+                maxLength={20000}
+                value={values.note}
+                placeholder={t('runs.note_placeholder')}
+                error={errors.note}
+                onChange={(note) => onChange({ note })}
+            />
         </>
     );
 }

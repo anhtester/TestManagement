@@ -7,7 +7,7 @@
     • Đỏ / Slate — theo nghĩa: xoá, huỷ / trung tính tối. Xanh lá logo còn ở logo và vạch thương hiệu.
     • Mảng lớn (nền, khung, thanh) để trung tính. Màu thương hiệu chỉ cho điểm nhấn nhỏ và thứ bấm được.
   Khác LMS có chủ đích:
-    • Chữ nhỏ nhất 16px (ô nhập không bị điện thoại tự phóng to).
+    • Chữ nhỏ nhất bằng cỡ gốc, mặc định 16px (ô nhập trên điện thoại không bao giờ dưới 16px nên không bị tự phóng to).
     • Gradient của nút có chữ đậm hơn LMS một chút để chữ trắng đạt 4.5:1.
       Màu gốc của LMS vẫn dùng cho icon thẻ số liệu và vạch trang trí (--deco-*).
       Riêng nút CAM dùng đúng gradient sáng của LMS (người dùng chốt 20-12-2026: bản đậm "tối sẫm quá"),
@@ -20,13 +20,18 @@
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
 
-  /* Chữ: cỡ / dòng. Không có cỡ nào dưới 16px. */
-  --fs-body: 16px;    --lh-body: 24px;     /* chữ thường, nhãn, badge, ô nhập */
-  --fs-lead: 18px;    --lh-lead: 28px;     /* tiêu đề khối, nội dung cần nhấn */
-  --fs-h3: 20px;      --lh-h3: 28px;
-  --fs-h2: 24px;      --lh-h2: 32px;
-  --fs-h1: 28px;      --lh-h1: 36px;       /* tiêu đề trang, số trên thẻ số liệu */
-  --fs-display: 36px; --lh-display: 44px;
+  /* Chữ: một cỡ gốc, mọi cỡ khác cộng thêm từ đó (người dùng yêu cầu 22-12-2026).
+     Mặc định 16px; người dùng đổi 12–24px trong Cài đặt giao diện, app ghi --fs-base lên <html>.
+     Không viết font-size bằng px ở nơi khác, nếu không chỗ đó sẽ không đổi theo. */
+  --fs-base: 16px;
+  --fs-delta: calc(var(--fs-base) - 16px);      /* chênh so với mặc định: ô nhập, nút, dòng bảng cao thấp theo */
+  --fs-grow: max(0px, var(--fs-delta));         /* chỉ khi chữ to hơn mặc định */
+  --fs-body: var(--fs-base);                --lh-body: calc(var(--fs-base) + 8px);      /* chữ thường, nhãn, badge, ô nhập */
+  --fs-lead: calc(var(--fs-base) + 2px);    --lh-lead: calc(var(--fs-base) + 12px);     /* tiêu đề khối, nội dung cần nhấn */
+  --fs-h3: calc(var(--fs-base) + 4px);      --lh-h3: calc(var(--fs-base) + 12px);
+  --fs-h2: calc(var(--fs-base) + 8px);      --lh-h2: calc(var(--fs-base) + 16px);
+  --fs-h1: calc(var(--fs-base) + 12px);     --lh-h1: calc(var(--fs-base) + 20px);       /* tiêu đề trang, số trên thẻ số liệu */
+  --fs-display: calc(var(--fs-base) + 20px); --lh-display: calc(var(--fs-base) + 28px);
   --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700; --fw-heavy: 800;
   --tracking-caps: .04em;                  /* nhãn in hoa: nhãn thẻ số liệu, nhóm menu */
 
@@ -40,14 +45,14 @@
   --radius-icon: 14px;  /* ô icon thẻ số liệu */
   --radius-full: 999px; /* pill, chip, avatar */
 
-  --control-sm: 36px; --control-md: 42px; --control-lg: 48px;
-  --icon-sm: 16px; --icon-md: 20px; --icon-lg: 24px; --icon-stroke: 1.75;
+  --control-sm: calc(36px + var(--fs-delta)); --control-md: calc(42px + var(--fs-delta)); --control-lg: calc(48px + var(--fs-delta));
+  --icon-sm: calc(16px + var(--fs-delta) * .75); --icon-md: calc(20px + var(--fs-delta) * .75); --icon-lg: calc(24px + var(--fs-delta) * .75); --icon-stroke: 1.75;
 
-  --sidebar-w: 264px;
+  --sidebar-w: calc(264px + var(--fs-grow) * 9);
   --page-max: 1600px;
   --ease: .15s ease;
 
-  --row-h: 48px;     /* chiều cao dòng bảng (mật độ Vừa), tính cả đường kẻ 1px */
+  --row-h: calc(48px + var(--fs-delta));     /* chiều cao dòng bảng (mật độ Vừa), tính cả đường kẻ 1px */
   --cell-px: 12px;
 
   /* Nút có chữ. Xanh dương, đỏ đạt 4.5:1 với chữ trắng. */
@@ -87,8 +92,8 @@
   --deco-slate:  linear-gradient(135deg, #64748B, #334155);
 }
 
-[data-density="compact"]     { --row-h: 40px; --cell-px: 10px; }
-[data-density="comfortable"] { --row-h: 56px; --cell-px: 16px; }
+[data-density="compact"]     { --row-h: calc(40px + var(--fs-delta)); --cell-px: 10px; }
+[data-density="comfortable"] { --row-h: calc(56px + var(--fs-delta)); --cell-px: 16px; }
 
 /* ---------- Chế độ sáng ---------- */
 :root,

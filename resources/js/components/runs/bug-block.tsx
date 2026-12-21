@@ -3,6 +3,7 @@ import { BadgeCheck, FlaskConical, Pencil, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { assetUrl, Fact } from '@/components/asset-browser';
 import { PlatformLabel } from '@/components/asset-pills';
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
 import { RetestDialog } from '@/components/runs/bug-forms';
@@ -70,17 +71,16 @@ function EditBug({
             }}
         >
             {TEXTS.map((name) => (
-                <div className="field" key={name}>
-                    <Label htmlFor={`bug-${name}`}>{t(`bugs.${name}`)}</Label>
-                    <Textarea
-                        id={`bug-${name}`}
-                        rows={name === 'steps' ? 5 : 3}
-                        maxLength={20000}
-                        value={form.data[name]}
-                        onChange={(e) => form.setData(name, e.target.value)}
-                    />
-                    <InputError message={errors[name]} />
-                </div>
+                <RichText
+                    key={name}
+                    id={`bug-${name}`}
+                    label={t(`bugs.${name}`)}
+                    rows={name === 'steps' ? 6 : 3}
+                    maxLength={20000}
+                    value={form.data[name]}
+                    error={errors[name]}
+                    onChange={(value) => form.setData(name, value)}
+                />
             ))}
             <div className="grid gap-5 sm:grid-cols-2">
                 {(['environment', 'build'] as const).map((name) => (
@@ -276,7 +276,7 @@ export default function BugBlock({
                                 <span className="font-semibold">
                                     {t(`bugs.${name}`)}
                                 </span>
-                                <Markdown text={bug[name]} />
+                                <Markdown rich text={bug[name]} />
                             </div>
                         ))}
                         <dl className="facts">
@@ -445,7 +445,7 @@ export default function BugBlock({
                                         {t('bugs.build')}: {r.build}
                                     </span>
                                 )}
-                                {r.note && <Markdown text={r.note} />}
+                                {r.note && <Markdown rich text={r.note} />}
                             </li>
                         ))}
                     </ul>

@@ -13,3 +13,5 @@ Chữ từ 16px trở lên ở mọi nơi:
 **Why:** Người dùng dặn ngày 20-12-2026. Trang lộ trình chữ 12 đến 14px quá nhỏ. Với phần mềm, người dùng chọn chữ nền 16px thay vì 13px như mockup đã duyệt, vì trên điện thoại ô nhập có chữ dưới 16px sẽ bị trình duyệt tự phóng to khi bấm vào.
 
 **How to apply:** Ô nhập, select, textarea luôn 16px. Sau khi sửa giao diện, cho trình duyệt đếm để chắc không còn phần tử chữ nào dưới 16px. Ba mockup cũ dùng 13px nên phải đưa về UI Kit. Xem [[kiem-tra-giao-dien]], [[huong-giao-dien]].
+
+Từ 22-12-2026 người dùng tự chọn cỡ chữ gốc trong Cài đặt giao diện (12–24px, mặc định 16): "Chỗ nào to nhỏ thì cứ ngầm cộng trừ từ số nhập". Mức 16px ở trên là mặc định khi chưa đổi; ô nhập trên màn cảm ứng vẫn không bao giờ dưới 16px.

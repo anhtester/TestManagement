@@ -43,6 +43,7 @@ python -m http.server 8765 --bind 127.0.0.1
 | Khoảng cách | bước 4px: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 |
 | Bo góc | 8 (kbd) · 11 (nút, ô nhập) · 14 (ô icon thẻ số liệu) · 16 (thẻ, bảng) · tròn (pill, chip) |
 | Control | 36 · 42 · 48px |
+| Cỡ chữ gốc | 12–24px, mặc định 16 (`--fs-base`); mọi cỡ chữ, dòng, chiều cao nút / ô nhập / dòng bảng tính từ đó |
 | Mật độ bảng | Gọn 40 · Vừa 48 · Thoáng 56px chiều cao dòng |
 
 ## Đối chiếu với AT UI kit

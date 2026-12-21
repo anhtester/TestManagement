@@ -40,13 +40,15 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Mã và lệnh hiện trong khung `.codebox`** (người dùng yêu cầu 22-12-2026): tô màu bằng highlight.js (`lib/highlight.ts`, màu `--code-*`), nút Sao chép nằm **trong** khung, không đặt rời bên dưới. Dùng `components/copy-box.tsx`.
 - **Trang dài có mục lục thì mục đang đọc sáng theo khi cuộn** (`hooks/use-scroll-spy.ts`).
 - **Thanh cuộn** mảnh, không mũi tên hai đầu (người dùng yêu cầu 22-12-2026), định nghĩa một chỗ trong `components.css`. Không khai `scrollbar-width` / `scrollbar-color` ở nơi khác (trừ `scrollbar-width: none`): có là Chrome vẽ lại thanh cuộn hệ thống.
+- **Nội dung dài dùng trình soạn thảo đầy đủ** (người dùng yêu cầu 22-12-2026): mọi trường hiện bằng `<Markdown>` thì nhập bằng `components/editor/rich-text.tsx` (Tiptap, lưu Markdown sạch, `lib/editor-markdown.ts` có test Vitest: `npm test`), hiển thị bằng `<Markdown rich>`. Hộp thoại có trường này rộng `sm:max-w-6xl`, chia hai cột `.form-split`, hàng nút dính đáy `.dialog-foot`, bấm ra ngoài không đóng.
 - **Ô chọn người** hiện ảnh, tên và dòng phụ vai trò · email (người dùng yêu cầu 22-12-2026: danh sách chỉ ghi "PM", "QA" trông như vai trò). Dùng `personOption()` ở `lib/people.ts`; server trả thành viên bằng `Mentions::options()`.
 - Mọi control dùng được bằng bàn phím: mũi tên, Enter, Esc, Tab; nhãn `<label for>` trỏ đúng ô.
 
 ## Chữ và bố cục
 
 - Font: **Inter** cho giao diện, JetBrains Mono cho mã (người dùng chốt 21-12-2026); luôn tải đủ bộ `latin` và `vietnamese` (`vite.config.ts`).
-- **Chữ từ 16px trở lên ở mọi nơi**, kể cả badge, nhãn cột, chữ phụ, ô nhập. Phân cấp bằng màu, độ đậm, chữ in hoa. Trang HTML để đọc (lộ trình, báo cáo): nội dung chính 18px.
+- **Cỡ chữ gốc do người dùng chọn** (yêu cầu 22-12-2026): 12–24px, mặc định 16, ở Cài đặt giao diện (`Preferences::TEXT_SIZE*`, biến `--fs-base`). Mọi cỡ chữ, dòng, icon, chiều cao nút / ô nhập / dòng bảng cộng trừ từ đó, nên **không viết `font-size`, `line-height` hay chiều cao khung chứa chữ bằng px cứng**: dùng `--fs-*`, `--lh-*`, `--control-*`, `--icon-*`. Màn mới thử thêm ở 24px.
+- **Chữ từ 16px trở lên ở mọi nơi** (ở cỡ gốc mặc định), kể cả badge, nhãn cột, chữ phụ, ô nhập. Phân cấp bằng màu, độ đậm, chữ in hoa. Trang HTML để đọc (lộ trình, báo cáo): nội dung chính 18px.
 - Không cắt chữ bằng "…": chữ dài thì xuống dòng; ô nhập tên dài dùng `textarea[data-autosize]`.
 - **Tên file, đường dẫn, lệnh, mã nằm trong câu phải tô nổi** (người dùng yêu cầu 22-12-2026): đặt giữa hai dấu `` ` `` trong `lang/*.json` và hiện bằng `components/code-text.tsx` (`.code-inline`). `Heading`, `ConfirmDialog`, `InputError` và toast đã tự làm; chỗ khác phải bọc `<CodeText>`, nếu không dấu sẽ lộ ra.
 - Hai đoạn chữ cạnh nhau phải có khoảng cách (gap); không để nhãn và số dính nhau.

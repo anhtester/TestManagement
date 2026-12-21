@@ -25,6 +25,8 @@ export type Preferences = {
     /** 'default' hoặc mã màu #RRGGBB */
     sidebar: string;
     density: Density;
+    /** Cỡ chữ gốc, px */
+    text_size: number;
 };
 
 /** Kết quả tính màu sidebar (window.TMPrefs.deriveSidebar, partials/preferences-boot.blade.php). */

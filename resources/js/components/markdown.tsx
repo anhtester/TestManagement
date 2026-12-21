@@ -1,9 +1,15 @@
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
+import remarkGfm from 'remark-gfm';
+import type { PluggableList } from 'unified';
+import { toEditor as keepTags } from '@/lib/editor-markdown';
 import { highlight } from '@/lib/highlight';
 import { cellToMarkdown, isBlank } from '@/lib/markdown';
 import { cn } from '@/lib/utils';
+
+/** Bảng, ô tick, ~~gạch ngang~~; một dấu ~ vẫn là chữ thường */
+const GFM: PluggableList = [[remarkGfm, { singleTilde: false }]];
 
 const EXTERNAL = /^(https?:|mailto:)/i;
 
@@ -51,6 +57,21 @@ function markMentions(text: string, names: string[]): string {
 
 const BLOCK: Components = {
     ...BASE,
+    table: ({ children }) => (
+        <div className="md__table">
+            <table>{children}</table>
+        </div>
+    ),
+    // ô tick trong danh sách việc: chỉ để xem
+    input: ({ checked }) => (
+        <input
+            type="checkbox"
+            className="tick"
+            checked={!!checked}
+            disabled
+            readOnly
+        />
+    ),
     // khối ```json, ```sql…: tô màu; `mã` trong câu và khối không ghi ngôn ngữ thì để nguyên
     code: ({ className, children }) => {
         const html =
@@ -85,19 +106,20 @@ const BLOCK: Components = {
         ),
 };
 
-const heading: Components['p'] = ({ children }) => (
-    <p className="md__heading">{children}</p>
-);
+/** Tiêu đề người viết đặt: to nhỏ theo cấp, nhưng không chen vào dàn ý của trang */
+const heading =
+    (level: 1 | 2 | 3): Components['p'] =>
+    ({ children }) => <p className={`md__h${level}`}>{children}</p>;
 
-/** Ticket, comment: người viết trên web dùng tiêu đề thật, nên cho đậm lên */
+/** Nội dung viết trên web (ticket, comment, bug, ghi chú): đủ định dạng như trong trình soạn thảo */
 const RICH: Components = {
     ...BLOCK,
-    h1: heading,
-    h2: heading,
-    h3: heading,
-    h4: heading,
-    h5: heading,
-    h6: heading,
+    h1: heading(1),
+    h2: heading(2),
+    h3: heading(3),
+    h4: heading(3),
+    h5: heading(3),
+    h6: heading(3),
 };
 
 const INLINE: Components = {
@@ -116,12 +138,15 @@ export default function Markdown({
     inline,
     className,
     mentions,
+    rich = mentions !== undefined,
 }: {
     text: string | null | undefined;
     inline?: boolean;
     className?: string;
     /** Chữ viết trong ticket, comment: họ tên các thành viên nhắc được bằng @ */
     mentions?: string[];
+    /** Trường soạn bằng RichText: hiện cả tiêu đề, và link gõ trần */
+    rich?: boolean;
 }) {
     if (!text || isBlank(text)) {
         return <span className="text-[var(--muted)]">—</span>;
@@ -136,21 +161,25 @@ export default function Markdown({
                     allowedElements={['p', 'code', 'strong', 'em', 'a']}
                     unwrapDisallowed
                 >
-                    {text.replace(/<br\s*\/?>/gi, ' ')}
+                    {keepTags(text.replace(/<br\s*\/?>/gi, ' '))}
                 </ReactMarkdown>
             </span>
         );
     }
 
+    // <TOKEN>, <b>… trong nội dung là chữ người viết gõ, phải hiện ra chứ không được mất
+    const content = keepTags(cellToMarkdown(text));
+
     return (
         <div className={cn('md', className)}>
             <ReactMarkdown
+                remarkPlugins={GFM}
                 rehypePlugins={[rehypeSanitize]}
-                components={mentions ? RICH : BLOCK}
+                components={rich ? RICH : BLOCK}
             >
-                {mentions
-                    ? linkUrls(markMentions(cellToMarkdown(text), mentions))
-                    : cellToMarkdown(text)}
+                {rich
+                    ? linkUrls(markMentions(content, mentions ?? []))
+                    : content}
             </ReactMarkdown>
         </div>
     );

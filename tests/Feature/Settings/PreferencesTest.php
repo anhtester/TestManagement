@@ -54,6 +54,7 @@ class PreferencesTest extends TestCase
                 'accent' => 'teal',
                 'sidebar' => '#1e3a8a',
                 'density' => 'compact',
+                'text_size' => 18,
             ])
             ->assertRedirect(route('appearance.edit'));
 
@@ -64,6 +65,7 @@ class PreferencesTest extends TestCase
             'accent' => 'teal',
             'sidebar' => '#1E3A8A',
             'density' => 'compact',
+            'text_size' => 18,
         ], $user->fresh()->preferences);
 
         $this->actingAs($user->fresh())
@@ -75,7 +77,8 @@ class PreferencesTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('settings/appearance')
                 ->where('locale', 'en')
-                ->where('preferences.sidebar', '#1E3A8A'));
+                ->where('preferences.sidebar', '#1E3A8A')
+                ->where('preferences.text_size', 18));
     }
 
     public function test_partial_update_keeps_other_preferences()
@@ -102,8 +105,9 @@ class PreferencesTest extends TestCase
                 'sidebar' => 'red; background: url(x)',
                 'density' => 'huge',
                 'theme' => 'neon',
+                'text_size' => 40,
             ])
-            ->assertSessionHasErrors(['lang', 'primary', 'accent', 'sidebar', 'density', 'theme']);
+            ->assertSessionHasErrors(['lang', 'primary', 'accent', 'sidebar', 'density', 'theme', 'text_size']);
 
         $this->assertNull($user->fresh()->preferences);
     }
@@ -120,12 +124,13 @@ class PreferencesTest extends TestCase
 
     public function test_tampered_cookie_values_are_ignored()
     {
-        $this->withCookie(Preferences::COOKIE, json_encode(['lang' => 'xx', 'sidebar' => '<script>', 'accent' => 'teal']))
+        $this->withCookie(Preferences::COOKIE, json_encode(['lang' => 'xx', 'sidebar' => '<script>', 'accent' => 'teal', 'text_size' => 200]))
             ->get(route('login'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('preferences.lang', 'vi')
                 ->where('preferences.sidebar', 'default')
-                ->where('preferences.accent', 'teal'));
+                ->where('preferences.accent', 'teal')
+                ->where('preferences.text_size', 16));
     }
 
     public function test_english_translations_fall_back_to_vietnamese()

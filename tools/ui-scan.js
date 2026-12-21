@@ -36,6 +36,8 @@ window.__scan = function () {
   const scrolledAway = (el, rc) => { for (let e = el.parentElement; e; e = e.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(e).overflowY)) { const b = e.getBoundingClientRect(); if (rc.top >= b.bottom - 2 || rc.bottom <= b.top + 2) return true; } return false; };
   // nhãn 1px chỉ dành cho trình đọc màn hình (cách làm của Radix, cmdk)
   const srOnly = el => { const b = el.getBoundingClientRect(); return b.width <= 1 && b.height <= 1; };
+  // người dùng chọn cỡ chữ gốc nhỏ hơn 16 thì ngưỡng theo cỡ đó
+  const minFs = Math.min(16, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs-base')) || 16);
   const texts = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
@@ -43,7 +45,7 @@ window.__scan = function () {
     const txt = n.textContent; if (!txt.trim()) continue;
     const el = n.parentElement; if (!el || el.closest('script,style,[aria-hidden=true]') || !vis(el)) continue;
     const fs = parseFloat(getComputedStyle(el).fontSize);
-    if (fs < 16) out.small.push(el.tagName + '.' + el.className + ' ' + fs + 'px "' + txt.trim().slice(0, 30) + '"');
+    if (fs < minFs) out.small.push(el.tagName + '.' + el.className + ' ' + fs + 'px "' + txt.trim().slice(0, 30) + '"');
     const start = txt.search(/\S/), end = txt.trimEnd().length;
     const rg = document.createRange(); rg.setStart(n, start); rg.setEnd(n, end);
     const rects = [...rg.getClientRects()].filter(r => r.width > 0 && inView(el, r));

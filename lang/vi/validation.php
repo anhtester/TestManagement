@@ -267,6 +267,7 @@ return [
         'days' => 'hạn dùng',
         'decision' => 'quyết định',
         'density' => 'mật độ',
+        'text_size' => 'cỡ chữ',
         'department' => 'đơn vị',
         'deprecated_rows' => 'số mục chuyển Deprecated',
         'description' => 'mô tả',

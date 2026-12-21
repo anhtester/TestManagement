@@ -656,7 +656,7 @@ export default function RunShow({
                         )}
                         {run.note && (
                             <Fact label={t('runs.note')} wide>
-                                <Markdown text={run.note} />
+                                <Markdown rich text={run.note} />
                             </Fact>
                         )}
                     </dl>

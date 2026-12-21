@@ -17,7 +17,7 @@ Chi tiết ở mục 3, 7 và 8 của `docs/PLAN.md`.
 | Backend | Laravel 13, PHP 8.4+, Fortify, Sanctum, spatie/laravel-permission, spatie/laravel-activitylog, laravel/mcp, openspout (Excel) |
 | Cơ sở dữ liệu | MySQL 8 / MariaDB 10.6+ |
 | Frontend | Inertia + React 19 + TypeScript + Vite + Tailwind + shadcn/ui |
-| Thư viện giao diện | lucide-react, TanStack Table + Virtual, Recharts, cmdk, react-hook-form + zod, dnd-kit, react-markdown + rehype-sanitize, highlight.js, sonner, Motion |
+| Thư viện giao diện | lucide-react, TanStack Table + Virtual, Recharts, cmdk, react-hook-form + zod, dnd-kit, react-markdown + rehype-sanitize, highlight.js, Tiptap (soạn nội dung dài), sonner, Motion |
 | CLI và runner | Node.js + TypeScript |
 
 Đã cân nhắc và loại: Next.js / NestJS, Go, Django, Filament. Không đổi hay thêm công nghệ chính mà không hỏi người dùng; nếu đổi thì cập nhật `docs/PLAN.md` cùng lúc.

@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { assetUrl } from '@/components/asset-browser';
 import { DeprecatedPill, LevelDot } from '@/components/asset-pills';
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
 import { BugDialog, RetestDialog } from '@/components/runs/bug-forms';
@@ -29,7 +30,6 @@ import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
@@ -194,7 +194,8 @@ export default function RunItemPanel({
     const [steps, setSteps] = useState<StepResults>(item.step_results ?? {});
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
-    const detail = useRef<HTMLTextAreaElement>(null);
+    /** Vừa bấm Fail, Blocked, Skipped: đưa con trỏ vào ô ghi lý do. Mở lại mục cũ thì không, để phím J / K còn chạy. */
+    const [picked, setPicked] = useState(false);
     const top = useRef<HTMLElement>(null);
 
     // màn hẹp: chi tiết nằm dưới danh sách, đưa mắt về đầu mục
@@ -243,7 +244,7 @@ export default function RunItemPanel({
         if (result === 'pass') {
             save('pass', { next: item.result === null });
         } else {
-            requestAnimationFrame(() => detail.current?.focus());
+            setPicked(true);
         }
     };
 
@@ -470,60 +471,44 @@ export default function RunItemPanel({
                                                 message={errors.failed_step}
                                             />
                                         </div>
-                                        <div className="field">
-                                            <Label htmlFor="i-actual">
-                                                {t('runs.actual')}
-                                            </Label>
-                                            <Textarea
-                                                id="i-actual"
-                                                ref={detail}
-                                                rows={3}
-                                                maxLength={20000}
-                                                value={draft.actual}
-                                                placeholder={t(
-                                                    'runs.actual_placeholder',
-                                                )}
-                                                onChange={(e) =>
-                                                    setDraft({
-                                                        ...draft,
-                                                        actual: e.target.value,
-                                                    })
-                                                }
-                                            />
-                                            <InputError
-                                                message={errors.actual}
-                                            />
-                                        </div>
+                                        <RichText
+                                            id="i-actual"
+                                            label={t('runs.actual')}
+                                            rows={3}
+                                            maxLength={20000}
+                                            autoFocus={picked}
+                                            value={draft.actual}
+                                            placeholder={t(
+                                                'runs.actual_placeholder',
+                                            )}
+                                            error={errors.actual}
+                                            onChange={(actual) =>
+                                                setDraft((d) => ({
+                                                    ...d,
+                                                    actual,
+                                                }))
+                                            }
+                                        />
                                     </>
                                 )}
-                                <div className="field">
-                                    <Label htmlFor="i-note">
-                                        {t('runs.note')}
-                                    </Label>
-                                    <Textarea
-                                        id="i-note"
-                                        ref={
-                                            outcome === 'fail'
-                                                ? undefined
-                                                : detail
-                                        }
-                                        rows={2}
-                                        maxLength={20000}
-                                        value={draft.note}
-                                        placeholder={
-                                            outcome === 'fail'
-                                                ? undefined
-                                                : t('runs.reason_placeholder')
-                                        }
-                                        onChange={(e) =>
-                                            setDraft({
-                                                ...draft,
-                                                note: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <InputError message={errors.note} />
-                                </div>
+                                <RichText
+                                    key={outcome}
+                                    id="i-note"
+                                    label={t('runs.note')}
+                                    rows={2}
+                                    maxLength={20000}
+                                    autoFocus={picked && outcome !== 'fail'}
+                                    value={draft.note}
+                                    placeholder={
+                                        outcome === 'fail'
+                                            ? undefined
+                                            : t('runs.reason_placeholder')
+                                    }
+                                    error={errors.note}
+                                    onChange={(note) =>
+                                        setDraft((d) => ({ ...d, note }))
+                                    }
+                                />
                             </form>
                         )}
                         <SecretWarning
@@ -599,7 +584,7 @@ export default function RunItemPanel({
                                 <div className="is-wide">
                                     <dt>{t('runs.actual')}</dt>
                                     <dd>
-                                        <Markdown text={item.actual} />
+                                        <Markdown rich text={item.actual} />
                                     </dd>
                                 </div>
                             )}
@@ -607,7 +592,7 @@ export default function RunItemPanel({
                                 <div className="is-wide">
                                     <dt>{t('runs.note')}</dt>
                                     <dd>
-                                        <Markdown text={item.note} />
+                                        <Markdown rich text={item.note} />
                                     </dd>
                                 </div>
                             )}

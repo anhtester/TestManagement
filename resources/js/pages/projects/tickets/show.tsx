@@ -23,6 +23,7 @@ import {
 } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { HistoryList } from '@/components/history-list';
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
 import BugBlock from '@/components/runs/bug-block';
@@ -33,7 +34,6 @@ import {
 } from '@/components/runs/pills';
 import TicketAttachments from '@/components/tickets/attachments';
 import TicketComments from '@/components/tickets/comments';
-import MentionTextarea from '@/components/tickets/mention-textarea';
 import { CandidatePicker, MultiPicker } from '@/components/tickets/picker';
 import {
     DueDate,
@@ -199,27 +199,23 @@ function Content({ project, ticket, context }: Props) {
                 />
                 <InputError message={errors.title} />
             </div>
-            <div className="field">
-                <Label htmlFor="e-description">
-                    {t('audit.field.description')}
-                </Label>
-                <MentionTextarea
-                    id="e-description"
-                    rows={8}
-                    maxLength={50000}
-                    members={context.members}
-                    value={form.data.description}
-                    placeholder={t('tickets.description_placeholder')}
-                    onChange={(value) => form.setData('description', value)}
-                    onMention={(id) =>
-                        form.setData((data) => ({
-                            ...data,
-                            mentions: [...data.mentions, id],
-                        }))
-                    }
-                />
-                <InputError message={errors.description} />
-            </div>
+            <RichText
+                id="e-description"
+                label={t('audit.field.description')}
+                rows={12}
+                maxLength={50000}
+                members={context.members}
+                value={form.data.description}
+                placeholder={t('tickets.description_placeholder')}
+                error={errors.description}
+                onChange={(value) => form.setData('description', value)}
+                onMention={(id) =>
+                    form.setData((data) => ({
+                        ...data,
+                        mentions: [...data.mentions, id],
+                    }))
+                }
+            />
             <SecretWarning
                 message={errors.secret}
                 disabled={form.processing}

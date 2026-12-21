@@ -290,6 +290,7 @@ return [
         'days' => 'expiry',
         'decision' => 'decision',
         'density' => 'density',
+        'text_size' => 'text size',
         'department' => 'department',
         'deprecated_rows' => 'items moved to Deprecated',
         'description' => 'description',

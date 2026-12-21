@@ -2,7 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { Bot, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
-import InputError from '@/components/input-error';
+import RichText from '@/components/editor/rich-text';
 import Markdown from '@/components/markdown';
 import {
     AttachmentList,
@@ -10,11 +10,9 @@ import {
     FileErrors,
     PendingFiles,
 } from '@/components/tickets/attachments';
-import MentionTextarea from '@/components/tickets/mention-textarea';
 import { PersonLabel } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
@@ -40,7 +38,9 @@ function CommentForm({
     const form = useForm<Draft>({ body: initial, mentions: [], files: [] });
     const errors = form.errors as Record<string, string | undefined>;
     const editing = method === 'patch';
-    const id = editing ? `edit-${url}` : 'new-comment';
+    const id = editing
+        ? `edit-comment-${url.split('/').at(-1)}`
+        : 'new-comment';
     const empty = form.data.body.trim() === '' && form.data.files.length === 0;
 
     const submit = (accept = false) => {
@@ -77,32 +77,35 @@ function CommentForm({
                 }
             }}
         >
-            <div className="field">
-                <Label htmlFor={id}>
-                    {t(
-                        editing
-                            ? 'tickets.edit_comment'
-                            : 'tickets.write_comment',
-                    )}
-                </Label>
-                <MentionTextarea
-                    id={id}
-                    rows={3}
-                    maxLength={20000}
-                    members={members}
-                    value={form.data.body}
-                    placeholder={t('tickets.comment_placeholder')}
-                    aria-invalid={errors.body ? true : undefined}
-                    onChange={(body) => form.setData('body', body)}
-                    onMention={(member) =>
-                        form.setData((data) => ({
-                            ...data,
-                            mentions: [...data.mentions, member],
-                        }))
-                    }
-                />
-                <InputError message={errors.body} />
-            </div>
+            <RichText
+                id={id}
+                label={t(
+                    editing ? 'tickets.edit_comment' : 'tickets.write_comment',
+                )}
+                rows={3}
+                maxLength={20000}
+                members={members}
+                value={form.data.body}
+                placeholder={t('tickets.comment_placeholder')}
+                error={errors.body}
+                onChange={(body) => form.setData('body', body)}
+                onMention={(member) =>
+                    form.setData((data) => ({
+                        ...data,
+                        mentions: [...data.mentions, member],
+                    }))
+                }
+                // dán ảnh chụp màn hình là đính kèm luôn
+                onFiles={
+                    editing
+                        ? undefined
+                        : (files) =>
+                              form.setData((data) => ({
+                                  ...data,
+                                  files: [...data.files, ...files],
+                              }))
+                }
+            />
             <PendingFiles
                 files={form.data.files}
                 onRemove={(i) =>

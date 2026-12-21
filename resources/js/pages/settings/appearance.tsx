@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import TextSize from '@/components/text-size';
 import { Button } from '@/components/ui/button';
 import ColorPicker from '@/components/ui/color-picker';
 import { applyPreferences, usePreferences } from '@/hooks/use-preferences';
@@ -157,6 +158,8 @@ export default function Appearance() {
                             ))}
                         </div>
                     </div>
+
+                    <TextSize />
 
                     <div className="set-row">
                         <span className="label-col" id="lb-primary">

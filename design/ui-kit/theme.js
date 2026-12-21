@@ -5,6 +5,7 @@
   - Màu nút chính: blue (Xanh da trời, mặc định) và 10 màu khác, xem PRIMARIES.
   - Màu đang chọn: blue (Xanh dương, mặc định) | green (Xanh lá logo) | teal | indigo | violet.
   - Mật độ: compact | default | comfortable.
+  - Cỡ chữ gốc: 12–24px, mặc định 16; ghi vào --fs-base trên <html>, mọi cỡ khác cộng thêm từ đó.
   - Ngôn ngữ: vi (mặc định) | en. Đặt lang trên <html>; chữ giao diện do kit.js đổi theo.
 
   Trong mockup, cài đặt lưu ở localStorage. Ở giai đoạn 1 lưu theo tài khoản:
@@ -15,7 +16,7 @@
 */
 (function () {
   var KEY = 'tm-ui-prefs';
-  var DEFAULTS = { theme: 'system', primary: 'blue', accent: 'blue', sidebar: 'default', density: 'default', lang: 'vi' };
+  var DEFAULTS = { theme: 'system', primary: 'blue', accent: 'blue', sidebar: 'default', density: 'default', textSize: 16, lang: 'vi' };
   /* Màu nút chính (tokens.css, [data-primary]) */
   var PRIMARIES = [
     { id: 'blue', name: 'Xanh da trời', swatch: '#008AEE' },
@@ -144,6 +145,7 @@
       accent: ACCENTS.some(function (a) { return a.id === p.accent; }) ? p.accent : DEFAULTS.accent,
       sidebar: p.sidebar === 'default' || isHex(p.sidebar) ? p.sidebar : DEFAULTS.sidebar,
       density: ['compact', 'default', 'comfortable'].indexOf(p.density) >= 0 ? p.density : DEFAULTS.density,
+      textSize: p.textSize >= 12 && p.textSize <= 24 ? Math.round(p.textSize) : DEFAULTS.textSize,
       lang: p.lang === 'en' ? 'en' : DEFAULTS.lang
     };
   }
@@ -164,6 +166,7 @@
     root.setAttribute('data-theme', resolvedTheme());
     root.setAttribute('data-density', prefs.density);
     root.setAttribute('lang', prefs.lang);
+    root.style.setProperty('--fs-base', prefs.textSize + 'px');
     if (prefs.primary === 'blue') root.removeAttribute('data-primary');
     else root.setAttribute('data-primary', prefs.primary);
     if (prefs.accent === 'blue') root.removeAttribute('data-accent');
@@ -177,7 +180,7 @@
   }
 
   function get() {
-    return { theme: prefs.theme, resolved: resolvedTheme(), primary: prefs.primary, accent: prefs.accent, sidebar: prefs.sidebar, density: prefs.density, lang: prefs.lang };
+    return { theme: prefs.theme, resolved: resolvedTheme(), primary: prefs.primary, accent: prefs.accent, sidebar: prefs.sidebar, density: prefs.density, textSize: prefs.textSize, lang: prefs.lang };
   }
   function set(patch) {
     Object.keys(patch).forEach(function (k) { prefs[k] = patch[k]; });

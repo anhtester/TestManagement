@@ -26,7 +26,7 @@ import { useT } from "@/lib/i18n"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "16.5rem" // 264px = --sidebar-w của UI Kit
+const SIDEBAR_WIDTH = "var(--sidebar-w)" // UI Kit: 264px, rộng thêm khi chọn chữ to
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "4rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"

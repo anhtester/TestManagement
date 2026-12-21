@@ -438,6 +438,7 @@ Laravel và React nối với nhau bằng Inertia.js: trang viết bằng React,
 | Style | Tailwind CSS |
 | Bộ component | shadcn/ui (dựng trên Radix UI) |
 | Icon | lucide-react |
+| Soạn nội dung dài | Tiptap, đọc và ghi Markdown (`resources/js/components/editor/`) |
 | Tô màu mã | highlight.js, chỉ nạp ngôn ngữ cần dùng (`resources/js/lib/highlight.ts`) |
 | Bảng test case hàng nghìn dòng | TanStack Table + TanStack Virtual (chưa cần tới: danh sách phân trang ở server) |
 | Biểu đồ dashboard | Recharts |
@@ -460,7 +461,7 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - **Rê chuột: mọi nút chỉ đậm lại, không đổi màu.**
 - **Không dùng control của hệ điều hành**: dropdown, chọn ngày, chọn file, ô tick, radio, tooltip đều tự vẽ theo UI Kit và dùng được bằng bàn phím.
 - **Tuỳ biến màu sidebar trái**: người dùng chọn màu nền sidebar (bộ màu có sẵn và màu tự chọn). Màu chữ, icon và mục đang chọn trong sidebar tự tính theo nền để luôn đủ tương phản, ở cả sáng lẫn tối.
-- Mật độ thông tin chỉnh được.
+- Mật độ thông tin chỉnh được; cỡ chữ gốc chọn 12–24px, cả app to nhỏ theo.
 - Phản hồi tức thì: khung chờ thay vì vòng xoay, sửa tại chỗ thay vì mở form.
 - Trạng thái Pass / Fail / Blocked / Skip luôn đi kèm icon và chữ, không chỉ dựa vào màu.
 
