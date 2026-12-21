@@ -31,6 +31,8 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .i-sm { width: var(--icon-sm); height: var(--icon-sm); }
 .i-lg { width: var(--icon-lg); height: var(--icon-lg); }
 :focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+/* Menu, danh sách chọn: focus chạy theo chuột, mục đang chọn đã có nền riêng nên không thêm viền (người dùng yêu cầu 22-12-2026) */
+:where([role="menu"], [role^="menuitem"], [role="listbox"], [role="option"]):focus-visible { box-shadow: none; }
 [hidden] { display: none !important; } /* cả với svg, vốn không tự ẩn theo thuộc tính hidden */
 /* Chữ chỉ cho trình đọc màn hình. Phần tử cha nên có position để nó không bị đặt theo toạ độ cả trang. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
