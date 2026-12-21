@@ -67,14 +67,14 @@ abstract class TableDocument extends Document
     /** Thư mục namespace trong đường dẫn: docs/requirements/_book-api/user/… → _book-api. Bỏ qua thư mục hệ thống. */
     public function namespace(): ?string
     {
-        return preg_match('~(?:^|/)(?:requirements|testcases)/(_[a-z0-9-]+)/~', $this->path, $m)
+        return preg_match('~(?:^|/)(?:requirements|testcases|executions|bugs)/(_[a-z0-9-]+)/~', $this->path, $m)
             && ! in_array($m[1], ['_discovery', '_release'], true) ? $m[1] : null;
     }
 
     /** Có biết chắc file nằm ở nhánh nào của docs/ không (chọn cả thư mục), để so với namespace của project */
     public function hasDocsPath(): bool
     {
-        return (bool) preg_match('~(?:^|/)(?:requirements|testcases)/~', $this->path);
+        return (bool) preg_match('~(?:^|/)(?:requirements|testcases|executions|bugs)/~', $this->path);
     }
 
     public function moduleInfo(string $prefix): array

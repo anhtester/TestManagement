@@ -12,7 +12,15 @@ import { cn } from '@/lib/utils';
 
 type Notice = {
     id: string;
-    kind: 'assigned' | 'mentioned' | 'commented' | 'status';
+    kind:
+        | 'assigned'
+        | 'mentioned'
+        | 'commented'
+        | 'status'
+        | 'retested'
+        | 'run_assigned';
+    /** số test case được giao */
+    count?: number;
     actor: string;
     status: string | null;
     key: string;
@@ -102,6 +110,7 @@ function NoticeList({
                                     {t(`notices.${n.kind}`, {
                                         actor: n.actor,
                                         key: n.key,
+                                        count: n.count ?? 0,
                                         status: n.status
                                             ? t(`tickets.status.${n.status}`)
                                             : '',

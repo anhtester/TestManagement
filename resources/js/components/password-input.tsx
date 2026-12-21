@@ -11,10 +11,18 @@ import { useT } from '@/lib/i18n';
 export default function PasswordInput({
     className,
     ref,
+    visible,
+    onVisibleChange,
     ...props
-}: Omit<ComponentProps<'input'>, 'type'> & { ref?: Ref<HTMLInputElement> }) {
+}: Omit<ComponentProps<'input'>, 'type'> & {
+    ref?: Ref<HTMLInputElement>;
+    /** Trang cha tự giữ trạng thái hiện / ẩn (hiện luôn mật khẩu vừa tạo) */
+    visible?: boolean;
+    onVisibleChange?: (visible: boolean) => void;
+}) {
     const t = useT();
-    const [showPassword, setShowPassword] = useState(false);
+    const [own, setOwn] = useState(false);
+    const showPassword = visible ?? own;
     const label = t(showPassword ? 'auth.hide_password' : 'auth.show_password');
 
     return (
@@ -29,7 +37,10 @@ export default function PasswordInput({
                 type="button"
                 className="password__toggle"
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => setShowPassword((prev) => !prev)}
+                onClick={() => {
+                    setOwn(!showPassword);
+                    onVisibleChange?.(!showPassword);
+                }}
                 aria-label={label}
                 aria-pressed={showPassword}
             >

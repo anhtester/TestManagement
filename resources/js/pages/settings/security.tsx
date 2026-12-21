@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -7,6 +7,9 @@ import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys'
 import ManagePasskeys from '@/components/manage-passkeys';
 import type { Props as ManageTwoFactorProps } from '@/components/manage-two-factor';
 import ManageTwoFactor from '@/components/manage-two-factor';
+import PasswordGenerator, {
+    PasswordStrength,
+} from '@/components/password-generator';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -24,6 +27,14 @@ export default function Security(props: Props) {
     const t = useT();
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
+    const [password, setPassword] = useState('');
+    const [confirmation, setConfirmation] = useState('');
+    const [visible, setVisible] = useState(false);
+    const clear = () => {
+        setPassword('');
+        setConfirmation('');
+        setVisible(false);
+    };
 
     return (
         <>
@@ -39,14 +50,13 @@ export default function Security(props: Props) {
                 <Form
                     {...SecurityController.update.form()}
                     options={{ preserveScroll: true }}
-                    resetOnError={[
-                        'password',
-                        'password_confirmation',
-                        'current_password',
-                    ]}
+                    resetOnError={['current_password']}
                     resetOnSuccess
+                    onSuccess={clear}
                     onError={(errors) => {
+                        // chỉ sai mật khẩu hiện tại thì giữ mật khẩu mới vừa tạo, khỏi phải làm lại
                         if (errors.password) {
+                            clear();
                             passwordInput.current?.focus();
                         }
 
@@ -84,6 +94,12 @@ export default function Security(props: Props) {
                                     id="password"
                                     ref={passwordInput}
                                     name="password"
+                                    value={password}
+                                    onChange={(e) =>
+                                        setPassword(e.target.value)
+                                    }
+                                    visible={visible}
+                                    onVisibleChange={setVisible}
                                     autoComplete="new-password"
                                     passwordrules={props.passwordRules}
                                     aria-invalid={
@@ -91,6 +107,19 @@ export default function Security(props: Props) {
                                     }
                                 />
                                 <InputError message={errors.password} />
+                                <PasswordStrength
+                                    value={password}
+                                    rules={props.passwordRules}
+                                />
+                                <PasswordGenerator
+                                    value={password}
+                                    rules={props.passwordRules}
+                                    onGenerate={(value) => {
+                                        setPassword(value);
+                                        setConfirmation(value);
+                                        setVisible(true);
+                                    }}
+                                />
                             </div>
 
                             <div className="field">
@@ -100,6 +129,10 @@ export default function Security(props: Props) {
                                 <PasswordInput
                                     id="password_confirmation"
                                     name="password_confirmation"
+                                    value={confirmation}
+                                    onChange={(e) =>
+                                        setConfirmation(e.target.value)
+                                    }
                                     autoComplete="new-password"
                                     passwordrules={props.passwordRules}
                                     aria-invalid={

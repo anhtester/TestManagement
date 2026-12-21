@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Models\AuditLog;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\AuditTrail;
 use App\Support\Csv;
+use App\Support\UserAgent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -61,7 +64,7 @@ class AuditLogController extends Controller
         abort_unless(isset(AuditTrail::PROJECT_ITEMS[$type]), 404);
 
         // vai trò bị tắt quyền xem requirement / test case thì cũng không xem được lịch sử của chúng
-        abort_unless($request->user()->canInProject($project, ['work_item' => 'project.view', 'module_note' => 'requirement.view'][$type] ?? $type.'.view'), 403);
+        abort_unless($request->user()->canInProject($project, ['work_item' => 'project.view', 'module_note' => 'requirement.view', 'test_run' => 'test_case.view'][$type] ?? $type.'.view'), 403);
 
         $model = AuditTrail::PROJECT_ITEMS[$type];
         $item = $model::withTrashed()->where('project_id', $project->id)->findOrFail($id);
@@ -115,8 +118,13 @@ class AuditLogController extends Controller
         $logs = AuditTrail::withRelations(AuditTrail::filter(AuditTrail::query($project), $filters))
             ->latest('id')->paginate(50)->withQueryString();
         $changes = AuditTrail::readableChanges($logs->items());
+        $roles = $this->roles(collect($logs->items())->pluck('causer')->filter(fn ($c) => $c instanceof User)->unique('id')->values()->all(), $project);
+        // số dòng của từng nhóm, theo đúng các bộ lọc còn lại
+        $counts = AuditTrail::filter(AuditTrail::query($project), [...$filters, 'log' => ''])->toBase()
+            ->groupBy('log_name')->selectRaw('log_name, count(*) as total')->pluck('total', 'log_name')->map(fn ($n) => (int) $n);
 
         return Inertia::render('audit/index', [
+            'counts' => (object) $counts->all(),
             'project' => $project ? ProjectController::projectProps($project) : null,
             'can' => $project ? ProjectController::abilities($request->user(), $project) : null,
             'filters' => collect($filters)->except('tz')->all(),
@@ -132,13 +140,33 @@ class AuditLogController extends Controller
                 'event' => $l->event ?? $l->description,
                 'subject_type' => AuditTrail::subjectType($l),
                 'subject' => AuditTrail::subjectLabel($l),
-                'causer' => $l->causer instanceof User ? ['name' => $l->causer->name, 'email' => $l->causer->email] : null,
+                'causer' => $l->causer instanceof User ? [
+                    'name' => $l->causer->name, 'email' => $l->causer->email, 'is_admin' => $l->causer->is_admin, 'roles' => $roles[$l->causer->id] ?? [],
+                ] : null,
                 'changes' => $changes[$l->id],
-                'properties' => $l->properties->except(['user_agent'])->all(),
+                'properties' => $l->properties->except(['user_agent', 'ip', 'method', 'path'])->all(),
+                'request' => $l->properties->has('path') ? $l->properties->get('method').' '.$l->properties->get('path') : null,
+                'ip' => $l->properties->get('ip'),
+                'device' => UserAgent::describe($l->properties->get('user_agent')),
                 'user_agent' => $l->properties->get('user_agent'),
                 'created_at' => $l->created_at?->toIso8601String(),
             ]),
         ]);
+    }
+
+    /**
+     * Vai trò của người làm: trong project đang xem, hoặc gộp mọi project ở nhật ký toàn hệ thống.
+     *
+     * @param  array<int, User>  $users
+     * @return array<int, list<string>>
+     */
+    private function roles(array $users, ?Project $project): array
+    {
+        $rows = DB::table('model_has_roles')->where('model_type', User::class)->whereIn('model_id', array_column($users, 'id'))
+            ->when($project !== null, fn ($q) => $q->where('project_id', $project?->id))->distinct()->get(['model_id', 'role_id']);
+        $names = Role::query()->whereKey($rows->pluck('role_id')->unique())->get()->mapWithKeys(fn (Role $r) => [$r->id => $r->displayName()]);
+
+        return $rows->groupBy('model_id')->map(fn ($own) => array_values($own->map(fn ($r) => (string) $names[$r->role_id])->sort()->all()))->all();
     }
 
     /** Xuất đúng những dòng đang lọc. Bản thân việc xuất cũng được ghi vào nhật ký. */
@@ -162,7 +190,7 @@ class AuditLogController extends Controller
 
         $headers = array_map(fn (string $key) => __($key), [
             'audit.time', 'audit.actor', 'audit.csv.email', 'audit.group', 'audit.action',
-            'audit.csv.subject_type', 'audit.subject', 'audit.csv.changes', 'audit.csv.extra', 'audit.csv.ip', 'audit.csv.user_agent',
+            'audit.csv.subject_type', 'audit.subject', 'audit.csv.changes', 'audit.csv.extra', 'audit.csv.request', 'audit.csv.ip', 'audit.csv.user_agent',
         ]);
 
         $rows = (function () use ($logs, $filters) {
@@ -196,7 +224,7 @@ class AuditLogController extends Controller
             $lines[] = $field.': '.(array_key_exists($field, $old) ? $this->json($old[$field]).' → ' : '').$this->json($value);
         }
 
-        $extra = $log->properties->except(['ip', 'user_agent']);
+        $extra = $log->properties->except(['ip', 'user_agent', 'method', 'path']);
 
         return [
             (string) $log->created_at?->copy()->setTimezone($tz)->format('Y-m-d H:i:s'),
@@ -208,6 +236,7 @@ class AuditLogController extends Controller
             (string) AuditTrail::subjectLabel($log),
             implode("\n", $lines),
             $extra->isEmpty() ? '' : $this->json($extra->all()),
+            trim($log->properties->get('method').' '.$log->properties->get('path')),
             (string) $log->properties->get('ip'),
             (string) $log->properties->get('user_agent'),
         ];

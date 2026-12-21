@@ -71,6 +71,12 @@ class Project extends Model
         return $this->hasMany(IngestBatch::class);
     }
 
+    /** @return HasMany<TestRun, $this> */
+    public function testRuns(): HasMany
+    {
+        return $this->hasMany(TestRun::class);
+    }
+
     /** @return HasMany<WorkItem, $this> */
     public function workItems(): HasMany
     {

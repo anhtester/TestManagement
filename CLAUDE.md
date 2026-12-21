@@ -14,7 +14,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đã xong phần chính của giai đoạn 1, 2 và 3 (ticket, Kanban) ngày 21-12-2026; kế tiếp là giai đoạn 4 (test run, bug). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
+Đã xong phần chính của giai đoạn 1 đến 4 (tới test run, bug, evidence, dashboard) ngày 21-12-2026; kế tiếp là giai đoạn 5 (runner). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
 
 ## Bản đồ repo
 
@@ -28,6 +28,8 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/Ingest/` | Cổng nhập dùng chung cho file và API: đọc Markdown / Excel / JSON, quét bí mật, ghi theo lô, chờ duyệt, hoàn tác |
 | `app/Mcp/` | MCP server và công cụ `tm_*`; lớp mỏng gọi lại `app/Ingest/` và `app/Queries/` |
 | `app/WorkItems/` | Nghiệp vụ ticket: tạo, sửa, kéo thả, comment, đính kèm, thông báo, quyền theo loại ticket; web, API và MCP cùng gọi vào đây |
+| `app/TestRuns/` | Nghiệp vụ lần chạy test: tạo, phân công, chấm kết quả, tải evidence chia khúc; web, API, MCP và nhập báo cáo cùng gọi vào đây |
+| `app/Backup/` | Sao lưu cơ sở dữ liệu ra `.sql` bằng PHP thuần (trang Quản trị → Sao lưu dữ liệu) |
 | `app/Export/` | Xuất Markdown, Excel, CSV; file xuất ra phải nhập lại được mà không đổi gì |
 | `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API |
 | `resources/js/` | Frontend React 19 + TypeScript; component dùng class của UI Kit, chữ qua `useT()` |

@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Backup;
+
+use Illuminate\Database\Connection;
+use Illuminate\Support\Facades\DB;
+use PDO;
+use RuntimeException;
+
+/**
+ * Xuất cả cơ sở dữ liệu ra file .sql bằng PHP thuần: hosting chia sẻ thường không có mysqldump hoặc chặn exec.
+ * Đọc trong một transaction nên dữ liệu nhất quán dù đang có người dùng.
+ */
+class DatabaseDump
+{
+    /** Bảng tạm: giữ cấu trúc, bỏ dữ liệu. Phiên đăng nhập và mã đặt lại mật khẩu cũng không nên nằm trong bản sao lưu. */
+    private const STRUCTURE_ONLY = ['cache', 'cache_locks', 'sessions', 'password_reset_tokens', 'jobs', 'job_batches', 'pending_uploads'];
+
+    /** Cỡ tối đa của một câu INSERT, dưới max_allowed_packet của hosting */
+    private const MAX_INSERT = 500_000;
+
+    private Connection $db;
+
+    private PDO $pdo;
+
+    /** @var resource */
+    private $file;
+
+    /** @return int số bảng đã xuất */
+    public function write(string $path): int
+    {
+        $this->db = DB::connection();
+        $this->pdo = $this->db->getPdo();
+        $file = fopen($path, 'xb');
+
+        if ($file === false) {
+            throw new RuntimeException("Không ghi được {$path}");
+        }
+
+        $this->file = $file;
+
+        try {
+            return in_array($this->db->getDriverName(), ['mysql', 'mariadb'], true) ? $this->mysql() : $this->sqlite();
+        } finally {
+            fclose($file);
+        }
+    }
+
+    private function mysql(): int
+    {
+        $this->pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $this->pdo->exec("SET time_zone = '+00:00'"); // cột TIMESTAMP đọc và ghi cùng một múi giờ
+        $this->pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+
+        try {
+            $tables = $this->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
+            $this->raw('-- TestManagement · '.$this->db->getDatabaseName().' · '.now()->toIso8601String()."\n"
+                ."SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\nSET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO';\nSET time_zone = '+00:00';\n");
+
+            foreach ($tables as $table) {
+                $this->table($table, (string) $this->query('SHOW CREATE TABLE '.self::name($table))->fetchColumn(1));
+            }
+
+            $this->raw("\nSET FOREIGN_KEY_CHECKS = 1;\n");
+
+            return count($tables);
+        } finally {
+            $this->pdo->exec('ROLLBACK');
+            $this->db->disconnect(); // bỏ các thiết lập phiên ở trên
+        }
+    }
+
+    private function sqlite(): int
+    {
+        $tables = $this->query("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $this->raw("PRAGMA foreign_keys = OFF;\n");
+
+        foreach ($tables as $table => $create) {
+            $this->table($table, $create);
+        }
+
+        foreach ($this->query("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN) as $index) {
+            $this->raw("{$index};\n");
+        }
+
+        return count($tables);
+    }
+
+    private function table(string $table, string $create): void
+    {
+        $name = self::name($table);
+        $this->raw("\nDROP TABLE IF EXISTS {$name};\n{$create};\n");
+
+        if (in_array($table, self::STRUCTURE_ONLY, true)) {
+            return;
+        }
+
+        $rows = $this->query("SELECT * FROM {$name}");
+        $size = 0;
+
+        while (is_array($row = $rows->fetch(PDO::FETCH_ASSOC))) {
+            $values = '('.implode(', ', array_map($this->value(...), $row)).')';
+            $this->raw($size === 0
+                ? "INSERT INTO {$name} (".implode(', ', array_map(self::name(...), array_keys($row))).") VALUES\n{$values}" : ",\n{$values}");
+            $size += strlen($values);
+
+            if ($size > self::MAX_INSERT) {
+                $this->raw(";\n");
+                $size = 0;
+            }
+        }
+
+        if ($size > 0) {
+            $this->raw(";\n");
+        }
+
+        $rows->closeCursor();
+    }
+
+    private function value(mixed $value): string
+    {
+        if ($value === null) {
+            return 'NULL';
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+
+        $text = (string) $value;
+
+        // dữ liệu nhị phân: ghi dạng hex để file vẫn là văn bản UTF-8
+        return ! mb_check_encoding($text, 'UTF-8') || str_contains($text, "\0") ? "x'".bin2hex($text)."'" : (string) $this->pdo->quote($text);
+    }
+
+    private function query(string $sql): \PDOStatement
+    {
+        return $this->pdo->query($sql) ?: throw new RuntimeException("Không đọc được: {$sql}");
+    }
+
+    private static function name(string $name): string
+    {
+        return '`'.str_replace('`', '``', $name).'`';
+    }
+
+    private function raw(string $text): void
+    {
+        if (fwrite($this->file, $text) !== strlen($text)) {
+            throw new RuntimeException('Đĩa đầy hoặc không ghi được bản sao lưu.');
+        }
+    }
+}

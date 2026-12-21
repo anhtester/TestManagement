@@ -11,6 +11,8 @@ use App\Support\AuditTrail;
 use App\Support\Csv;
 use App\Support\Translations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 
@@ -186,5 +188,32 @@ class AuditLogViewTest extends TestCase
         foreach (AuditLog::query()->get() as $log) {
             $this->assertContains($log->event, AuditTrail::EVENTS[$log->log_name] ?? [], "{$log->log_name}.{$log->event}");
         }
+    }
+
+    public function test_rows_carry_path_ip_device_role_and_group_counts()
+    {
+        $project = $this->project();
+        $pm = $this->member($project, ['project_manager']);
+        $chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
+        $this->actingAs($pm)->withHeader('User-Agent', $chrome)->patch('/projects/CRM?secret=1', ['name' => 'Tên mới']);
+
+        $props = $this->get('/projects/CRM/audit?log=project&event=updated')->viewData('page')['props'];
+        $row = $props['logs']['data'][0];
+        $this->assertSame(['PATCH /projects/CRM', '127.0.0.1'], [$row['request'], $row['ip']]);
+        $this->assertSame(['type' => 'desktop', 'system' => 'Windows 10/11', 'browser' => 'Chrome 159'], $row['device']);
+        $this->assertSame([__('roles.project_manager')], $row['causer']['roles']);
+
+        // số ở từng phân hệ không phụ thuộc phân hệ đang chọn, nhưng theo các bộ lọc khác
+        $this->assertSame(1, $props['counts']->project);
+        $this->assertGreaterThan(1, array_sum((array) $this->get('/projects/CRM/audit?log=project')->viewData('page')['props']['counts']));
+    }
+
+    public function test_secret_codes_in_links_are_masked()
+    {
+        $request = Request::create('/reset-password/bi-mat-123');
+        $request->setRouteResolver(fn () => (new Route('GET', 'reset-password/{token}', []))->bind($request));
+        $this->app->instance('request', $request);
+        activity('auth')->event('login')->log('login');
+        $this->assertSame('/reset-password/•••', AuditLog::latest('id')->first()->properties['path']);
     }
 }

@@ -11,6 +11,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { ticketPages } from '@/lib/project-tabs';
 import type { ProjectAbilities } from '@/types/project';
+import { SEVERITIES } from '@/types/run';
 import { PRIORITIES, TICKET_STATUSES, TICKET_TYPES } from '@/types/ticket';
 import type { TicketContext } from '@/types/ticket';
 
@@ -46,6 +47,8 @@ export default function TicketToolbar({
         'epic',
         'label',
         'module',
+        'severity',
+        'confirm',
     ];
     const active = keys.filter((k) => filters[k] !== '').length;
     const query = (next: Record<string, string>) =>
@@ -255,6 +258,25 @@ export default function TicketToolbar({
                         label: `${m.prefix} · ${m.name}`,
                     }))}
                     onChange={(module) => apply({ module })}
+                />
+                <FilterSelect
+                    id="f-severity"
+                    label="Severity"
+                    value={filters.severity}
+                    options={SEVERITIES.map((value) => ({
+                        value,
+                        label: t(`bugs.severity.${value}`),
+                    }))}
+                    onChange={(severity) => apply({ severity })}
+                />
+                <FilterSelect
+                    id="f-confirm"
+                    label={t('bugs.by_ai')}
+                    value={filters.confirm}
+                    options={[
+                        { value: 'waiting', label: t('bugs.unconfirmed') },
+                    ]}
+                    onChange={(confirm) => apply({ confirm })}
                 />
             </div>
         </section>

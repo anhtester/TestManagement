@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
 use Illuminate\Http\JsonResponse;
@@ -22,9 +23,21 @@ class NotificationController extends Controller
         // tên ticket lấy lúc đọc: ticket đã xoá hoặc project đã rời thì không hiện nữa
         $items = WorkItem::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.work_item_id')->filter()->unique())->get()->keyBy('id');
 
+        $runs = TestRun::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.test_run_id')->filter()->unique())->get()->keyBy('id');
+
         return response()->json(['data' => [
             'unread' => $user->unreadNotifications()->count(),
-            'items' => $rows->filter(fn (DatabaseNotification $n) => $items->has($n->data['work_item_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $projects): array {
+            'items' => $rows->filter(fn (DatabaseNotification $n) => $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $projects): array {
+                if ($run = $runs->get($n->data['test_run_id'] ?? 0)) {
+                    $code = $projects[$run->project_id];
+
+                    return [
+                        'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => null, 'count' => $n->data['count'],
+                        'key' => "{$code}-R{$run->number}", 'title' => $run->name, 'read' => $n->read_at !== null,
+                        'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/runs/{$run->number}",
+                    ];
+                }
+
                 /** @var WorkItem $item */
                 $item = $items[$n->data['work_item_id']];
                 $code = $projects[$item->project_id];

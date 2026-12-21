@@ -5,19 +5,24 @@ namespace App\Http\Controllers\Projects;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\Project;
+use App\Models\TestResult;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
+use App\TestRuns\UploadService;
 use App\WorkItems\AttachmentService;
 use App\WorkItems\WorkItemAccess;
+use Illuminate\Filesystem\LocalFilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** File đính kèm của ticket, comment. Mở file cần cả URL ký còn hạn lẫn quyền xem project. */
 class AttachmentController extends Controller
 {
-    public function __construct(private AttachmentService $attachments) {}
+    public function __construct(private AttachmentService $attachments, private UploadService $uploads) {}
 
     public function store(Request $request, Project $project, int $number): RedirectResponse
     {
@@ -30,30 +35,54 @@ class AttachmentController extends Controller
         return back();
     }
 
-    public function show(Request $request, Project $project, Attachment $attachment): StreamedResponse
+    public function show(Request $request, Project $project, Attachment $attachment): BinaryFileResponse|StreamedResponse
     {
         $this->authorize('view', $project);
         abort_unless($attachment->project_id === $project->id, 404);
-        $this->item($attachment); // comment đã xoá, ticket trong thùng rác: file cũng không mở được
+        // comment đã xoá, ticket hoặc lần chạy trong thùng rác: file cũng không mở được
+        $result = $this->result($attachment);
+        $result === null ? $this->item($attachment) : $this->authorize('viewRuns', $project);
         $inline = in_array($attachment->mime, Attachment::INLINE, true) && ! $request->boolean('download');
 
-        return Storage::disk(config('uploads.disk'))->response($attachment->path, $attachment->original_name, [
+        $headers = [
             'Content-Type' => $inline ? $attachment->mime : 'application/octet-stream',
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
             'Cache-Control' => 'private, max-age=86400',
-        ], $inline ? 'inline' : 'attachment');
+        ];
+        $disk = Storage::disk(config('uploads.disk'));
+
+        // đĩa cục bộ: trả theo khoảng byte để tua được video
+        return $disk instanceof LocalFilesystemAdapter && $disk->exists($attachment->path)
+            ? (new BinaryFileResponse($disk->path($attachment->path), 200, $headers))->setContentDisposition(
+                $inline ? 'inline' : 'attachment', $attachment->original_name, Str::ascii(str_replace(['%', '/', '\\'], '-', $attachment->original_name)) ?: 'file')
+            : $disk->response($attachment->path, $attachment->original_name, $headers, $inline ? 'inline' : 'attachment');
     }
 
     public function destroy(Request $request, Project $project, Attachment $attachment): RedirectResponse
     {
         $this->authorize('view', $project);
         abort_unless($attachment->project_id === $project->id, 404);
+
+        if ($result = $this->result($attachment)) {
+            abort_unless($attachment->uploaded_by === $request->user()->id || $request->user()->can('manageRuns', $project), 403);
+            $this->uploads->delete($attachment, $result, $request->user());
+
+            return back();
+        }
+
         $item = $this->item($attachment);
         $access = new WorkItemAccess($request->user(), $project);
         abort_unless($attachment->uploaded_by === $request->user()->id || $access->edit($item), 403);
         $this->attachments->delete($attachment, $item, $request->user());
 
         return back();
+    }
+
+    /** Evidence của một kết quả chạy; null nếu là đính kèm của ticket, comment */
+    private function result(Attachment $attachment): ?TestResult
+    {
+        return $attachment->attachable_type === TestResult::class
+            ? TestResult::query()->whereHas('run')->with('run')->findOrFail($attachment->attachable_id) : null;
     }
 
     private function item(Attachment $attachment): WorkItem

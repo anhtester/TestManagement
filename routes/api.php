@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\BatchController;
+use App\Http\Controllers\Api\RunController;
+use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\WorkItemController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,6 +11,9 @@ use Illuminate\Support\Facades\Route;
  * REST API /api/v1 cho AI agent, CLI (docs/API.md). Chỉ nhận token của dự án, không nhận phiên đăng nhập web.
  * Không có đường xoá, hoàn tác, duyệt lô hay quản lý token ở đây: những việc đó chỉ người làm trên web.
  */
+// URL ký có hạn thay cho token: trình duyệt và agent dùng chung (UploadController)
+Route::put('uploads/{upload}', [UploadController::class, 'append'])->middleware(['signed:relative,offset', 'throttle:uploads'])->name('uploads.append');
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::middleware(['throttle:api-read', 'token:read'])->group(function () {
         Route::get('me', [AssetController::class, 'me']);
@@ -21,6 +26,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('projects/{project}/{list}', [AssetController::class, 'notes'])->whereIn('list', ['ambiguities', 'risks']);
         Route::get('projects/{project}/work-items', [WorkItemController::class, 'index']);
         Route::get('projects/{project}/work-items/{key}', [WorkItemController::class, 'show']);
+        Route::get('projects/{project}/runs', [RunController::class, 'index']);
+        Route::get('projects/{project}/runs/{key}', [RunController::class, 'show']);
         Route::get('projects/{project}/changes', [AssetController::class, 'changes']);
         Route::get('projects/{project}/batches/{code}', [BatchController::class, 'show']);
     });
@@ -30,6 +37,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('projects/{project}/work-items', [WorkItemController::class, 'store']);
         Route::patch('projects/{project}/work-items/{key}', [WorkItemController::class, 'update']);
         Route::post('projects/{project}/work-items/{key}/comments', [WorkItemController::class, 'comment']);
+        Route::post('projects/{project}/work-items/{key}/retests', [WorkItemController::class, 'retest']);
+        Route::post('projects/{project}/runs', [RunController::class, 'store']);
+        Route::post('projects/{project}/runs/{key}/results', [RunController::class, 'results']);
+        Route::post('projects/{project}/uploads', [RunController::class, 'upload']);
         Route::post('projects/{project}/files', [BatchController::class, 'files']);
     });
 });

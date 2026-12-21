@@ -12,6 +12,9 @@ use App\Enums\Platform;
  * required: trường phải có khi tạo mới mà dòng này thiếu.
  *
  * @phpstan-type Entry array{type: string, key: string, line: int, title: string, story: string|null, attributes: array<string, mixed>, error: string|null, warnings: list<string>, required: list<string>}
+ * @phpstan-type RunInfo array{code: string, line: int, name: string, attributes: array<string, string|null>, error: string|null}
+ * @phpstan-type ResultEntry array{key: string, line: int, title: string, attributes: array<string, string|null>, error: string|null}
+ * @phpstan-type BugEntry array{key: string, line: int, title: string, tc_id: string|null, runs: list<string>, attributes: array<string, string|null>, retests: list<array<string, string|null>>, error: string|null}
  * @phpstan-type Change array{line: int, module: string|null, title: string, attributes: array<string, string|null>, error: string|null}
  */
 abstract class Document
@@ -38,6 +41,18 @@ abstract class Document
     /** @var array<string, string> REQ ID => mã Story */
     public array $storyOfRequirement = [];
 
+    /** @var RunInfo|null lần chạy của execution_report.md */
+    public ?array $run = null;
+
+    /** @var list<ResultEntry> kết quả từng test case của lần chạy */
+    public array $results = [];
+
+    /** @var list<BugEntry> */
+    public array $bugs = [];
+
+    /** @var array<string, string> mã bug => trạng thái, từ danh mục docs/bugs/README.md */
+    public array $bugStatuses = [];
+
     /** @var list<string> */
     public array $errors = [];
 
@@ -49,7 +64,7 @@ abstract class Document
     public function isEmpty(): bool
     {
         return $this->requirements === [] && $this->testCases === [] && $this->stories === []
-            && $this->notes === [] && $this->changes === [] && $this->errors === [];
+            && $this->notes === [] && $this->changes === [] && $this->run === null && $this->bugs === [] && $this->bugStatuses === [] && $this->errors === [];
     }
 
     /** Thư mục hệ thống trong repo skills (_book-api), để so với namespace của project */

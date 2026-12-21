@@ -1,0 +1,180 @@
+import { Head, router } from '@inertiajs/react';
+import { DatabaseBackup, Download, Info, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
+import Heading from '@/components/heading';
+import { fileSize } from '@/components/tickets/attachments';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { formatDateTime } from '@/lib/audit';
+import { useLocale, useT } from '@/lib/i18n';
+
+type Backup = { name: string; size: number; created_at: string };
+
+const URL = '/admin/backups';
+
+function BackupTable({
+    backups: rows,
+    onDelete,
+}: {
+    backups: Backup[];
+    onDelete: (backup: Backup) => void;
+}) {
+    const t = useT();
+    const locale = useLocale();
+
+    return (
+        <table className="table" style={{ minWidth: 860 }}>
+            <thead>
+                <tr>
+                    <th scope="col">{t('admin.backups.file')}</th>
+                    <th scope="col" className="text-right">
+                        {t('admin.backups.size')}
+                    </th>
+                    <th scope="col">{t('admin.backups.created_at')}</th>
+                    <th scope="col">
+                        <span className="sr-only">{t('common.actions')}</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map((b) => (
+                    <tr key={b.name}>
+                        <td>
+                            <span className="code-chip">{b.name}</span>
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                            {fileSize(b.size, locale)}
+                        </td>
+                        <td className="whitespace-nowrap">
+                            {formatDateTime(b.created_at, locale)}
+                        </td>
+                        <td>
+                            <span className="flex justify-end gap-2">
+                                <Button variant="outline" size="sm" asChild>
+                                    {/* tải file: đi thẳng tới server, không qua Inertia */}
+                                    <a
+                                        href={`${URL}/${b.name}`}
+                                        data-test="download-backup"
+                                    >
+                                        <Download />
+                                        {t('admin.backups.download')}
+                                    </a>
+                                </Button>
+                                <Button
+                                    variant="ghost-danger"
+                                    size="sm"
+                                    data-test="delete-backup"
+                                    onClick={() => onDelete(b)}
+                                >
+                                    <Trash2 />
+                                    {t('common.delete')}
+                                </Button>
+                            </span>
+                        </td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
+}
+
+export default function Backups({ backups }: { backups: Backup[] }) {
+    const t = useT();
+    const [busy, setBusy] = useState(false);
+    const [deleting, setDeleting] = useState<Backup | null>(null);
+    const create = () =>
+        router.post(
+            URL,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+            },
+        );
+
+    return (
+        <>
+            <Head title={t('nav.backups')} />
+            <div className="p-4 md:p-6">
+                <Heading
+                    title={t('nav.backups')}
+                    description={t('admin.backups.description')}
+                    action={
+                        <Button
+                            disabled={busy}
+                            data-test="create-backup"
+                            onClick={create}
+                        >
+                            {busy ? <Spinner /> : <DatabaseBackup />}
+                            {t(
+                                busy
+                                    ? 'admin.backups.creating'
+                                    : 'admin.backups.create',
+                            )}
+                        </Button>
+                    }
+                />
+                <div className="grid gap-5">
+                    <div className="callout callout-blue">
+                        <Info className="i" aria-hidden="true" />
+                        <div className="grid gap-1">
+                            <span>{t('admin.backups.help')}</span>
+                            <span>{t('admin.backups.help_restore')}</span>
+                        </div>
+                    </div>
+                    <section className="card grid gap-4">
+                        {backups.length === 0 ? (
+                            <div className="empty">
+                                <span
+                                    className="stat__icon tone-blue"
+                                    aria-hidden="true"
+                                >
+                                    <DatabaseBackup />
+                                </span>
+                                <strong className="text-[var(--text)]">
+                                    {t('admin.backups.empty')}
+                                </strong>
+                            </div>
+                        ) : (
+                            <>
+                                <p className="muted" aria-live="polite">
+                                    {t('admin.backups.total', {
+                                        count: backups.length,
+                                    })}
+                                </p>
+                                <div className="table-wrap">
+                                    <BackupTable
+                                        backups={backups}
+                                        onDelete={setDeleting}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </section>
+                </div>
+            </div>
+            {deleting && (
+                <ConfirmDialog
+                    title={t('admin.backups.delete_title')}
+                    description={t('admin.backups.delete_help', {
+                        name: deleting.name,
+                    })}
+                    confirm={t('common.delete')}
+                    onClose={() => setDeleting(null)}
+                    onConfirm={() =>
+                        router.delete(`${URL}/${deleting.name}`, {
+                            preserveScroll: true,
+                            onFinish: () => setDeleting(null),
+                        })
+                    }
+                />
+            )}
+        </>
+    );
+}
+
+Backups.layout = {
+    breadcrumbs: [{ title: 'nav.backups', href: URL }],
+};

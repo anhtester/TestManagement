@@ -31,3 +31,5 @@ Ngày 20-12-2026, theo thứ tự:
 **Bóng nút (21-12-2026):** gửi ảnh Vancor: "Các button có đổ bóng nhẹ" → nút màu có bóng nhạt cùng màu, đổ xuống dưới; thay quy định cũ "chỉ bóng xám mảnh".
 
 **Bỏ nút đen (21-12-2026):** gửi ảnh nút tải file mẫu nền đen: "Các màu button bạn đừng dùng màu đen này, thay màu khác" → Claude đổi sang chàm, người dùng chọn lại "dùng màu xanh dương chính luôn đi" → nút xuất / tải file dùng luôn màu nút chính, không có màu riêng. Không dùng nút đen hay xám đậm ở bất kỳ đâu.
+
+**Màu phải chọn tuỳ ý được (21-12-2026):** "2 chỗ này phải cho click chọn màu tuỳ chọn chứ" (màu nhãn ticket, màu sidebar) → bảng chọn màu tự vẽ `components/ui/color-picker.tsx`; chỗ nào cho chọn màu thì có cả màu sẵn lẫn tuỳ ý.

@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Queries;
+
+use App\Enums\Platform;
+use App\Models\Project;
+use App\Models\TestRun;
+use App\Support\Search;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
+
+/** Lọc lần chạy cho web, REST API và MCP. */
+class TestRunQuery
+{
+    /** @return array<string, list<mixed>> */
+    public static function rules(): array
+    {
+        return [
+            'q' => ['nullable', 'string', 'max:100'],
+            'platform' => ['nullable', Rule::enum(Platform::class)],
+            'status' => ['nullable', Rule::in(['open', 'done'])],
+            'module' => ['nullable', 'string', 'max:30'],
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return Builder<TestRun>
+     */
+    public static function filtered(Project $project, array $filters): Builder
+    {
+        $f = fn (string $key) => $filters[$key] ?? '';
+        $words = Search::words($f('q'));
+        $query = TestRun::query()->where('project_id', $project->id)
+            ->when($f('platform') !== '', fn ($q) => $q->where('platform', $f('platform')))
+            ->when($f('status') !== '', fn ($q) => $q->where('status', $f('status')))
+            ->when($f('module') !== '', fn ($q) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $f('module'))->select('id')));
+
+        if ($words === []) {
+            return $query;
+        }
+
+        $found = TestRun::query()->where('project_id', $project->id)->toBase()->get(['id', 'number', 'name', 'external_code', 'environment', 'build'])
+            ->filter(fn ($r) => Search::matches($words, "{$project->code}-R{$r->number}", $r->name, $r->external_code, $r->environment, $r->build))->pluck('id');
+
+        return $query->whereIn('id', $found);
+    }
+}

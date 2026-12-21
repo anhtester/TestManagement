@@ -2,11 +2,15 @@
 
 namespace App\WorkItems;
 
+use App\Enums\RetestResult;
 use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
+use App\Models\BugDetail;
+use App\Models\BugRetest;
 use App\Models\Label;
 use App\Models\Project;
 use App\Models\TestCase;
+use App\Models\TestResult;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
@@ -24,6 +28,12 @@ class WorkItemService
     /** Trường sửa được; labels là danh sách id nhãn */
     public const FIELDS = ['title', 'description', 'status', 'priority', 'parent_id', 'module_id', 'assignee_id', 'due_date', 'labels'];
 
+    /** Trường thêm của ticket Bug, lưu ở bug_details. test_run_id suy ra từ test_result_id nên không gửi riêng. */
+    public const BUG_FIELDS = ['severity', 'resolution', 'test_case_id', 'test_result_id', 'platform', 'environment', 'build', 'steps', 'expected', 'actual', 'found_on'];
+
+    /** Trường dài: nhật ký chỉ ghi là đã đổi */
+    private const BUG_LONG = ['steps', 'expected', 'actual'];
+
     /**
      * Cấp số ticket, có khoá dòng: hai người tạo cùng lúc không trùng số. Số chỉ tăng, không cấp lại.
      * Phải gọi trong transaction.
@@ -37,7 +47,7 @@ class WorkItemService
     }
 
     /**
-     * @param  array<string, mixed>  $data  type và các trường trong FIELDS
+     * @param  array<string, mixed>  $data  type và các trường trong FIELDS, BUG_FIELDS
      * @param  list<int>  $mentions  người chọn trong ô gợi ý
      * @param  array<string, mixed>  $origin  source, ingest_batch_id
      */
@@ -47,6 +57,9 @@ class WorkItemService
             $type = WorkItemType::from($data['type']);
             $parent = $this->checkParent($project, $type, $data['parent_id'] ?? null);
             $this->checkReferences($project, $data);
+            $bug = $type === WorkItemType::Bug ? $this->bugData($project, $data) : null;
+            $moduleId = $data['module_id'] ?? $parent->module_id
+                ?? (isset($bug['test_case_id']) ? TestCase::query()->whereKey($bug['test_case_id'])->value('module_id') : null);
 
             $number = self::nextNumber($project->id);
             $status = WorkItemStatus::from($data['status'] ?? 'todo');
@@ -54,11 +67,15 @@ class WorkItemService
                 ...array_intersect_key($data, array_flip(['title', 'description', 'priority', 'assignee_id', 'due_date'])),
                 ...$origin,
                 'project_id' => $project->id, 'number' => $number, 'type' => $type, 'status' => $status,
-                'parent_id' => $parent?->id, 'module_id' => $data['module_id'] ?? $parent?->module_id,
+                'parent_id' => $parent?->id, 'module_id' => $moduleId,
                 'reporter_id' => $user->id, 'sort_order' => $number * WorkItem::SORT_STEP,
             ]);
             $item->forceFill(['created_by' => $user->id, 'resolved_at' => $status === WorkItemStatus::Done ? now() : null])->save();
             $item->setRelation('project', $project);
+
+            if ($bug !== null) {
+                $item->setRelation('bug', BugDetail::create([...$bug, 'work_item_id' => $item->id]));
+            }
 
             if (($data['labels'] ?? []) !== []) {
                 $item->labels()->sync($data['labels']);
@@ -82,6 +99,8 @@ class WorkItemService
     public function update(WorkItem $item, User $user, array $data, array $mentions = []): array
     {
         return DB::transaction(function () use ($item, $user, $data, $mentions): array {
+            $isBug = $item->type === WorkItemType::Bug;
+            $bug = $isBug ? $this->bugData($item->project, $data) : [];
             $data = array_intersect_key($data, array_flip(self::FIELDS));
             $before = $this->snapshot($item);
             $mentionedBefore = Mentions::find($item->project, $item->description);
@@ -94,6 +113,11 @@ class WorkItemService
             $item->fill(array_diff_key($data, ['labels' => true]));
 
             if ($item->isDirty('status')) {
+                // mở lại bug: kết luận cũ không còn đúng
+                if ($isBug && $item->getOriginal('status') === WorkItemStatus::Done) {
+                    $bug += ['resolution' => null];
+                }
+
                 $item->resolved_at = $item->status === WorkItemStatus::Done ? now() : null;
             }
 
@@ -102,11 +126,16 @@ class WorkItemService
                 $item->save();
             }
 
+            if ($bug !== []) {
+                $this->saveBug($item, $user, $bug);
+            }
+
             if (array_key_exists('labels', $data)) {
                 $this->setLabels($item, $user, $data['labels'] ?? []);
             }
 
-            $changed = array_values(array_filter(self::FIELDS, fn (string $field) => $this->snapshot($item)[$field] !== $before[$field]));
+            $after = $this->snapshot($item);
+            $changed = array_values(array_filter(array_keys($after), fn (string $field) => $after[$field] !== $before[$field]));
 
             if (in_array('assignee_id', $changed, true)) {
                 $this->watch($item, [$item->assignee_id]);
@@ -260,7 +289,123 @@ class WorkItemService
             'parent_id' => $item->parent_id, 'module_id' => $item->module_id, 'assignee_id' => $item->assignee_id,
             'due_date' => $item->due_date?->format('Y-m-d'),
             'labels' => $item->labels()->pluck('labels.id')->map(fn ($id): int => (int) $id)->sort()->values()->all(),
+            ...($item->type === WorkItemType::Bug ? self::bugValues($item->bug) : []),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function bugValues(?BugDetail $bug): array
+    {
+        return [
+            'severity' => $bug?->severity?->value, 'resolution' => $bug?->resolution?->value,
+            'test_case_id' => $bug?->test_case_id, 'test_result_id' => $bug?->test_result_id,
+            'platform' => $bug?->platform?->value, 'environment' => $bug?->environment, 'build' => $bug?->build,
+            'steps' => $bug?->steps, 'expected' => $bug?->expected, 'actual' => $bug?->actual,
+            'found_on' => $bug?->found_on?->format('Y-m-d'),
+        ];
+    }
+
+    /** Người đã xem bug do AI mở và thấy đúng là lỗi (docs/PLAN.md mục 11.1, câu 14) */
+    public function confirmBug(WorkItem $item, User $user): void
+    {
+        DB::transaction(function () use ($item, $user): void {
+            BugDetail::query()->updateOrCreate(['work_item_id' => $item->id], ['confirmed_by' => $user->id, 'confirmed_at' => now()]);
+            $this->log($item, $user, 'bug_confirmed', []);
+        });
+    }
+
+    /**
+     * Ghi một lần retest. Đã sửa: đóng bug. Còn lỗi, sửa một phần: mở lại. Không kiểm được: giữ nguyên.
+     *
+     * @param  array<string, mixed>  $data  result, build, note, test_result_id, retested_on
+     * @param  array<string, mixed>  $origin  agent, fingerprint, ingest_batch_id
+     */
+    public function retest(WorkItem $item, User $user, array $data, array $origin = []): BugRetest
+    {
+        return DB::transaction(function () use ($item, $user, $data, $origin): BugRetest {
+            $result = RetestResult::from($data['result']);
+            $this->bugData($item->project, array_intersect_key($data, ['test_result_id' => 1])); // kết quả phải thuộc project này
+            $retest = BugRetest::create([
+                ...array_intersect_key($data, array_flip(['build', 'note', 'test_result_id'])), ...$origin,
+                'work_item_id' => $item->id, 'result' => $result, 'retested_on' => $data['retested_on'] ?? now()->toDateString(), 'retested_by' => $user->id,
+            ]);
+            $this->log($item, $user, 'bug_retested', array_filter(['retest' => $result->value, 'build' => $retest->build, 'note' => $retest->note]));
+            $changed = $this->update($item, $user, match ($result) {
+                RetestResult::Fixed => ['status' => WorkItemStatus::Done->value, 'resolution' => 'fixed'],
+                RetestResult::NotFixed, RetestResult::Partial => in_array($item->status, [WorkItemStatus::Todo, WorkItemStatus::InProgress], true)
+                    ? [] : ['status' => WorkItemStatus::Todo->value],
+                RetestResult::CannotVerify => [],
+            });
+
+            if (! in_array('status', $changed, true)) {
+                $this->notify($item, $user, ['retested' => $this->watcherIds($item)]);
+            }
+
+            return $retest;
+        });
+    }
+
+    /**
+     * Trường của bug trong $data, đã kiểm test case và kết quả chạy thuộc đúng project.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function bugData(Project $project, array $data): array
+    {
+        $bug = array_intersect_key($data, array_flip(self::BUG_FIELDS));
+
+        if (array_key_exists('test_result_id', $bug)) {
+            $result = $bug['test_result_id'] === null ? null : TestResult::query()
+                ->whereHas('run', fn ($q) => $q->where('project_id', $project->id))->find((int) $bug['test_result_id']);
+
+            if ($bug['test_result_id'] !== null && $result === null) {
+                throw ValidationException::withMessages(['test_result_id' => __('tickets.error.test_result')]);
+            }
+
+            $bug['test_run_id'] = $result?->test_run_id;
+            $bug += $result === null ? [] : ['test_case_id' => $result->test_case_id];
+        }
+
+        if (isset($bug['test_case_id']) && ! TestCase::withTrashed()->where('project_id', $project->id)->whereKey($bug['test_case_id'])->exists()) {
+            throw ValidationException::withMessages(['test_case_id' => __('tickets.error.test_case')]);
+        }
+
+        return $bug;
+    }
+
+    /** @param  array<string, mixed>  $data  đã qua bugData() */
+    private function saveBug(WorkItem $item, User $user, array $data): void
+    {
+        $bug = $item->bug ?? new BugDetail(['work_item_id' => $item->id]);
+        $old = self::bugValues($bug);
+        $bug->fill($data)->save();
+        $item->setRelation('bug', $bug);
+        $new = array_diff_assoc(self::bugValues($bug), $old);
+
+        if ($new === []) {
+            return;
+        }
+
+        $item->forceFill(['updated_by' => $user->id])->touch();
+        $attributes = $before = [];
+
+        foreach (array_keys($new) as $field) {
+            if (in_array($field, self::BUG_LONG, true)) {
+                $attributes["{$field}_changed"] = true;
+
+                continue;
+            }
+
+            [$name, $read] = match ($field) {
+                'test_case_id' => ['test_case', fn (?int $id) => $id === null ? null : TestCase::withTrashed()->whereKey($id)->value('tc_id')],
+                'test_result_id' => ['test_run', fn (?int $id) => $id === null ? null : TestResult::query()->with('run.project')->find($id)?->run->key()],
+                default => [$field, fn (mixed $value) => $value],
+            };
+            [$attributes[$name], $before[$name]] = [$read($new[$field]), $read($old[$field])];
+        }
+
+        $this->log($item, $user, 'updated', $attributes, $before);
     }
 
     /**
@@ -383,7 +528,7 @@ class WorkItemService
      * Mỗi người nhận nhiều nhất một thông báo cho một thao tác, loại đứng trước được ưu tiên. Không báo cho chính người làm,
      * cũng không báo cho người đã rời project.
      *
-     * @param  array<'assigned'|'mentioned'|'commented'|'status', array<int, int|null>>  $recipients
+     * @param  array<'assigned'|'mentioned'|'commented'|'status'|'retested', array<int, int|null>>  $recipients
      */
     private function notify(WorkItem $item, User $actor, array $recipients, ?int $commentId = null): void
     {
@@ -391,19 +536,18 @@ class WorkItemService
 
         foreach ($recipients as $kind => $ids) {
             foreach (array_filter($ids) as $id) {
-                $kinds[$id] ??= $kind;
+                $kinds[$id][] = $kind;
             }
         }
 
         unset($kinds[$actor->id]);
 
-        if ($kinds === []) {
-            return;
-        }
+        foreach ($kinds === [] ? [] : User::query()->whereKey(array_keys($kinds))->whereNull('disabled_at')->get() as $user) {
+            // tắt loại đứng trước thì còn loại sau: tắt "nhắc tên" vẫn được báo có comment mới
+            $kind = array_find($kinds[$user->id], $user->wantsNotification(...));
 
-        foreach (User::query()->whereKey(array_keys($kinds))->whereNull('disabled_at')->get() as $user) {
-            if ($user->is_admin || $user->isMemberOf($item->project_id)) {
-                $user->notify(new WorkItemNotification($item, $actor, $kinds[$user->id], $commentId));
+            if ($kind !== null && ($user->is_admin || $user->isMemberOf($item->project_id))) {
+                $user->notify(new WorkItemNotification($item, $actor, $kind, $commentId));
             }
         }
     }

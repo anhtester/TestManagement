@@ -371,4 +371,16 @@ class TicketTest extends TestCase
         Storage::disk('local')->assertMissing($path);
         $this->post('/projects/CRM/tickets', ['type' => 'task', 'title' => 'Mới'])->assertRedirect('/projects/CRM/tickets/4');
     }
+
+    public function test_labels_take_a_preset_or_any_color()
+    {
+        $this->actingAs($this->pm);
+        $this->post('/projects/CRM/labels', ['name' => 'Riêng', 'color' => '#e91e63'])->assertSessionHasNoErrors();
+        $this->assertSame('#E91E63', Label::sole()->color);
+        $this->patch('/projects/CRM/labels/'.Label::sole()->id, ['name' => 'Riêng', 'color' => 'teal'])->assertSessionHasNoErrors();
+
+        foreach (['#fff', 'red;background:url(x)', '#12345G', 'black'] as $bad) {
+            $this->post('/projects/CRM/labels', ['name' => 'x', 'color' => $bad])->assertSessionHasErrors('color');
+        }
+    }
 }

@@ -47,9 +47,13 @@ function label(field: string, t: Translate): string {
 
 /** Trạng thái và loại ticket dùng chung tên trường với requirement, test case nên dò theo giá trị */
 const VALUES: Record<string, string[]> = {
-    status: ['audit.value', 'tickets.status'],
+    status: ['audit.value', 'tickets.status', 'runs.status'],
     type: ['tickets.type'],
     priority: ['assets.level'],
+    result: ['runs.outcome'],
+    severity: ['bugs.severity'],
+    resolution: ['bugs.resolution'],
+    retest: ['bugs.retest'],
 };
 
 function show(
@@ -84,7 +88,7 @@ function show(
         return formatDateTime(text, locale);
     }
 
-    if (field === 'due_date') {
+    if (field === 'due_date' || field === 'found_on') {
         return formatDate(text, locale);
     }
 

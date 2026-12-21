@@ -4,6 +4,7 @@ import {
     CirclePlus,
     CircleX,
     Clock,
+    DatabaseBackup,
     Download,
     FileInput,
     KeyRound,
@@ -11,12 +12,14 @@ import {
     LogOut,
     Mail,
     Link2,
+    ListChecks,
     MessageSquare,
     Paperclip,
     Pencil,
     RotateCcw,
     ShieldAlert,
     Trash2,
+    UserCheck,
     UserMinus,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -91,12 +94,56 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     link_removed: ['warn', Link2],
     test_case_attached: ['info', Link2],
     test_case_detached: ['warn', Link2],
+    result_recorded: ['info', ListChecks],
+    evidence_added: ['info', Paperclip],
+    evidence_removed: ['danger', Trash2],
+    run_assigned: ['info', UserCheck],
+    run_cases_added: ['good', CirclePlus],
+    run_case_removed: ['warn', CircleX],
+    bug_confirmed: ['good', CircleCheck],
+    bug_retested: ['info', RotateCcw],
+    backup_created: ['good', DatabaseBackup],
+    backup_downloaded: ['warn', Download],
+    backup_deleted: ['danger', Trash2],
     label_created: ['good', CirclePlus],
     label_deleted: ['danger', Trash2],
 };
 
+/** Mỗi phân hệ một màu cố định để lướt nhật ký là biết việc thuộc mảng nào */
+const GROUP: Record<string, string> = {
+    auth: 'pill-purple',
+    user: 'pill-indigo',
+    member: 'pill-orange',
+    role: 'pill-amber',
+    project: 'pill-blue',
+    module: 'pill-teal',
+    requirement: 'pill-teal',
+    test_case: 'pill-blue',
+    work_item: 'pill-indigo',
+    test_run: 'pill-pink',
+    module_note: 'pill-amber',
+    ingest: 'pill-orange',
+    token: 'pill-purple',
+    backup: 'pill-pink',
+    trash: 'pill-red',
+};
+
+export function AuditGroup({ log }: { log: string }) {
+    const t = useT();
+
+    return (
+        <span className={`pill pill-no-dot ${GROUP[log] ?? ''}`}>
+            {t(`audit.log.${log}`)}
+        </span>
+    );
+}
+
 /** Khoá tài khoản và cấp Admin được ghi là "sửa tài khoản": gọi đúng tên để không lẫn với sửa hồ sơ. */
-function eventName(event: string, log: string, changes: AuditChanges): string {
+export function eventName(
+    event: string,
+    log: string,
+    changes: AuditChanges,
+): string {
     const next = changes?.attributes;
 
     if (log !== 'user' || event !== 'updated' || !next) {

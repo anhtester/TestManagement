@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notification;
 /** Thông báo trong app về một ticket (docs/PLAN.md mục 4.1). Câu chữ dựng ở giao diện theo ngôn ngữ của người đọc. */
 class WorkItemNotification extends Notification
 {
-    /** @param  'assigned'|'mentioned'|'commented'|'status'  $kind */
+    /** @param  'assigned'|'mentioned'|'commented'|'status'|'retested'  $kind */
     public function __construct(private WorkItem $item, private User $actor, private string $kind, private ?int $commentId = null) {}
 
     /** @return list<string> */

@@ -2,6 +2,8 @@
 
 namespace App\Ingest;
 
+use App\Enums\WorkItemType;
+use App\Models\BugRetest;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\ModuleNote;
@@ -9,11 +11,14 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\RequirementChange;
 use App\Models\TestCase;
+use App\Models\TestResult;
+use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
 use App\Models\WorkItemLink;
 use App\Queries\RequirementQuery;
+use App\TestRuns\TestRunService;
 use App\WorkItems\WorkItemService;
 
 /** Bản ghi → JSON trả cho API / MCP, cùng tên trường với JSON ghi vào (JsonDocument), kèm vài trường chỉ đọc. */
@@ -175,6 +180,7 @@ class Payload
         return [
             ...self::ticket($w->load(self::TICKET_RELATIONS), $project),
             'description' => $w->description,
+            ...($w->type === WorkItemType::Bug ? ['bug' => self::bug($w, $project, $viewer)] : []),
             'reporter' => $w->reporter?->name,
             'children' => $w->children->map(fn (WorkItem $c) => ['key' => $key($c), 'type' => $c->type->value, 'title' => $c->title, 'status' => $c->status->value])->all(),
             'links' => $links->filter(fn (WorkItemLink $l) => $l->getRelation('source') !== null && $l->getRelation('target') !== null)
@@ -189,6 +195,56 @@ class Payload
                     'req_id' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value, 'test_cases' => $r->test_cases_count,
                 ])->all(),
             ] : []),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function run(TestRun $r, Project $project): array
+    {
+        return [
+            'key' => "{$project->code}-R{$r->number}", 'code' => $r->external_code, 'name' => $r->name, 'platform' => $r->platform->value,
+            'status' => $r->status, 'module' => $r->module?->prefix, 'environment' => $r->environment, 'build' => $r->build, 'device' => $r->device,
+            'started_at' => $r->started_at?->toIso8601String(), 'finished_at' => $r->finished_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @param  string|null  $only  chỉ các kết quả này; untested: chưa chạy
+     * @return array<string, mixed>
+     */
+    public static function runDetail(TestRun $r, Project $project, ?string $only = null): array
+    {
+        $results = $r->results()->with(['testCase', 'assignee', 'attachments'])
+            ->when($only === 'untested', fn ($q) => $q->whereNull('result'))
+            ->when($only !== null && $only !== 'untested', fn ($q) => $q->where('result', $only))->orderBy('id')->get();
+
+        return [
+            ...self::run($r->load('module'), $project), 'note' => $r->note,
+            'stats' => TestRunService::stats([$r->id])[$r->id],
+            'results' => $results->map(fn (TestResult $x) => [
+                'tc_id' => $x->testCase?->tc_id, 'scenario' => $x->testCase?->scenario, 'result' => $x->result?->value,
+                'failed_step' => $x->failed_step, 'actual' => $x->actual, 'note' => $x->note, 'assignee' => $x->assignee?->name,
+                'executed_at' => $x->executed_at?->toIso8601String(), 'evidence' => $x->attachments->pluck('original_name')->all(),
+            ])->all(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function bug(WorkItem $w, Project $project, User $viewer): array
+    {
+        $bug = $w->bug?->load(['testCase', 'run']);
+        $sees = $viewer->canInProject($project, 'test_case.view');
+
+        return [
+            'severity' => $bug?->severity?->value, 'resolution' => $bug?->resolution?->value,
+            'tc_id' => $sees ? $bug?->testCase?->tc_id : null, 'req_ids' => $sees ? $bug->testCase->req_ids ?? [] : [],
+            'run' => $sees && $bug?->run !== null ? "{$project->code}-R{$bug->run->number}" : null,
+            'platform' => $bug?->platform?->value, 'environment' => $bug?->environment, 'build' => $bug?->build,
+            'steps' => $bug?->steps, 'expected' => $bug?->expected, 'actual' => $bug?->actual, 'found_on' => $bug?->found_on?->format('Y-m-d'),
+            'confirmed' => $w->source !== 'ai' || $bug?->confirmed_at !== null,
+            'retests' => $w->retests->map(fn (BugRetest $r) => [
+                'date' => $r->retested_on->format('Y-m-d'), 'result' => $r->result->value, 'build' => $r->build, 'note' => $r->note, 'agent' => $r->agent,
+            ])->all(),
         ];
     }
 }

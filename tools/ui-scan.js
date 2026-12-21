@@ -13,6 +13,15 @@
 window.__scan = function () {
   // checkVisibility: bỏ qua nội dung của <details> đang đóng (có kích thước nhưng người dùng không thấy)
   const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && (!el.checkVisibility || el.checkVisibility()) && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && !el.closest('[hidden],dialog:not([open])'); };
+  // chữ đã cuộn khuất trong một khung cuộn (hàng đợi, danh sách chọn): không nằm cạnh gì cả, đừng so với chữ bên ngoài
+  const inView = (el, r) => {
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      if (!/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowY)) continue;
+      const b = p.getBoundingClientRect();
+      if (r.bottom <= b.top || r.top >= b.bottom) return false;
+    }
+    return true;
+  };
   const out = { native: [], small: [], stuck: [], overlap: [], contrast: [], cut: [], overflowX: document.documentElement.scrollWidth > innerWidth };
   document.querySelectorAll('select,input[type=date],input[type=file],input[type=color],input[type=checkbox],input[type=radio],[title]').forEach(el => {
     if (!vis(el)) return;
@@ -37,7 +46,7 @@ window.__scan = function () {
     if (fs < 16) out.small.push(el.tagName + '.' + el.className + ' ' + fs + 'px "' + txt.trim().slice(0, 30) + '"');
     const start = txt.search(/\S/), end = txt.trimEnd().length;
     const rg = document.createRange(); rg.setStart(n, start); rg.setEnd(n, end);
-    const rects = [...rg.getClientRects()].filter(r => r.width > 0);
+    const rects = [...rg.getClientRects()].filter(r => r.width > 0 && inView(el, r));
     if (rects.length) texts.push({ el, first: rects[0], last: rects[rects.length - 1], txt: txt.trim().slice(0, 24) });
   }
   for (let i = 0; i < texts.length; i++) for (let j = 0; j < texts.length; j++) {

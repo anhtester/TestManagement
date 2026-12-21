@@ -2,7 +2,11 @@
 
 namespace App\Ingest;
 
+use App\Enums\Platform;
 use App\Enums\Priority;
+use App\Enums\Resolution;
+use App\Enums\RetestResult;
+use App\Enums\Severity;
 use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\ApiToken;
@@ -10,16 +14,14 @@ use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\Label;
 use App\Models\Project;
+use App\Models\TestCase;
+use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
 use App\WorkItems\Mentions;
-use App\WorkItems\TicketText;
 use App\WorkItems\WorkItemAccess;
 use App\WorkItems\WorkItemService;
-use Closure;
-use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -27,15 +29,16 @@ use Illuminate\Validation\ValidationException;
 /**
  * Cổng máy gọi (REST, MCP) cho ticket và comment (docs/PLAN.md mục 6.2): mỗi lần gọi là một lô, ghi thẳng, hoàn tác được.
  * Cùng quyền với người sở hữu token khi làm trên web; một dòng sai chỉ chặn dòng đó.
- *
- * @phpstan-type Row array{type: string, key: string, result: string, message: string|null, id: int|null, before: array<string, mixed>|null, action: string}
  */
-class TicketPushService
+class TicketPushService extends BatchWriter
 {
     public const MAX_ITEMS = 50;
 
     /** Trường bên gọi được gửi: tên và mã thay cho số nội bộ */
     public const FIELDS = ['title', 'description', 'status', 'priority', 'parent', 'module', 'assignee', 'due_date', 'labels'];
+
+    /** Trường thêm của ticket Bug; tc_id và run nối bug tới test case và kết quả chạy */
+    public const BUG_FIELDS = ['severity', 'resolution', 'platform', 'environment', 'build', 'steps', 'expected', 'actual', 'found_on', 'tc_id', 'run'];
 
     public function __construct(private WorkItemService $tickets) {}
 
@@ -49,7 +52,8 @@ class TicketPushService
 
         return $this->batch($project, $token, $owner, 'work_items', ['create' => $rows], $source, $model, $key, fn (IngestBatch $batch): array => array_map(
             fn (mixed $row): array => $this->row('work_item', is_array($row) && is_string($row['title'] ?? null) ? mb_substr($row['title'], 0, 120) : '', 'create', function () use ($row, $project, $access, $owner, $batch): array {
-                $data = $this->read($row, $project, ['type' => ['required', Rule::enum(WorkItemType::class)], 'title' => ['required', 'string', 'max:500']]);
+                $isBug = is_array($row) && ($row['type'] ?? null) === WorkItemType::Bug->value;
+                $data = $this->read($row, $project, ['type' => ['required', Rule::enum(WorkItemType::class)], 'title' => ['required', 'string', 'max:500']], $isBug);
                 $type = WorkItemType::from($data['type']);
                 $this->allow($access->create($type), $type->createPermission());
                 $item = $this->tickets->create($project, $owner, $data, origin: ['source' => 'ai', 'ingest_batch_id' => $batch->id]);
@@ -70,12 +74,12 @@ class TicketPushService
 
         return $this->batch($project, $token, $owner, 'work_items', ['update' => $item->number, 'fields' => $fields], $source, $model, $key, fn (): array => [
             $this->row('work_item', $item->key(), 'update', function () use ($fields, $project, $access, $owner, $item): array {
-                $data = $this->read($fields, $project, ['title' => ['string', 'max:500', 'filled']]);
+                $data = $this->read($fields, $project, ['title' => ['string', 'max:500', 'filled']], $item->type === WorkItemType::Bug, $item);
                 $status = isset($data['status']) ? WorkItemStatus::from($data['status']) : null;
-                $this->allow(array_diff(array_keys($data), ['status']) === [] || $access->edit($item), match ($item->type) {
+                $this->allow(array_diff(array_keys($data), ['status', 'resolution']) === [] || $access->edit($item), match ($item->type) {
                     WorkItemType::Epic, WorkItemType::Story => 'epic_story.edit', WorkItemType::Bug => 'bug.edit', default => 'task.edit_any',
                 });
-                $this->allow($status === null || $access->transition($item, $status), $item->type === WorkItemType::Bug && $status === WorkItemStatus::Done ? 'bug.close' : 'work_item.transition_any');
+                $this->allow(($status === null && ! array_key_exists('resolution', $data)) || $access->transition($item, $status), $item->type === WorkItemType::Bug && $status === WorkItemStatus::Done ? 'bug.close' : 'work_item.transition_any');
 
                 $old = $this->tickets->snapshot($item);
                 $changed = array_flip($this->tickets->update($item, $owner, $data));
@@ -99,6 +103,43 @@ class TicketPushService
                 $comment = $this->tickets->comment($item, $owner, $body, source: 'ai', agent: $batch->agent, batchId: $batch->id);
 
                 return ['result' => 'created', 'id' => $comment->id];
+            }),
+        ]);
+    }
+
+    /**
+     * Ghi kết quả retest của bug: đã sửa thì đóng, còn lỗi thì mở lại.
+     *
+     * @param  array<string, mixed>  $fields  result, build, note, run
+     * @return array{batch: IngestBatch|null, replayed: bool}
+     */
+    public function retest(Project $project, ApiToken $token, User $owner, WorkItem $item, array $fields, string $source, ?string $model = null, ?string $key = null): array
+    {
+        $access = new WorkItemAccess($owner, $project);
+
+        return $this->batch($project, $token, $owner, 'work_items', ['retest' => $item->number, 'fields' => $fields], $source, $model, $key, fn (IngestBatch $batch): array => [
+            $this->row('work_item', $item->key(), 'retest', function () use ($fields, $project, $access, $owner, $item, $batch): array {
+                if ($item->type !== WorkItemType::Bug) {
+                    $this->fail('tickets.error.not_bug');
+                }
+
+                $this->allow($access->has('bug.close'), 'bug.close');
+                $data = Validator::make($this->object($fields, ['result', 'build', 'note', 'run']), [
+                    'result' => ['required', Rule::enum(RetestResult::class)], 'build' => ['nullable', 'string', 'max:255'],
+                    'note' => ['nullable', 'string', 'max:20000'], 'run' => ['nullable', 'string', 'max:120'],
+                ])->validate();
+                $this->clean([$data['note'] ?? null, $data['build'] ?? null]);
+
+                if (isset($data['run'])) {
+                    $data['test_result_id'] = $this->resultId($project, $data['run'], $item->bug?->test_case_id);
+                }
+
+                $old = $this->tickets->snapshot($item);
+                $this->tickets->retest($item, $owner, $data, ['agent' => $batch->agent, 'ingest_batch_id' => $batch->id]);
+                $new = $this->tickets->snapshot($item);
+                $changed = array_flip(array_filter(array_keys($new), fn (string $f) => $new[$f] !== $old[$f]));
+
+                return ['result' => 'updated', 'id' => $item->id, 'before' => ['old' => array_intersect_key($old, $changed), 'new' => array_intersect_key($new, $changed)]];
             }),
         ]);
     }
@@ -133,8 +174,11 @@ class TicketPushService
             }
         }
 
+        $retests = $item->retests()->reorder();
+
         if ($row->result === 'created') {
-            if ($item->children()->exists() || $item->comments()->exists() || $item->requirements()->exists()) {
+            if ($item->children()->exists() || $item->comments()->exists() || $item->requirements()->exists()
+                || (clone $retests)->where(fn ($q) => $q->whereNull('ingest_batch_id')->orWhere('ingest_batch_id', '!=', $row->ingest_batch_id))->exists()) {
                 return Message::get('revert.changed');
             }
 
@@ -149,74 +193,9 @@ class TicketPushService
             return mb_substr($e->getMessage(), 0, 255); // Epic hay người phụ trách cũ không còn
         }
 
+        $retests->where('ingest_batch_id', $row->ingest_batch_id)->delete();
+
         return null;
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     * @param  callable(IngestBatch): list<Row>  $write
-     * @return array{batch: IngestBatch|null, replayed: bool}
-     */
-    private function batch(Project $project, ApiToken $token, User $owner, string $kind, array $payload, string $source, ?string $model, ?string $key, callable $write): array
-    {
-        $hash = hash('sha256', (string) json_encode($payload));
-
-        if ($key !== null && $old = PushService::replay($token, $key, $hash)) {
-            return ['batch' => $old['batch'], 'replayed' => true];
-        }
-
-        $origin = new Origin($source, $token, PushService::label($token->agent, 50), PushService::label($model, 100), $key, $hash);
-
-        try {
-            $batch = DB::transaction(function () use ($project, $owner, $kind, $origin, $write): ?IngestBatch {
-                $batch = IngestBatch::create([...$origin->batchAttributes(), 'project_id' => $project->id, 'user_id' => $owner->id, 'kind' => $kind, 'status' => 'applied']);
-                $rows = $write($batch);
-                $stats = [...['created' => 0, 'updated' => 0, 'unchanged' => 0, 'blocked' => 0], ...array_count_values(array_column($rows, 'result'))];
-
-                if ($stats['unchanged'] === count($rows) && ! $origin->keepsEmptyBatch()) {
-                    $batch->delete();
-
-                    return null;
-                }
-
-                foreach ($rows as $i => $row) {
-                    $batch->items()->create([
-                        'row_no' => $i + 1, 'entity_type' => $row['type'], 'entity_key' => $row['key'], 'entity_id' => $row['id'],
-                        'action' => $row['action'], 'result' => $row['result'], 'before' => $row['before'], 'message' => $row['message'],
-                    ]);
-                }
-
-                $batch->update(['row_count' => count($rows), 'stats' => $stats, 'status' => $stats['blocked'] === count($rows) ? 'blocked' : 'applied']);
-                activity('ingest')->causedBy($owner)->performedOn($batch)->event('batch_applied')
-                    ->withProperties([...array_filter(['agent' => $batch->agent, 'model' => $batch->model]), ...$stats])->log('batch_applied');
-
-                return $batch;
-            });
-        } catch (UniqueConstraintViolationException $e) {
-            $old = $key !== null ? PushService::replay($token, $key, $hash) : null;
-
-            return $old !== null ? ['batch' => $old['batch'], 'replayed' => true] : throw $e;
-        }
-
-        return ['batch' => $batch, 'replayed' => false];
-    }
-
-    /**
-     * Ghi một dòng trong điểm lưu riêng: dòng hỏng thì chỉ dòng đó quay lại.
-     *
-     * @param  Closure(): array<string, mixed>  $write
-     * @return Row
-     */
-    private function row(string $type, string $key, string $action, Closure $write): array
-    {
-        $row = ['type' => $type, 'key' => $key, 'action' => $action, 'result' => 'blocked', 'message' => null, 'id' => null, 'before' => null];
-
-        try {
-            /** @var Row */
-            return [...$row, ...DB::transaction($write)];
-        } catch (ValidationException $e) {
-            return [...$row, 'message' => mb_substr((string) collect($e->errors())->flatten()->first(), 0, 255)];
-        }
     }
 
     /**
@@ -225,7 +204,7 @@ class TicketPushService
      * @param  array<string, list<mixed>>  $rules
      * @return array<string, mixed>
      */
-    private function read(mixed $row, Project $project, array $rules): array
+    private function read(mixed $row, Project $project, array $rules, bool $isBug, ?WorkItem $item = null): array
     {
         $rules += [
             'description' => ['nullable', 'string', 'max:50000'],
@@ -239,20 +218,27 @@ class TicketPushService
             'labels.*' => ['string', 'max:50'],
         ];
 
-        if (! is_array($row) || ($row !== [] && array_is_list($row))) {
-            throw ValidationException::withMessages(['row' => Message::get('not_object')]);
+        if ($isBug) {
+            $rules += [
+                'severity' => ['nullable', Rule::enum(Severity::class)],
+                'resolution' => ['nullable', Rule::enum(Resolution::class)],
+                'platform' => ['nullable', Rule::enum(Platform::class)],
+                'environment' => ['nullable', 'string', 'max:500'],
+                'build' => ['nullable', 'string', 'max:255'],
+                'steps' => ['nullable', 'string', 'max:20000'],
+                'expected' => ['nullable', 'string', 'max:20000'],
+                'actual' => ['nullable', 'string', 'max:20000'],
+                'found_on' => ['nullable', 'date_format:Y-m-d'],
+                'tc_id' => ['nullable', 'string', 'max:60'],
+                'run' => ['nullable', 'string', 'max:120'],
+            ];
         }
 
-        $unknown = array_diff(array_map(strval(...), array_keys($row)), ['type', ...self::FIELDS]);
-
-        if ($unknown !== []) {
-            throw ValidationException::withMessages(['row' => Message::get('unknown_field', ['fields' => mb_substr(implode(', ', $unknown), 0, 100)])]);
-        }
-
+        $row = $this->object($row, ['type', ...self::FIELDS, ...($isBug ? self::BUG_FIELDS : [])]);
         $names = array_combine(array_keys($rules), array_keys($rules));
         $data = Validator::make($row, $rules, [], $names)->validate();
-        $this->clean([$data['title'] ?? null, $data['description'] ?? null]);
-        $out = array_diff_key($data, array_flip(['parent', 'module', 'assignee', 'labels']));
+        $this->clean(array_intersect_key($data, array_flip(['title', 'description', 'environment', 'build', 'steps', 'expected', 'actual'])));
+        $out = array_diff_key($data, array_flip(['parent', 'module', 'assignee', 'labels', 'tc_id', 'run']));
 
         if (array_key_exists('parent', $data)) {
             $out['parent_id'] = $data['parent'] === null ? null : $this->parentId($project, $data['parent']);
@@ -270,7 +256,28 @@ class TicketPushService
             $out['labels'] = $this->labelIds($project, $data['labels'] ?? []);
         }
 
+        if (array_key_exists('tc_id', $data)) {
+            $out['test_case_id'] = $data['tc_id'] === null ? null
+                : (int) (TestCase::query()->where('project_id', $project->id)->where('tc_id', $data['tc_id'])->value('id') ?? $this->fail('ingest.tc_missing'));
+        }
+
+        if (isset($data['run'])) {
+            $out['test_result_id'] = $this->resultId($project, $data['run'], $out['test_case_id'] ?? $item?->bug?->test_case_id);
+        }
+
         return $out;
+    }
+
+    /** Kết quả của test case đó trong lần chạy (CRM-R12 hoặc run_…) */
+    private function resultId(Project $project, string $run, ?int $caseId): int
+    {
+        if ($caseId === null) {
+            $this->fail('runs.error.run_needs_case');
+        }
+
+        $id = TestRun::query()->forKey($project, $run)->first()?->results()->where('test_case_id', $caseId)->value('id');
+
+        return (int) ($id ?? $this->fail('runs.error.not_in_run', ['run' => $run]));
     }
 
     private function parentId(Project $project, string $key): int
@@ -309,26 +316,5 @@ class TicketPushService
         }
 
         return $ids;
-    }
-
-    /** @param  list<string|null>  $texts */
-    private function clean(array $texts): void
-    {
-        if ($problem = TicketText::problem($texts)) {
-            throw ValidationException::withMessages(['text' => $problem]);
-        }
-    }
-
-    private function allow(bool $allowed, string $permission): void
-    {
-        if (! $allowed) {
-            throw ValidationException::withMessages(['permission' => Message::get('denied', ['permission' => __('perm.'.$permission)])]);
-        }
-    }
-
-    /** @param  array<string, string>  $with */
-    private function fail(string $key, array $with = []): never
-    {
-        throw ValidationException::withMessages(['row' => __($key, $with)]);
     }
 }

@@ -25,6 +25,12 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import { HistoryList } from '@/components/history-list';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
+import BugBlock from '@/components/runs/bug-block';
+import {
+    OutcomeBadge,
+    OutcomeLegend,
+    ResultBar,
+} from '@/components/runs/pills';
 import TicketAttachments from '@/components/tickets/attachments';
 import TicketComments from '@/components/tickets/comments';
 import MentionTextarea from '@/components/tickets/mention-textarea';
@@ -50,6 +56,7 @@ import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import type { BugInfo, RunStats } from '@/types/run';
 import { PRIORITIES, TICKET_STATUSES } from '@/types/ticket';
 import type {
     EpicRef,
@@ -669,7 +676,11 @@ function TestingBlock({
         return null;
     }
 
-    const { requirements, test_cases: cases } = testing;
+    const { requirements, test_cases: cases, results } = testing;
+    const withUntested = (r: Omit<RunStats, 'untested'>): RunStats => ({
+        ...r,
+        untested: r.total - r.pass - r.fail - r.blocked - r.skipped,
+    });
     const covered = requirements?.filter((r) => r.test_cases > 0).length ?? 0;
     const attach = (id: number, on: boolean) =>
         router.post(
@@ -686,6 +697,12 @@ function TestingBlock({
 
     return (
         <>
+            {results && (
+                <Block title={t('runs.latest_results')}>
+                    <ResultBar stats={withUntested(results)} />
+                    <OutcomeLegend stats={withUntested(results)} />
+                </Block>
+            )}
             {requirements &&
                 (requirements.length > 0 || ticket.can.link_requirement) && (
                     <Block
@@ -766,6 +783,11 @@ function TestingBlock({
                                             )}
                                         </span>
                                         <Markdown inline text={r.title} />
+                                        {r.test_cases > 0 && (
+                                            <OutcomeLegend
+                                                stats={withUntested(r.results)}
+                                            />
+                                        )}
                                     </span>
                                     {ticket.can.link_requirement && (
                                         <Button
@@ -831,6 +853,7 @@ function TestingBlock({
                                         >
                                             {c.key}
                                         </Link>
+                                        <OutcomeBadge result={c.last} />
                                         <LevelDot level={c.priority} />
                                         <PlatformLabel platform={c.platform} />
                                         {c.deprecated && <DeprecatedPill />}
@@ -865,6 +888,7 @@ export default function TicketShow({
     links,
     comments,
     testing,
+    bug,
     parentOptions,
     ...context
 }: TicketContext & {
@@ -874,6 +898,7 @@ export default function TicketShow({
     links: TicketLink[];
     comments: TicketComment[];
     testing: Testing;
+    bug: BugInfo | null;
     parentOptions: EpicRef[];
 }) {
     const t = useT();
@@ -951,6 +976,13 @@ export default function TicketShow({
                                 ticket={ticket}
                                 context={context}
                             />
+                            {bug && (
+                                <BugBlock
+                                    project={project.code}
+                                    ticket={ticket}
+                                    bug={bug}
+                                />
+                            )}
                             <Children
                                 project={project}
                                 ticket={ticket}

@@ -9,7 +9,7 @@ import {
     TicketStatusPill,
     TypeIcon,
 } from '@/components/tickets/pills';
-import { ticketUrl } from '@/components/tickets/ticket-card';
+import { BugMeta, ticketUrl } from '@/components/tickets/ticket-card';
 import TicketToolbar from '@/components/tickets/toolbar';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -113,6 +113,9 @@ export default function TicketList({
                                                             <span className="code-chip">
                                                                 {card.key}
                                                             </span>
+                                                            <BugMeta
+                                                                card={card}
+                                                            />
                                                             {card.labels.map(
                                                                 (l) => (
                                                                     <LabelPill

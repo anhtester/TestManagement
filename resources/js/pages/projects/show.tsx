@@ -3,6 +3,8 @@ import { Boxes, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import Progress from '@/components/runs/progress';
+import type { OpenBugs, ProjectProgress } from '@/components/runs/progress';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -186,10 +188,16 @@ export default function ProjectShow({
     project,
     modules,
     can,
+    progress,
+    coverage,
+    bugs,
 }: {
     project: ProjectSummary;
     modules: ModuleRow[];
     can: ProjectAbilities;
+    progress: ProjectProgress | null;
+    coverage: { total: number; covered: number } | null;
+    bugs: OpenBugs;
 }) {
     const t = useT();
 
@@ -197,6 +205,12 @@ export default function ProjectShow({
         <>
             <Head title={`${project.code} · ${project.name}`} />
             <ProjectLayout project={project} can={can}>
+                <Progress
+                    project={project.code}
+                    progress={progress}
+                    coverage={coverage}
+                    bugs={bugs}
+                />
                 {can.update && (
                     <section className="card grid gap-5">
                         <Heading

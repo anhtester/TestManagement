@@ -21,7 +21,8 @@ import type { FileReport, ImportFile, ImportResult } from '@/types/import';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 /** File không có một trong các cột này thì chắc chắn không có gì để nhập: khỏi gửi lên server */
-const HAS_TABLE = /TC ID|REQ ID|Story ID|Assumption tạm|Tóm tắt thay đổi/;
+const HAS_TABLE =
+    /TC ID|REQ ID|Story ID|Assumption tạm|Tóm tắt thay đổi|^# \[BUG\]|Mã bug/m;
 
 const isExcel = (name: string) => /\.xlsx$/i.test(name);
 

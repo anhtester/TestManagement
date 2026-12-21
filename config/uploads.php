@@ -16,6 +16,9 @@ return [
     'attachments_per_request' => 10,
     'image_max_pixels' => 24_000_000,
 
+    // Evidence tải lên từng khúc cỡ này, để hosting giới hạn mỗi lần gửi vài MB vẫn nhận được file 10 MB
+    'chunk_kb' => (int) env('UPLOAD_CHUNK_KB', 1024),
+
     // Đĩa lưu: "local" = storage/app/private, ngoài webroot, chỉ phục vụ qua URL ký có hạn
     'disk' => 'local',
 

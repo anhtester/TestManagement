@@ -1,4 +1,5 @@
 import type { Level, Platform, RequirementStatus } from '@/types/asset';
+import type { Outcome, RunStats, Severity } from '@/types/run';
 
 export const TICKET_TYPES = [
     'epic',
@@ -33,7 +34,9 @@ export type LabelColor =
     | 'pink'
     | 'orange'
     | 'amber'
-    | 'red';
+    | 'red'
+    /** màu tự chọn */
+    | `#${string}`;
 export type TicketLabel = { id: number; name: string; color: LabelColor };
 export type EpicRef = {
     id: number;
@@ -59,6 +62,10 @@ export type Card = {
     /** [đã xong, tổng số] */
     subtasks: [number, number];
     can_move: boolean;
+    /** chỉ có ở Bug */
+    severity: Severity | null;
+    /** bug do AI mở, chưa ai xác nhận */
+    unconfirmed: boolean;
 };
 
 export type TicketAttachment = {
@@ -119,6 +126,8 @@ export type TicketComment = {
 
 /** Phần kiểm thử của ticket; null: không áp dụng hoặc không được xem */
 export type Testing = {
+    /** kết quả gần nhất của mọi test case thuộc Story */
+    results: Omit<RunStats, 'untested'> | null;
     requirements:
         | {
               id: number;
@@ -126,6 +135,7 @@ export type Testing = {
               title: string | null;
               status: RequirementStatus;
               test_cases: number;
+              results: Omit<RunStats, 'untested'>;
           }[]
         | null;
     test_cases:
@@ -136,6 +146,7 @@ export type Testing = {
               priority: Level | null;
               platform: Platform;
               deprecated: boolean;
+              last: Outcome | null;
           }[]
         | null;
 } | null;

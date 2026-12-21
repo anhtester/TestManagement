@@ -1,0 +1,376 @@
+import { useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import InputError from '@/components/input-error';
+import SecretWarning from '@/components/tickets/secret-warning';
+import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
+import { useT } from '@/lib/i18n';
+import { RETEST_RESULTS, SEVERITIES } from '@/types/run';
+import type { RetestResult, Severity } from '@/types/run';
+import { PRIORITIES } from '@/types/ticket';
+import type { Member } from '@/types/ticket';
+
+export type BugDraft = {
+    title: string;
+    severity: Severity | '';
+    priority: string;
+    assignee_id: string;
+    environment: string;
+    build: string;
+    steps: string;
+    expected: string;
+    actual: string;
+    test_result_id: number | null;
+};
+
+function BugForm({
+    project,
+    draft,
+    members,
+    onDone,
+}: {
+    project: string;
+    draft: Partial<BugDraft>;
+    members: Member[];
+    onDone: () => void;
+}) {
+    const t = useT();
+    const form = useForm<BugDraft>({
+        title: '',
+        severity: 'major',
+        priority: 'medium',
+        assignee_id: '',
+        environment: '',
+        build: '',
+        steps: '',
+        expected: '',
+        actual: '',
+        test_result_id: null,
+        ...draft,
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+    const submit = (accept = false) => {
+        form.transform((data) => ({
+            ...Object.fromEntries(
+                Object.entries(data).map(([k, v]) => [k, v === '' ? null : v]),
+            ),
+            assignee_id: data.assignee_id ? Number(data.assignee_id) : null,
+            type: 'bug',
+            stay: true,
+            ...(accept ? { accept_secret: true } : {}),
+        }));
+        form.post(`/projects/${project}/tickets`, {
+            preserveScroll: true,
+            onSuccess: onDone,
+        });
+    };
+    const area = (name: 'steps' | 'expected' | 'actual', rows: number) => (
+        <div className="field">
+            <Label htmlFor={`b-${name}`}>{t(`bugs.${name}`)}</Label>
+            <Textarea
+                id={`b-${name}`}
+                rows={rows}
+                maxLength={20000}
+                value={form.data[name]}
+                onChange={(e) => form.setData(name, e.target.value)}
+            />
+            <InputError message={errors[name]} />
+        </div>
+    );
+
+    return (
+        <form
+            className="grid gap-5"
+            onSubmit={(e) => {
+                e.preventDefault();
+                submit();
+            }}
+        >
+            <div className="field">
+                <Label htmlFor="b-title">{t('audit.field.title')}</Label>
+                <Textarea
+                    id="b-title"
+                    rows={1}
+                    autosize
+                    required
+                    maxLength={500}
+                    value={form.data.title}
+                    aria-invalid={errors.title ? true : undefined}
+                    onChange={(e) =>
+                        form.setData(
+                            'title',
+                            e.target.value.replace(/\n+/g, ' '),
+                        )
+                    }
+                />
+                <InputError message={errors.title} />
+            </div>
+            <div className="grid gap-5 sm:grid-cols-3">
+                <div className="field">
+                    <Label htmlFor="b-severity">Severity</Label>
+                    <Combobox
+                        id="b-severity"
+                        value={form.data.severity}
+                        options={SEVERITIES.map((value) => ({
+                            value,
+                            label: t(`bugs.severity.${value}`),
+                        }))}
+                        onChange={(value) =>
+                            form.setData('severity', value as Severity)
+                        }
+                    />
+                </div>
+                <div className="field">
+                    <Label htmlFor="b-priority">
+                        {t('audit.field.priority')}
+                    </Label>
+                    <Combobox
+                        id="b-priority"
+                        value={form.data.priority}
+                        options={PRIORITIES.map((value) => ({
+                            value,
+                            label: t(`assets.level.${value}`),
+                        }))}
+                        onChange={(value) => form.setData('priority', value)}
+                    />
+                </div>
+                <div className="field">
+                    <Label htmlFor="b-assignee">
+                        {t('audit.field.assignee_id')}
+                    </Label>
+                    <Combobox
+                        id="b-assignee"
+                        searchable
+                        value={form.data.assignee_id}
+                        options={[
+                            { value: '', label: t('tickets.unassigned') },
+                            ...members.map((m) => ({
+                                value: String(m.id),
+                                label: m.name,
+                            })),
+                        ]}
+                        onChange={(value) => form.setData('assignee_id', value)}
+                    />
+                </div>
+            </div>
+            {area('steps', 5)}
+            <div className="grid gap-5 sm:grid-cols-2">
+                {area('expected', 3)}
+                {area('actual', 3)}
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+                {(['environment', 'build'] as const).map((name) => (
+                    <div className="field" key={name}>
+                        <Label htmlFor={`b-${name}`}>{t(`bugs.${name}`)}</Label>
+                        <Textarea
+                            rows={1}
+                            autosize
+                            id={`b-${name}`}
+                            maxLength={name === 'build' ? 255 : 500}
+                            value={form.data[name]}
+                            onChange={(e) =>
+                                form.setData(
+                                    name,
+                                    e.target.value.replace(/\n+/g, ' '),
+                                )
+                            }
+                        />
+                        <InputError message={errors[name]} />
+                    </div>
+                ))}
+            </div>
+            <SecretWarning
+                message={errors.secret}
+                disabled={form.processing}
+                onAccept={() => submit(true)}
+            />
+            <DialogFooter className="gap-2">
+                <Button type="button" variant="neutral" onClick={onDone}>
+                    {t('common.cancel')}
+                </Button>
+                <Button disabled={form.processing} data-test="save-bug">
+                    {form.processing && <Spinner />}
+                    {t('bugs.create')}
+                </Button>
+            </DialogFooter>
+        </form>
+    );
+}
+
+/** Mở bug từ kết quả Fail: tự điền test case, lần chạy, bước, expected, actual; evidence đi theo kết quả */
+export function BugDialog({
+    trigger,
+    ...props
+}: {
+    project: string;
+    draft: Partial<BugDraft>;
+    members: Member[];
+    trigger: ReactNode;
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>{trigger}</DialogTrigger>
+            <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-3xl">
+                <DialogTitle>{t('bugs.create')}</DialogTitle>
+                <DialogDescription>{t('bugs.create_help')}</DialogDescription>
+                <BugForm {...props} onDone={() => setOpen(false)} />
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function RetestForm({
+    project,
+    number,
+    resultId,
+    build,
+    initial,
+    onDone,
+}: {
+    project: string;
+    number: number;
+    resultId?: number;
+    build?: string | null;
+    initial?: RetestResult;
+    onDone: () => void;
+}) {
+    const t = useT();
+    const form = useForm({
+        result: initial ?? ('fixed' as RetestResult),
+        build: build ?? '',
+        note: '',
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+    const submit = (accept = false) => {
+        form.transform((data) => ({
+            ...data,
+            build: data.build || null,
+            note: data.note || null,
+            test_result_id: resultId ?? null,
+            ...(accept ? { accept_secret: true } : {}),
+        }));
+        form.post(`/projects/${project}/tickets/${number}/retests`, {
+            preserveScroll: true,
+            onSuccess: onDone,
+        });
+    };
+
+    return (
+        <form
+            className="grid gap-5"
+            onSubmit={(e) => {
+                e.preventDefault();
+                submit();
+            }}
+        >
+            <fieldset className="grid gap-3">
+                <legend className="label mb-2">
+                    {t('bugs.retest_result')}
+                </legend>
+                {RETEST_RESULTS.map((value) => (
+                    <label key={value} className="check-card">
+                        <input
+                            type="radio"
+                            className="tick"
+                            name="retest"
+                            value={value}
+                            checked={form.data.result === value}
+                            data-test={`retest-${value}`}
+                            onChange={() => form.setData('result', value)}
+                        />
+                        <span className="grid gap-0.5">
+                            <strong className="font-semibold">
+                                {t(`bugs.retest.${value}`)}
+                            </strong>
+                            <span className="text-[var(--muted)]">
+                                {t(`bugs.retest.${value}_help`)}
+                            </span>
+                        </span>
+                    </label>
+                ))}
+            </fieldset>
+            <div className="field">
+                <Label htmlFor="r-build">{t('bugs.build')}</Label>
+                <Input
+                    id="r-build"
+                    maxLength={255}
+                    value={form.data.build}
+                    onChange={(e) => form.setData('build', e.target.value)}
+                />
+                <InputError message={errors.build} />
+            </div>
+            <div className="field">
+                <Label htmlFor="r-note">{t('runs.note')}</Label>
+                <Textarea
+                    id="r-note"
+                    rows={3}
+                    maxLength={20000}
+                    value={form.data.note}
+                    onChange={(e) => form.setData('note', e.target.value)}
+                />
+                <InputError message={errors.note} />
+            </div>
+            <SecretWarning
+                message={errors.secret}
+                disabled={form.processing}
+                onAccept={() => submit(true)}
+            />
+            <DialogFooter className="gap-2">
+                <Button type="button" variant="neutral" onClick={onDone}>
+                    {t('common.cancel')}
+                </Button>
+                <Button disabled={form.processing} data-test="save-retest">
+                    {form.processing && <Spinner />}
+                    {t('common.save')}
+                </Button>
+            </DialogFooter>
+        </form>
+    );
+}
+
+/** Ghi kết quả retest của một bug */
+export function RetestDialog({
+    bugKey,
+    trigger,
+    ...props
+}: {
+    bugKey: string;
+    project: string;
+    number: number;
+    resultId?: number;
+    build?: string | null;
+    initial?: RetestResult;
+    trigger: ReactNode;
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>{trigger}</DialogTrigger>
+            <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-xl">
+                <DialogTitle>
+                    {t('bugs.retest_of', { key: bugKey })}
+                </DialogTitle>
+                <DialogDescription>{t('bugs.retest_help')}</DialogDescription>
+                <RetestForm {...props} onDone={() => setOpen(false)} />
+            </DialogContent>
+        </Dialog>
+    );
+}

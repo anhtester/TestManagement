@@ -19,7 +19,8 @@ export type HistoryType =
     | 'requirement'
     | 'test_case'
     | 'work_item'
-    | 'module_note';
+    | 'module_note'
+    | 'test_run';
 
 type HistoryRow = {
     id: number;

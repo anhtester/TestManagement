@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import {
+    DatabaseBackup,
     FolderKanban,
     History,
     LayoutGrid,
@@ -39,6 +40,7 @@ const adminGroup: NavGroup = {
         { title: 'nav.users', href: '/admin/users', icon: Users },
         { title: 'nav.roles', href: '/admin/roles', icon: ShieldCheck },
         { title: 'nav.audit', href: '/admin/audit', icon: History },
+        { title: 'nav.backups', href: '/admin/backups', icon: DatabaseBackup },
     ],
 };
 

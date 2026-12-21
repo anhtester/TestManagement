@@ -59,6 +59,15 @@ class WorkItemController extends Controller
         return $this->result($this->push->comment($project, $request->user()->currentAccessToken(), $request->user(), $this->find($project, $key), $data['body'], 'api', $data['model'] ?? null, $this->key($request)));
     }
 
+    public function retest(Request $request, Project $project, string $key): JsonResponse
+    {
+        $request->validate(['model' => ['nullable', 'string', 'max:100']]);
+
+        return $this->result($this->push->retest(
+            $project, $request->user()->currentAccessToken(), $request->user(), $this->find($project, $key), $request->except('model'), 'api', $request->input('model'), $this->key($request),
+        ));
+    }
+
     private function find(Project $project, string $key): WorkItem
     {
         return WorkItem::query()->forKey($project, $key)->firstOrFail()->setRelation('project', $project);

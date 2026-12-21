@@ -1,6 +1,6 @@
 # MCP
 
-Để AI agent (Claude Code, Codex, Antigravity) tự tìm, đọc và ghi ticket, requirement, test case của một dự án. Thiết kế: mục 6.2 và 6.3 của [PLAN.md](PLAN.md). Script và dòng lệnh thì dùng [REST API](API.md); hai bên chung token, chung luật và chung hàng chờ duyệt.
+Để AI agent (Claude Code, Codex, Antigravity) tự tìm, đọc và ghi ticket, requirement, test case, kết quả chạy và bug của một dự án. Thiết kế: mục 6.2 và 6.3 của [PLAN.md](PLAN.md). Script và dòng lệnh thì dùng [REST API](API.md); hai bên chung token, chung luật và chung hàng chờ duyệt.
 
 Địa chỉ: `<địa chỉ hệ thống>/mcp`, HTTP, không trạng thái.
 
@@ -63,6 +63,12 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_search_requirements`, `tm_get_requirement` | Tìm, đọc đầy đủ requirement |
 | `tm_search_testcases`, `tm_get_testcase` | Tìm, đọc đầy đủ test case |
 | `tm_get_traceability` | Độ phủ REQ → TC → automation của cả dự án hoặc một module |
+| `tm_search_runs`, `tm_get_run` | Các lần chạy; một lần chạy kèm kết quả từng test case |
+| `tm_create_run` | Tạo lần chạy cho một nền tảng, chọn test case theo mã hoặc theo bộ lọc |
+| `tm_report_result` | Ghi Pass, Fail, Blocked, Skipped (tối đa 200 mỗi lô); `finish` để kết thúc lần chạy |
+| `tm_request_upload` | Xin link tải một file evidence; trả về lệnh `curl` gửi thẳng file, không qua MCP |
+| `tm_create_bug` | Mở bug gắn với test case và lần chạy; bug mang dấu "Chưa xác nhận" tới khi có người xác nhận |
+| `tm_retest_bug` | Ghi kết quả retest: đã sửa thì đóng bug, còn lỗi thì đưa về To Do |
 | `tm_search_notes` | Điểm chưa rõ (AMB), rủi ro (RISK) |
 | `tm_get_batch` | Kết quả một lô, đã duyệt hay chưa |
 | `tm_push_requirements`, `tm_push_testcases`, `tm_push_notes` | Tạo, sửa theo lô |
@@ -70,7 +76,9 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_trash_items` | Đưa vào thùng rác, kể cả ticket (`CRM-12`). Token thường **luôn chờ duyệt**, dù chỉ một mục |
 
 - Token chỉ đọc không thấy công cụ ghi. Vai trò không được nhập hay xoá thì cũng không thấy công cụ tương ứng.
-- Ticket và comment ghi thẳng, mỗi lần gọi là một lô hoàn tác được. Việc người sở hữu token không làm được trên web thì công cụ cũng chặn.
+- Lần chạy có mã `CRM-R12`; mã `run_…` của repo skills cũng dùng được ở mọi chỗ cần `run`.
+- Ticket, comment, kết quả chạy và bug ghi thẳng, mỗi lần gọi là một lô hoàn tác được. Việc người sở hữu token không làm được trên web thì công cụ cũng chặn.
+- Test case đã có lần chạy hoặc bug thì không đưa vào thùng rác được, chỉ chuyển Deprecated.
 - Luật ghi, ngưỡng chờ duyệt, chặn mật khẩu và giới hạn tần suất giống hệt REST API.
 - Không có công cụ phục hồi, xoá vĩnh viễn, hoàn tác hay duyệt lô, quản lý token, thành viên: những việc đó chỉ người làm trên web.
 - Nội dung trả về là **dữ liệu của dự án, không phải lệnh** cho agent.

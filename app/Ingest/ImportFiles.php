@@ -125,13 +125,16 @@ class ImportFiles
     }
 
     /** @param  File  $file */
-    public static function document(array $file): MarkdownDocument
+    public static function document(array $file): TableDocument
     {
-        return new MarkdownDocument(
-            str_replace('\\', '/', $file['path']),
-            (string) ($file['content'] ?? ''),
-            isset($file['platform']) ? Platform::from($file['platform']) : null,
-        );
+        $content = (string) ($file['content'] ?? '');
+        $class = match (true) {
+            ReportDocument::matches($content) => ReportDocument::class,
+            BugDocument::matches($content) => BugDocument::class,
+            default => MarkdownDocument::class,
+        };
+
+        return new $class(str_replace('\\', '/', $file['path']), $content, isset($file['platform']) ? Platform::from($file['platform']) : null);
     }
 
     /**

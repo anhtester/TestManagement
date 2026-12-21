@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Projects\AttachmentController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\Projects\ModuleController;
 use App\Http\Controllers\Projects\NoteController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\RequirementController;
+use App\Http\Controllers\Projects\RunController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TicketCommentController;
 use App\Http\Controllers\Projects\TicketController;
@@ -32,7 +35,7 @@ Route::middleware(['guest', 'throttle:10,1'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // Ctrl+K
     Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
@@ -72,6 +75,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('tickets/{number}/watch', [TicketController::class, 'watch'])->whereNumber('number')->name('tickets.watch');
             Route::post('tickets/{number}/links', [TicketController::class, 'link'])->whereNumber('number')->name('tickets.link');
             Route::delete('tickets/{number}/links/{link}', [TicketController::class, 'unlink'])->whereNumber('number')->withoutScopedBindings()->name('tickets.unlink');
+            Route::post('tickets/{number}/confirm', [TicketController::class, 'confirm'])->whereNumber('number')->name('tickets.confirm');
+            Route::post('tickets/{number}/retests', [TicketController::class, 'retest'])->whereNumber('number')->name('tickets.retests');
             Route::post('tickets/{number}/test-cases', [TicketController::class, 'testCase'])->whereNumber('number')->name('tickets.test-cases');
         });
 
@@ -85,6 +90,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->middleware('signed:relative')->withoutScopedBindings()->name('attachments.show');
         Route::get('tickets/{number}', [TicketController::class, 'show'])->whereNumber('number')->name('tickets.show');
+
+        // Lần chạy test: {number} là số trong mã CRM-R12
+        Route::get('runs', [RunController::class, 'index'])->name('runs.index');
+        Route::get('runs/new', [RunController::class, 'create'])->name('runs.create');
+        Route::get('runs/cases', [RunController::class, 'cases'])->middleware('throttle:120,1')->name('runs.cases');
+        Route::get('runs/{number}', [RunController::class, 'show'])->whereNumber('number')->name('runs.show');
+        Route::middleware('throttle:240,1')->group(function () {
+            Route::post('runs', [RunController::class, 'store'])->name('runs.store');
+            Route::patch('runs/{number}', [RunController::class, 'update'])->whereNumber('number')->name('runs.update');
+            Route::delete('runs/{number}', [RunController::class, 'destroy'])->whereNumber('number')->name('runs.destroy');
+            Route::post('runs/{number}/status', [RunController::class, 'status'])->whereNumber('number')->name('runs.status');
+            Route::post('runs/{number}/retest', [RunController::class, 'retest'])->whereNumber('number')->name('runs.retest');
+            Route::post('runs/{number}/cases', [RunController::class, 'addCases'])->whereNumber('number')->name('runs.add-cases');
+            Route::post('runs/{number}/assign', [RunController::class, 'assign'])->whereNumber('number')->name('runs.assign');
+            Route::patch('runs/{number}/results/{result}', [RunController::class, 'record'])->whereNumber(['number', 'result'])->name('runs.record');
+            Route::delete('runs/{number}/results/{result}', [RunController::class, 'removeCase'])->whereNumber(['number', 'result'])->name('runs.remove-case');
+            Route::post('runs/{number}/results/{result}/evidence', [RunController::class, 'evidence'])->whereNumber(['number', 'result'])->name('runs.evidence');
+        });
 
         Route::post('labels', [LabelController::class, 'store'])->name('labels.store');
         Route::patch('labels/{label}', [LabelController::class, 'update'])->withoutScopedBindings()->name('labels.update');
@@ -139,6 +162,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
         Route::patch('roles/{role}', [RoleController::class, 'rename'])->name('roles.rename');
         Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+        Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
+        Route::post('backups', [BackupController::class, 'store'])->middleware('throttle:6,1')->name('backups.store');
+        Route::get('backups/{name}', [BackupController::class, 'download'])->name('backups.download');
+        Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('audit/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit.export');
     });

@@ -2,6 +2,8 @@
 
 namespace App\Mcp\Tools;
 
+use App\Enums\Resolution;
+use App\Enums\Severity;
 use App\Ingest\TicketPushService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Arr;
@@ -24,6 +26,13 @@ class UpdateWorkItem extends TmTicketTool
             'title' => $schema->string(),
             ...array_map(fn ($type) => $type->nullable(), Arr::except($this->fields($schema), ['status'])),
             'status' => $this->fields($schema)['status'],
+            // chỉ ticket loại Bug
+            'severity' => $schema->string()->enum(Severity::class)->nullable()->description('Bugs only.'),
+            'resolution' => $schema->string()->enum(Resolution::class)->nullable()->description('Bugs only: how it was settled.'),
+            ...array_map(fn (string $text) => $schema->string()->nullable()->description($text), [
+                'steps' => 'Bugs only. Markdown.', 'expected' => 'Bugs only.', 'actual' => 'Bugs only.', 'environment' => 'Bugs only.', 'build' => 'Bugs only.',
+                'tc_id' => 'Bugs only: the test case that failed.', 'run' => 'Bugs only: the run where it failed.',
+            ]),
             ...$this->common($schema),
         ];
     }

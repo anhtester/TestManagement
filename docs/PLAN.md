@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đã xong phần chính của giai đoạn 1, 2 và 3 (21-12-2026); kế tiếp là giai đoạn 4. Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đã xong phần chính của giai đoạn 1, 2, 3 và 4 (21-12-2026); kế tiếp là giai đoạn 5. Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -72,6 +72,8 @@ Requirement và test case vào hệ thống bằng ba đường, **cùng một b
 
 **Quy tắc khi nhập Markdown** (mã ở `app/Ingest/`):
 
+- `execution_report.md` và `BUG_*.md` nhập cùng màn này: run nhận ra bằng Run ID, kết quả bằng TC ID, bug bằng mã `BUG_…`. Giờ trong báo cáo hiểu là giờ `APP_LOCAL_TIMEZONE`. Bug đã có thì chỉ nội dung theo file; trạng thái, priority, người phụ trách do người làm giữ, trừ khi file có thêm dòng retest.
+- Ảnh và video không nằm trong Markdown: tải ở màn lần chạy ("Tải nhiều evidence" ghép theo mã TC trong tên file).
 - Nhận theo **cột của bảng**, không theo tên file: requirement còn nằm ở `stories/story_*.md` và file index, test case còn nằm ở `parts/part_*.md`. Chọn cả thư mục `docs/` thì chỉ lấy phần có namespace của project.
 - Tên Story lấy từ bảng "Phân rã Epic / Story"; tên ở tiêu đề mục chỉ dùng khi chưa có Story đó, vì mỗi nền tảng đặt tiêu đề một kiểu.
 - Module chưa có thì tạo theo prefix, nếu người nhập có quyền quản lý module.
@@ -168,7 +170,7 @@ Ba điểm then chốt:
 | Dòng bảng test case | `test_cases` + `test_case_versions` | Nhiều-nhiều với requirements; lưu nền tảng, nhóm, vòng, tags |
 | Checklist | `checklists` + `checklist_items` | Snapshot, không sửa tại chỗ |
 | Mốc release, test plan | `milestones`, `test_plans` | Tiêu chí exit có cấu trúc |
-| `run_<timestamp>` | `test_runs` + `test_results` | Mỗi run một nền tảng; lưu agent, model, runner, người sở hữu |
+| `run_<timestamp>` | `test_runs` + `test_results` | Mỗi run một nền tảng, mã hiển thị `<PROJECT>-R<số>`, mã gốc ở `external_code`. Lịch sử chấm nằm ở audit log của run |
 | `evidence/`, `video/` | `attachments` | Đa hình: gắn vào kết quả từng TC, ticket, comment |
 | `BUG_<module>_<ts>_<TC_ID>` | `work_items` (`type = bug`) + `bug_details` + `bug_retests` | Mã gốc lưu ở `external_code`. Evidence chỉ liên kết, không nhân bản |
 | Kết quả automation | `automation_results` | Nối theo `testId` |
@@ -344,7 +346,7 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 
 ### 6.3. Công cụ MCP
 
-Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket đã có, run và bug ở giai đoạn 4, runner ở giai đoạn 5.
+Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket, run và bug đã có; runner ở giai đoạn 5.
 
 | Công cụ | Quyền | Mô tả |
 |---|---|---|
@@ -360,7 +362,8 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 | `tm_get_batch` | Đọc | Xem trạng thái và kết quả từng dòng của một lô |
 | `tm_create_run`, `tm_report_result` | Ghi | Tạo run, ghi kết quả từng TC kèm bước fail và ghi chú |
 | `tm_request_upload` | Ghi | Xin URL tải evidence lên, không gửi file qua MCP |
-| `tm_create_bug` | Ghi | Mở ticket loại Bug gắn TC, REQ, run |
+| `tm_create_bug`, `tm_retest_bug` | Ghi | Mở ticket loại Bug gắn TC, run; ghi kết quả retest |
+| `tm_search_runs`, `tm_get_run` | Đọc | Danh sách lần chạy, kết quả từng TC |
 | `tm_next_job`, `tm_update_job` | Runner | Nhận việc và báo tiến độ |
 
 Mọi công cụ ghi đi qua cổng ở mục 6.2. **Không có công cụ phục hồi, xoá vĩnh viễn, hoàn tác lô, duyệt lô, quản lý token hay thành viên.** Plan gốc ghi "MCP không có công cụ xoá": nay có `tm_trash_items` nhưng chỉ đưa vào thùng rác và mặc định chờ duyệt.
@@ -373,7 +376,7 @@ Luồng khi bấm "Chạy" trên web:
 2. Server tạo job trong hàng đợi.
 3. Runner lấy job, gọi agent CLI ở chế độ không tương tác trong thư mục repo skills, với workflow nằm trong danh sách cho phép (ví dụ `/execute-test-cases`).
 4. Agent chạy test bằng Playwright MCP hoặc Appium MCP như hiện tại, ghi kết quả từng TC về hệ thống qua MCP.
-5. Web hiện tiến độ, ảnh và video; TC FAIL do agent báo thành ticket Bug mang cờ nguồn gốc AI, người kiểm tra lại trên Kanban (còn mở ở mục 11).
+5. Web hiện tiến độ, ảnh và video; TC FAIL do agent báo thành ticket Bug mang cờ nguồn gốc AI, mang dấu "Chưa xác nhận" tới khi có người xác nhận.
 
 | Agent | Chạy không tương tác | Cấu hình MCP | Skills |
 |---|---|---|---|
@@ -615,7 +618,8 @@ Mỗi người thấy trong thùng rác đúng những mục mình phục hồi 
 - Xoá Epic / Story không xoá ticket con, REQ, TC; chỉ gỡ liên kết. Xoá ticket cha có Subtask: hỏi lại, Subtask vào thùng rác cùng lúc và phục hồi cùng lúc.
 - Xoá, phục hồi, xoá vĩnh viễn đều ghi audit log. Audit log không bị xoá theo.
 - **API / MCP không bao giờ xoá vĩnh viễn**: chỉ đưa được vào thùng rác (token thường: chờ duyệt). Phục hồi làm trên web.
-- Còn mở: TC đã có lần chạy hoặc bug có được xoá không (mục 11).
+- **TC đã có lần chạy hoặc bug thì không xoá được**, chỉ chuyển Deprecated (mục 11.1, câu 1).
+- Lần chạy cũng vào thùng rác được, kết quả và evidence đi theo.
 
 ## 10. Lộ trình
 
@@ -706,7 +710,7 @@ Các quyết định khác chốt cùng ngày 21-12-2026:
 | Chạy `claude -p` tự động bằng gói thuê bao hay bắt buộc API key | Tài liệu chính thức và hướng dẫn cộng đồng nói khác nhau; runner nên hỗ trợ cả hai |
 | ~~Phiên bản và khả năng của gói MCP cho Laravel~~ Đã xác minh 21-12-2026: `laravel/mcp` 1.4, HTTP không trạng thái, chạy được với Claude Code | Cần chạy được ở chế độ HTTP không trạng thái trên shared hosting. **Phải xong trước giai đoạn 3** vì MCP đề xuất REQ / TC đã kéo lên |
 | Hosting gửi được email (SMTP) | Lời mời tài khoản và đặt lại mật khẩu phụ thuộc email; cần kiểm trước giai đoạn 1 phần quản lý người dùng |
-| Giới hạn tải lên của hosting dự định dùng | App chốt 10 MB / file (`public/.user.ini`, `.htaccess` nâng giới hạn PHP); còn cần xem hosting thật cho phép tới đâu, và video evidence lớn hơn 10 MB thì tải chia khúc hay lưu ngoài |
+| Giới hạn tải lên của hosting dự định dùng | App chốt 10 MB / file (`public/.user.ini`, `.htaccess` nâng giới hạn PHP); còn cần xem hosting thật cho phép tới đâu, evidence đã tải chia khúc 1 MB (`UPLOAD_CHUNK_KB`) nên hosting giới hạn thấp vẫn nhận được file 10 MB; muốn nhận video lớn hơn thì tăng `UPLOAD_MAX_KB` |
 | Hosting có PHP 8.4 và có cho giới hạn quyền MySQL theo bảng | Liên quan câu 2 ở trên và việc khoá `activity_log` |
 | Nhập file Markdown / Excel lớn trên shared hosting | Giới hạn thời gian chạy PHP; có thể phải nhập theo lô qua hàng đợi `database` + cron |
 

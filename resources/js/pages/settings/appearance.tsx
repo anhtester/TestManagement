@@ -4,7 +4,9 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
-import { usePreferences } from '@/hooks/use-preferences';
+import ColorPicker from '@/components/ui/color-picker';
+import { applyPreferences, usePreferences } from '@/hooks/use-preferences';
+import { normHex } from '@/lib/color';
 import { useT } from '@/lib/i18n';
 import { edit as editAppearance } from '@/routes/appearance';
 import type {
@@ -65,12 +67,6 @@ const LOCALES: { id: Locale; label: string }[] = [
 ];
 
 const DENSITIES: Density[] = ['compact', 'default', 'comfortable'];
-
-const normHex = (value: string): string | null => {
-    const v = value.trim().replace(/^#?/, '#').toUpperCase();
-
-    return /^#[0-9A-F]{6}$/.test(v) ? v : null;
-};
 
 export default function Appearance() {
     const t = useT();
@@ -285,13 +281,35 @@ export default function Appearance() {
                                 <label htmlFor="sb-hex">
                                     {t('preferences.sidebar_custom')}
                                 </label>
-                                <span
-                                    className="dot"
-                                    aria-hidden="true"
-                                    style={{
-                                        background:
-                                            normHex(hex) ?? 'transparent',
+                                <ColorPicker
+                                    value={normHex(hex) ?? '#1E3A8A'}
+                                    onChange={(color) => {
+                                        setHex(color);
+                                        // đang kéo: chỉ xem trước, đóng bảng mới lưu
+                                        applyPreferences({
+                                            ...preferences,
+                                            sidebar: color,
+                                        });
                                     }}
+                                    onClose={(color) =>
+                                        normHex(hex) === color &&
+                                        color !== preferences.sidebar &&
+                                        update({ sidebar: color })
+                                    }
+                                    trigger={
+                                        <button
+                                            type="button"
+                                            className="dot"
+                                            aria-label={t('color.open')}
+                                            data-tip={t('color.open')}
+                                            data-test="sidebar-color"
+                                            style={{
+                                                background:
+                                                    normHex(hex) ??
+                                                    'transparent',
+                                            }}
+                                        />
+                                    }
                                 />
                                 <input
                                     className="input"

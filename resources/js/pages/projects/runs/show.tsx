@@ -1,0 +1,777 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    CircleCheck,
+    CirclePlay,
+    ListPlus,
+    Pencil,
+    RotateCcw,
+    Trash2,
+    UserRound,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Fact } from '@/components/asset-browser';
+import { PlatformLabel } from '@/components/asset-pills';
+import ConfirmDialog from '@/components/confirm-dialog';
+import { HistoryList } from '@/components/history-list';
+import LoadState from '@/components/load-state';
+import Markdown from '@/components/markdown';
+import CasePicker from '@/components/runs/case-picker';
+import { BulkEvidence } from '@/components/runs/evidence';
+import {
+    AgentPill,
+    OutcomeIcon,
+    OutcomeLegend,
+    ResultBar,
+    RunStatusPill,
+} from '@/components/runs/pills';
+import RunFields from '@/components/runs/run-fields';
+import type { RunValues } from '@/components/runs/run-fields';
+import RunItemPanel from '@/components/runs/run-item';
+import SecretWarning from '@/components/tickets/secret-warning';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Combobox } from '@/components/ui/combobox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import ProjectLayout from '@/layouts/project-layout';
+import { formatDateTime } from '@/lib/audit';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { matches } from '@/lib/search';
+import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import { OUTCOMES } from '@/types/run';
+import type {
+    Outcome,
+    ResultRow,
+    RunDetail,
+    RunItem,
+    RunStats,
+} from '@/types/run';
+import type { Member, ModuleRef } from '@/types/ticket';
+
+type Props = {
+    project: ProjectSummary;
+    can: ProjectAbilities;
+    run: RunDetail;
+    stats: RunStats;
+    results: ResultRow[];
+    item: RunItem | null;
+    open: string;
+    members: Member[];
+    modules: ModuleRef[];
+};
+
+type Filter = Outcome | 'untested' | '';
+
+function EditDialog({
+    url,
+    run,
+    modules,
+}: {
+    url: string;
+    run: RunDetail;
+    modules: ModuleRef[];
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const form = useForm<RunValues>({
+        name: run.name ?? '',
+        module_id: run.module?.id ?? null,
+        environment: run.environment ?? '',
+        build: run.build ?? '',
+        device: run.device ?? '',
+        note: run.note ?? '',
+    });
+    const errors = form.errors as Record<string, string | undefined>;
+    const submit = (accept = false) => {
+        form.transform((data) => ({
+            ...data,
+            ...(accept ? { accept_secret: true } : {}),
+        }));
+        form.patch(url, {
+            preserveScroll: true,
+            onSuccess: () => setOpen(false),
+        });
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button variant="outline" data-test="edit-run">
+                    <Pencil />
+                    {t('tickets.edit')}
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
+                <DialogTitle>{t('runs.edit', { key: run.key })}</DialogTitle>
+                <DialogDescription>{t('runs.edit_help')}</DialogDescription>
+                <form
+                    className="grid gap-5"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        submit();
+                    }}
+                >
+                    <RunFields
+                        values={form.data}
+                        errors={errors}
+                        modules={modules}
+                        onChange={(next) =>
+                            form.setData((d) => ({ ...d, ...next }))
+                        }
+                    />
+                    <SecretWarning
+                        message={errors.secret}
+                        disabled={form.processing}
+                        onAccept={() => submit(true)}
+                    />
+                    <DialogFooter className="gap-2">
+                        <Button
+                            type="button"
+                            variant="neutral"
+                            onClick={() => setOpen(false)}
+                        >
+                            {t('common.cancel')}
+                        </Button>
+                        <Button disabled={form.processing}>
+                            {t('common.save')}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function AddCasesDialog({
+    project,
+    run,
+    url,
+    modules,
+}: {
+    project: string;
+    run: RunDetail;
+    url: string;
+    modules: ModuleRef[];
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const [ids, setIds] = useState<Set<number>>(new Set());
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                setOpen(next);
+                setIds(new Set());
+            }}
+        >
+            <DialogTrigger asChild>
+                <Button variant="outline" data-test="add-cases">
+                    <ListPlus />
+                    {t('runs.add_cases')}
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-3xl">
+                <DialogTitle>{t('runs.add_cases')}</DialogTitle>
+                <DialogDescription>
+                    {t('runs.choose_cases_help')}
+                </DialogDescription>
+                <CasePicker
+                    project={project}
+                    platform={run.platform}
+                    modules={modules}
+                    exclude={run.id}
+                    value={ids}
+                    onChange={setIds}
+                />
+                <DialogFooter className="gap-2">
+                    <Button variant="neutral" onClick={() => setOpen(false)}>
+                        {t('common.cancel')}
+                    </Button>
+                    <Button
+                        disabled={ids.size === 0}
+                        onClick={() =>
+                            router.post(
+                                `${url}/cases`,
+                                { test_cases: [...ids] },
+                                {
+                                    preserveScroll: true,
+                                    preserveState: true,
+                                    onSuccess: () => setOpen(false),
+                                },
+                            )
+                        }
+                    >
+                        {t('tickets.add')}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Hàng đợi bên trái: lọc theo kết quả, tìm, tích nhiều mục để giao một lần */
+function Queue({
+    rows,
+    all,
+    filter,
+    setFilter,
+    q,
+    setQ,
+    open,
+    stats,
+    members,
+    assignable,
+    onAssign,
+    onOpen,
+}: {
+    rows: ResultRow[];
+    all: ResultRow[];
+    filter: Filter;
+    setFilter: (filter: Filter) => void;
+    q: string;
+    setQ: (q: string) => void;
+    open: string;
+    stats: RunStats;
+    members: Member[];
+    assignable: boolean;
+    onAssign: (ids: number[], assignee: number | null) => void;
+    onOpen: (key: string) => void;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const [picking, setPicking] = useState(false);
+    const [picked, setPicked] = useState<Set<number>>(new Set());
+    const list = useRef<HTMLUListElement>(null);
+
+    // mục đang mở luôn nằm trong tầm nhìn của hàng đợi
+    useEffect(() => {
+        list.current
+            ?.querySelector('[aria-current=true]')
+            ?.scrollIntoView({ block: 'nearest' });
+    }, [open]);
+
+    const visible = rows.map((r) => r.id);
+    const allPicked =
+        visible.length > 0 && visible.every((id) => picked.has(id));
+
+    return (
+        <aside className="card run__queue" aria-label={t('runs.queue')}>
+            <div className="field">
+                <Label htmlFor="queue-q" className="sr-only">
+                    {t('common.search')}
+                </Label>
+                <Input
+                    id="queue-q"
+                    type="search"
+                    value={q}
+                    placeholder={t('assets.search_test_cases')}
+                    onChange={(e) => setQ(e.target.value)}
+                />
+            </div>
+            <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label={t('runs.result')}
+            >
+                <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={filter === ''}
+                    onClick={() => setFilter('')}
+                >
+                    {t('audit.all')} {formatNumber(all.length, locale)}
+                </button>
+                {(['untested', ...OUTCOMES] as const)
+                    .filter((o) => stats[o] > 0)
+                    .map((o) => (
+                        <button
+                            key={o}
+                            type="button"
+                            className="chip"
+                            data-test={`queue-${o}`}
+                            aria-pressed={filter === o}
+                            onClick={() => setFilter(filter === o ? '' : o)}
+                        >
+                            {t(`runs.outcome.${o}`)}{' '}
+                            {formatNumber(stats[o], locale)}
+                        </button>
+                    ))}
+            </div>
+            {assignable && (
+                <div className="grid gap-2">
+                    <Button
+                        variant={picking ? 'accent' : 'outline'}
+                        size="sm"
+                        className="justify-self-start"
+                        aria-pressed={picking}
+                        data-test="pick-mode"
+                        onClick={() => {
+                            setPicking((p) => !p);
+                            setPicked(new Set());
+                        }}
+                    >
+                        <UserRound />
+                        {t('runs.assign')}
+                    </Button>
+                    {picking && (
+                        <>
+                            <label className="check">
+                                <Checkbox
+                                    checked={allPicked}
+                                    onCheckedChange={() =>
+                                        setPicked(
+                                            new Set(allPicked ? [] : visible),
+                                        )
+                                    }
+                                />
+                                <span>
+                                    {t('runs.select_all', {
+                                        count: formatNumber(
+                                            visible.length,
+                                            locale,
+                                        ),
+                                    })}
+                                </span>
+                            </label>
+                            {picked.size > 0 && (
+                                <>
+                                    <label
+                                        htmlFor="queue-assignee"
+                                        className="sr-only"
+                                    >
+                                        {t('runs.assignee')}
+                                    </label>
+                                    <Combobox
+                                        id="queue-assignee"
+                                        searchable
+                                        value=""
+                                        placeholder={t('runs.assign_to', {
+                                            count: picked.size,
+                                        })}
+                                        options={[
+                                            ...members.map((m) => ({
+                                                value: String(m.id),
+                                                label: m.name,
+                                            })),
+                                            {
+                                                value: 'none',
+                                                label: t('tickets.unassigned'),
+                                            },
+                                        ]}
+                                        onChange={(id) => {
+                                            onAssign(
+                                                [...picked],
+                                                id === 'none'
+                                                    ? null
+                                                    : Number(id),
+                                            );
+                                            setPicking(false);
+                                            setPicked(new Set());
+                                        }}
+                                    />
+                                </>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
+            {rows.length === 0 ? (
+                <div className="empty">{t('assets.no_match')}</div>
+            ) : (
+                <ul ref={list} className="run__list" data-test="queue">
+                    {rows.map((r) => (
+                        <li key={r.id} className="flex items-start gap-2">
+                            {picking && (
+                                <span className="pt-3 pl-1">
+                                    <Checkbox
+                                        checked={picked.has(r.id)}
+                                        aria-label={r.key}
+                                        onCheckedChange={(on) =>
+                                            setPicked((s) => {
+                                                const next = new Set(s);
+
+                                                if (on === true) {
+                                                    next.add(r.id);
+                                                } else {
+                                                    next.delete(r.id);
+                                                }
+
+                                                return next;
+                                            })
+                                        }
+                                    />
+                                </span>
+                            )}
+                            <button
+                                type="button"
+                                className="run__row"
+                                aria-current={
+                                    r.key === open ? 'true' : undefined
+                                }
+                                data-key={r.key}
+                                onClick={() => onOpen(r.key)}
+                            >
+                                <OutcomeIcon result={r.result} />
+                                <span className="grid min-w-0 gap-0.5">
+                                    <span className="font-mono [overflow-wrap:anywhere]">
+                                        {r.key}
+                                    </span>
+                                    <Markdown inline text={r.title} />
+                                    {r.assignee && (
+                                        <span className="text-[var(--muted)]">
+                                            {r.assignee.name}
+                                        </span>
+                                    )}
+                                </span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </aside>
+    );
+}
+
+export default function RunShow({
+    project,
+    can,
+    run,
+    stats,
+    results,
+    item,
+    open,
+    members,
+    modules,
+}: Props) {
+    const t = useT();
+    const locale = useLocale();
+    const base = `/projects/${project.code}/runs`;
+    const url = `${base}/${run.number}`;
+    const [filter, setFilter] = useState<Filter>('');
+    const [q, setQ] = useState('');
+    /** Mục đang tải: ẩn mục cũ đi để không chấm nhầm vào nó khi bấm phím nhanh */
+    const [target, setTarget] = useState<string | null>(null);
+    const current = target ?? open;
+    /** Đang lưu kết quả: chờ xong mới làm việc khác, vì lượt gửi sau sẽ cắt ngang lượt đang gửi */
+    const [saving, setSaving] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [showHistory, setShowHistory] = useState(false);
+    const isOpen = run.status === 'open';
+    const rows = results.filter(
+        (r) =>
+            (filter === '' || (r.result ?? 'untested') === filter) &&
+            matches(q, `${r.key} ${r.title ?? ''} ${r.assignee?.name ?? ''}`),
+    );
+
+    const openItem = (key: string, replace = open !== '') => {
+        if (saving) {
+            return;
+        }
+
+        setTarget(key);
+        router.get(
+            url,
+            { open: key },
+            {
+                only: ['item', 'open'],
+                preserveState: true,
+                preserveScroll: true,
+                replace,
+                onFinish: () => setTarget((now) => (now === key ? null : now)),
+            },
+        );
+    };
+    const move = (step: 1 | -1) => {
+        const index = rows.findIndex((r) => r.key === current);
+        const next = rows[index + step];
+
+        if (next) {
+            openItem(next.key);
+        }
+    };
+    const nextUntested = () => {
+        const index = results.findIndex((r) => r.key === current);
+        const next = [
+            ...results.slice(index + 1),
+            ...results.slice(0, index),
+        ].find((r) => r.result === null);
+
+        if (next) {
+            openItem(next.key);
+        }
+    };
+
+    // màn rộng: mở sẵn mục đầu tiên chưa chạy, khỏi phải bấm
+    const openFirst = () => {
+        const start = results.find((r) => r.result === null) ?? results[0];
+
+        if (start && window.matchMedia('(min-width: 1024px)').matches) {
+            openItem(start.key, true);
+        }
+    };
+    const first = useRef(openFirst);
+    useEffect(() => {
+        first.current = openFirst;
+    });
+    useEffect(() => {
+        if (open === '') {
+            first.current();
+        }
+    }, [open, run.id]);
+
+    const toRetest = stats.fail + stats.blocked;
+
+    return (
+        <>
+            <Head title={`${run.key} ${run.name ?? ''}`} />
+            <ProjectLayout project={project} can={can} back={base}>
+                <section className="card grid gap-5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span className="code-chip">{run.key}</span>
+                        <RunStatusPill status={run.status} />
+                        <PlatformLabel platform={run.platform} />
+                        {run.external_code && (
+                            <span className="font-mono text-[var(--muted)]">
+                                {run.external_code}
+                            </span>
+                        )}
+                        {run.source === 'ai' && <AgentPill agent={run.agent} />}
+                    </div>
+                    <h2 className="text-2xl font-bold break-words">
+                        {run.name}
+                    </h2>
+                    <div className="grid gap-2">
+                        <ResultBar stats={stats} />
+                        <OutcomeLegend stats={stats} />
+                    </div>
+                    <dl className="facts facts-roomy">
+                        {run.module && (
+                            <Fact label={t('assets.module')}>
+                                {run.module.name}
+                            </Fact>
+                        )}
+                        {(['environment', 'device', 'build'] as const).map(
+                            (name) =>
+                                run[name] && (
+                                    <Fact key={name} label={t(`runs.${name}`)}>
+                                        <Markdown inline text={run[name]} />
+                                    </Fact>
+                                ),
+                        )}
+                        <Fact label={t('runs.executor')}>
+                            {run.executor ?? run.creator ?? '—'}
+                        </Fact>
+                        {run.started_at && (
+                            <Fact label={t('runs.started_at')}>
+                                {formatDateTime(run.started_at, locale)}
+                            </Fact>
+                        )}
+                        {run.finished_at && (
+                            <Fact label={t('runs.finished_at')}>
+                                {formatDateTime(run.finished_at, locale)}
+                            </Fact>
+                        )}
+                        {run.retest_of && (
+                            <Fact label={t('runs.retest_of')}>
+                                <Link
+                                    className="text-link font-mono"
+                                    href={`${base}/${run.retest_of.number}`}
+                                >
+                                    {run.retest_of.key}
+                                </Link>
+                            </Fact>
+                        )}
+                        {run.note && (
+                            <Fact label={t('runs.note')} wide>
+                                <Markdown text={run.note} />
+                            </Fact>
+                        )}
+                    </dl>
+                    <div className="flex flex-wrap gap-3">
+                        {can.manageRuns && (
+                            <Button
+                                variant="ghost-danger"
+                                data-test="delete-run"
+                                onClick={() => setDeleting(true)}
+                            >
+                                <Trash2 />
+                                {t('common.delete')}
+                            </Button>
+                        )}
+                        <Button
+                            variant="ghost"
+                            aria-expanded={showHistory}
+                            onClick={() => setShowHistory((s) => !s)}
+                        >
+                            {t('audit.history')}
+                        </Button>
+                        <span className="ml-auto flex flex-wrap justify-end gap-3">
+                            {can.manageRuns && (
+                                <>
+                                    <EditDialog
+                                        key={run.name}
+                                        url={url}
+                                        run={run}
+                                        modules={modules}
+                                    />
+                                    {isOpen && (
+                                        <AddCasesDialog
+                                            project={project.code}
+                                            run={run}
+                                            url={url}
+                                            modules={modules}
+                                        />
+                                    )}
+                                    <BulkEvidence
+                                        project={project.code}
+                                        run={run.number}
+                                        results={results}
+                                    />
+                                    {toRetest > 0 && (
+                                        <Button
+                                            variant="outline"
+                                            data-test="retest-run"
+                                            disabled={saving}
+                                            onClick={() =>
+                                                router.post(
+                                                    `${url}/retest`,
+                                                    {},
+                                                    // lần chạy mới: bỏ bộ lọc, mục đang mở của lần cũ
+                                                    { preserveState: false },
+                                                )
+                                            }
+                                        >
+                                            <RotateCcw />
+                                            {t('runs.retest', {
+                                                count: toRetest,
+                                            })}
+                                        </Button>
+                                    )}
+                                    <Button
+                                        variant={isOpen ? 'success' : 'outline'}
+                                        data-test="toggle-status"
+                                        disabled={saving}
+                                        onClick={() =>
+                                            router.post(
+                                                `${url}/status`,
+                                                {
+                                                    status: isOpen
+                                                        ? 'done'
+                                                        : 'open',
+                                                },
+                                                {
+                                                    preserveScroll: true,
+                                                    preserveState: true,
+                                                },
+                                            )
+                                        }
+                                    >
+                                        {isOpen ? (
+                                            <CircleCheck />
+                                        ) : (
+                                            <CirclePlay />
+                                        )}
+                                        {t(
+                                            isOpen
+                                                ? 'runs.finish'
+                                                : 'runs.reopen',
+                                        )}
+                                    </Button>
+                                </>
+                            )}
+                        </span>
+                    </div>
+                    {showHistory && (
+                        <HistoryList
+                            projectCode={project.code}
+                            type="test_run"
+                            id={run.id}
+                        />
+                    )}
+                </section>
+                {results.length === 0 ? (
+                    <section className="card">
+                        <div className="empty">{t('runs.no_cases')}</div>
+                    </section>
+                ) : (
+                    <div className="run">
+                        <Queue
+                            rows={rows}
+                            all={results}
+                            filter={filter}
+                            setFilter={setFilter}
+                            q={q}
+                            setQ={setQ}
+                            open={current}
+                            stats={stats}
+                            members={members}
+                            assignable={can.manageRuns && isOpen && !saving}
+                            onAssign={(ids, assignee) =>
+                                router.post(
+                                    `${url}/assign`,
+                                    { results: ids, assignee_id: assignee },
+                                    {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                    },
+                                )
+                            }
+                            onOpen={(key) => openItem(key)}
+                        />
+                        {target !== null && target !== item?.key ? (
+                            <section className="card">
+                                <LoadState
+                                    failed={false}
+                                    error=""
+                                    onRetry={() => undefined}
+                                />
+                            </section>
+                        ) : item ? (
+                            <RunItemPanel
+                                key={`${item.id}-${run.status}`}
+                                project={project.code}
+                                run={run}
+                                item={item}
+                                members={members}
+                                canManage={can.manageRuns}
+                                onMove={move}
+                                onNextUntested={nextUntested}
+                                onSaving={setSaving}
+                            />
+                        ) : (
+                            <section className="card">
+                                <div className="empty">{t('runs.pick')}</div>
+                            </section>
+                        )}
+                    </div>
+                )}
+                {deleting && (
+                    <ConfirmDialog
+                        title={t('runs.delete_title', { key: run.key })}
+                        description={t('runs.delete_help')}
+                        confirm={t('common.delete')}
+                        onClose={() => setDeleting(false)}
+                        onConfirm={() =>
+                            router.delete(url, {
+                                onFinish: () => setDeleting(false),
+                            })
+                        }
+                    />
+                )}
+            </ProjectLayout>
+        </>
+    );
+}
+
+RunShow.layout = {
+    breadcrumbs: [{ title: 'nav.projects', href: '/projects' }],
+};

@@ -157,6 +157,7 @@ class TrashService
                 $model === null => Message::get('not_found'),
                 $model->purged_at !== null => Message::get('purged'),
                 $model->deleted_at !== null => Message::get('already_in_trash'),
+                $model instanceof TestCase && $model->isUsed() => Message::get('has_runs'),
                 default => null,
             };
             $title = $model instanceof TestCase ? $model->scenario : $model?->title;

@@ -2,9 +2,10 @@ import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Link } from '@inertiajs/react';
-import { GripVertical, ListTree, MessageSquare } from 'lucide-react';
+import { Bot, GripVertical, ListTree, MessageSquare } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LevelDot } from '@/components/asset-pills';
+import { SeverityDot } from '@/components/runs/pills';
 import {
     DueDate,
     LabelPill,
@@ -20,6 +21,23 @@ export function ticketUrl(project: string, number: number): string {
     return `/projects/${project}/tickets/${number}`;
 }
 
+/** Mức ảnh hưởng của bug, và dấu "chưa xác nhận" khi bug do AI mở */
+export function BugMeta({ card }: { card: Card }) {
+    const t = useT();
+
+    return (
+        <>
+            {card.unconfirmed && (
+                <span className="pill pill-no-dot pill-amber">
+                    <Bot className="size-4 shrink-0" aria-hidden="true" />
+                    {t('bugs.unconfirmed')}
+                </span>
+            )}
+            {card.severity && <SeverityDot severity={card.severity} />}
+        </>
+    );
+}
+
 /** Nhãn, priority, hạn, số comment, số Subtask: chỉ hiện thứ nào có */
 export function CardMeta({ card }: { card: Card }) {
     const t = useT();
@@ -27,6 +45,7 @@ export function CardMeta({ card }: { card: Card }) {
 
     return (
         <>
+            <BugMeta card={card} />
             {card.priority && <LevelDot level={card.priority} />}
             <DueDate card={card} />
             {total > 0 && (

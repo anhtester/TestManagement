@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Enums\Platform;
 use App\Enums\Priority;
+use App\Enums\Resolution;
+use App\Enums\RetestResult;
+use App\Enums\Severity;
 use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
+use App\Models\BugRetest;
 use App\Models\Label;
 use App\Models\Module;
 use App\Models\Project;
@@ -16,6 +21,7 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
 use App\Models\WorkItemLink;
+use App\Queries\LatestResults;
 use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
 use App\Support\Search;
@@ -27,6 +33,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,6 +48,9 @@ class TicketController extends Controller
     private const BACKLOG_LIMIT = 500;
 
     private const PER_PAGE = 50;
+
+    /** Trường chữ tự do: quét mật khẩu, token trước khi lưu */
+    private const TEXTS = ['title' => 1, 'description' => 1, 'environment' => 1, 'build' => 1, 'steps' => 1, 'expected' => 1, 'actual' => 1];
 
     public function __construct(private WorkItemService $tickets) {}
 
@@ -122,6 +133,7 @@ class TicketController extends Controller
             'links' => fn () => $this->links($item),
             'comments' => fn () => $this->comments($item, $access),
             'testing' => fn () => $this->testing($item, $access),
+            'bug' => fn () => $item->type === WorkItemType::Bug ? $this->bug($item, $access) : null,
             // Epic chọn được cho Story, Task, Bug; ticket cha chọn được cho Subtask thì tìm qua candidates
             'parentOptions' => fn () => $item->type === WorkItemType::Epic || $item->type === WorkItemType::Subtask ? [] : $this->epics($project),
         ]);
@@ -136,7 +148,7 @@ class TicketController extends Controller
             ...$this->rules(),
         ]);
         abort_unless($access->create(WorkItemType::from($data['type'])), 403);
-        TicketText::check($request, ['title' => $data['title'], 'description' => $data['description'] ?? null]);
+        TicketText::check($request, array_intersect_key($data, self::TEXTS));
 
         $item = $this->tickets->create($project, $request->user(), $data, $this->mentions($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('tickets.toast.created', ['key' => $item->key()])]);
@@ -151,9 +163,11 @@ class TicketController extends Controller
         $item = $this->find($project, $number);
         $data = $request->validate(['title' => ['sometimes', 'required', 'string', 'max:500'], ...$this->rules()]);
 
-        abort_unless(array_diff(array_keys($data), ['status', 'mentions']) === [] || $access->edit($item), 403);
+        // kết luận xử lý đi cùng quyền đổi trạng thái (docs/PLAN.md mục 9.1)
+        abort_unless(array_diff(array_keys($data), ['status', 'resolution', 'mentions']) === [] || $access->edit($item), 403);
         abort_unless(! isset($data['status']) || $access->transition($item, WorkItemStatus::from($data['status'])), 403);
-        TicketText::check($request, array_intersect_key($data, ['title' => 1, 'description' => 1]));
+        abort_unless(! array_key_exists('resolution', $data) || $access->transition($item), 403);
+        TicketText::check($request, array_intersect_key($data, self::TEXTS));
 
         $this->tickets->update($item, $request->user(), $data, $this->mentions($request));
 
@@ -197,6 +211,35 @@ class TicketController extends Controller
         $item = $this->find($project, $number);
         $request->validate(['watch' => ['required', 'boolean']]);
         $request->boolean('watch') ? $this->tickets->watch($item, [$request->user()->id]) : $item->watchers()->detach($request->user()->id);
+
+        return back();
+    }
+
+    /** Xác nhận bug do AI mở đúng là lỗi */
+    public function confirm(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        abort_unless($item->type === WorkItemType::Bug && $access->edit($item), 403);
+        $this->tickets->confirmBug($item, $request->user());
+
+        return back();
+    }
+
+    public function retest(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        abort_unless($item->type === WorkItemType::Bug && $access->has('bug.close'), 403);
+        $data = $request->validate([
+            'result' => ['required', Rule::enum(RetestResult::class)],
+            'build' => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:20000'],
+            'test_result_id' => ['nullable', 'integer'],
+        ]);
+        TicketText::check($request, ['note' => $data['note'] ?? null, 'build' => $data['build'] ?? null]);
+        $this->tickets->retest($item, $request->user(), $data);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('tickets.toast.retested', ['key' => $item->key()])]);
 
         return back();
     }
@@ -347,11 +390,11 @@ class TicketController extends Controller
      */
     private function cards(Builder $query, WorkItemAccess $access): array
     {
-        $items = $query->with(['parent', 'assignee', 'labels'])
+        $items = $query->with(['parent', 'assignee', 'labels', 'bug'])
             ->withCount(['comments', 'children as subtasks_count' => fn ($q) => $q->where('type', WorkItemType::Subtask),
                 'children as subtasks_done' => fn ($q) => $q->where('type', WorkItemType::Subtask)->where('status', WorkItemStatus::Done)])
             // mô tả có thể rất dài, thẻ không cần
-            ->get(['id', 'project_id', 'number', 'type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by']);
+            ->get(['id', 'project_id', 'number', 'type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by', 'source']);
 
         return array_values($items->map(fn (WorkItem $i) => $this->card($i, $access))->all());
     }
@@ -377,6 +420,39 @@ class TicketController extends Controller
             'comments' => (int) $item->getAttribute('comments_count'),
             'subtasks' => [(int) $item->getAttribute('subtasks_done'), (int) $item->getAttribute('subtasks_count')],
             'can_move' => $access->transition($item),
+            'severity' => $item->type === WorkItemType::Bug ? $item->bug?->severity?->value : null,
+            'unconfirmed' => $item->type === WorkItemType::Bug && $item->source === 'ai' && $item->bug?->confirmed_at === null,
+        ];
+    }
+
+    /**
+     * Phần riêng của bug: mức ảnh hưởng, môi trường, tái hiện, nơi phát hiện, evidence gốc, lịch sử retest.
+     *
+     * @return array<string, mixed>
+     */
+    private function bug(WorkItem $item, WorkItemAccess $access): array
+    {
+        $bug = $item->bug?->load(['testCase', 'run', 'testResult.attachments', 'confirmer']);
+        $project = $access->project;
+        $sees = $access->has('test_case.view');
+        $values = array_intersect_key($this->tickets->snapshot($item), array_flip(WorkItemService::BUG_FIELDS));
+        $case = $bug?->testCase;
+        $run = $bug?->run;
+
+        return [
+            ...array_diff_key($values, ['test_case_id' => 1, 'test_result_id' => 1]),
+            'test_case' => ! $sees || $case === null ? null : ['id' => $case->id, 'key' => $case->tc_id, 'title' => $case->scenario, 'requirements' => $case->req_ids ?? []],
+            'run' => ! $sees || $run === null ? null : ['number' => $run->number, 'key' => "{$project->code}-R{$run->number}", 'name' => $run->name],
+            'evidence' => $sees && $bug?->testResult !== null ? $bug->testResult->attachments->map(fn (Attachment $a) => $a->present($project, $access->user, false))->all() : [],
+            'confirmed_by' => $bug?->confirmer?->name,
+            'confirmed_at' => $bug?->confirmed_at?->toIso8601String(),
+            'can_retest' => $access->has('bug.close'),
+            'can_resolve' => $access->transition($item),
+            'retests' => $item->retests()->with(['user', 'testResult.run'])->get()->map(fn (BugRetest $r) => [
+                'id' => $r->id, 'result' => $r->result->value, 'build' => $r->build, 'note' => $r->note, 'date' => $r->retested_on->format('Y-m-d'),
+                'by' => $r->user?->name, 'agent' => $r->agent,
+                'run' => $sees && $r->testResult !== null ? ['number' => $r->testResult->run->number, 'key' => "{$project->code}-R{$r->testResult->run->number}"] : null,
+            ])->all(),
         ];
     }
 
@@ -433,15 +509,26 @@ class TicketController extends Controller
         }
 
         $seesCases = $access->has('test_case.view');
+        $requirements = $item->type === WorkItemType::Story && $access->has('requirement.view')
+            ? $item->requirements()->withCount(['testCases' => RequirementQuery::inUse(...)])->orderByRaw('length(req_id)')->orderBy('req_id')->get() : null;
+        // kết quả chạy gần nhất của mọi test case thuộc Story: qua requirement và gắn thẳng
+        $viaRequirements = $requirements === null || ! $seesCases ? collect() : DB::table('requirement_test_case')
+            ->whereIn('requirement_id', $requirements->modelKeys())->whereIn('test_case_id', TestCase::query()->where('is_deprecated', false)->select('id'))->get();
+        $direct = $seesCases ? $item->testCases()->pluck('test_cases.id') : collect();
+        $caseIds = $viaRequirements->pluck('test_case_id')->merge($direct)->map(fn ($id): int => (int) $id)->unique()->values();
+        $latest = $caseIds->isEmpty() ? collect() : LatestResults::for($access->project, array_values($caseIds->all()));
+        $count = fn (Collection $ids): array => [...array_fill_keys(['pass', 'fail', 'blocked', 'skipped'], 0),
+            ...$ids->map(fn ($id) => $latest->get((int) $id)?->result)->filter()->countBy()->all(), 'total' => $ids->count()];
 
         return [
-            'requirements' => $item->type === WorkItemType::Story && $access->has('requirement.view')
-                ? $item->requirements()->withCount(['testCases' => RequirementQuery::inUse(...)])->orderByRaw('length(req_id)')->orderBy('req_id')->get()
-                    ->map(fn (Requirement $r) => ['id' => $r->id, 'key' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value, 'test_cases' => $r->test_cases_count])->all()
-                : null,
+            'results' => $caseIds->isEmpty() ? null : $count($caseIds),
+            'requirements' => $requirements?->map(fn (Requirement $r) => [
+                'id' => $r->id, 'key' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value, 'test_cases' => $r->test_cases_count,
+                'results' => $count($viaRequirements->where('requirement_id', $r->id)->pluck('test_case_id')),
+            ])->all(),
             'test_cases' => $seesCases
                 ? $item->testCases()->orderByRaw('length(tc_id)')->orderBy('tc_id')->get(['test_cases.id', 'tc_id', 'scenario', 'priority', 'platform', 'is_deprecated'])
-                    ->map(fn (TestCase $t) => ['id' => $t->id, 'key' => $t->tc_id, 'title' => $t->scenario, 'priority' => $t->priority?->value, 'platform' => $t->platform->value, 'deprecated' => $t->is_deprecated])->all()
+                    ->map(fn (TestCase $t) => ['id' => $t->id, 'key' => $t->tc_id, 'title' => $t->scenario, 'priority' => $t->priority?->value, 'platform' => $t->platform->value, 'deprecated' => $t->is_deprecated, 'last' => $latest->get($t->id)?->result])->all()
                 : null,
         ];
     }
@@ -459,6 +546,17 @@ class TicketController extends Controller
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'labels' => ['sometimes', 'array', 'max:20'],
             'labels.*' => ['integer'],
+            'severity' => ['sometimes', 'nullable', Rule::enum(Severity::class)],
+            'resolution' => ['sometimes', 'nullable', Rule::enum(Resolution::class)],
+            'platform' => ['sometimes', 'nullable', Rule::enum(Platform::class)],
+            'environment' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'build' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'steps' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'expected' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'actual' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'found_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'test_case_id' => ['sometimes', 'nullable', 'integer'],
+            'test_result_id' => ['sometimes', 'nullable', 'integer'],
             'mentions' => ['sometimes', 'array', 'max:50'],
             'mentions.*' => ['integer'],
         ];

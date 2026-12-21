@@ -108,6 +108,13 @@ class TestCase extends Model
         return $this->hasMany(TestCaseVersion::class)->orderByDesc('version');
     }
 
+    /** Đã có lần chạy hoặc bug: chỉ được chuyển Deprecated, không xoá (docs/PLAN.md mục 11.1, câu 1) */
+    public function isUsed(): bool
+    {
+        return TestResult::query()->where('test_case_id', $this->id)->whereHas('run')->exists()
+            || BugDetail::query()->where('test_case_id', $this->id)->exists();
+    }
+
     /** @return BelongsTo<User, $this> */
     public function deletedBy(): BelongsTo
     {

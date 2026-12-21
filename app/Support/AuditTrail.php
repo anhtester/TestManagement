@@ -11,6 +11,7 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\Role;
 use App\Models\TestCase;
+use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
 use Carbon\CarbonImmutable;
@@ -41,16 +42,22 @@ class AuditTrail
         'work_item' => [
             'created', 'updated', 'deleted', 'restored', 'comment_added', 'comment_updated', 'comment_deleted',
             'attachment_added', 'attachment_removed', 'link_added', 'link_removed', 'test_case_attached', 'test_case_detached',
+            'bug_confirmed', 'bug_retested',
+        ],
+        'test_run' => [
+            'created', 'updated', 'deleted', 'restored', 'result_recorded', 'evidence_added', 'evidence_removed',
+            'run_assigned', 'run_cases_added', 'run_case_removed',
         ],
         'module_note' => ['created', 'updated', 'deleted', 'restored'],
         'trash' => ['restored', 'purged'],
         'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
         'token' => ['token_created', 'token_trusted', 'token_untrusted', 'token_revoked'],
+        'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted'],
         'audit' => ['exported'],
     ];
 
     /** Đối tượng có mã riêng trong project */
-    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class];
+    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class];
 
     /** Giá trị lọc "người làm" cho dòng không gắn tài khoản nào */
     public const SYSTEM = 'system';
@@ -135,6 +142,11 @@ class AuditTrail
                 ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
         }
 
+        if (preg_match('/^([A-Z][A-Z0-9]*)-R(\d{1,9})$/i', $term, $m)) {
+            $subjects[TestRun::class] = TestRun::withTrashed()->where('number', (int) $m[2])
+                ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
+        }
+
         $query->where(function (Builder $q) use ($like, $people, $subjects): void {
             $q->where('event', 'like', $like)
                 ->orWhere('properties', 'like', $like)
@@ -156,7 +168,7 @@ class AuditTrail
     {
         return $query->with([
             'causer',
-            'subject' => fn (MorphTo $morph) => $morph->morphWith([WorkItem::class => ['project' => fn ($q) => $q->withTrashed()]]),
+            'subject' => fn (MorphTo $morph) => $morph->morphWith(array_fill_keys([WorkItem::class, TestRun::class], ['project' => fn ($q) => $q->withTrashed()])),
         ]);
     }
 
@@ -213,6 +225,7 @@ class AuditTrail
             TestCase::class => 'test_case',
             WorkItem::class => 'work_item',
             ModuleNote::class => 'module_note',
+            TestRun::class => 'test_run',
             IngestBatch::class => 'ingest',
             ApiToken::class => 'token',
             default => null,
@@ -237,6 +250,7 @@ class AuditTrail
             $subject instanceof Requirement => $subject->req_id,
             $subject instanceof TestCase => $subject->tc_id,
             $subject instanceof WorkItem => $subject->key(),
+            $subject instanceof TestRun => $subject->key(),
             $subject instanceof ModuleNote => $subject->code,
             // lô gọi qua API không có tên file: dùng mã lô
             $subject instanceof IngestBatch => $subject->file_name !== null ? basename($subject->file_name) : $subject->code,

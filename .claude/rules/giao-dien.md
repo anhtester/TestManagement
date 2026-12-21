@@ -32,7 +32,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 ## Không dùng control của hệ điều hành
 
 - Dropdown = `select[data-tm-select]`, chọn ngày = `input[data-tm-date]`, chọn file = `.file`, ô tick / radio = `.check` / `.tick`, gợi ý = `[data-tip]` (không dùng thuộc tính `title`), hộp xác nhận = `dialog.modal`. Không dùng `input[type=date|color]` hay `<select>` hiện ra.
-- **Dropdown dài phải có ô tìm** (người dùng chốt 21-12-2026): từ 8 lựa chọn, hoặc danh sách tăng theo dữ liệu (người dùng, project, module). Trong app dùng `components/ui/combobox.tsx`; chọn ngày dùng `components/ui/date-picker.tsx`.
+- **Dropdown dài phải có ô tìm** (người dùng chốt 21-12-2026): từ 8 lựa chọn, hoặc danh sách tăng theo dữ liệu (người dùng, project, module). Trong app dùng `components/ui/combobox.tsx`; chọn ngày dùng `components/ui/date-picker.tsx`; chọn màu tuỳ ý dùng `components/ui/color-picker.tsx`.
 - Popover (dropdown, lịch, menu) đặt theo toạ độ màn hình (`position: fixed`), đi theo ô khi trang cuộn, để khung có `overflow` (bảng cuộn ngang) không cắt mất. Phần tử cha không được có `transform` / `filter` — nếu có, popover sẽ bị đặt sai chỗ.
 - Mọi control dùng được bằng bàn phím: mũi tên, Enter, Esc, Tab; nhãn `<label for>` trỏ đúng ô.
 

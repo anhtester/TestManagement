@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\TestCase;
+use App\Models\TestRun;
 use App\Models\WorkItem;
 use App\Policies\TrashPolicy;
 use Illuminate\Auth\Events\Failed;
@@ -35,7 +36,7 @@ class AuditServiceProvider extends ServiceProvider
         Gate::before(fn ($user) => $user?->is_admin ? true : null);
 
         // phục hồi thùng rác dùng chung một policy cho requirement, test case, ticket
-        foreach ([Requirement::class, TestCase::class, WorkItem::class, ModuleNote::class] as $model) {
+        foreach ([Requirement::class, TestCase::class, WorkItem::class, ModuleNote::class, TestRun::class] as $model) {
             Gate::policy($model, TrashPolicy::class);
         }
 

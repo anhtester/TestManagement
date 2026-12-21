@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -148,6 +149,22 @@ class WorkItem extends Model
         return $this->hasMany(Requirement::class, 'story_id');
     }
 
+    /**
+     * Phần riêng của ticket loại Bug
+     *
+     * @return HasOne<BugDetail, $this>
+     */
+    public function bug(): HasOne
+    {
+        return $this->hasOne(BugDetail::class);
+    }
+
+    /** @return HasMany<BugRetest, $this> */
+    public function retests(): HasMany
+    {
+        return $this->hasMany(BugRetest::class)->orderByDesc('retested_on')->orderByDesc('id');
+    }
+
     /** @return BelongsToMany<TestCase, $this> */
     public function testCases(): BelongsToMany
     {
@@ -255,6 +272,8 @@ class WorkItem extends Model
             $this->labels()->detach();
             $this->watchers()->detach();
             $this->testCases()->detach();
+            $this->retests()->delete();
+            $this->bug()->delete();
             self::withTrashed()->where('parent_id', $this->id)->toBase()->update(['parent_id' => null]);
             Requirement::withTrashed()->where('story_id', $this->id)->toBase()->update(['story_id' => null]);
 

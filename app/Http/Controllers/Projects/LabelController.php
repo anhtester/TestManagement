@@ -45,10 +45,12 @@ class LabelController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, Project $project, ?Label $label = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:50', Rule::unique('labels', 'name')->where('project_id', $project->id)->ignore($label?->id)],
-            'color' => ['required', Rule::in(Label::COLORS)],
+            'color' => ['required', 'string', 'regex:/^('.implode('|', Label::COLORS).'|#[0-9A-Fa-f]{6})$/D'],
         ]);
+
+        return [...$data, 'color' => str_starts_with($data['color'], '#') ? strtoupper($data['color']) : $data['color']];
     }
 
     /**

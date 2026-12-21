@@ -23,6 +23,9 @@ Người dùng chốt ngày 21-12-2026, khi đang dựng schema giai đoạn 1:
 
 - Quyền **đổi trạng thái ticket** đang theo đúng tên quyền trên màn Vai trò ("mọi ticket"), nới hơn ma trận 9.1 ở hai ô (QA / BA với Task, BA với Bug); đã báo người dùng ngày 21-12-2026, chưa có ý kiến lại.
 
+- Người dùng muốn các trang quản trị và cá nhân **theo mẫu AnhTester LMS** (21-12-2026, gửi ảnh từng trang): "Audit log" đổi tên thành **Nhật ký hoạt động** (chữ "audit log" trong plan và mã vẫn giữ), thêm trang **Sao lưu dữ liệu** chỉ Admin thấy, nút **Tạo mật khẩu** ở Bảo mật, trang **Thông báo** cá nhân tích chọn từng loại. Cột quốc gia, nhà mạng của IP như LMS chưa làm vì phải gửi IP ra dịch vụ ngoài.
+- Evidence giữ mức **10 MB mỗi file** đã chốt; tải chia khúc chỉ để vượt giới hạn của hosting.
+
 **Why:** người dùng tự quản lý dự án kiểm thử, không có Jira; cần một chỗ duy nhất từ story tới bug.
 
 **How to apply:** kế hoạch chi tiết ở `docs/PLAN.md` (lập lại 21-12-2026 bằng model Fable). Khi lập kế hoạch, người dùng muốn **dùng model Fable** (agent với `model: "fable"`). Xem [[lo-trinh-html]], [[huong-giao-dien]].

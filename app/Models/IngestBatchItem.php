@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,5 +28,15 @@ class IngestBatchItem extends Model
     protected function casts(): array
     {
         return ['before' => 'array'];
+    }
+
+    /** Mục nằm trong thùng rác vì lô tạo ra nó đã bị hoàn tác, không phải vì có người xoá: nhập lại thì được lấy ra. */
+    public static function wasReverted(string $type, int $id, ?CarbonInterface $deletedAt): bool
+    {
+        $item = self::query()->where('entity_type', $type)->where('entity_id', $id)->latest('id')->first();
+        $revertedAt = $item?->result === 'reverted' ? IngestBatch::query()->find($item->ingest_batch_id)?->reverted_at : null;
+
+        // hoàn tác xong mục vẫn còn, sau đó có người xoá: đó là xoá có chủ ý
+        return $revertedAt !== null && $deletedAt !== null && $deletedAt->lessThanOrEqualTo($revertedAt);
     }
 }

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Palette, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, Palette, ShieldCheck, UserRound } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -14,6 +14,11 @@ import type { NavItem } from '@/types';
 const sidebarNavItems: NavItem[] = [
     { title: 'settings.nav.profile', href: edit(), icon: UserRound },
     { title: 'settings.nav.security', href: editSecurity(), icon: ShieldCheck },
+    {
+        title: 'settings.nav.notifications',
+        href: '/settings/notifications',
+        icon: Bell,
+    },
     { title: 'settings.nav.appearance', href: editAppearance(), icon: Palette },
 ];
 

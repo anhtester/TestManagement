@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Queries;
+
+use App\Models\Project;
+use App\Models\TestRun;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Kết quả gần nhất của từng test case, theo lúc chạy (không theo lúc nhập: báo cáo cũ nhập sau vẫn là kết quả cũ).
+ * Lần chạy trong thùng rác không tính.
+ */
+class LatestResults
+{
+    /**
+     * @param  list<int>|null  $caseIds  null: cả project
+     * @return Collection<int, object{test_case_id: int, result: string, executed_at: string|null, run_number: int, result_id: int}> theo id test case
+     */
+    public static function for(Project $project, ?array $caseIds = null): Collection
+    {
+        $latest = [];
+        $rows = DB::table('test_results')->join('test_runs', 'test_runs.id', '=', 'test_results.test_run_id')
+            ->where('test_runs.project_id', $project->id)->whereNull('test_runs.deleted_at')->whereNotNull('test_results.result')
+            ->when($caseIds !== null, fn ($q) => $q->whereIn('test_results.test_case_id', $caseIds))
+            ->orderBy('test_results.executed_at')->orderBy('test_results.id')
+            ->select(['test_results.test_case_id', 'test_results.result', 'test_results.executed_at', 'test_runs.number as run_number', 'test_results.id as result_id']);
+
+        foreach ($rows->cursor() as $row) {
+            $latest[(int) $row->test_case_id] = $row;
+        }
+
+        /** @var Collection<int, object{test_case_id: int, result: string, executed_at: string|null, run_number: int, result_id: int}> */
+        return new Collection($latest);
+    }
+
+    /**
+     * Các lần chạy gần đây của một test case, mới nhất trước.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function history(Project $project, int $caseId, int $limit = 10): array
+    {
+        return array_values(TestRun::query()->where('project_id', $project->id)
+            ->join('test_results', 'test_results.test_run_id', '=', 'test_runs.id')
+            ->where('test_results.test_case_id', $caseId)->whereNotNull('test_results.result')
+            ->orderByDesc('test_results.executed_at')->orderByDesc('test_results.id')->limit($limit)->toBase()
+            ->get(['test_runs.number', 'test_runs.name', 'test_results.result', 'test_results.failed_step', 'test_results.executed_at'])
+            ->map(fn ($r) => [
+                'run' => (int) $r->number, 'key' => "{$project->code}-R{$r->number}", 'name' => $r->name, 'result' => $r->result,
+                'failed_step' => $r->failed_step, 'executed_at' => $r->executed_at === null ? null : now()->parse($r->executed_at)->toIso8601String(),
+            ])->all());
+    }
+}

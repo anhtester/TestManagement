@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Mcp\Tools;
+
+use App\Enums\Platform;
+use App\Ingest\RunPushService;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Arr;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Name;
+
+#[Name('tm_create_run')]
+#[Description('Create a test run for one platform. Choose the test cases with tc_ids, or with filter, or leave both out and add them by reporting results. The key of the new run comes back in results.')]
+class CreateRun extends TmRunTool
+{
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'name' => $schema->string()->description('What is being run, for example "Login · Smoke".')->required(),
+            'platform' => $schema->string()->enum(Platform::class)->required(),
+            'module' => $schema->string()->description('Module prefix, when the run covers one module.'),
+            'environment' => $schema->string()->description('For example the URL under test.'),
+            'build' => $schema->string()->description('Build or version under test.'),
+            'device' => $schema->string()->description('Browser or device.'),
+            'note' => $schema->string()->description('Markdown. Scope, accounts (never passwords), and anything the reader needs.'),
+            'tc_ids' => $schema->array()->items($schema->string())->description('Exact list of test cases.'),
+            'filter' => $schema->object([
+                'module' => $schema->string(), 'priority' => $schema->string()->enum(['critical', 'high', 'medium', 'low']),
+                'tag' => $schema->string()->description('For example @Smoke.'), 'round' => $schema->string()->enum(['V1', 'V2', 'V3', 'V4']),
+                'automation' => $schema->string()->enum(['yes', 'partial', 'no']),
+            ])->description('Take every test case in use that matches. Ignored when tc_ids is given.'),
+            ...$this->common($schema),
+        ];
+    }
+
+    protected function run(Request $request): array
+    {
+        $fields = array_filter(Arr::except($request->all(), ['model', 'idempotency_key']), fn ($value) => $value !== null);
+
+        return $this->write($request, fn (RunPushService $push, ?string $model, ?string $key) => $push->create($this->project(), $this->token(), $this->user(), $fields, 'mcp', $model, $key));
+    }
+}

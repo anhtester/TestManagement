@@ -440,7 +440,7 @@ export function AssetDetail({
     children,
 }: {
     project: string;
-    type: Exclude<HistoryType, 'work_item'>;
+    type: Exclude<HistoryType, 'work_item' | 'test_run'>;
     item: { id: number; key: string; title: string | null; version: number };
     closeUrl: string;
     badges: ReactNode;

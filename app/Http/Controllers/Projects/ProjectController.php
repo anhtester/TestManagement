@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Ingest\ReviewLimits;
 use App\Models\Project;
 use App\Models\User;
+use App\Queries\ProgressQuery;
 use App\Services\MembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,6 +86,11 @@ class ProjectController extends Controller
                     'description' => $m->description, 'requirements_count' => $m->requirements_count, 'test_cases_count' => $m->test_cases_count,
                 ]),
             'can' => $this->abilities($user, $project),
+            // vai trò không được xem test case, requirement thì không thấy số liệu của phần đó
+            'progress' => fn () => $user->can('viewRuns', $project)
+                ? [...ProgressQuery::cases($project), 'runs' => ProgressQuery::recentRuns($project)] : null,
+            'coverage' => fn () => $user->can('viewRequirements', $project) ? ProgressQuery::coverage($project) : null,
+            'bugs' => fn () => ProgressQuery::openBugs($project),
         ]);
     }
 
@@ -133,6 +139,7 @@ class ProjectController extends Controller
             'assignManager' => $user->can('assignManager', $project),
             'viewRequirements' => $user->can('viewRequirements', $project),
             'viewTestCases' => $user->can('viewTestCases', $project),
+            'manageRuns' => $user->can('manageRuns', $project),
             'viewAudit' => $user->can('viewAudit', $project),
             'import' => $user->can('import', $project),
             'tokens' => $user->can('createToken', $project) || $user->can('trustToken', $project),

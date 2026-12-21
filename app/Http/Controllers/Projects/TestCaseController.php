@@ -14,6 +14,7 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
+use App\Queries\LatestResults;
 use App\Queries\TestCaseQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -183,6 +184,7 @@ class TestCaseController extends Controller
             'source_file' => $t->source_file,
             'updated_at' => $t->updated_at?->toIso8601String(),
             'module' => ['prefix' => $t->module->prefix, 'name' => $t->module->name],
+            'runs' => LatestResults::history($project, $t->id),
             'group' => $t->group_code || $t->group_name ? ['code' => $t->group_code, 'name' => $t->group_name] : null,
             // REQ ID ghi trong test case là một phần nội dung nên luôn hiện; tên và link thì cần quyền xem requirement
             'requirements' => collect($t->req_ids ?? [])->merge($linked->keys())->unique()->values()->map(function (string $id) use ($linked, $seesRequirements) {

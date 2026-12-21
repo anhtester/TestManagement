@@ -17,6 +17,7 @@ import {
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
+import { CaseHistory } from '@/components/runs/run-item';
 import { Button } from '@/components/ui/button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
@@ -31,6 +32,7 @@ import type {
     TreeModule,
 } from '@/types/asset';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import type { CaseRun } from '@/types/run';
 
 type Row = {
     id: number;
@@ -64,6 +66,7 @@ type Item = Row & {
         link: boolean;
     }[];
     stories: StoryRef[];
+    runs: CaseRun[];
 };
 
 const LEVELS = ['critical', 'high', 'medium', 'low'];
@@ -231,6 +234,9 @@ function Detail({
                 label={t('audit.field.expected_result')}
                 text={item.expected_result}
             />
+            {item.runs.length > 0 && (
+                <CaseHistory project={project} items={item.runs} />
+            )}
             <dl className="facts border-t border-[var(--border)] pt-4">
                 <Fact label={t('assets.updated_at')}>
                     {formatDateTime(item.updated_at, locale)}

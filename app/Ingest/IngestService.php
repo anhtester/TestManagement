@@ -38,7 +38,7 @@ class IngestService
         'risk' => [ModuleNote::class, 'code'],
     ];
 
-    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets) {}
+    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution) {}
 
     private Project $project;
 
@@ -64,6 +64,9 @@ class IngestService
 
     /** @var array<string, string> REQ ID => mã Story, gộp từ mọi file của lần nhập */
     private array $storyMap = [];
+
+    /** @var array<string, string> mã bug => trạng thái ghi trong danh mục bug */
+    private array $bugStatuses = [];
 
     /**
      * Xem trước: không ghi gì vào cơ sở dữ liệu.
@@ -105,6 +108,7 @@ class IngestService
             foreach ($batch->items()->whereIn('result', ['created', 'updated', 'deleted'])->orderByDesc('id')->get() as $item) {
                 $problem = match (true) {
                     $item->result === 'deleted' => $this->trash->undo($item),
+                    in_array($item->entity_type, ['test_run', 'test_result'], true) => $this->runs->revert($item, $user),
                     isset($item->before['new']) || $item->entity_type === 'comment' => $this->tickets->revert($item, $user),
                     $item->entity_type === 'work_item' => $this->revertStory($item, $user),
                     $item->entity_type === 'change' => $this->revertChange($item),
@@ -163,15 +167,22 @@ class IngestService
     {
         $this->origin = $origin ?? new Origin;
         [$this->project, $this->user, $this->acceptSuspects, $this->write] = [$project, $user, $acceptSuspects, $write];
-        $this->seen = $this->storyMap = [];
+        $this->seen = $this->storyMap = $this->bugStatuses = [];
         $this->load($documents);
 
-        // bảng Story trước (có tên chuẩn), rồi requirement, sau cùng là test case
-        $rank = fn (Document $d) => $d->storyOfRequirement !== [] ? 0 : ($d->requirements !== [] ? 1 : 2);
+        // bảng Story trước (có tên chuẩn), rồi requirement, test case, lần chạy, sau cùng là bug trỏ tới lần chạy
+        $rank = fn (Document $d) => match (true) {
+            $d->bugs !== [] => 4,
+            $d->run !== null => 3,
+            $d->storyOfRequirement !== [] => 0,
+            $d->requirements !== [] => 1,
+            default => 2,
+        };
         usort($documents, fn ($a, $b) => [$rank($a), $a->path] <=> [$rank($b), $b->path]);
 
         foreach ($documents as $document) {
             $this->storyMap += $document->storyOfRequirement;
+            $this->bugStatuses += $document->bugStatuses;
         }
 
         return array_map(
@@ -213,7 +224,7 @@ class IngestService
     {
         $report = [
             'path' => $d->path, 'status' => 'ready', 'message' => null, 'platform' => $d->platform?->value,
-            'needs_platform' => $d->platform === null && $d->testCases !== [],
+            'needs_platform' => $d->platform === null && ($d->testCases !== [] || $d->run !== null),
             'stats' => ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'blocked' => 0],
             'new_modules' => [], 'errors' => $d->errors, 'rows' => [], 'batch' => null,
         ];
@@ -251,15 +262,20 @@ class IngestService
             $items[] = $this->change($change, $d, $batch, $occurrences);
         }
 
+        if ($d->run !== null || $d->bugs !== []) {
+            $this->execution->begin($this->project, $this->user, $this->write, $this->acceptSuspects, $batch, array_keys($this->seen));
+            array_push($items, ...$this->execution->run($d), ...$this->execution->bugs($d, $this->bugStatuses));
+        }
+
         foreach ($items as [$row]) {
             $report['stats'][$row['result']]++;
         }
 
         $report['rows'] = array_column($items, 0);
         // Excel không nói nền tảng nhưng mọi test case đều đã có thì không phải hỏi
-        $report['needs_platform'] = $report['needs_platform'] && array_filter(
+        $report['needs_platform'] = $report['needs_platform'] && ($d->run !== null || array_filter(
             $d->testCases, fn ($entry) => ! isset($this->existing['test_case:'.$entry['key']]) || $d instanceof MarkdownDocument,
-        ) !== [];
+        ) !== []);
         $report['new_modules'] = array_values(array_diff(array_keys($this->modules), array_keys($modulesBefore)));
 
         if ($batch !== null) {
@@ -272,6 +288,8 @@ class IngestService
     public static function kind(Document $d): string
     {
         return match (true) {
+            $d->run !== null => 'execution_report',
+            $d->bugs !== [], $d->bugStatuses !== [] => 'bugs',
             $d->testCases !== [] => 'test_cases',
             $d->requirements !== [] => 'requirements',
             $d->stories !== [] => 'stories',
@@ -302,9 +320,14 @@ class IngestService
     {
         $aboutRequirements = $d->requirements !== [] || $d->stories !== [] || $d->notes !== [] || $d->changes !== [];
 
-        foreach (['requirement' => $aboutRequirements, 'test_case' => $d->testCases !== []] as $type => $has) {
-            if ($has && ! $this->user->canInProject($this->project, $type.'.import')) {
-                return Message::get('denied', ['permission' => __('perm.'.$type.'.import')]);
+        $needs = array_keys(array_filter([
+            'requirement.import' => $aboutRequirements, 'test_case.import' => $d->testCases !== [],
+            'test_run.manage' => $d->run !== null, 'bug.edit' => $d->bugs !== [],
+        ]));
+
+        foreach ($needs as $permission) {
+            if (! $this->user->canInProject($this->project, $permission)) {
+                return Message::get('denied', ['permission' => __('perm.'.$permission)]);
             }
         }
 
@@ -378,7 +401,7 @@ class IngestService
 
             $trashed = $ticket->deleted_at !== null;
 
-            if ($trashed && ! $this->wasReverted('work_item', $ticket)) {
+            if ($trashed && ! IngestBatchItem::wasReverted('work_item', $ticket->id, $ticket->deleted_at)) {
                 return [[...$row, 'result' => 'blocked', 'message' => Message::get('in_trash')], null];
             }
 
@@ -477,7 +500,7 @@ class IngestService
         $trashed = $model?->deleted_at !== null;
 
         // xoá có chủ ý thì không tự sống lại; mục vào thùng rác do hoàn tác lô thì nhập lại được
-        if ($model !== null && $trashed && ! $this->wasReverted($entry['type'], $model)) {
+        if ($model !== null && $trashed && ! IngestBatchItem::wasReverted($entry['type'], $model->id, $model->deleted_at)) {
             return $blocked(Message::get('in_trash'));
         }
 
@@ -639,16 +662,6 @@ class IngestService
         return [$this->modules[$prefix] = $module, null];
     }
 
-    /** Bản ghi nằm trong thùng rác vì lô tạo ra nó đã bị hoàn tác, không phải vì có người xoá. */
-    private function wasReverted(string $type, Requirement|TestCase|ModuleNote|WorkItem $model): bool
-    {
-        $item = IngestBatchItem::query()->where('entity_type', $type)->where('entity_id', $model->id)->latest('id')->first();
-        $revertedAt = $item?->result === 'reverted' ? IngestBatch::query()->find($item->ingest_batch_id)?->reverted_at : null;
-
-        // hoàn tác xong mục vẫn còn, sau đó có người xoá: đó là xoá có chủ ý
-        return $revertedAt !== null && $model->deleted_at !== null && $model->deleted_at->lessThanOrEqualTo($revertedAt);
-    }
-
     private function revertRecord(IngestBatchItem $item, User $user): ?string
     {
         [$class] = self::RECORDS[$item->entity_type];
@@ -664,6 +677,10 @@ class IngestService
 
         // lô tạo mới, hoặc lô đưa từ thùng rác trở lại
         if ($item->version_before === null || ($item->before['trashed'] ?? false)) {
+            if ($model instanceof TestCase && $model->isUsed()) {
+                return Message::get('has_runs');
+            }
+
             $model->moveToTrash($user);
 
             return null;

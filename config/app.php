@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Giờ của nhóm dùng hệ thống: đặt tên bản sao lưu, đọc giờ ghi trong execution_report.md. CSDL vẫn lưu UTC
+    'local_timezone' => env('APP_LOCAL_TIMEZONE', 'Asia/Ho_Chi_Minh'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

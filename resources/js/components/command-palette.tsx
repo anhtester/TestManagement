@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { Command } from 'cmdk';
 import {
     CircleHelp,
+    CirclePlay,
     FileText,
     FolderKanban,
     ListChecks,
@@ -38,6 +39,7 @@ const ICONS: Record<string, LucideIcon> = {
     requirement: FileText,
     test_case: ListChecks,
     work_item: SquareKanban,
+    test_run: CirclePlay,
     ambiguity: CircleHelp,
     risk: ShieldAlert,
 };

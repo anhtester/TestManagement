@@ -1,5 +1,6 @@
 import {
     CircleHelp,
+    CirclePlay,
     Columns3,
     FileClock,
     FileInput,
@@ -45,6 +46,7 @@ export function projectTabs(
             ListChecks,
             can.viewTestCases,
         ),
+        ...tab('/runs', 'projects.tab.runs', CirclePlay, can.viewTestCases),
         ...tab('/members', 'projects.tab.members', Users),
         ...tab('/imports', 'projects.tab.imports', FileInput),
         ...tab('/tokens', 'projects.tab.tokens', KeyRound, can.tokens),

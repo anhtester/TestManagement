@@ -1,23 +1,64 @@
-import { Head, usePage } from '@inertiajs/react';
-import { FolderKanban, ListChecks, Play, Bug } from 'lucide-react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { Bug, FolderKanban, ListChecks, Play } from 'lucide-react';
 import Heading from '@/components/heading';
-import { useT } from '@/lib/i18n';
+import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
+import { Stat } from '@/components/runs/progress';
+import {
+    DueDate,
+    TicketStatusPill,
+    TypeIcon,
+} from '@/components/tickets/pills';
+import { ticketUrl } from '@/components/tickets/ticket-card';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { dashboard } from '@/routes';
+import type { RunStats } from '@/types/run';
+import type { TicketStatus, TicketType } from '@/types/ticket';
 
-/**
- * Tổng quan. Giai đoạn 1 chưa có dữ liệu nghiệp vụ: hiện các ô số liệu ở trạng thái 0
- * và hướng dẫn bước đầu. Số liệu thật nối vào khi có project / test case.
- */
-const STATS = [
-    { key: 'dashboard.stat.projects', icon: FolderKanban, tone: 'tone-blue' },
-    { key: 'dashboard.stat.test_cases', icon: ListChecks, tone: 'tone-teal' },
-    { key: 'dashboard.stat.runs', icon: Play, tone: 'tone-green' },
-    { key: 'dashboard.stat.open_bugs', icon: Bug, tone: 'tone-red' },
-] as const;
+type ProjectRow = {
+    code: string;
+    name: string;
+    /** null: vai trò không được xem test case của dự án này */
+    cases: RunStats | null;
+    open_runs: number | null;
+    open_bugs: number;
+};
 
-export default function Dashboard() {
+type Work = {
+    runs: {
+        project: string;
+        number: number;
+        key: string;
+        name: string | null;
+        count: number;
+    }[];
+    tickets_total: number;
+    tickets: {
+        project: string;
+        number: number;
+        key: string;
+        type: TicketType;
+        title: string | null;
+        status: TicketStatus;
+        due_date: string | null;
+    }[];
+};
+
+/** Tổng quan: số liệu các dự án tôi vào được, và việc đang chờ tôi */
+export default function Dashboard({
+    projects,
+    work,
+}: {
+    projects: ProjectRow[];
+    work: Work;
+}) {
     const t = useT();
+    const locale = useLocale();
     const { auth } = usePage().props;
+    const sum = (pick: (p: ProjectRow) => number) =>
+        formatNumber(
+            projects.reduce((total, p) => total + pick(p), 0),
+            locale,
+        );
 
     return (
         <>
@@ -27,43 +68,178 @@ export default function Dashboard() {
                     title={t('dashboard.greeting', { name: auth.user.name })}
                     description={t('dashboard.description')}
                 />
-
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {STATS.map((stat) => (
-                        <div className="stat" key={stat.key}>
-                            <div className="stat__top">
+                <div className="grid gap-6">
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        <Stat
+                            icon={FolderKanban}
+                            tone="tone-blue"
+                            value={formatNumber(projects.length, locale)}
+                            label={t('dashboard.stat.projects')}
+                            href="/projects"
+                        />
+                        <Stat
+                            icon={ListChecks}
+                            tone="tone-teal"
+                            value={sum((p) => p.cases?.total ?? 0)}
+                            label={t('dashboard.stat.test_cases')}
+                        />
+                        <Stat
+                            icon={Play}
+                            tone="tone-green"
+                            value={sum((p) => p.open_runs ?? 0)}
+                            label={t('dashboard.stat.runs')}
+                        />
+                        <Stat
+                            icon={Bug}
+                            tone="tone-red"
+                            value={sum((p) => p.open_bugs)}
+                            label={t('dashboard.stat.open_bugs')}
+                        />
+                    </div>
+                    {projects.length === 0 ? (
+                        <section className="card">
+                            <div className="empty">
                                 <span
-                                    className={`stat__icon ${stat.tone}`}
+                                    className="stat__icon tone-blue"
                                     aria-hidden="true"
                                 >
-                                    <stat.icon />
+                                    <FolderKanban />
                                 </span>
-                                <div>
-                                    <div className="stat__value">0</div>
-                                    <div className="stat__label">
-                                        {t(stat.key)}
-                                    </div>
-                                </div>
+                                <strong className="text-[var(--text)]">
+                                    {t('dashboard.empty_title')}
+                                </strong>
+                                <span>{t('dashboard.empty_text')}</span>
                             </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div className="section-card mt-5">
-                    <div className="section-card__body">
-                        <div className="empty">
-                            <span
-                                className="stat__icon tone-blue"
-                                aria-hidden="true"
+                        </section>
+                    ) : (
+                        <div className="grid items-start gap-6 xl:grid-cols-2">
+                            <section
+                                className="card grid gap-5"
+                                data-test="my-work"
                             >
-                                <FolderKanban />
-                            </span>
-                            <strong className="text-[var(--text)]">
-                                {t('dashboard.empty_title')}
-                            </strong>
-                            <span>{t('dashboard.empty_text')}</span>
+                                <h3>{t('dashboard.my_work')}</h3>
+                                {work.runs.length === 0 &&
+                                work.tickets.length === 0 ? (
+                                    <div className="empty">
+                                        {t('dashboard.no_work')}
+                                    </div>
+                                ) : (
+                                    <>
+                                        {work.runs.length > 0 && (
+                                            <ul className="grid gap-3">
+                                                {work.runs.map((r) => (
+                                                    <li
+                                                        key={r.key}
+                                                        className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                                                    >
+                                                        <Play
+                                                            className="size-4 shrink-0 text-[var(--pass)]"
+                                                            aria-hidden="true"
+                                                        />
+                                                        <Link
+                                                            className="text-link font-mono"
+                                                            href={`/projects/${r.project}/runs/${r.number}`}
+                                                        >
+                                                            {r.key}
+                                                        </Link>
+                                                        <span className="min-w-0 flex-1 basis-[200px] break-words">
+                                                            {r.name}
+                                                        </span>
+                                                        <span className="text-[var(--muted)]">
+                                                            {t(
+                                                                'dashboard.to_run',
+                                                                {
+                                                                    count: r.count,
+                                                                },
+                                                            )}
+                                                        </span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        <ul className="grid gap-3">
+                                            {work.tickets.map((w) => (
+                                                <li
+                                                    key={w.key}
+                                                    className="flex flex-wrap items-center gap-x-3 gap-y-1"
+                                                >
+                                                    <TypeIcon type={w.type} />
+                                                    <Link
+                                                        className="text-link font-mono"
+                                                        href={ticketUrl(
+                                                            w.project,
+                                                            w.number,
+                                                        )}
+                                                    >
+                                                        {w.key}
+                                                    </Link>
+                                                    <span className="min-w-0 flex-1 basis-[200px] break-words">
+                                                        {w.title}
+                                                    </span>
+                                                    <DueDate card={w} />
+                                                    <TicketStatusPill
+                                                        status={w.status}
+                                                    />
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        {work.tickets_total >
+                                            work.tickets.length && (
+                                            <p className="muted">
+                                                {t('dashboard.more_tickets', {
+                                                    count:
+                                                        work.tickets_total -
+                                                        work.tickets.length,
+                                                })}
+                                            </p>
+                                        )}
+                                    </>
+                                )}
+                            </section>
+                            <section className="card grid gap-5">
+                                <h3>{t('dashboard.by_project')}</h3>
+                                <ul className="grid gap-5">
+                                    {projects.map((p) => (
+                                        <li key={p.code} className="grid gap-2">
+                                            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                <span className="code-chip">
+                                                    {p.code}
+                                                </span>
+                                                <Link
+                                                    className="text-link"
+                                                    href={`/projects/${p.code}`}
+                                                >
+                                                    {p.name}
+                                                </Link>
+                                                <span className="ml-auto text-[var(--muted)]">
+                                                    {t('dashboard.bugs', {
+                                                        count: p.open_bugs,
+                                                    })}
+                                                </span>
+                                            </span>
+                                            {p.cases &&
+                                                (p.cases.total > 0 ? (
+                                                    <>
+                                                        <ResultBar
+                                                            stats={p.cases}
+                                                        />
+                                                        <OutcomeLegend
+                                                            stats={p.cases}
+                                                        />
+                                                    </>
+                                                ) : (
+                                                    <span className="text-[var(--muted)]">
+                                                        {t(
+                                                            'assets.empty_test_cases',
+                                                        )}
+                                                    </span>
+                                                ))}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
                         </div>
-                    </div>
+                    )}
                 </div>
             </div>
         </>

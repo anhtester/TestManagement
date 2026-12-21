@@ -68,6 +68,18 @@ class ProjectPolicy
         return $user->canInProject($project, 'test_case.view');
     }
 
+    /** Lần chạy hiện nội dung test case nên theo quyền xem test case */
+    public function viewRuns(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'test_case.view');
+    }
+
+    /** Tạo lần chạy, phân công, chấm kết quả, tải evidence */
+    public function manageRuns(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'test_run.manage') && $this->viewRuns($user, $project);
+    }
+
     public function editRequirements(User $user, Project $project): bool
     {
         return $user->canInProject($project, 'requirement.edit');
@@ -96,10 +108,16 @@ class ProjectPolicy
         return $user->canInProject($project, 'batch.review');
     }
 
-    /** Nhập requirement hoặc test case (file, API / MCP) */
+    /** Nhập requirement, test case, kết quả chạy hoặc bug; từng loại kiểm quyền riêng ở IngestService */
     public function import(User $user, Project $project): bool
     {
-        return $user->canInProject($project, 'requirement.import') || $user->canInProject($project, 'test_case.import');
+        foreach (['requirement.import', 'test_case.import', 'test_run.manage', 'bug.edit'] as $permission) {
+            if ($user->canInProject($project, $permission)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Xem cả thùng rác của project và phục hồi mọi mục */

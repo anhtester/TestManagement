@@ -13,8 +13,10 @@ import {
     Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/hooks/use-initials';
+import { pillColors } from '@/lib/color';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
 import type {
     Card,
@@ -85,7 +87,16 @@ export function LabelPill({
     name: string;
     color: LabelColor;
 }) {
-    return <span className={`pill pill-no-dot pill-${color}`}>{name}</span>;
+    return color.startsWith('#') ? (
+        <span
+            className="pill pill-no-dot pill-custom"
+            style={pillColors(color) as CSSProperties}
+        >
+            {name}
+        </span>
+    ) : (
+        <span className={`pill pill-no-dot pill-${color}`}>{name}</span>
+    );
 }
 
 /** yyyy-mm-dd theo giờ máy người xem */

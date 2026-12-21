@@ -1,0 +1,281 @@
+<?php
+
+namespace App\TestRuns;
+
+use App\Enums\TestOutcome;
+use App\Models\Project;
+use App\Models\TestCase;
+use App\Models\TestResult;
+use App\Models\TestRun;
+use App\Models\User;
+use App\Notifications\TestRunNotification;
+use App\WorkItems\Mentions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Tạo lần chạy, phân công, chấm kết quả: một chỗ cho web, REST API, MCP và nhập execution_report.md
+ * (docs/PLAN.md mục 4, hạng mục 6). Quyền test_run.manage kiểm ở nơi gọi.
+ */
+class TestRunService
+{
+    public const FIELDS = ['name', 'environment', 'build', 'device', 'note', 'module_id'];
+
+    /** Trường của một kết quả sửa được */
+    public const RESULT_FIELDS = ['result', 'failed_step', 'actual', 'note', 'step_results'];
+
+    /** Số test case tối đa của một lần chạy */
+    public const MAX_CASES = 2000;
+
+    /**
+     * @param  array<string, mixed>  $data  platform, assignee_id, retest_of_id, external_code, executor, started_at, finished_at, status và FIELDS
+     * @param  list<int>  $caseIds
+     * @param  array<string, mixed>  $origin  source, ingest_batch_id
+     */
+    public function create(Project $project, User $user, array $data, array $caseIds = [], array $origin = ['source' => 'web']): TestRun
+    {
+        return DB::transaction(function () use ($project, $user, $data, $caseIds, $origin): TestRun {
+            if (($data['module_id'] ?? null) !== null && ! $project->modules()->whereKey($data['module_id'])->exists()) {
+                throw ValidationException::withMessages(['module_id' => __('tickets.error.module')]);
+            }
+
+            // cấp số có khoá dòng: hai người tạo cùng lúc không trùng số
+            $number = (int) DB::table('projects')->where('id', $project->id)->lockForUpdate()->value('next_run_number');
+            DB::table('projects')->where('id', $project->id)->update(['next_run_number' => $number + 1]);
+
+            $run = new TestRun([
+                ...array_intersect_key($data, array_flip([...self::FIELDS, 'platform', 'retest_of_id', 'external_code', 'executor', 'started_at', 'finished_at', 'status'])),
+                ...$origin, 'project_id' => $project->id, 'number' => $number,
+            ]);
+            $run->forceFill(['created_by' => $user->id])->save();
+            $run->setRelation('project', $project);
+            $this->addCases($run, $user, $caseIds, $data['assignee_id'] ?? null, log: false);
+
+            return $run;
+        });
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public function update(TestRun $run, User $user, array $data): void
+    {
+        $run->fill(array_intersect_key($data, array_flip(self::FIELDS)));
+
+        if ($run->isDirty()) {
+            $run->forceFill(['updated_by' => $user->id])->save();
+        }
+    }
+
+    /**
+     * Thêm test case vào lần chạy; test case đã có trong đó thì bỏ qua. Phải cùng nền tảng với lần chạy.
+     *
+     * @param  list<int>  $caseIds
+     * @return int số test case vừa thêm
+     */
+    public function addCases(TestRun $run, User $user, array $caseIds, ?int $assigneeId = null, bool $log = true): int
+    {
+        if ($caseIds === []) {
+            return 0;
+        }
+
+        $this->checkAssignee($run->project, $assigneeId);
+        $cases = TestCase::query()->where('project_id', $run->project_id)->whereIn('id', array_unique($caseIds))->get(['id', 'platform', 'version']);
+
+        if ($cases->count() !== count(array_unique($caseIds)) || $cases->contains(fn (TestCase $c) => $c->platform !== $run->platform)) {
+            throw ValidationException::withMessages(['test_cases' => __('runs.error.cases')]);
+        }
+
+        return DB::transaction(function () use ($run, $user, $cases, $assigneeId, $log): int {
+            $have = $run->results()->pluck('test_case_id')->flip();
+            $new = $cases->reject(fn (TestCase $c) => $have->has($c->id));
+
+            if ($have->count() + $new->count() > self::MAX_CASES) {
+                throw ValidationException::withMessages(['test_cases' => __('runs.error.too_many', ['max' => self::MAX_CASES])]);
+            }
+
+            foreach ($new->chunk(500) as $chunk) {
+                TestResult::query()->insert($chunk->map(fn (TestCase $c) => [
+                    'test_run_id' => $run->id, 'test_case_id' => $c->id, 'test_case_version' => $c->version, 'assignee_id' => $assigneeId,
+                    'source' => $run->source, 'created_at' => now(), 'updated_at' => now(),
+                ])->values()->all());
+            }
+
+            if ($new->isNotEmpty()) {
+                $log && $this->log($run, $user, 'run_cases_added', ['count' => $new->count()]);
+                $this->notifyAssigned($run, $user, $assigneeId, $new->count());
+            }
+
+            return $new->count();
+        });
+    }
+
+    /** Bỏ test case thêm nhầm. Đã chấm thì giữ: kết quả là bằng chứng. */
+    public function removeCase(TestResult $result, User $user): void
+    {
+        if ($result->result !== null) {
+            throw ValidationException::withMessages(['result' => __('runs.error.has_result')]);
+        }
+
+        DB::transaction(function () use ($result, $user): void {
+            $this->log($result->run, $user, 'run_case_removed', [], ['test_case' => $result->testCase?->tc_id]);
+            $result->delete();
+        });
+    }
+
+    /**
+     * @param  list<int>  $resultIds
+     * @return int số test case đổi người
+     */
+    public function assign(TestRun $run, User $user, array $resultIds, ?int $assigneeId): int
+    {
+        $this->checkAssignee($run->project, $assigneeId);
+
+        return DB::transaction(function () use ($run, $user, $resultIds, $assigneeId): int {
+            $query = $run->results()->whereKey($resultIds)->where(fn ($q) => $assigneeId === null
+                ? $q->whereNotNull('assignee_id') : $q->whereNull('assignee_id')->orWhere('assignee_id', '!=', $assigneeId));
+            $count = $query->update(['assignee_id' => $assigneeId]);
+
+            if ($count > 0) {
+                $name = $assigneeId === null ? null : User::query()->whereKey($assigneeId)->value('name');
+                $this->log($run, $user, 'run_assigned', ['count' => $count, 'assignee_id' => $name]);
+                $this->notifyAssigned($run, $user, $assigneeId, $count);
+            }
+
+            return $count;
+        });
+    }
+
+    /**
+     * Chấm một test case. Chấm lại thì ghi đè, kết quả cũ còn trong lịch sử của lần chạy. result null: đưa về chưa chạy.
+     *
+     * @param  array<string, mixed>  $data  các trường trong RESULT_FIELDS
+     * @param  array<string, mixed>  $origin  source, agent, executed_at
+     * @return list<string> các trường thật sự đổi
+     */
+    public function record(TestResult $result, User $user, array $data, array $origin = ['source' => 'web', 'agent' => null], bool $log = true): array
+    {
+        return DB::transaction(function () use ($result, $user, $data, $origin, $log): array {
+            $before = $this->snapshot($result);
+            $result->fill(array_intersect_key($data, array_flip(self::RESULT_FIELDS)));
+
+            // đã đạt hoặc chưa chạy thì không còn bước fail
+            if (in_array($result->result, [null, TestOutcome::Pass], true)) {
+                $result->fill(['failed_step' => null, 'actual' => null]);
+            }
+
+            $after = $this->snapshot($result);
+            $changed = array_values(array_filter(self::RESULT_FIELDS, fn (string $f) => $after[$f] !== $before[$f]));
+
+            if ($changed === []) {
+                return [];
+            }
+
+            $ran = $result->result !== null;
+            $result->fill([
+                'executed_by' => $ran ? $user->id : null, 'executed_at' => $ran ? ($origin['executed_at'] ?? now()) : null,
+                'source' => $origin['source'], 'agent' => $origin['agent'] ?? null,
+                'test_case_version' => $result->testCase !== null ? $result->testCase->version : $result->test_case_version,
+            ])->save();
+            $run = $result->run;
+
+            if ($ran && $run->started_at === null) {
+                $run->started_at = $result->executed_at;
+                $run->saveQuietly();
+            }
+
+            if ($log) {
+                $fields = array_values(array_diff($changed, ['step_results']));
+                $this->log($run, $user, 'result_recorded', ['test_case' => $result->testCase?->tc_id, ...array_intersect_key($after, array_flip($fields)), 'result' => $after['result']],
+                    ['test_case' => $result->testCase?->tc_id, 'result' => $before['result']]);
+            }
+
+            return $changed;
+        });
+    }
+
+    /** Kết thúc hoặc mở lại lần chạy. Kết thúc rồi thì không chấm thêm trên web. */
+    public function setStatus(TestRun $run, User $user, string $status): void
+    {
+        $run->forceFill([
+            'status' => $status, 'updated_by' => $user->id, 'finished_at' => $status === 'done' ? now() : null,
+        ])->save();
+    }
+
+    /** Lần chạy mới gồm các test case Fail và Blocked của lần chạy này, cùng môi trường */
+    public function retest(TestRun $run, User $user): TestRun
+    {
+        $cases = $run->results()->whereIn('result', [TestOutcome::Fail, TestOutcome::Blocked])
+            ->whereHas('testCase', fn ($q) => $q->whereNull('test_cases.deleted_at'))->pluck('test_case_id');
+
+        if ($cases->isEmpty()) {
+            throw ValidationException::withMessages(['run' => __('runs.error.nothing_to_retest')]);
+        }
+
+        return $this->create($run->project, $user, [
+            ...$run->only(['module_id', 'environment', 'device']), 'platform' => $run->platform, 'retest_of_id' => $run->id,
+            'name' => mb_substr(__('runs.retest_name', ['name' => $run->name ?? $run->key()]), 0, 255),
+        ], array_values($cases->map(fn ($id): int => (int) $id)->all()));
+    }
+
+    /** @return array<string, mixed> */
+    public function snapshot(TestResult $result): array
+    {
+        return [
+            'result' => $result->result?->value, 'failed_step' => $result->failed_step, 'actual' => $result->actual,
+            'note' => $result->note, 'step_results' => $result->step_results,
+        ];
+    }
+
+    /**
+     * Số test case theo kết quả của từng lần chạy.
+     *
+     * @param  list<int>  $runIds
+     * @return array<int, array{pass: int, fail: int, blocked: int, skipped: int, untested: int, total: int}>
+     */
+    public static function stats(array $runIds): array
+    {
+        $counts = [];
+
+        foreach (DB::table('test_results')->whereIn('test_run_id', $runIds)->groupBy('test_run_id', 'result')
+            ->select(['test_run_id', 'result', DB::raw('count(*) as total')])->get() as $row) {
+            $counts[(int) $row->test_run_id][$row->result ?? 'untested'] = (int) $row->total;
+        }
+
+        $stats = [];
+
+        foreach ($runIds as $id) {
+            $own = $counts[$id] ?? [];
+            $stats[$id] = [
+                'pass' => $own['pass'] ?? 0, 'fail' => $own['fail'] ?? 0, 'blocked' => $own['blocked'] ?? 0,
+                'skipped' => $own['skipped'] ?? 0, 'untested' => $own['untested'] ?? 0, 'total' => array_sum($own),
+            ];
+        }
+
+        return $stats;
+    }
+
+    /**
+     * @param  array<string, mixed>  $new
+     * @param  array<string, mixed>  $old
+     */
+    public function log(TestRun $run, User $user, string $event, array $new, array $old = []): void
+    {
+        activity('test_run')->causedBy($user)->performedOn($run)->event($event)
+            ->withChanges(array_filter(['attributes' => $new + array_fill_keys(array_keys($old), null), 'old' => $old]))->log($event);
+    }
+
+    private function checkAssignee(Project $project, ?int $assigneeId): void
+    {
+        if ($assigneeId !== null && ! Mentions::members($project)->contains('id', $assigneeId)) {
+            throw ValidationException::withMessages(['assignee_id' => __('tickets.error.assignee')]);
+        }
+    }
+
+    private function notifyAssigned(TestRun $run, User $actor, ?int $assigneeId, int $count): void
+    {
+        $user = $assigneeId === null || $assigneeId === $actor->id ? null : User::query()->whereNull('disabled_at')->find($assigneeId);
+
+        if ($user?->wantsNotification('run_assigned')) {
+            $user->notify(new TestRunNotification($run, $actor, $count));
+        }
+    }
+}

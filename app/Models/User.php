@@ -47,6 +47,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property array<string, string>|null $preferences
+ * @property list<string>|null $muted_notifications loại thông báo đã tắt
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -56,6 +57,9 @@ use Spatie\Permission\Traits\HasRoles;
 #[Appends(['avatar'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
+    /** Loại thông báo trong app. Thêm loại mới thì thêm chữ settings.notifications.* */
+    public const NOTIFICATION_KINDS = ['assigned', 'mentioned', 'commented', 'status', 'retested', 'run_assigned'];
+
     /**
      * @use HasApiTokens<ApiToken>
      * @use HasFactory<UserFactory>
@@ -183,10 +187,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'preferences' => 'array',
+            'muted_notifications' => 'array',
             'is_admin' => 'boolean',
             'disabled_at' => 'datetime',
             'invited_at' => 'datetime',
             'invitation_accepted_at' => 'datetime',
         ];
+    }
+
+    /** Người này có nhận loại thông báo đó không (Cài đặt → Thông báo) */
+    public function wantsNotification(string $kind): bool
+    {
+        return ! in_array($kind, $this->muted_notifications ?? [], true);
     }
 }

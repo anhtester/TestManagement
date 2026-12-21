@@ -55,7 +55,8 @@ class MarkdownTables
 
                 $table = [
                     'line' => $i + 1,
-                    'headers' => array_map(self::plain(...), self::split($line)),
+                    // bảng hai cột không tên (chi tiết FAIL của báo cáo): đánh số để không cột nào mất
+                    'headers' => array_map(fn (string $h, int $n) => self::plain($h) ?: ($n === 0 ? '' : "#{$n}"), $h = self::split($line), array_keys($h)),
                     'headings' => $headings,
                     'rows' => [],
                 ];

@@ -1,7 +1,20 @@
 import { Head, router } from '@inertiajs/react';
-import { Download, FilterX, History } from 'lucide-react';
+import {
+    ChevronDown,
+    Download,
+    FilterX,
+    History,
+    Monitor,
+    Smartphone,
+    Tablet,
+    Terminal,
+} from 'lucide-react';
 import { useState } from 'react';
-import AuditEvent, { isDangerous } from '@/components/audit-event';
+import AuditEvent, {
+    AuditGroup,
+    eventName,
+    isDangerous,
+} from '@/components/audit-event';
 import AuditLines from '@/components/audit-lines';
 import FilterSelect from '@/components/filter-select';
 import Heading from '@/components/heading';
@@ -12,9 +25,9 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ProjectLayout from '@/layouts/project-layout';
-import { changeLines, formatDateTime, propertyLines } from '@/lib/audit';
+import { changeLines, propertyLines } from '@/lib/audit';
 import type { AuditChanges } from '@/lib/audit';
-import { useLocale, useT } from '@/lib/i18n';
+import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
@@ -24,9 +37,22 @@ type LogRow = {
     event: string;
     subject_type: string | null;
     subject: string | null;
-    causer: { name: string; email: string } | null;
+    causer: {
+        name: string;
+        email: string;
+        is_admin: boolean;
+        roles: string[];
+    } | null;
     changes: AuditChanges;
     properties: Record<string, unknown>;
+    /** "PATCH /projects/CRM"; dòng ghi trước 21-12-2026 không có */
+    request: string | null;
+    ip: string | null;
+    device: {
+        type: 'desktop' | 'mobile' | 'tablet' | 'tool';
+        system: string | null;
+        browser: string | null;
+    } | null;
     user_agent: string | null;
     created_at: string | null;
 };
@@ -60,22 +86,94 @@ function toQuery(filters: Filters): Record<string, string> {
     return { ...query, tz: Intl.DateTimeFormat().resolvedOptions().timeZone };
 }
 
-/** Thay đổi chính hiện ngay; phần còn lại, IP và trình duyệt nằm trong "Xem thêm" */
+/** Thay đổi chính hiện ngay; phần còn lại và User-Agent đầy đủ nằm trong "Chi tiết" */
 const INLINE_LINES = 3;
 
-function Details({ row }: { row: LogRow }) {
+/** Thao tác đi thẳng với tên đối tượng: "Xoá ticket «CRM-12»" */
+const PLAIN = [
+    'created',
+    'updated',
+    'deleted',
+    'restored',
+    'purged',
+    'exported',
+    'label_created',
+    'label_updated',
+    'label_deleted',
+];
+
+/** "Ticket" → "ticket"; "AMB, RISK" giữ nguyên */
+const lowerFirst = (text: string) =>
+    /^\p{Lu}\p{Ll}/u.test(text)
+        ? text.charAt(0).toLowerCase() + text.slice(1)
+        : text;
+
+/** Một câu nói việc gì đã xảy ra với đối tượng nào */
+function Sentence({ row }: { row: LogRow }) {
+    const t = useT();
+    const event = t(
+        `audit.event.${eventName(row.event, row.log, row.changes)}`,
+    );
+
+    if (row.log === 'auth') {
+        const email = row.properties.email ?? row.causer?.email ?? row.subject;
+
+        return (
+            <span>
+                {event}
+                {typeof email === 'string' && ` (${email})`}
+            </span>
+        );
+    }
+
+    // bản sao lưu không phải một bản ghi trong hệ thống: chỉ có tên file
+    const { file } = row.properties;
+
+    if (!row.subject_type || !row.subject) {
+        return (
+            <span>
+                {event}
+                {typeof file === 'string' && (
+                    <strong className="font-semibold"> «{file}»</strong>
+                )}
+            </span>
+        );
+    }
+
+    return (
+        <span>
+            {event}
+            {PLAIN.includes(row.event) ? ' ' : ': '}
+            {lowerFirst(t(`audit.type.${row.subject_type}`))}{' '}
+            <strong className="font-semibold">«{row.subject}»</strong>
+        </span>
+    );
+}
+
+function Description({ row }: { row: LogRow }) {
     const t = useT();
     const locale = useLocale();
-    const { ip, ...properties } = row.properties;
+    const { email, via, ...rest } = row.properties;
+
+    if (row.log === 'backup') {
+        delete rest.file; // đã nằm trong câu mô tả
+    }
+
     const main = [
         ...changeLines(row.changes, t, locale),
-        ...propertyLines(properties, t, locale),
+        ...propertyLines(
+            row.log === 'auth' || email === undefined
+                ? rest
+                : { ...rest, email },
+            t,
+            locale,
+        ),
     ];
     const more = [
         ...main.slice(INLINE_LINES),
         ...propertyLines(
             {
-                ...(ip ? { ip } : {}),
+                ...(via ? { via } : {}),
                 ...(row.user_agent ? { user_agent: row.user_agent } : {}),
             },
             t,
@@ -83,24 +181,111 @@ function Details({ row }: { row: LogRow }) {
         ),
     ];
 
-    if (main.length + more.length === 0) {
-        return <span className="text-[var(--muted)]">—</span>;
-    }
-
     return (
-        <div className="grid gap-1">
+        <div className="grid gap-1 [overflow-wrap:anywhere]">
+            <Sentence row={row} />
+            {row.request && (
+                <span className="text-[var(--muted)]">{row.request}</span>
+            )}
             <AuditLines lines={main.slice(0, INLINE_LINES)} />
             {more.length > 0 && (
-                <details>
-                    <summary className="cursor-pointer text-[var(--accent)]">
-                        {t('audit.more', { count: more.length })}
+                <details className="more">
+                    <summary>
+                        {t('audit.detail')}
+                        <ChevronDown aria-hidden="true" />
                     </summary>
-                    <div className="mt-1">
-                        <AuditLines lines={more} />
-                    </div>
+                    <AuditLines lines={more} />
                 </details>
             )}
         </div>
+    );
+}
+
+/** Ngày ở trên, giờ ở dưới */
+function Time({ iso }: { iso: string | null }) {
+    const locale = useLocale();
+
+    if (!iso) {
+        return <>—</>;
+    }
+
+    return (
+        <time dateTime={iso}>
+            <span className="block font-semibold">
+                {formatDate(iso, locale)}
+            </span>
+            <span className="block text-[var(--muted)]">
+                {new Date(iso).toLocaleTimeString(
+                    locale === 'en' ? 'en-US' : 'vi-VN',
+                    { hour: '2-digit', minute: '2-digit', second: '2-digit' },
+                )}
+            </span>
+        </time>
+    );
+}
+
+function Actor({ causer }: { causer: LogRow['causer'] }) {
+    const t = useT();
+
+    if (!causer) {
+        return <span className="text-[var(--muted)]">{t('audit.system')}</span>;
+    }
+
+    const roles = [
+        ...(causer.is_admin ? [t('roles.admin')] : []),
+        ...causer.roles,
+    ];
+
+    return (
+        <span className="grid gap-0.5">
+            <span className="font-semibold">{causer.name}</span>
+            <span className="[overflow-wrap:anywhere] text-[var(--muted)]">
+                {causer.email}
+            </span>
+            {roles.length > 0 && (
+                <span className="text-[var(--muted)]">{roles.join(', ')}</span>
+            )}
+        </span>
+    );
+}
+
+/** Địa chỉ của máy này hoặc mạng trong nhà */
+const LOCAL_IP =
+    /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd])/i;
+
+const DEVICE_ICON = {
+    desktop: Monitor,
+    mobile: Smartphone,
+    tablet: Tablet,
+    tool: Terminal,
+};
+
+function Device({ device }: { device: LogRow['device'] }) {
+    const t = useT();
+
+    if (!device) {
+        return <span className="text-[var(--muted)]">—</span>;
+    }
+
+    const Icon = DEVICE_ICON[device.type];
+
+    return (
+        <span className="whitespace-nowrap">
+            <span className="pill pill-no-dot">
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                {t(`audit.device.${device.type}`)}
+            </span>
+            {device.system && (
+                <span className="mt-1 block text-[var(--muted)]">
+                    {device.system}
+                </span>
+            )}
+            {device.browser && (
+                <span className="block text-[var(--muted)]">
+                    {device.browser}
+                </span>
+            )}
+        </span>
     );
 }
 
@@ -110,6 +295,7 @@ export default function AuditIndex({
     filters,
     events,
     causers,
+    counts,
     logs,
 }: {
     project: ProjectSummary | null;
@@ -117,6 +303,8 @@ export default function AuditIndex({
     filters: Filters;
     events: Record<string, string[]>;
     causers: Causer[];
+    /** Số dòng của từng phân hệ theo các bộ lọc còn lại */
+    counts: Record<string, number>;
     logs: Paginated<LogRow>;
 }) {
     const t = useT();
@@ -135,6 +323,20 @@ export default function AuditIndex({
     const eventOptions = filters.log
         ? (events[filters.log] ?? [])
         : [...new Set(Object.values(events).flat())];
+
+    const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+    // nhóm nhiều dòng đứng trước; nhóm đang chọn luôn còn, kể cả khi không có dòng nào
+    const groups = Object.keys(events)
+        .filter((log) => (counts[log] ?? 0) > 0 || filters.log === log)
+        .sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0));
+    const pickGroup = (log: string) =>
+        apply({
+            log,
+            event:
+                log && !events[log]?.includes(filters.event)
+                    ? ''
+                    : filters.event,
+        });
 
     const body = (
         <section className="card grid gap-4">
@@ -194,24 +396,6 @@ export default function AuditIndex({
                     onChange={(causer) => apply({ causer })}
                 />
                 <FilterSelect
-                    id="audit-log"
-                    label={t('audit.group')}
-                    value={filters.log}
-                    options={Object.keys(events).map((n) => ({
-                        value: n,
-                        label: t(`audit.log.${n}`),
-                    }))}
-                    onChange={(log) =>
-                        apply({
-                            log,
-                            event:
-                                log && !events[log]?.includes(filters.event)
-                                    ? ''
-                                    : filters.event,
-                        })
-                    }
-                />
-                <FilterSelect
                     id="audit-event"
                     label={t('audit.action')}
                     value={filters.event}
@@ -254,6 +438,30 @@ export default function AuditIndex({
                 </div>
             </div>
 
+            <div
+                className="seg seg-accent justify-self-start"
+                role="group"
+                aria-label={t('audit.group')}
+            >
+                {['', ...groups].map((log) => (
+                    <button
+                        key={log}
+                        type="button"
+                        aria-pressed={filters.log === log}
+                        data-test={`log-${log || 'all'}`}
+                        onClick={() => pickGroup(log)}
+                    >
+                        {log ? t(`audit.log.${log}`) : t('audit.all')}
+                        <span className="seg__count">
+                            {formatNumber(
+                                log ? (counts[log] ?? 0) : total,
+                                locale,
+                            )}
+                        </span>
+                    </button>
+                ))}
+            </div>
+
             {logs.data.length === 0 ? (
                 <div className="empty">
                     <span className="stat__icon tone-slate" aria-hidden="true">
@@ -265,20 +473,18 @@ export default function AuditIndex({
                 </div>
             ) : (
                 <div className="table-wrap">
-                    <table className="table" style={{ minWidth: 1080 }}>
+                    <table className="table" style={{ minWidth: 1360 }}>
                         <thead>
                             <tr>
                                 <th scope="col">{t('audit.time')}</th>
-                                <th scope="col" className="w-[19%]">
-                                    {t('audit.actor')}
+                                <th scope="col">{t('audit.actor')}</th>
+                                <th scope="col">{t('audit.group')}</th>
+                                <th scope="col">{t('audit.action')}</th>
+                                <th scope="col" className="w-[38%]">
+                                    {t('audit.description')}
                                 </th>
-                                <th scope="col" className="w-[19%]">
-                                    {t('audit.action')}
-                                </th>
-                                <th scope="col" className="w-[15%]">
-                                    {t('audit.subject')}
-                                </th>
-                                <th scope="col">{t('audit.detail')}</th>
+                                <th scope="col">{t('audit.ip')}</th>
+                                <th scope="col">{t('audit.device')}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -291,48 +497,40 @@ export default function AuditIndex({
                                                 'shadow-[inset_3px_0_0_var(--fail)]',
                                         )}
                                     >
-                                        {formatDateTime(row.created_at, locale)}
+                                        <Time iso={row.created_at} />
                                     </td>
                                     <td>
-                                        {row.causer ? (
-                                            <>
-                                                <span className="font-semibold">
-                                                    {row.causer.name}
+                                        <Actor causer={row.causer} />
+                                    </td>
+                                    <td>
+                                        <AuditGroup log={row.log} />
+                                    </td>
+                                    <td>
+                                        <AuditEvent {...row} />
+                                    </td>
+                                    <td>
+                                        <Description row={row} />
+                                    </td>
+                                    <td>
+                                        {row.ip ? (
+                                            <span className="grid gap-0.5">
+                                                <span className="font-semibold [overflow-wrap:anywhere]">
+                                                    {row.ip}
                                                 </span>
-                                                <span className="block break-all text-[var(--muted)]">
-                                                    {row.causer.email}
-                                                </span>
-                                            </>
+                                                {LOCAL_IP.test(row.ip) && (
+                                                    <span className="text-[var(--muted)]">
+                                                        {t('audit.ip_local')}
+                                                    </span>
+                                                )}
+                                            </span>
                                         ) : (
                                             <span className="text-[var(--muted)]">
-                                                {t('audit.system')}
+                                                —
                                             </span>
                                         )}
                                     </td>
                                     <td>
-                                        <AuditEvent {...row} />
-                                        <span className="mt-1 block text-[var(--muted)]">
-                                            {t(`audit.log.${row.log}`)}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        {row.subject_type && row.subject ? (
-                                            <>
-                                                <span className="font-semibold break-words">
-                                                    {row.subject}
-                                                </span>
-                                                <span className="block text-[var(--muted)]">
-                                                    {t(
-                                                        `audit.type.${row.subject_type}`,
-                                                    )}
-                                                </span>
-                                            </>
-                                        ) : (
-                                            '—'
-                                        )}
-                                    </td>
-                                    <td>
-                                        <Details row={row} />
+                                        <Device device={row.device} />
                                     </td>
                                 </tr>
                             ))}

@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Queries;
+
+use App\Enums\Automation;
+use App\Enums\RequirementStatus;
+use App\Enums\WorkItemStatus;
+use App\Enums\WorkItemType;
+use App\Models\Module;
+use App\Models\Project;
+use App\Models\Requirement;
+use App\Models\TestCase;
+use App\Models\TestRun;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\TestRuns\TestRunService;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Số liệu tiến độ (docs/PLAN.md mục 4, hạng mục 10). Mỗi test case tính một lần, theo kết quả gần nhất; Deprecated không tính.
+ *
+ * @phpstan-type Counts array<string, int>
+ */
+class ProgressQuery
+{
+    public const EMPTY = ['pass' => 0, 'fail' => 0, 'blocked' => 0, 'skipped' => 0, 'untested' => 0, 'total' => 0];
+
+    /**
+     * Kết quả gần nhất của mọi test case đang dùng, gộp theo module.
+     *
+     * @return array{total: Counts, automated: int, modules: list<array{prefix: string, name: string, counts: Counts}>}
+     */
+    public static function cases(Project $project): array
+    {
+        $latest = LatestResults::for($project);
+        $total = self::EMPTY;
+        $byModule = [];
+        $automated = 0;
+
+        foreach (TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->toBase()->get(['id', 'module_id', 'automation']) as $case) {
+            $kind = $latest->get((int) $case->id)->result ?? 'untested';
+            $byModule[$case->module_id] ??= self::EMPTY;
+            $byModule[$case->module_id][$kind]++;
+            $byModule[$case->module_id]['total']++;
+            $total[$kind]++;
+            $total['total']++;
+            $automated += $case->automation === Automation::Yes->value ? 1 : 0;
+        }
+
+        return [
+            'total' => $total, 'automated' => $automated,
+            'modules' => array_values($project->modules()->whereKey(array_keys($byModule))->get()
+                ->map(fn (Module $m) => ['prefix' => $m->prefix, 'name' => $m->name, 'counts' => $byModule[$m->id]])->all()),
+        ];
+    }
+
+    /** @return array{total: int, covered: int} requirement đang dùng và số đã có test case */
+    public static function coverage(Project $project): array
+    {
+        $query = Requirement::query()->where('project_id', $project->id)->where('status', '!=', RequirementStatus::Deprecated);
+
+        return ['total' => (clone $query)->count(), 'covered' => $query->whereHas('testCases', RequirementQuery::inUse(...))->count()];
+    }
+
+    /** @return array{total: int, severity: array<string, int>} */
+    public static function openBugs(Project $project): array
+    {
+        $counts = DB::table('work_items')->leftJoin('bug_details', 'bug_details.work_item_id', '=', 'work_items.id')
+            ->where('project_id', $project->id)->where('type', WorkItemType::Bug->value)->where('status', '!=', WorkItemStatus::Done->value)->whereNull('deleted_at')
+            ->groupBy('severity')->select(['severity', DB::raw('count(*) as total')])->get();
+
+        return [
+            'total' => (int) $counts->sum('total'),
+            'severity' => $counts->whereNotNull('severity')->mapWithKeys(fn ($r) => [(string) $r->severity => (int) $r->total])->all(),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function recentRuns(Project $project, int $limit = 5): array
+    {
+        $runs = TestRun::query()->where('project_id', $project->id)->with('module')
+            ->orderByRaw("case when status = 'open' then 0 else 1 end")->orderByDesc('started_at')->orderByDesc('id')->limit($limit)->get();
+        $stats = TestRunService::stats(array_values(array_map(intval(...), $runs->modelKeys())));
+
+        return array_values($runs->map(fn (TestRun $r) => [
+            'number' => $r->number, 'key' => "{$project->code}-R{$r->number}", 'name' => $r->name, 'platform' => $r->platform->value, 'status' => $r->status,
+            'module' => $r->module?->name, 'date' => ($r->started_at ?? $r->created_at)?->toIso8601String(), 'stats' => $stats[$r->id],
+        ])->all());
+    }
+
+    /**
+     * Việc đang chờ một người: test case được giao mà chưa chạy, ticket được giao mà chưa xong.
+     *
+     * @param  list<int>  $projectIds  project người đó còn vào được
+     * @return array{runs: list<array<string, mixed>>, tickets: list<array<string, mixed>>, tickets_total: int}
+     */
+    public static function workOf(User $user, array $projectIds): array
+    {
+        $runs = DB::table('test_results')->join('test_runs', 'test_runs.id', '=', 'test_results.test_run_id')->join('projects', 'projects.id', '=', 'test_runs.project_id')
+            ->whereIn('test_runs.project_id', $projectIds)->where('assignee_id', $user->id)->whereNull('result')->where('test_runs.status', 'open')->whereNull('test_runs.deleted_at')
+            ->groupBy('test_runs.id', 'test_runs.number', 'test_runs.name', 'projects.code')->orderByDesc('test_runs.id')->limit(8)
+            ->select(['test_runs.number', 'test_runs.name', 'projects.code', DB::raw('count(*) as total')])->get();
+        $tickets = WorkItem::query()->whereIn('project_id', $projectIds)->where('assignee_id', $user->id)->where('status', '!=', WorkItemStatus::Done);
+
+        return [
+            'runs' => array_values($runs->map(fn ($r) => ['project' => $r->code, 'number' => (int) $r->number, 'key' => "{$r->code}-R{$r->number}", 'name' => $r->name, 'count' => (int) $r->total])->all()),
+            'tickets_total' => (clone $tickets)->count(),
+            'tickets' => array_values($tickets->with('project')->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('sort_order')->limit(8)->get()
+                ->map(fn (WorkItem $w) => [
+                    'project' => $w->project->code, 'number' => $w->number, 'key' => $w->key(), 'type' => $w->type->value, 'title' => $w->title,
+                    'status' => $w->status->value, 'due_date' => $w->due_date?->format('Y-m-d'),
+                ])->all()),
+        ];
+    }
+}

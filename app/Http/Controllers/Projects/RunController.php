@@ -1,0 +1,355 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Enums\Platform;
+use App\Enums\Priority;
+use App\Enums\TestOutcome;
+use App\Enums\WorkItemStatus;
+use App\Enums\WorkItemType;
+use App\Http\Controllers\Controller;
+use App\Models\Attachment;
+use App\Models\Module;
+use App\Models\Project;
+use App\Models\TestCase;
+use App\Models\TestResult;
+use App\Models\TestRun;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Queries\LatestResults;
+use App\Queries\TestCaseQuery;
+use App\Queries\TestRunQuery;
+use App\Support\Search;
+use App\TestRuns\TestRunService;
+use App\TestRuns\UploadService;
+use App\WorkItems\Mentions;
+use App\WorkItems\TicketText;
+use App\WorkItems\WorkItemAccess;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Lần chạy test (docs/PLAN.md mục 4, hạng mục 6): danh sách, tạo, chạy tay từng bước, phân công, evidence, chạy lại. */
+class RunController extends Controller
+{
+    private const PER_PAGE = 30;
+
+    public function __construct(private TestRunService $runs) {}
+
+    public function index(Request $request, Project $project): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $filters = $request->validate([...TestRunQuery::rules(), 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
+        $filters = array_map(strval(...), [...array_fill_keys(array_keys(TestRunQuery::rules()), ''), ...array_filter($filters, fn ($v) => $v !== null)]);
+        unset($filters['page']);
+        $page = TestRunQuery::filtered($project, $filters)->with(['module', 'creator', 'batch'])->latest('id')->paginate(self::PER_PAGE)->withQueryString();
+        $stats = TestRunService::stats(array_values(array_map(fn (TestRun $r) => $r->id, $page->items())));
+
+        return Inertia::render('projects/runs/index', [
+            ...$this->shared($request, $project),
+            'filters' => $filters,
+            'runs' => $page->through(fn (TestRun $r) => [...$this->runProps($r->setRelation('project', $project)), 'stats' => $stats[$r->id]]),
+        ]);
+    }
+
+    public function create(Request $request, Project $project): Response
+    {
+        $this->authorize('manageRuns', $project);
+
+        return Inertia::render('projects/runs/create', [
+            ...$this->shared($request, $project),
+            'tags' => fn () => $this->tags($project),
+            'max' => TestRunService::MAX_CASES,
+            // môi trường, thiết bị thường lặp lại: gợi ý theo các lần chạy gần đây
+            'recent' => fn () => TestRun::query()->where('project_id', $project->id)->latest('id')->limit(30)->get(['environment', 'device', 'build'])
+                ->pipe(fn ($runs) => array_map(fn (string $field) => $runs->pluck($field)->filter()->unique()->take(5)->values()->all(), ['environment' => 'environment', 'device' => 'device', 'build' => 'build'])),
+        ]);
+    }
+
+    /** Test case chọn được cho lần chạy, theo bộ lọc. exclude: đã có trong lần chạy đó. */
+    public function cases(Request $request, Project $project): JsonResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $data = $request->validate([
+            'platform' => ['required', Rule::enum(Platform::class)],
+            'module' => ['nullable', 'string', 'max:30'],
+            'priority' => ['nullable', Rule::enum(Priority::class)],
+            'round' => ['nullable', Rule::in(['V1', 'V2', 'V3', 'V4'])],
+            'tag' => ['nullable', 'string', 'max:100'],
+            'last' => ['nullable', Rule::in(['never', ...array_column(TestOutcome::cases(), 'value')])],
+            'q' => ['nullable', 'string', 'max:100'],
+            'exclude' => ['nullable', 'integer'],
+        ]);
+        $filters = array_map(strval(...), array_filter($data, fn ($v) => $v !== null));
+        $last = LatestResults::for($project);
+        $words = Search::words($filters['q'] ?? '');
+        $rows = [];
+
+        foreach (TestCaseQuery::filtered($project, [...$filters, 'state' => 'active'])
+            ->when($data['exclude'] ?? null, fn ($q, $run) => $q->whereNotIn('test_cases.id', TestResult::query()->where('test_run_id', $run)->select('test_case_id')))
+            ->join('modules', 'modules.id', '=', 'test_cases.module_id')->orderBy('modules.prefix')->orderByRaw('length(tc_id)')->orderBy('tc_id')
+            ->toBase()->select(['test_cases.id', 'tc_id', 'scenario', 'priority', 'modules.prefix'])->cursor() as $row) {
+            $result = $last->get((int) $row->id)?->result;
+
+            if (! Search::matches($words, $row->tc_id, $row->scenario) || (isset($filters['last']) && $filters['last'] !== ($result ?? 'never'))) {
+                continue;
+            }
+
+            $rows[] = ['id' => (int) $row->id, 'key' => $row->tc_id, 'title' => $row->scenario, 'priority' => $row->priority, 'module' => $row->prefix, 'last' => $result];
+        }
+
+        return response()->json(['data' => $rows]);
+    }
+
+    public function store(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $data = $request->validate([
+            ...$this->rules(), 'platform' => ['required', Rule::enum(Platform::class)],
+            'test_cases' => ['required', 'array', 'min:1', 'max:'.TestRunService::MAX_CASES], 'test_cases.*' => ['integer'],
+            'assignee_id' => ['nullable', 'integer'],
+        ]);
+        $this->checkText($request, $data);
+        $run = $this->runs->create($project, $request->user(), $data, array_values(array_map(intval(...), $data['test_cases'])));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
+
+        return redirect("/projects/{$project->code}/runs/{$run->number}");
+    }
+
+    public function show(Request $request, Project $project, int $number): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $run = $this->find($project, $number)->load(['module', 'creator', 'batch', 'retestOf']);
+        $open = (string) ($request->validate(['open' => ['nullable', 'string', 'max:60']])['open'] ?? '');
+
+        return Inertia::render('projects/runs/show', [
+            ...$this->shared($request, $project),
+            'open' => $open,
+            'run' => fn () => [
+                ...$this->runProps($run), 'note' => $run->note, 'executor' => $run->executor,
+                'retest_of' => $run->retestOf === null ? null : ['number' => $run->retestOf->number, 'key' => "{$project->code}-R{$run->retestOf->number}"],
+            ],
+            'stats' => fn () => TestRunService::stats([$run->id])[$run->id],
+            'results' => fn () => $this->results($run),
+            'item' => fn () => $this->item($request->user(), $run, $open),
+        ]);
+    }
+
+    public function update(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $run = $this->find($project, $number);
+        $data = $request->validate($this->rules());
+        $this->checkText($request, $data);
+        $this->runs->update($run, $request->user(), $data);
+
+        return back();
+    }
+
+    /** Đưa vào thùng rác; kết quả và evidence đi theo và phục hồi cùng lúc */
+    public function destroy(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $run = $this->find($project, $number);
+        $run->moveToTrash($request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.deleted', ['key' => $run->key()])]);
+
+        return redirect("/projects/{$project->code}/runs");
+    }
+
+    public function status(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $status = $request->validate(['status' => ['required', Rule::in(['open', 'done'])]])['status'];
+        $this->runs->setStatus($this->find($project, $number), $request->user(), $status);
+
+        return back();
+    }
+
+    public function retest(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $run = $this->runs->retest($this->find($project, $number), $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
+
+        return redirect("/projects/{$project->code}/runs/{$run->number}");
+    }
+
+    public function addCases(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $run = $this->openRun($project, $number);
+        $data = $request->validate(['test_cases' => ['required', 'array', 'min:1', 'max:'.TestRunService::MAX_CASES], 'test_cases.*' => ['integer']]);
+        $count = $this->runs->addCases($run, $request->user(), array_values(array_map(intval(...), $data['test_cases'])));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.added', ['count' => $count])]);
+
+        return back();
+    }
+
+    public function assign(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $data = $request->validate(['results' => ['required', 'array', 'max:'.TestRunService::MAX_CASES], 'results.*' => ['integer'], 'assignee_id' => ['nullable', 'integer']]);
+        $count = $this->runs->assign($this->openRun($project, $number), $request->user(), array_values(array_map(intval(...), $data['results'])),
+            isset($data['assignee_id']) ? (int) $data['assignee_id'] : null);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.assigned', ['count' => $count])]);
+
+        return back();
+    }
+
+    public function record(Request $request, Project $project, int $number, int $result): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $item = $this->result($this->openRun($project, $number), $result);
+        $data = $request->validate([
+            'result' => ['present', 'nullable', Rule::enum(TestOutcome::class)],
+            'failed_step' => ['nullable', 'string', 'max:255'],
+            'actual' => ['nullable', 'string', 'max:20000'],
+            'note' => ['nullable', 'string', 'max:20000'],
+            'step_results' => ['nullable', 'array', 'max:200'],
+            'step_results.*' => [Rule::in(['pass', 'fail'])],
+        ]);
+        $this->checkText($request, $data);
+        $this->runs->record($item, $request->user(), $data);
+
+        return back();
+    }
+
+    public function removeCase(Request $request, Project $project, int $number, int $result): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $this->runs->removeCase($this->result($this->openRun($project, $number), $result), $request->user());
+
+        return redirect("/projects/{$project->code}/runs/{$number}");
+    }
+
+    /** Xin chỗ tải evidence; trình duyệt gửi từng khúc tới URL trả về (UploadService). */
+    public function evidence(Request $request, Project $project, int $number, int $result, UploadService $uploads): JsonResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $item = $this->result($this->find($project, $number), $result);
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'size' => ['required', 'integer', 'min:1']]);
+        $upload = $uploads->start($project, $item, $request->user(), $data['name'], (int) $data['size']);
+
+        return response()->json(['url' => $uploads->path($upload), 'chunk' => (int) config('uploads.chunk_kb') * 1024]);
+    }
+
+    private function find(Project $project, int $number): TestRun
+    {
+        return TestRun::query()->where('project_id', $project->id)->where('number', $number)->firstOrFail()->setRelation('project', $project);
+    }
+
+    private function openRun(Project $project, int $number): TestRun
+    {
+        $run = $this->find($project, $number);
+        abort_if($run->status === 'done', 409, __('runs.error.closed'));
+
+        return $run;
+    }
+
+    private function result(TestRun $run, int $id): TestResult
+    {
+        return $run->results()->with('testCase')->findOrFail($id)->setRelation('run', $run);
+    }
+
+    /** @return array<string, mixed> */
+    private function shared(Request $request, Project $project): array
+    {
+        return [
+            'project' => ProjectController::projectProps($project),
+            'can' => ProjectController::abilities($request->user(), $project),
+            'members' => fn () => Mentions::members($project)->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name]),
+            'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function runProps(TestRun $r): array
+    {
+        return [
+            'id' => $r->id, 'number' => $r->number, 'key' => $r->key(), 'external_code' => $r->external_code, 'name' => $r->name,
+            'platform' => $r->platform->value, 'status' => $r->status, 'environment' => $r->environment, 'build' => $r->build, 'device' => $r->device,
+            'module' => $r->module === null ? null : ['id' => $r->module->id, 'prefix' => $r->module->prefix, 'name' => $r->module->name],
+            'source' => $r->source, 'agent' => $r->batch?->agent, 'creator' => $r->creator?->name,
+            'created_at' => $r->created_at?->toIso8601String(), 'started_at' => $r->started_at?->toIso8601String(), 'finished_at' => $r->finished_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function results(TestRun $run): array
+    {
+        return array_values($run->results()->join('test_cases', 'test_cases.id', '=', 'test_results.test_case_id')->join('modules', 'modules.id', '=', 'test_cases.module_id')
+            ->leftJoin('users', 'users.id', '=', 'test_results.assignee_id')
+            ->orderBy('modules.prefix')->orderByRaw('length(tc_id)')->orderBy('tc_id')->toBase()
+            ->get(['test_results.id', 'tc_id', 'scenario', 'priority', 'result', 'assignee_id', 'users.name as assignee', 'is_deprecated'])
+            ->map(fn ($r) => [
+                'id' => (int) $r->id, 'key' => $r->tc_id, 'title' => $r->scenario, 'priority' => $r->priority, 'result' => $r->result,
+                'assignee' => $r->assignee_id === null ? null : ['id' => (int) $r->assignee_id, 'name' => $r->assignee], 'deprecated' => (bool) $r->is_deprecated,
+            ])->all());
+    }
+
+    /** @return array<string, mixed>|null */
+    private function item(User $user, TestRun $run, string $key): ?array
+    {
+        $case = $key === '' ? null : TestCase::withTrashed()->where('project_id', $run->project_id)->where('tc_id', $key)->with('requirements')->first();
+        $r = $case === null ? null : $run->results()->where('test_case_id', $case->id)->with(['executor', 'assignee', 'attachments'])->first();
+
+        if ($case === null || $r === null) {
+            return null;
+        }
+
+        $project = $run->project;
+        $manage = $user->canInProject($project, 'test_run.manage');
+        $access = new WorkItemAccess($user, $project);
+        $bugs = WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)
+            ->whereHas('bug', fn ($q) => $q->where('test_case_id', $case->id))->with('bug')->orderByDesc('number')->limit(20)->get();
+
+        return [
+            'id' => $r->id, 'key' => $case->tc_id, 'title' => $case->scenario, 'priority' => $case->priority?->value, 'deprecated' => $case->is_deprecated,
+            'pre_condition' => $case->pre_condition, 'steps' => $case->steps, 'test_data' => $case->test_data, 'expected_result' => $case->expected_result,
+            'requirements' => $case->req_ids ?? [], 'tags' => $case->tags ?? [],
+            // nội dung test case đã đổi sau lúc chấm: kết quả có thể không còn đúng
+            'changed_since' => $r->result !== null && $r->test_case_version !== null && $r->test_case_version !== $case->version,
+            ...$this->runs->snapshot($r),
+            'agent' => $r->agent, 'source' => $r->source, 'executed_by' => $r->executor?->name, 'executed_at' => $r->executed_at?->toIso8601String(),
+            'assignee' => $r->assignee === null ? null : ['id' => $r->assignee->id, 'name' => $r->assignee->name],
+            'attachments' => $r->attachments->map(fn (Attachment $a) => $a->present($project, $user, $manage)),
+            'bugs' => $bugs->map(fn (WorkItem $b) => [
+                'id' => $b->id, 'number' => $b->number, 'key' => "{$project->code}-{$b->number}", 'title' => $b->title, 'status' => $b->status->value,
+                'severity' => $b->bug?->severity?->value, 'closed' => $b->status === WorkItemStatus::Done, 'from_here' => $b->bug?->test_result_id === $r->id,
+            ]),
+            'history' => array_values(array_filter(LatestResults::history($project, $case->id, 6), fn (array $h) => $h['run'] !== $run->number)),
+            'can' => ['create_bug' => $access->create(WorkItemType::Bug), 'retest' => $access->has('bug.close')],
+        ];
+    }
+
+    /** @return array<int, string> */
+    private function tags(Project $project): array
+    {
+        return TestCase::query()->where('project_id', $project->id)->whereNotNull('tags')->toBase()->distinct()->pluck('tags')
+            ->flatMap(fn ($json) => (array) json_decode((string) $json, true))->filter(fn ($tag) => is_string($tag) && $tag !== '')
+            ->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'module_id' => ['nullable', 'integer'],
+            'environment' => ['nullable', 'string', 'max:500'],
+            'build' => ['nullable', 'string', 'max:255'],
+            'device' => ['nullable', 'string', 'max:500'],
+            'note' => ['nullable', 'string', 'max:20000'],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function checkText(Request $request, array $data): void
+    {
+        TicketText::check($request, array_intersect_key($data, array_flip(['name', 'environment', 'build', 'device', 'note', 'actual', 'failed_step'])));
+    }
+}

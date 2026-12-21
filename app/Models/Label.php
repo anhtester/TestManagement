@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 #[Fillable(['project_id', 'name', 'color'])]
 class Label extends Model
 {
-    /** Tên màu của .pill trong UI Kit */
+    /** Tên màu của .pill trong UI Kit; ngoài ra nhận màu tự chọn dạng #RRGGBB */
     public const COLORS = ['blue', 'teal', 'purple', 'indigo', 'pink', 'orange', 'amber', 'red'];
 
     /** @return BelongsToMany<WorkItem, $this> */

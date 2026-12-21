@@ -1,0 +1,199 @@
+<?php
+
+namespace Tests\Feature\Projects;
+
+use App\Models\BugRetest;
+use App\Models\IngestBatch;
+use App\Models\Project;
+use App\Models\TestCase as TestCaseModel;
+use App\Models\TestResult;
+use App\Models\TestRun;
+use App\Models\User;
+use App\Models\WorkItem;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ProjectFixtures;
+use Tests\TestCase;
+
+/** Nhập execution_report.md và BUG_*.md của repo skills: đọc đúng, nhập lại không trùng, hoàn tác được. */
+class ExecutionImportTest extends TestCase
+{
+    use ProjectFixtures, RefreshDatabase;
+
+    private const REPORT = <<<'MD'
+        # Execution Report — Login · Smoke
+
+        | Thông tin | Nội dung |
+        |---|---|
+        | Run ID | run_1791925499 |
+        | Nền tảng | `web` |
+        | Môi trường | https://crm.example.test |
+        | Trình duyệt | Chrome |
+        | Người thực hiện | Anh Tester (agent hỗ trợ) |
+        | Bắt đầu → Kết thúc | 14-10-2026 23:50 → 00:10 (~20 phút) |
+
+        ## 2. Kết quả từng TC
+
+        | TC ID | Test Scenario | Kết quả | Bước fail | Ghi chú |
+        |---|---|---|---|---|
+        | CRM_LOGIN_TC_001 | Mở trang | ✅ PASS | — | — |
+        | CRM_LOGIN_TC_002 | Bấm logo | ❌ FAIL | 2, 3 | Xem FAIL #1 |
+        | CRM_LOGIN_TC_003 | Đa trình duyệt | ⚠️ BLOCKED | — | Xem mục 4 |
+        | CRM_LOGIN_TC_099 | Chưa nhập | ⏭️ SKIPPED | — | — |
+
+        ## 3. Chi tiết TC FAIL
+
+        ### FAIL #1 — CRM_LOGIN_TC_002 · Bấm logo
+
+        | | |
+        |---|---|
+        | Bước fail | Bước 2 |
+        | **Expected** | Về trang chủ |
+        | **Actual** | Ra cổng `khách hàng` |
+
+        ## 4. TC BLOCKED
+
+        | TC ID | Nguyên nhân chặn | Cần gì để chạy được |
+        |---|---|---|
+        | CRM_LOGIN_TC_003 | Chỉ có Chrome | Cài Edge |
+        MD;
+
+    private const BUG = <<<'MD'
+        # [BUG] Login — Logo dẫn sai trang
+
+        ## Thông tin chung
+        - **ID:** BUG_login_1787226513_TC002
+        - **Severity:** 🟠 Major
+        - **Priority:** P2
+        - **Môi trường:** Chrome 150 | Windows 11
+        - **Build / Version:** 1.0
+        - **Test case liên quan:** `CRM_LOGIN_TC_002`
+        - **Execution run:** `run_1791925499`
+        - **Ngày phát hiện:** 14-10-2026
+
+        ## Steps to Reproduce
+        1. Mở trang đăng nhập
+        2. Bấm logo
+
+        ## Expected Result
+        Về trang chủ
+
+        ## Actual Result
+        Ra cổng khách hàng
+
+        ## Ghi chú thêm
+        - **Tần suất:** luôn luôn
+
+        ## Lịch sử retest
+        <!-- Dòng mới thêm LÊN ĐẦU -->
+
+        | Ngày | Build | Kết quả | Retest report | Ghi chú |
+        |---|---|---|---|---|
+        MD;
+
+    private Project $project;
+
+    private User $qa;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->project = $this->project();
+        $this->qa = $this->member($this->project, ['qa']);
+        $module = $this->project->modules()->create(['prefix' => 'LOGIN', 'name' => 'Đăng nhập']);
+
+        foreach (['001', '002', '003'] as $n) {
+            (new TestCaseModel(['project_id' => $this->project->id, 'module_id' => $module->id]))
+                ->applyVersioned(['tc_id' => "CRM_LOGIN_TC_{$n}", 'platform' => 'web', 'scenario' => "Kịch bản {$n}"], 'upload');
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $files  đường dẫn => nội dung
+     * @return array<string, mixed>
+     */
+    private function files(array $files): array
+    {
+        return ['files' => array_map(fn (string $path, string $content) => ['path' => $path, 'content' => $content], array_keys($files), $files)];
+    }
+
+    public function test_report_and_bug_are_read_linked_and_never_duplicated()
+    {
+        // bug đứng trước trong danh sách file nhưng vẫn được nối tới lần chạy trong cùng lần nhập
+        $files = $this->files(['docs/bugs/login/web/BUG_login_1787226513_TC002.md' => self::BUG, 'docs/executions/login/web/run_1791925499/execution_report.md' => self::REPORT]);
+        $preview = collect($this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', $files)->assertOk()->json('files'));
+        $this->assertSame(0, TestRun::count() + WorkItem::count());
+        $this->assertSame([4, 1], [$preview->sum('stats.created') - 1, $preview->sum('stats.blocked')]); // lần chạy + 3 kết quả, + 1 bug
+
+        $this->post('/projects/CRM/imports', $files)->assertRedirect();
+        $run = TestRun::sole();
+        $this->assertSame(['run_1791925499', 'Login · Smoke', 'done', 'https://crm.example.test', 'Chrome', 'import'], [$run->external_code, $run->name, $run->status, $run->environment, $run->device, $run->source]);
+        // giờ trong báo cáo là giờ Việt Nam, lưu UTC; chạy qua nửa đêm
+        $this->assertSame(['2026-10-14 16:50', '2026-10-14 17:10'], [$run->started_at->format('Y-m-d H:i'), $run->finished_at->format('Y-m-d H:i')]);
+        $results = TestResult::with('testCase')->get()->keyBy(fn (TestResult $r) => substr($r->testCase->tc_id, -3));
+        $this->assertSame(['pass', 'fail', 'blocked'], [$results['001']->result->value, $results['002']->result->value, $results['003']->result->value]);
+        $this->assertSame(['2, 3', 'Ra cổng `khách hàng`'], [$results['002']->failed_step, $results['002']->actual]);
+        $this->assertStringContainsString('Cài Edge', $results['003']->note);
+
+        $bug = WorkItem::sole();
+        $this->assertSame(['BUG_login_1787226513_TC002', 'Login — Logo dẫn sai trang', 'todo', 'high', 'major'], [$bug->external_code, $bug->title, $bug->status->value, $bug->priority->value, $bug->bug->severity->value]);
+        $this->assertSame([$results['002']->id, '2026-10-14', "1. Mở trang đăng nhập\n2. Bấm logo"], [$bug->bug->test_result_id, $bug->bug->found_on->format('Y-m-d'), $bug->bug->steps]);
+
+        $before = IngestBatch::count();
+        $this->post('/projects/CRM/imports', $files);
+        // dòng bị chặn của báo cáo vẫn để lại một lô để người nhập xem; không có gì được ghi thêm
+        $this->assertSame([1, 3, 1, 'unchanged'], [TestRun::count(), TestResult::count(), WorkItem::count(), IngestBatch::latest('id')->first()->items()->first()->result]);
+        $this->assertSame($before + 1, IngestBatch::count());
+    }
+
+    public function test_new_retest_rows_move_the_bug_but_people_keep_control_otherwise()
+    {
+        $path = 'docs/bugs/login/web/BUG_login_1787226513_TC002.md';
+        $this->actingAs($this->qa)->post('/projects/CRM/imports', $this->files([$path => self::BUG]));
+        $this->patch('/projects/CRM/tickets/1', ['status' => 'testing', 'priority' => 'low']);
+
+        // nhập lại khi file không đổi: trạng thái, priority người đã đặt vẫn còn
+        $this->post('/projects/CRM/imports', $this->files([$path => self::BUG]));
+        $this->assertSame(['testing', 'low'], [WorkItem::sole()->status->value, WorkItem::sole()->priority->value]);
+
+        $fixed = self::BUG."\n| 20-10-2026 | 1.1 | ✅ FIXED | — | Đã về trang chủ |\n| 18-10-2026 | 1.0 | ❌ NOT_FIXED | — | Vẫn lỗi |\n";
+        $this->post('/projects/CRM/imports', $this->files([$path => $fixed]));
+        $this->assertSame(['done', 'fixed', 2], [WorkItem::sole()->status->value, WorkItem::sole()->bug->resolution->value, BugRetest::count()]);
+        $this->assertSame('2026-10-20', WorkItem::sole()->retests()->first()->retested_on->format('Y-m-d'));
+        $this->post('/projects/CRM/imports', $this->files([$path => $fixed]));
+        $this->assertSame(2, BugRetest::count());
+
+        $batch = IngestBatch::latest('id')->first();
+        $this->post("/projects/CRM/imports/{$batch->code}/revert");
+        $this->assertSame(['testing', 0], [WorkItem::sole()->status->value, BugRetest::count()]);
+    }
+
+    public function test_reverting_a_report_removes_the_run_and_it_can_be_imported_again()
+    {
+        $files = $this->files(['execution_report.md' => str_replace("| Nền tảng | `web` |\n", '', self::REPORT)]);
+        $this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', $files)->assertJsonPath('files.0.needs_platform', true);
+        $files['files'][0]['platform'] = 'web';
+        $this->post('/projects/CRM/imports', $files);
+        $this->assertSame(3, TestResult::count());
+
+        $this->post('/projects/CRM/imports/'.IngestBatch::sole()->code.'/revert')->assertRedirect();
+        $this->assertSame([0, 0, 1], [TestRun::count(), TestResult::count(), TestRun::onlyTrashed()->count()]);
+        $this->post('/projects/CRM/imports', $files);
+        $this->assertSame([1, 3], [TestRun::count(), TestResult::count()]);
+
+        // người xoá có chủ ý thì nhập lại không tự sống lại
+        $this->delete('/projects/CRM/runs/1');
+        $this->post('/projects/CRM/imports', $files);
+        $this->assertSame(0, TestRun::count());
+    }
+
+    public function test_permission_and_secrets()
+    {
+        $ba = $this->member($this->project, ['ba']);
+        $files = $this->files(['execution_report.md' => self::REPORT]);
+        $this->actingAs($ba)->postJson('/projects/CRM/imports/preview', $files)->assertJsonPath('files.0.status', 'denied');
+
+        $files = $this->files(['a.md' => str_replace('Xem FAIL #1', 'Khoá AKIAABCDEFGHIJKLMNOP', self::REPORT)]);
+        $rows = collect($this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', $files)->json('files.0.rows'))->keyBy('key');
+        $this->assertSame(['blocked', 'created'], [$rows['CRM_LOGIN_TC_002']['result'], $rows['CRM_LOGIN_TC_001']['result']]);
+    }
+}

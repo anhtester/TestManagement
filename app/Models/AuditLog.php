@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Http\Request;
 use LogicException;
 use Spatie\Activitylog\Models\Activity;
 
@@ -32,6 +33,8 @@ class AuditLog extends Activity
             }
 
             $log->properties = $log->properties->merge([
+                'method' => $request->method(),
+                'path' => self::path($request),
                 'ip' => $request->ip(),
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
             ]);
@@ -39,5 +42,14 @@ class AuditLog extends Activity
 
         static::updating(fn () => throw new LogicException('Audit log không được sửa.'));
         static::deleting(fn () => throw new LogicException('Audit log không được xoá.'));
+    }
+
+    /** Đường dẫn đã gọi, không kèm tham số. Mã trong link mời, link đặt lại mật khẩu là bí mật nên được che. */
+    private static function path(Request $request): string
+    {
+        $path = '/'.ltrim($request->path(), '/');
+        $token = $request->route('token');
+
+        return mb_substr(is_string($token) && $token !== '' ? str_replace($token, '•••', $path) : $path, 0, 255);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Queries;
 
 use App\Enums\Priority;
+use App\Enums\Severity;
 use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\Project;
@@ -33,6 +34,8 @@ class WorkItemQuery
             'epic' => ['nullable', 'string', 'regex:/^(none|\d{1,9})$/'],   // số của Epic: 12 trong CRM-12
             'label' => ['nullable', 'integer', 'min:1'],
             'module' => ['nullable', 'string', 'max:30'],
+            'severity' => ['nullable', Rule::enum(Severity::class)],
+            'confirm' => ['nullable', Rule::in(['waiting'])],         // bug do AI mở, chưa ai xác nhận
         ];
     }
 
@@ -51,6 +54,8 @@ class WorkItemQuery
             ->when($f('assignee') === self::ME, fn ($q) => $q->where('assignee_id', $user->id))
             ->when(ctype_digit($f('assignee')), fn ($q) => $q->where('assignee_id', (int) $f('assignee')))
             ->when($f('label') !== '', fn ($q) => $q->whereHas('labels', fn ($l) => $l->whereKey((int) $f('label'))))
+            ->when($f('severity') !== '', fn ($q) => $q->whereHas('bug', fn ($b) => $b->where('severity', $f('severity'))))
+            ->when($f('confirm') !== '', fn ($q) => $q->where('type', WorkItemType::Bug)->where('source', 'ai')->whereHas('bug', fn ($b) => $b->whereNull('confirmed_at')))
             ->when($f('module') !== '', fn ($q) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $f('module'))->select('id')));
 
         if ($f('epic') !== '') {

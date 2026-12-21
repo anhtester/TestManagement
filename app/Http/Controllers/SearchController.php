@@ -6,6 +6,7 @@ use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
+use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\Search;
@@ -69,6 +70,8 @@ class SearchController extends Controller
             ];
         }
 
+        $groups['test_run'] = $this->runs($projects, $visible['test_case.view'], $current, $words, $exact);
+
         return response()->json(['data' => array_filter($groups, fn (array $group) => $group['items'] !== [])]);
     }
 
@@ -112,6 +115,32 @@ class SearchController extends Controller
         }
 
         $found = [...$inTitle, ...$inText];
+
+        return ['items' => array_slice($found, 0, self::LIMIT), 'more' => count($found) > self::LIMIT];
+    }
+
+    /**
+     * Lần chạy: tìm theo mã, tên, mã run_…
+     *
+     * @param  Collection<int, Project>  $projects
+     * @param  list<int>  $projectIds
+     * @param  list<string>  $words
+     * @return array{items: list<array<string, string|null>>, more: bool}
+     */
+    private function runs(Collection $projects, array $projectIds, int $current, array $words, string $exact): array
+    {
+        $found = [];
+
+        foreach (TestRun::query()->toBase()->whereIn('project_id', $projectIds)
+            ->orderByRaw('case when project_id = ? then 0 else 1 end', [$current])->orderByDesc('number')->get(['project_id', 'number', 'name', 'external_code']) as $row) {
+            $code = $projects[$row->project_id]->code;
+            $key = "{$code}-R{$row->number}";
+
+            if (Search::matches($words, $key, $row->external_code, $row->name)) {
+                $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => $row->name, 'project' => $code, 'url' => "/projects/{$code}/runs/{$row->number}"];
+                $exact === $key ? array_unshift($found, $item) : $found[] = $item;
+            }
+        }
 
         return ['items' => array_slice($found, 0, self::LIMIT), 'more' => count($found) > self::LIMIT];
     }

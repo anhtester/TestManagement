@@ -1,11 +1,11 @@
 import { router, useForm } from '@inertiajs/react';
-import { Pencil, Tags, Trash2 } from 'lucide-react';
+import { Check, Pencil, Pipette, Tags, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import { LabelPill } from '@/components/tickets/pills';
 import { Button } from '@/components/ui/button';
-import { Combobox } from '@/components/ui/combobox';
+import ColorPicker from '@/components/ui/color-picker';
 import {
     Dialog,
     DialogContent,
@@ -18,16 +18,72 @@ import { Label } from '@/components/ui/label';
 import { useT } from '@/lib/i18n';
 import type { LabelColor, TicketContext, TicketLabel } from '@/types/ticket';
 
-const COLORS: LabelColor[] = [
-    'blue',
-    'teal',
-    'purple',
-    'indigo',
-    'pink',
-    'orange',
-    'amber',
-    'red',
+/** Màu có sẵn: đúng màu chữ của .pill cùng tên */
+const COLORS: [LabelColor, string][] = [
+    ['blue', 'var(--blue-ink)'],
+    ['teal', 'var(--teal-ink)'],
+    ['purple', 'var(--purple-ink)'],
+    ['indigo', 'var(--indigo-ink)'],
+    ['pink', 'var(--pink-ink)'],
+    ['orange', 'var(--orange-ink)'],
+    ['amber', 'var(--block)'],
+    ['red', 'var(--fail)'],
 ];
+
+/** Chấm màu bấm để chọn; chấm cuối mở bảng chọn màu tuỳ ý */
+function ColorField({
+    value,
+    onChange,
+}: {
+    value: LabelColor;
+    onChange: (color: LabelColor) => void;
+}) {
+    const t = useT();
+    const custom = value.startsWith('#');
+
+    return (
+        <div className="dots" role="group" aria-labelledby="l-color">
+            {COLORS.map(([name, background]) => (
+                <button
+                    key={name}
+                    type="button"
+                    className="dot-btn"
+                    aria-label={t(`tickets.color.${name}`)}
+                    data-tip={t(`tickets.color.${name}`)}
+                    aria-pressed={value === name}
+                    data-test={`color-${name}`}
+                    style={{ background }}
+                    onClick={() => onChange(name)}
+                >
+                    {value === name && <Check aria-hidden="true" />}
+                </button>
+            ))}
+            <ColorPicker
+                value={custom ? value : '#1E88E5'}
+                onChange={(hex) => onChange(hex as LabelColor)}
+                trigger={
+                    <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        aria-pressed={custom}
+                        data-test="color-custom"
+                    >
+                        {custom ? (
+                            <span
+                                className="dot"
+                                aria-hidden="true"
+                                style={{ background: value }}
+                            />
+                        ) : (
+                            <Pipette />
+                        )}
+                        {t('color.custom')}
+                    </button>
+                }
+            />
+        </div>
+    );
+}
 
 /** Thêm nhãn, hoặc sửa nhãn đang chọn */
 function LabelForm({
@@ -63,7 +119,7 @@ function LabelForm({
                 );
             }}
         >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4">
                 <div className="field">
                     <Label htmlFor="l-name">{t('tickets.label_name')}</Label>
                     <Input
@@ -76,19 +132,15 @@ function LabelForm({
                     />
                     <InputError message={form.errors.name} />
                 </div>
-                <div className="field">
-                    <Label htmlFor="l-color">{t('tickets.label_color')}</Label>
-                    <Combobox
-                        id="l-color"
+                <div className="grid content-start gap-2">
+                    <span className="label" id="l-color">
+                        {t('tickets.label_color')}
+                    </span>
+                    <ColorField
                         value={form.data.color}
-                        options={COLORS.map((value) => ({
-                            value,
-                            label: t(`tickets.color.${value}`),
-                        }))}
-                        onChange={(color) =>
-                            form.setData('color', color as LabelColor)
-                        }
+                        onChange={(color) => form.setData('color', color)}
                     />
+                    <InputError message={form.errors.color} />
                 </div>
             </div>
             <div className="form-actions">

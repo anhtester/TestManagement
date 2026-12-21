@@ -23,6 +23,8 @@ curl -H "Authorization: Bearer $TM_TOKEN" -H "Accept: application/json" https://
 | `GET /projects/{mã}/stories` | User Story | |
 | `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, số), `epic` (số của Epic, `none`), `label`, `module` |
 | `GET /projects/{mã}/work-items/{CRM-12}` | Một ticket kèm ticket con, liên kết, comment | |
+| `GET /projects/{mã}/runs` | Lần chạy, mới nhất trước, kèm số lượng từng kết quả | `q`, `platform`, `status` (`open`, `done`), `module` |
+| `GET /projects/{mã}/runs/{CRM-R12}` | Một lần chạy kèm kết quả từng test case | |
 | `GET /projects/{mã}/requirements` | Danh sách requirement | `module` `platform` `status` `covered=yes\|no` `q` |
 | `GET /projects/{mã}/requirements/{REQ ID}` | Một requirement, kèm TC ID đang phủ | |
 | `GET /projects/{mã}/test-cases` | Danh sách test case | `module` `platform` `priority` `tag` `round` `state=active\|deprecated` `q` |
@@ -197,3 +199,23 @@ Một dòng lỗi không làm hỏng cả lô: xem `result` và `message` của 
 - Trường: `type` (`epic`, `story`, `task`, `subtask`, `bug`, chỉ khi tạo), `title`, `description` (Markdown), `status` (`todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`), `priority`, `parent` (mã Epic; Subtask thì mã ticket cha), `module` (prefix), `assignee` (họ tên hoặc email thành viên), `due_date` (`yyyy-mm-dd`), `labels` (tên nhãn đã có).
 - Kết quả trả về theo lô như ở trên; mã ticket mới nằm ở `results[].key`. `Idempotency-Key` dùng được cho cả ba.
 - Token làm được đúng những gì người sở hữu làm được trên web. Ghi thẳng, hoàn tác được trên web; ticket đã có người sửa tiếp thì hoàn tác bỏ qua.
+
+## Lần chạy, kết quả, evidence
+
+Mã lần chạy là `CRM-R12`; mã `run_…` của repo skills cũng nhận. Cần quyền "Tạo lần chạy, chấm kết quả". Mỗi lần gọi là một lô, hoàn tác được.
+
+| Gọi | Việc |
+|---|---|
+| `POST /projects/{mã}/runs` | Tạo: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Thay `tc_ids` bằng `filter` (`module`, `priority`, `tag`, `round`, `automation`) để lấy theo bộ lọc |
+| `POST /projects/{mã}/runs/{CRM-R12}/results` | Ghi tối đa 200 kết quả: `{"results": [{"tc_id": "CRM_LOGIN_TC_001", "result": "fail", "failed_step": "4", "actual": "Trang trắng"}], "finish": true}` |
+| `POST /projects/{mã}/uploads` | Xin link tải file: `{"run": "CRM-R12", "tc_id": "CRM_LOGIN_TC_001", "name": "loi.png", "size": 48213}`. Đính vào ticket thì gửi `key` thay cho `run`, `tc_id` |
+
+- `result`: `pass`, `fail`, `blocked`, `skipped`. Ghi lại cùng test case là thay kết quả; kết quả cũ còn trong lịch sử lần chạy.
+- `finish` chỉ kết thúc lần chạy khi không dòng nào bị chặn. Lần chạy đã kết thúc thì không ghi thêm được.
+- Tải file: gửi nội dung thô bằng `PUT` tới `url` trong kết quả (`curl -T file "<url>"`), hạn 2 giờ, tối đa 10 MB. Mạng hay hosting giới hạn cỡ mỗi lần gửi thì chia khúc, thêm `&offset=<số byte đã gửi>`.
+
+## Bug
+
+Bug là ticket `type: "bug"`, tạo bằng `POST /projects/{mã}/work-items` với các trường thêm: `severity` (`critical`, `major`, `minor`, `trivial`), `tc_id`, `run`, `platform`, `environment`, `build`, `steps`, `expected`, `actual`, `found_on`. Sửa bằng `PATCH`, thêm được `resolution` (`fixed`, `wont_fix`, `duplicate`, `cannot_reproduce`).
+
+`POST /projects/{mã}/work-items/{CRM-12}/retests` ghi retest: `{"result": "fixed", "build": "1.2", "run": "CRM-R13"}`. `result`: `fixed` đóng bug, `not_fixed` và `partial` đưa về To Do, `cannot_verify` giữ nguyên.

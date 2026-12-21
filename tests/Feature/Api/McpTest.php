@@ -90,17 +90,17 @@ class McpTest extends TestCase
         $this->assertSame(['tools'], array_keys($hello['capabilities']));
 
         $all = $this->tools($write);
-        $this->assertCount(19, $all);
+        $this->assertCount(26, $all);
         $this->assertContains('tm_trash_items', $all);
 
         // token chỉ đọc không thấy và không gọi được công cụ ghi
         $read = $this->token($this->qa, write: false);
-        $this->assertCount(11, $this->tools($read));
+        $this->assertCount(13, $this->tools($read));
         $this->rpc('tools/call', ['name' => 'tm_push_testcases', 'arguments' => []], $read)->assertStatus(400);
 
         // Developer có token ghi: làm việc với ticket, không nhập được requirement, test case
         $dev = $this->token($this->member($this->project, ['developer']));
-        $this->assertCount(15, $this->tools($dev));
+        $this->assertCount(19, $this->tools($dev));
         $this->assertNotContains('tm_push_testcases', $this->tools($dev));
 
         // mọi công cụ có mô tả và schema hợp lệ

@@ -7,7 +7,12 @@ import { formatDate, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 type TrashItem = {
-    type: 'requirement' | 'test_case' | 'work_item' | 'module_note';
+    type:
+        | 'requirement'
+        | 'test_case'
+        | 'work_item'
+        | 'module_note'
+        | 'test_run';
     id: number;
     key: string;
     title: string | null;
