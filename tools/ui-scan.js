@@ -1,5 +1,6 @@
 /*
   Bộ dò giao diện TestManagement — chạy trong trang qua Playwright MCP:
+    // app có CSP: mở ngữ cảnh bằng newContext({ bypassCSP: true }), nếu không addScriptTag bị chặn
     await page.addScriptTag({ path: '<repo>/tools/ui-scan.js' });
     await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' }); // đo khi màu đang chuyển sẽ sai
     const r = await page.evaluate(() => window.__scan());
@@ -43,7 +44,7 @@ window.__scan = function () {
     const overlapY = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
     if (overlapY < Math.min(ra.height, rb.height) * 0.6) continue;
     const gap = rb.left - ra.right;
-    if (gap >= -1 && gap < 2) out.stuck.push('"' + a.txt + '" | "' + b.txt + '" gap ' + gap.toFixed(1));
+    if (gap >= -1 && gap < 2 && !(a.el.closest('.diff') && b.el.closest('.diff'))) out.stuck.push('"' + a.txt + '" | "' + b.txt + '" gap ' + gap.toFixed(1));
     // hai đoạn chữ đè lên nhau thật: cùng một lớp hiển thị (không phải menu, lịch, hộp thoại, thanh dính nổi đè lên trang)
     if (gap < -3 && ra.right < rb.right && !a.el.closest('.sr-only') && !b.el.closest('.sr-only') && layer(a.el) === layer(b.el) && !a.el.contains(b.el) && !b.el.contains(a.el)) out.overlap.push('"' + a.txt + '" x "' + b.txt + '" ' + gap.toFixed(1));
   }

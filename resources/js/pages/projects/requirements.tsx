@@ -1,0 +1,323 @@
+import { Head, Link } from '@inertiajs/react';
+import { TriangleAlert } from 'lucide-react';
+import AssetBrowser, {
+    AssetDetail,
+    assetUrl,
+    ContentSection,
+    Fact,
+} from '@/components/asset-browser';
+import {
+    DeprecatedPill,
+    LevelDot,
+    PlatformLabel,
+    RequirementStatusPill,
+} from '@/components/asset-pills';
+import FilterSelect from '@/components/filter-select';
+import Markdown from '@/components/markdown';
+import type { Paginated } from '@/components/pager';
+import ProjectLayout from '@/layouts/project-layout';
+import { formatDateTime } from '@/lib/audit';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import type {
+    AssetFilters,
+    Level,
+    Platform,
+    RequirementStatus,
+    StoryRef,
+    TreeModule,
+} from '@/types/asset';
+import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+
+type Row = {
+    id: number;
+    key: string;
+    title: string | null;
+    status: RequirementStatus;
+    platforms: Platform[];
+    test_cases: number;
+};
+
+type LinkedCase = {
+    key: string;
+    title: string | null;
+    priority: Level | null;
+    platform: Platform;
+    deprecated: boolean;
+};
+
+type Item = Omit<Row, 'test_cases'> & {
+    description: string | null;
+    acceptance_criteria: string | null;
+    status_note: string | null;
+    source: string | null;
+    version: number;
+    source_file: string | null;
+    updated_at: string | null;
+    module: { prefix: string; name: string };
+    story: StoryRef | null;
+    /** null: vai trò không được xem test case */
+    test_cases: LinkedCase[] | null;
+};
+
+function NoTestCase() {
+    const t = useT();
+
+    return (
+        <span className="pill pill-no-dot pill-amber">
+            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+            {t('assets.not_covered')}
+        </span>
+    );
+}
+
+function Platforms({ platforms }: { platforms: Platform[] }) {
+    return platforms.length ? (
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
+            {platforms.map((p) => (
+                <PlatformLabel key={p} platform={p} />
+            ))}
+        </span>
+    ) : (
+        <span className="text-[var(--muted)]">—</span>
+    );
+}
+
+function Detail({
+    project,
+    item,
+    closeUrl,
+}: {
+    project: string;
+    item: Item;
+    closeUrl: string;
+}) {
+    const t = useT();
+    const locale = useLocale();
+
+    return (
+        <AssetDetail
+            project={project}
+            type="requirement"
+            item={item}
+            closeUrl={closeUrl}
+            badges={<RequirementStatusPill status={item.status} />}
+        >
+            <dl className="facts">
+                <Fact label={t('audit.field.story_id')} wide>
+                    {item.story
+                        ? [item.story.code, item.story.title]
+                              .filter(Boolean)
+                              .join(' · ')
+                        : t('assets.no_story')}
+                </Fact>
+                <Fact label={t('assets.module')}>{item.module.name}</Fact>
+                <Fact label={t('audit.field.platforms')}>
+                    <Platforms platforms={item.platforms} />
+                </Fact>
+            </dl>
+            <ContentSection
+                label={t('audit.field.description')}
+                text={item.description}
+            />
+            <ContentSection
+                label={t('audit.field.acceptance_criteria')}
+                text={item.acceptance_criteria}
+            />
+            {item.test_cases && (
+                <section className="grid gap-2">
+                    <h3 className="text-base font-semibold text-[var(--muted)]">
+                        {t('assets.linked_test_cases', {
+                            count: item.test_cases.length,
+                        })}
+                    </h3>
+                    {item.test_cases.length === 0 && (
+                        <span>
+                            <NoTestCase />
+                        </span>
+                    )}
+                    <ul className="grid gap-3">
+                        {item.test_cases.map((c) => (
+                            <li key={c.key} className="grid gap-1">
+                                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <Link
+                                        className="text-link font-mono"
+                                        href={assetUrl(project, 'test-cases', {
+                                            open: c.key,
+                                        })}
+                                    >
+                                        {c.key}
+                                    </Link>
+                                    <LevelDot level={c.priority} />
+                                    <PlatformLabel platform={c.platform} />
+                                    {c.deprecated && <DeprecatedPill />}
+                                </span>
+                                <Markdown inline text={c.title} />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            <div className="grid gap-5 border-t border-[var(--border)] pt-4">
+                <ContentSection
+                    label={t('audit.field.source')}
+                    text={item.source}
+                />
+                <ContentSection
+                    label={t('audit.field.status_note')}
+                    text={item.status_note}
+                />
+                <dl className="facts">
+                    <Fact label={t('assets.updated_at')}>
+                        {formatDateTime(item.updated_at, locale)}
+                    </Fact>
+                    {item.source_file && (
+                        <Fact label={t('assets.source_file')} wide>
+                            {item.source_file}
+                        </Fact>
+                    )}
+                </dl>
+            </div>
+        </AssetDetail>
+    );
+}
+
+export default function Requirements({
+    project,
+    can,
+    filters,
+    tree,
+    coverage,
+    items,
+    item,
+}: {
+    project: ProjectSummary;
+    can: ProjectAbilities;
+    filters: AssetFilters;
+    tree: TreeModule[];
+    coverage: { total: number; covered: number };
+    items: Paginated<Row>;
+    item: Item | null;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const url = `/projects/${project.code}/requirements`;
+
+    return (
+        <>
+            <Head
+                title={`${item ? item.key : t('projects.tab.requirements')} · ${project.code}`}
+            />
+            <ProjectLayout project={project} can={can}>
+                <AssetBrowser
+                    url={url}
+                    filters={filters}
+                    tree={tree}
+                    items={items}
+                    importUrl={
+                        can.import
+                            ? `/projects/${project.code}/imports/new`
+                            : null
+                    }
+                    labels={{
+                        item: 'Requirement',
+                        tree: t('assets.tree_stories'),
+                        group: t('audit.field.story_id'),
+                        noGroup: t('assets.no_story'),
+                        search: t('assets.search_requirements'),
+                        empty: t('assets.empty_requirements'),
+                    }}
+                    summary={
+                        coverage.total > 0 &&
+                        ` · ${t('assets.coverage', {
+                            covered: formatNumber(coverage.covered, locale),
+                            total: formatNumber(coverage.total, locale),
+                        })}`
+                    }
+                    columns={[
+                        { label: t('audit.field.status') },
+                        { label: 'Test case', wide: true },
+                        { label: t('audit.field.platforms'), wide: true },
+                    ]}
+                    cells={(row) => [
+                        <RequirementStatusPill
+                            key="status"
+                            status={row.status}
+                        />,
+                        row.test_cases > 0 ? (
+                            formatNumber(row.test_cases, locale)
+                        ) : (
+                            <NoTestCase key="cases" />
+                        ),
+                        <Platforms key="platforms" platforms={row.platforms} />,
+                    ]}
+                    filterKeys={['status', 'platform', 'covered']}
+                    filterFields={(apply) => (
+                        <>
+                            <FilterSelect
+                                id="f-status"
+                                label={t('audit.field.status')}
+                                value={filters.status}
+                                options={[
+                                    'active',
+                                    'changed',
+                                    'unverified',
+                                    'deprecated',
+                                ].map((value) => ({
+                                    value,
+                                    label: t(`audit.value.${value}`),
+                                }))}
+                                onChange={(status) => apply({ status })}
+                            />
+                            <FilterSelect
+                                id="f-platform"
+                                label={t('audit.field.platforms')}
+                                value={filters.platform}
+                                options={['web', 'mobile', 'api'].map(
+                                    (value) => ({
+                                        value,
+                                        label: t(`assets.platform.${value}`),
+                                    }),
+                                )}
+                                onChange={(platform) => apply({ platform })}
+                            />
+                            <FilterSelect
+                                id="f-covered"
+                                label="Test case"
+                                value={filters.covered}
+                                options={[
+                                    {
+                                        value: 'yes',
+                                        label: t('assets.covered'),
+                                    },
+                                    {
+                                        value: 'no',
+                                        label: t('assets.not_covered'),
+                                    },
+                                ]}
+                                onChange={(covered) => apply({ covered })}
+                            />
+                        </>
+                    )}
+                    detail={
+                        item && (
+                            <Detail
+                                key={item.key}
+                                project={project.code}
+                                item={item}
+                                closeUrl={assetUrl(
+                                    project.code,
+                                    'requirements',
+                                    { ...filters, open: '' },
+                                )}
+                            />
+                        )
+                    }
+                />
+            </ProjectLayout>
+        </>
+    );
+}
+
+Requirements.layout = {
+    breadcrumbs: [{ title: 'nav.projects', href: '/projects' }],
+};

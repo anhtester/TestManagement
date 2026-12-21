@@ -24,6 +24,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property RequirementStatus $status
  * @property int $version
  * @property string|null $title
+ * @property list<string>|null $platforms
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property int|null $deleted_by

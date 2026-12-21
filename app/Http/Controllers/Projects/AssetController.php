@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Projects;
+
+use App\Http\Controllers\Controller;
+use App\Models\Requirement;
+use App\Models\TestCase;
+use App\Support\Search;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+/**
+ * Phần chung của màn Requirement và Test case: tìm, phân trang và mở đúng trang có mục đang xem.
+ */
+abstract class AssetController extends Controller
+{
+    protected const PER_PAGE = 50;
+
+    /**
+     * Danh sách đã lọc, theo thứ tự module rồi tới số trong mã. Tìm bằng PHP trên vài cột ngắn (Search), nên chỉ lấy đúng
+     * các cột đó; nội dung đầy đủ chỉ đọc cho một trang.
+     *
+     * Địa chỉ có ?open=<mã> mà không có ?page thì mở trang chứa mục đó (link từ màn khác tới).
+     *
+     * @template T of Requirement|TestCase
+     *
+     * @param  Builder<T>  $query  đã lọc theo project và bộ lọc
+     * @param  literal-string  $idColumn
+     * @param  list<string>  $searchIn  các cột đem so với ô tìm
+     * @return LengthAwarePaginator<int, int> trang chỉ gồm id
+     */
+    protected function pageOfIds(Request $request, Builder $query, string $idColumn, array $searchIn, string $q, string $open): LengthAwarePaginator
+    {
+        $table = $query->getModel()->getTable();
+        $words = Search::words($q);
+        $columns = ["{$table}.id", "{$table}.{$idColumn}", ...($words === [] ? [] : array_map(fn ($c) => "{$table}.{$c}", $searchIn))];
+
+        $rows = $query->join('modules', 'modules.id', '=', "{$table}.module_id")
+            ->orderBy('modules.prefix')
+            // mã dài hơn là số lớn hơn: TC_1000 đứng sau TC_999
+            ->orderByRaw("length({$idColumn})")->orderBy("{$table}.{$idColumn}")
+            ->toBase()->get($columns);
+
+        if ($words !== []) {
+            $rows = $rows->filter(fn ($row) => Search::matches($words, $row->{$idColumn}, ...array_map(
+                fn ($c) => self::searchable($row->{$c}), $searchIn,
+            )))->values();
+        }
+
+        $page = LengthAwarePaginator::resolveCurrentPage();
+
+        if ($open !== '' && ! $request->has('page')) {
+            $index = $rows->search(fn ($row) => $row->{$idColumn} === $open);
+            $page = $index === false ? 1 : intdiv((int) $index, static::PER_PAGE) + 1;
+        }
+
+        return (new LengthAwarePaginator(
+            $rows->forPage($page, static::PER_PAGE)->pluck('id')->map(fn ($id) => (int) $id)->values(),
+            $rows->count(), static::PER_PAGE, $page,
+            ['path' => $request->url()],
+        ))->appends($request->except(['page', 'open']));
+    }
+
+    /**
+     * Trang kết quả gửi ra giao diện: id thay bằng nội dung từng dòng.
+     *
+     * @param  LengthAwarePaginator<int, int>  $page
+     * @param  callable(int): array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    protected function present(LengthAwarePaginator $page, callable $row): array
+    {
+        return [...$page->toArray(), 'data' => array_map($row, $page->items())];
+    }
+
+    /** Cột JSON (tag, REQ ID) đọc thẳng từ CSDL là chuỗi: "\u1ea1" phải về lại chữ có dấu mới tìm được */
+    private static function searchable(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $decoded = str_starts_with($value, '[') ? json_decode($value, true) : null;
+
+        return is_array($decoded) ? implode(' ', array_filter($decoded, 'is_string')) : $value;
+    }
+}

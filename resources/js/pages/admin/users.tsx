@@ -2,6 +2,7 @@ import { Form, Head, router } from '@inertiajs/react';
 import {
     Ban,
     CircleCheck,
+    KeyRound,
     Mail,
     MoreHorizontal,
     Shield,
@@ -11,6 +12,7 @@ import {
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import RolePill from '@/components/role-pill';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -60,9 +62,11 @@ const STATUS_PILL = {
 function CreateUserDialog({
     projects,
     roles,
+    passwordRules,
 }: {
     projects: ProjectOption[];
     roles: string[];
+    passwordRules: string;
 }) {
     const t = useT();
     const [open, setOpen] = useState(false);
@@ -70,9 +74,16 @@ function CreateUserDialog({
         projects[0] ? String(projects[0].id) : '',
     );
     const [selected, setSelected] = useState<string[]>(['qa']);
+    // có mật khẩu thì tài khoản dùng được ngay; để trống thì gửi email mời
+    const [password, setPassword] = useState('');
+    const ready = password !== '';
+    const toggle = (next: boolean) => {
+        setOpen(next);
+        setPassword('');
+    };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={toggle}>
             <DialogTrigger asChild>
                 <Button
                     data-test="create-user"
@@ -95,7 +106,7 @@ function CreateUserDialog({
                         project_id: Number(projectId),
                         roles: selected,
                     })}
-                    onSuccess={() => setOpen(false)}
+                    onSuccess={() => toggle(false)}
                     resetOnSuccess
                     className="grid gap-5"
                 >
@@ -187,12 +198,49 @@ function CreateUserDialog({
                                     message={errors.roles ?? errors['roles.0']}
                                 />
                             </fieldset>
-                            <p className="callout callout-blue">
-                                <Mail
-                                    className="size-5 flex-none"
-                                    aria-hidden="true"
+                            <div className="field">
+                                <Label htmlFor="u-password">
+                                    {t('admin.users.password')}
+                                </Label>
+                                <PasswordInput
+                                    id="u-password"
+                                    name="password"
+                                    value={password}
+                                    onChange={(e) =>
+                                        setPassword(e.target.value)
+                                    }
+                                    autoComplete="new-password"
+                                    passwordrules={passwordRules}
+                                    placeholder={t(
+                                        'admin.users.password_placeholder',
+                                    )}
+                                    aria-describedby="u-password-note"
+                                    aria-invalid={
+                                        errors.password ? true : undefined
+                                    }
                                 />
-                                {t('admin.users.invite_note')}
+                                <InputError message={errors.password} />
+                            </div>
+                            <p
+                                id="u-password-note"
+                                className="callout callout-blue"
+                            >
+                                {ready ? (
+                                    <KeyRound
+                                        className="size-5 flex-none"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <Mail
+                                        className="size-5 flex-none"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                                {t(
+                                    ready
+                                        ? 'admin.users.password_note'
+                                        : 'admin.users.invite_note',
+                                )}
                             </p>
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
@@ -209,7 +257,11 @@ function CreateUserDialog({
                                     }
                                 >
                                     {processing && <Spinner />}
-                                    {t('admin.users.create_submit')}
+                                    {t(
+                                        ready
+                                            ? 'admin.users.create'
+                                            : 'admin.users.create_submit',
+                                    )}
                                 </Button>
                             </DialogFooter>
                         </>
@@ -225,11 +277,13 @@ export default function AdminUsers({
     projects,
     roles,
     filters,
+    passwordRules,
 }: {
     users: UserRow[];
     projects: ProjectOption[];
     roles: string[];
     filters: { q: string };
+    passwordRules: string;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -246,7 +300,11 @@ export default function AdminUsers({
                     title={t('nav.users')}
                     description={t('admin.users.description')}
                     action={
-                        <CreateUserDialog projects={projects} roles={roles} />
+                        <CreateUserDialog
+                            projects={projects}
+                            roles={roles}
+                            passwordRules={passwordRules}
+                        />
                     }
                 />
                 <section className="card grid gap-4">

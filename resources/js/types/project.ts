@@ -10,6 +10,8 @@ export type ProjectAbilities = {
     manageModules: boolean;
     manageMembers: boolean;
     assignManager: boolean;
+    viewRequirements: boolean;
+    viewTestCases: boolean;
     viewAudit: boolean;
     import: boolean;
     manageTrash: boolean;

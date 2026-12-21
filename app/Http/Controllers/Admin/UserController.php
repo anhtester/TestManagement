@@ -13,11 +13,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Quản lý tài khoản — chỉ Admin hệ thống (docs/PLAN.md mục 9.1): tạo tài khoản theo từng project, gửi email mời,
+ * Quản lý tài khoản — chỉ Admin hệ thống (docs/PLAN.md mục 9.1): tạo tài khoản theo từng project, đặt sẵn mật khẩu để
+ * dùng ngay hoặc để trống và gửi email mời,
  * gửi lại lời mời, khoá / mở khoá (khoá thay cho xoá), cấp / gỡ Admin (luôn còn ít nhất một Admin).
  */
 class UserController extends Controller
@@ -60,6 +62,7 @@ class UserController extends Controller
             ]),
             'projects' => Project::query()->orderBy('code')->get(['id', 'code', 'name']),
             'roles' => $this->roles->names(),
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
     }
 
@@ -73,15 +76,19 @@ class UserController extends Controller
             'project_id' => ['required', 'integer', Rule::exists('projects', 'id')->whereNull('deleted_at')],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => [Rule::in($this->roles->names())],
+            'password' => ['nullable', 'string', Password::default()],
         ]);
+        $password = $data['password'] ?? null;
 
-        $user = DB::transaction(function () use ($data, $request) {
+        $user = DB::transaction(function () use ($data, $password, $request) {
             $user = new User;
             $user->forceFill([
                 'name' => $data['name'],
                 'email' => Str::lower(trim($data['email'])),
-                // mật khẩu ngẫu nhiên không ai biết; người được mời tự đặt qua link
-                'password' => Str::password(40),
+                // để trống: mật khẩu ngẫu nhiên không ai biết; người được mời tự đặt qua link
+                'password' => $password ?? Str::password(40),
+                // Admin đặt sẵn mật khẩu là đã xác nhận người này: vào được ngay, không chờ xác minh email
+                'email_verified_at' => $password !== null ? now() : null,
                 'created_by' => $request->user()->id,
             ])->save();
 
@@ -89,6 +96,12 @@ class UserController extends Controller
 
             return $user;
         });
+
+        if ($password !== null) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.created', ['email' => $user->email])]);
+
+            return back();
+        }
 
         $this->invitations->send($user, $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.invited', ['email' => $user->email])]);

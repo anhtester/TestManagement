@@ -11,4 +11,6 @@ Người dùng yêu cầu ngày 20-12-2026: có trang HTML liệt kê tiến đ�
 
 **Ngày 21-12-2026 người dùng bỏ việc cập nhật bản trên claude.ai** ("khỏi cập nhật chi mắc công lâu"): chỉ sửa `docs/roadmap.html` trong repo. Bản UI Kit trên claude.ai cũng không cập nhật nữa; nguồn chuẩn là `design/ui-kit/`. Quy trình đầy đủ ở skill `tien-do`.
 
+**Ngày 21-12-2026 người dùng dặn: xong giai đoạn nào thì mở lại `docs/roadmap.html` cho xem đúng chỗ giai đoạn đó**, và luôn cập nhật giai đoạn vào trang này.
+
 Hai việc là Claude tự xếp giai đoạn, plan chưa xếp (ghi "Tạm xếp" trên trang): gói cài đặt cPanel và sao lưu, đang đặt ở giai đoạn 1. Xem [[co-chu-trang-html]].

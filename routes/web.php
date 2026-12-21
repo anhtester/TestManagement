@@ -8,7 +8,10 @@ use App\Http\Controllers\Projects\ImportController;
 use App\Http\Controllers\Projects\MemberController;
 use App\Http\Controllers\Projects\ModuleController;
 use App\Http\Controllers\Projects\ProjectController;
+use App\Http\Controllers\Projects\RequirementController;
+use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TrashController;
+use App\Http\Controllers\Projects\VersionController;
 use Illuminate\Support\Facades\Route;
 
 // Ứng dụng nội bộ: trang gốc vào thẳng Tổng quan (chưa đăng nhập thì middleware auth đưa sang trang đăng nhập)
@@ -37,6 +40,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('projects/{project}/members/{member}', [MemberController::class, 'destroy'])->name('projects.members.destroy');
     Route::post('projects/{project}/members/{member}/permission', [MemberController::class, 'permission'])->name('projects.members.permission');
     Route::post('projects/{project}/members/{member}/reset', [MemberController::class, 'resetPermissions'])->name('projects.members.reset');
+
+    // Xem requirement, test case; ?open=<mã> mở chi tiết bên phải
+    Route::get('projects/{project}/requirements', [RequirementController::class, 'index'])->name('projects.requirements.index');
+    Route::get('projects/{project}/test-cases', [TestCaseController::class, 'index'])->name('projects.test-cases.index');
+    Route::get('projects/{project}/versions/{type}/{id}', [VersionController::class, 'index'])->whereIn('type', ['requirement', 'test_case'])->whereNumber('id')->name('projects.versions');
 
     Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');
     Route::get('projects/{project}/audit/export', [AuditLogController::class, 'exportProject'])->middleware('throttle:10,1')->name('projects.audit.export');

@@ -1,7 +1,7 @@
 import { History } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import AuditEvent from '@/components/audit-event';
 import AuditLines from '@/components/audit-lines';
+import LoadState from '@/components/load-state';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -10,7 +10,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
+import { useJson } from '@/hooks/use-json';
 import { changeLines, formatDateTime } from '@/lib/audit';
 import type { AuditChanges } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
@@ -35,54 +35,19 @@ type HistoryProps = { projectCode: string; type: HistoryType; id: number };
 export function HistoryList({ projectCode, type, id }: HistoryProps) {
     const t = useT();
     const locale = useLocale();
-    const [rows, setRows] = useState<HistoryRow[] | null>(null);
-    const [failed, setFailed] = useState(false);
-    const [attempt, setAttempt] = useState(0);
-
-    useEffect(() => {
-        const abort = new AbortController();
-
-        fetch(`/projects/${projectCode}/history/${type}/${id}`, {
-            headers: { Accept: 'application/json' },
-            signal: abort.signal,
-        })
-            .then((res) =>
-                res.ok ? res.json() : Promise.reject(new Error(res.statusText)),
-            )
-            .then((body: { data: HistoryRow[] }) => setRows(body.data))
-            .catch(() => {
-                if (!abort.signal.aborted) {
-                    setFailed(true);
-                }
-            });
-
-        return () => abort.abort();
-    }, [projectCode, type, id, attempt]);
-
-    if (failed) {
-        return (
-            <div className="empty" role="alert">
-                <span>{t('audit.history_error')}</span>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                        setFailed(false);
-                        setAttempt((n) => n + 1);
-                    }}
-                >
-                    {t('common.retry')}
-                </Button>
-            </div>
-        );
-    }
+    const {
+        data: rows,
+        failed,
+        retry,
+    } = useJson<HistoryRow[]>(`/projects/${projectCode}/history/${type}/${id}`);
 
     if (rows === null) {
         return (
-            <p className="muted flex items-center gap-2">
-                <Spinner />
-                {t('common.loading')}
-            </p>
+            <LoadState
+                failed={failed}
+                error={t('audit.history_error')}
+                onRetry={retry}
+            />
         );
     }
 

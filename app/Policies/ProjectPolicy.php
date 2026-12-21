@@ -58,6 +58,16 @@ class ProjectPolicy
         return $user->canInProject($project, 'audit.view');
     }
 
+    public function viewRequirements(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'requirement.view');
+    }
+
+    public function viewTestCases(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'test_case.view');
+    }
+
     /** Nhập requirement hoặc test case (file, API / MCP) */
     public function import(User $user, Project $project): bool
     {

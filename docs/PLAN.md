@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đang code giai đoạn 2 (giai đoạn 1 đã xong phần chính; phần nhập Markdown đã xong). Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đang code giai đoạn 2 (giai đoạn 1 đã xong phần chính; phần nhập Markdown và màn xem requirement, test case đã xong). Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -424,7 +424,7 @@ Laravel và React nối với nhau bằng Inertia.js: trang viết bằng React,
 | Style | Tailwind CSS |
 | Bộ component | shadcn/ui (dựng trên Radix UI) |
 | Icon | lucide-react |
-| Bảng test case hàng nghìn dòng | TanStack Table + TanStack Virtual |
+| Bảng test case hàng nghìn dòng | TanStack Table + TanStack Virtual (chưa cần tới: danh sách phân trang ở server) |
 | Biểu đồ dashboard | Recharts |
 | Bảng lệnh nhanh Ctrl+K | cmdk |
 | Form và kiểm tra dữ liệu | react-hook-form + zod |
@@ -560,7 +560,7 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Bước | Ai | Quy ước |
 |---|---|---|
 | Tạo tài khoản | **Chỉ Admin** | Tạo theo từng project: nhập họ tên, email, chọn project và vai trò ban đầu. **Không có đăng ký công khai**: tắt trang Register. PM không tạo tài khoản |
-| Giao tài khoản | Hệ thống | **Email mời** kèm link đặt mật khẩu: người được mời tự đặt mật khẩu lần đầu, mật khẩu không qua tay Admin. Link **có hạn** (đề xuất 48 giờ), **dùng một lần**, chỉ lưu bản băm của mã. Admin **gửi lại lời mời** được; gửi lại thì link cũ hết hiệu lực. Chưa đặt mật khẩu thì chưa đăng nhập được |
+| Giao tài khoản | Hệ thống | **Email mời** kèm link đặt mật khẩu: người được mời tự đặt mật khẩu lần đầu, mật khẩu không qua tay Admin. **Admin cũng có thể đặt sẵn mật khẩu lúc tạo** để người đó vào được ngay, khi đó không gửi email (người dùng chốt 21-12-2026). Link **có hạn** (đề xuất 48 giờ), **dùng một lần**, chỉ lưu bản băm của mã. Admin **gửi lại lời mời** được; gửi lại thì link cũ hết hiệu lực. Chưa đặt mật khẩu thì chưa đăng nhập được |
 | Chỉ định Project Manager | Admin | Mỗi project có ít nhất một PM. Chỉ Admin gán và gỡ vai trò PM |
 | Gán thành viên | Project Manager | Thêm **người đã có tài khoản** vào project của mình với vai trò Developer, BA, QA |
 | Phân quyền chi tiết | Project Manager | **Vai trò là bộ quyền mặc định.** PM bật thêm hoặc tắt bớt **từng quyền** cho từng thành viên trong project của mình; ghi đè theo người, chỉ có hiệu lực trong project đó |
@@ -689,7 +689,7 @@ Các quyết định khác chốt cùng ngày 21-12-2026:
 | Token thường ghi thẳng + hoàn tác theo lô, thao tác nguy hiểm chờ duyệt; token "tin cậy" ghi thẳng tất cả | Mục 6.2, mục 9 |
 | Ai xoá thì người đó phục hồi được; Project Manager và Admin phục hồi rộng hơn; API / MCP không bao giờ xoá vĩnh viễn | Mục 9.3 |
 | Bộ vai trò: Admin (toàn hệ thống); Project Manager, QA (Tester), Developer, BA (theo project) | Mục 9.1 |
-| **Chỉ Admin** tạo tài khoản và chỉ định Project Manager; giao tài khoản bằng **email mời** có link đặt mật khẩu có hạn; PM chỉ gán người đã có và bật / tắt từng quyền; tắt đăng ký công khai | Mục 9.1 |
+| **Chỉ Admin** tạo tài khoản và chỉ định Project Manager; lúc tạo **đặt sẵn mật khẩu** để dùng ngay, để trống thì gửi **email mời** có link đặt mật khẩu có hạn; PM chỉ gán người đã có và bật / tắt từng quyền; tắt đăng ký công khai | Mục 9.1 |
 
 ### 11.2. Cần xác minh trước khi dựng
 

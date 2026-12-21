@@ -6,11 +6,12 @@ use App\Models\User;
 use App\Models\UserInvitation;
 use App\Notifications\InvitationNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 
-/** Chỉ Admin tạo tài khoản; giao tài khoản bằng email mời (docs/PLAN.md mục 9.1). */
+/** Chỉ Admin tạo tài khoản; đặt sẵn mật khẩu hoặc gửi email mời (docs/PLAN.md mục 9.1). */
 class UserManagementTest extends TestCase
 {
     use ProjectFixtures, RefreshDatabase;
@@ -44,6 +45,27 @@ class UserManagementTest extends TestCase
         $this->assertSame(['developer'], $user->rolesInProject($project));
         Notification::assertSentTo($user, InvitationNotification::class);
         $this->assertDatabaseHas('activity_log', ['event' => 'invited', 'subject_id' => $user->id]);
+    }
+
+    public function test_admin_can_set_a_password_so_the_account_works_right_away()
+    {
+        Notification::fake();
+        $project = $this->project();
+        $data = ['name' => 'QA Hai', 'email' => 'qa2@example.com', 'project_id' => $project->id, 'roles' => ['qa']];
+        $this->actingAs($this->admin())->post('/admin/users', [...$data, 'password' => 'ngan'])->assertSessionHasErrors('password');
+        $this->post('/admin/users', [...$data, 'password' => 'Mau-thu-12345'])->assertSessionHasNoErrors();
+
+        $user = User::where('email', 'qa2@example.com')->firstOrFail();
+        Notification::assertNothingSent();
+        $this->assertNull($user->invited_at);
+        $this->assertDatabaseCount('user_invitations', 0);
+        $this->assertStringNotContainsString('Mau-thu-12345', (string) json_encode(DB::table('activity_log')->get()));
+        $this->get('/admin/users')->assertInertia(fn ($p) => $p->where('users', fn ($users) => collect($users)->firstWhere('email', 'qa2@example.com')['status'] === 'active'));
+
+        // đăng nhập và vào thẳng project, không bị chặn chờ xác minh email
+        auth()->logout();
+        $this->post('/login', ['email' => 'qa2@example.com', 'password' => 'Mau-thu-12345'])->assertRedirect(route('dashboard'));
+        $this->get('/projects/CRM')->assertOk();
     }
 
     public function test_non_admins_cannot_manage_accounts()

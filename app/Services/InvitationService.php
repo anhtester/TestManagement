@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Email mời đặt mật khẩu (docs/PLAN.md mục 9.1): chỉ Admin tạo tài khoản; người được mời tự đặt mật khẩu,
+ * Email mời đặt mật khẩu (docs/PLAN.md mục 9.1), dùng khi Admin không đặt sẵn mật khẩu: người được mời tự đặt mật khẩu,
  * mật khẩu không qua tay Admin. Link có hạn 48 giờ, dùng một lần, chỉ lưu bản băm; gửi lại thì link cũ hết hiệu lực.
  */
 class InvitationService

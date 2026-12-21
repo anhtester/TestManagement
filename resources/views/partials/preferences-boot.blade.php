@@ -4,7 +4,7 @@
     - Màu sidebar tự chọn: tính chữ / nền mục đang chọn đạt 4.5:1 (cùng thuật toán design/ui-kit/theme.js).
     window.TMPrefs.apply(prefs) được React gọi lại mỗi khi người dùng đổi cài đặt (resources/js/lib/preferences.ts).
 --}}
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
 (function () {
     var LIGHT = '#FFFFFF', DARK = '#111114', MIN = 4.5, HEADROOM = 5.5;
     function parse(h) { h = String(h).replace('#', ''); var n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }

@@ -3,11 +3,11 @@ import { Download, FilterX, History } from 'lucide-react';
 import { useState } from 'react';
 import AuditEvent, { isDangerous } from '@/components/audit-event';
 import AuditLines from '@/components/audit-lines';
+import FilterSelect from '@/components/filter-select';
 import Heading from '@/components/heading';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import { Button } from '@/components/ui/button';
-import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -100,38 +100,6 @@ function Details({ row }: { row: LogRow }) {
                     </div>
                 </details>
             )}
-        </div>
-    );
-}
-
-/** Ô chọn có dòng "Tất cả" */
-function FilterSelect({
-    id,
-    label,
-    value,
-    options,
-    onChange,
-    searchable,
-}: {
-    id: string;
-    label: string;
-    value: string;
-    options: { value: string; label: string }[];
-    onChange: (value: string) => void;
-    searchable?: boolean;
-}) {
-    const t = useT();
-
-    return (
-        <div className="field">
-            <Label htmlFor={id}>{label}</Label>
-            <Combobox
-                id={id}
-                searchable={searchable}
-                value={value}
-                onChange={onChange}
-                options={[{ value: '', label: t('audit.all') }, ...options]}
-            />
         </div>
     );
 }

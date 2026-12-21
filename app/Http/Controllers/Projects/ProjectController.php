@@ -116,6 +116,8 @@ class ProjectController extends Controller
             'manageModules' => $user->can('manageModules', $project),
             'manageMembers' => $user->can('manageMembers', $project),
             'assignManager' => $user->can('assignManager', $project),
+            'viewRequirements' => $user->can('viewRequirements', $project),
+            'viewTestCases' => $user->can('viewTestCases', $project),
             'viewAudit' => $user->can('viewAudit', $project),
             'import' => $user->can('import', $project),
             'manageTrash' => $user->can('manageTrash', $project),

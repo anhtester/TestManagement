@@ -1,0 +1,362 @@
+import { Head, Link } from '@inertiajs/react';
+import AssetBrowser, {
+    AssetDetail,
+    assetUrl,
+    ContentSection,
+    Fact,
+} from '@/components/asset-browser';
+import {
+    AutomationLabel,
+    DeprecatedPill,
+    LevelDot,
+    PlatformLabel,
+    ReviewPill,
+    Tags,
+} from '@/components/asset-pills';
+import FilterSelect from '@/components/filter-select';
+import Markdown from '@/components/markdown';
+import type { Paginated } from '@/components/pager';
+import ProjectLayout from '@/layouts/project-layout';
+import { formatDateTime } from '@/lib/audit';
+import { useLocale, useT } from '@/lib/i18n';
+import type {
+    AssetFilters,
+    AutomationValue,
+    Level,
+    Platform,
+    ReviewStatus,
+    StoryRef,
+    TreeModule,
+} from '@/types/asset';
+import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+
+type Row = {
+    id: number;
+    key: string;
+    title: string | null;
+    platform: Platform;
+    priority: Level | null;
+    automation: AutomationValue | null;
+    tags: string[];
+    review_status: ReviewStatus;
+    deprecated: boolean;
+};
+
+type Item = Row & {
+    pre_condition: string | null;
+    steps: string | null;
+    test_data: string | null;
+    expected_result: string | null;
+    risk_level: Level | null;
+    auto_type: string | null;
+    round: string | null;
+    version: number;
+    source_file: string | null;
+    updated_at: string | null;
+    module: { prefix: string; name: string };
+    group: { code: string | null; name: string | null } | null;
+    requirements: {
+        key: string;
+        title: string | null;
+        known: boolean;
+        link: boolean;
+    }[];
+    stories: StoryRef[];
+};
+
+const LEVELS = ['critical', 'high', 'medium', 'low'];
+const FILTER_KEYS = [
+    'platform',
+    'priority',
+    'risk',
+    'automation',
+    'round',
+    'tag',
+    'review',
+    'state',
+];
+
+function Detail({
+    project,
+    item,
+    closeUrl,
+}: {
+    project: string;
+    item: Item;
+    closeUrl: string;
+}) {
+    const t = useT();
+    const locale = useLocale();
+
+    return (
+        <AssetDetail
+            project={project}
+            type="test_case"
+            item={item}
+            closeUrl={closeUrl}
+            badges={
+                <>
+                    {item.deprecated && <DeprecatedPill />}
+                    <ReviewPill status={item.review_status} />
+                </>
+            }
+        >
+            <dl className="facts">
+                <Fact label="Requirement" wide>
+                    {item.requirements.length === 0 && '—'}
+                    <ul className="grid gap-1">
+                        {item.requirements.map((r) => (
+                            <li
+                                key={r.key}
+                                className="flex flex-wrap items-baseline gap-2"
+                            >
+                                {r.link ? (
+                                    <Link
+                                        className="text-link font-mono"
+                                        href={assetUrl(
+                                            project,
+                                            'requirements',
+                                            { open: r.key },
+                                        )}
+                                    >
+                                        {r.key}
+                                    </Link>
+                                ) : (
+                                    <span className="font-mono">{r.key}</span>
+                                )}
+                                {r.title && <Markdown inline text={r.title} />}
+                                {!r.known && (
+                                    <span className="text-[var(--block)]">
+                                        {t('assets.req_missing')}
+                                    </span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </Fact>
+                {item.stories.length > 0 && (
+                    <Fact label={t('audit.field.story_id')} wide>
+                        {item.stories.map((s) => (
+                            <span key={s.id} className="block">
+                                {[s.code, s.title].filter(Boolean).join(' · ')}
+                            </span>
+                        ))}
+                    </Fact>
+                )}
+                <Fact label="Priority">
+                    <LevelDot level={item.priority} />
+                </Fact>
+                <Fact label="Risk Level">
+                    <LevelDot level={item.risk_level} />
+                </Fact>
+                <Fact label={t('audit.field.platform')}>
+                    <PlatformLabel platform={item.platform} />
+                </Fact>
+                <Fact label="Automation">
+                    <span className="flex flex-wrap items-center gap-x-2">
+                        <AutomationLabel value={item.automation} />
+                        {item.auto_type && <span>· {item.auto_type}</span>}
+                    </span>
+                </Fact>
+                <Fact label={t('audit.field.round')}>{item.round ?? '—'}</Fact>
+                <Fact label={t('assets.module')}>{item.module.name}</Fact>
+                {item.group && (
+                    <Fact label={t('assets.group')} wide>
+                        {[item.group.code, item.group.name]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </Fact>
+                )}
+                <Fact label="Tags" wide>
+                    <Tags tags={item.tags} />
+                </Fact>
+            </dl>
+            <ContentSection
+                label={t('audit.field.pre_condition')}
+                text={item.pre_condition}
+            />
+            <ContentSection label={t('audit.field.steps')} text={item.steps} />
+            <ContentSection
+                label={t('audit.field.test_data')}
+                text={item.test_data}
+            />
+            <ContentSection
+                label={t('audit.field.expected_result')}
+                text={item.expected_result}
+            />
+            <dl className="facts border-t border-[var(--border)] pt-4">
+                <Fact label={t('assets.updated_at')}>
+                    {formatDateTime(item.updated_at, locale)}
+                </Fact>
+                {item.source_file && (
+                    <Fact label={t('assets.source_file')} wide>
+                        {item.source_file}
+                    </Fact>
+                )}
+            </dl>
+        </AssetDetail>
+    );
+}
+
+export default function TestCases({
+    project,
+    can,
+    filters,
+    tree,
+    tags,
+    items,
+    item,
+}: {
+    project: ProjectSummary;
+    can: ProjectAbilities;
+    filters: AssetFilters;
+    tree: TreeModule[];
+    tags: string[];
+    items: Paginated<Row>;
+    item: Item | null;
+}) {
+    const t = useT();
+    const url = `/projects/${project.code}/test-cases`;
+    const named = (values: string[], prefix: string) =>
+        values.map((value) => ({ value, label: t(`${prefix}.${value}`) }));
+    const same = (values: string[]) =>
+        values.map((value) => ({ value, label: value }));
+
+    return (
+        <>
+            <Head
+                title={`${item ? item.key : t('projects.tab.test_cases')} · ${project.code}`}
+            />
+            <ProjectLayout project={project} can={can}>
+                <AssetBrowser
+                    url={url}
+                    filters={filters}
+                    tree={tree}
+                    items={items}
+                    importUrl={
+                        can.import
+                            ? `/projects/${project.code}/imports/new`
+                            : null
+                    }
+                    labels={{
+                        item: 'Test case',
+                        tree: t('assets.tree_groups'),
+                        group: t('assets.group'),
+                        noGroup: t('assets.no_group'),
+                        search: t('assets.search_test_cases'),
+                        empty: t('assets.empty_test_cases'),
+                    }}
+                    columns={[
+                        { label: 'Priority' },
+                        { label: t('audit.field.platform'), wide: true },
+                        { label: 'Automation', wide: true },
+                        { label: 'Tags', wide: 'widest' },
+                    ]}
+                    cells={(row) => [
+                        <LevelDot key="priority" level={row.priority} />,
+                        <PlatformLabel
+                            key="platform"
+                            platform={row.platform}
+                        />,
+                        <AutomationLabel key="auto" value={row.automation} />,
+                        <div key="tags" className="min-w-[260px]">
+                            <Tags tags={row.tags} />
+                        </div>,
+                    ]}
+                    badges={(row) => row.deprecated && <DeprecatedPill />}
+                    filterKeys={FILTER_KEYS}
+                    filterFields={(apply) => (
+                        <>
+                            <FilterSelect
+                                id="f-platform"
+                                label={t('audit.field.platform')}
+                                value={filters.platform}
+                                options={named(
+                                    ['web', 'mobile', 'api'],
+                                    'assets.platform',
+                                )}
+                                onChange={(platform) => apply({ platform })}
+                            />
+                            <FilterSelect
+                                id="f-priority"
+                                label="Priority"
+                                value={filters.priority}
+                                options={named(LEVELS, 'assets.level')}
+                                onChange={(priority) => apply({ priority })}
+                            />
+                            <FilterSelect
+                                id="f-risk"
+                                label="Risk Level"
+                                value={filters.risk}
+                                options={named(LEVELS, 'assets.level')}
+                                onChange={(risk) => apply({ risk })}
+                            />
+                            <FilterSelect
+                                id="f-automation"
+                                label="Automation"
+                                value={filters.automation}
+                                options={named(
+                                    ['yes', 'partial', 'no'],
+                                    'assets.automation',
+                                )}
+                                onChange={(automation) => apply({ automation })}
+                            />
+                            <FilterSelect
+                                id="f-round"
+                                label={t('audit.field.round')}
+                                value={filters.round}
+                                options={same(['V1', 'V2', 'V3', 'V4'])}
+                                onChange={(round) => apply({ round })}
+                            />
+                            <FilterSelect
+                                id="f-tag"
+                                searchable
+                                label="Tag"
+                                value={filters.tag}
+                                options={same(tags)}
+                                onChange={(tag) => apply({ tag })}
+                            />
+                            <FilterSelect
+                                id="f-review"
+                                label={t('audit.field.review_status')}
+                                value={filters.review}
+                                options={named(
+                                    ['draft', 'in_review', 'approved'],
+                                    'audit.value',
+                                )}
+                                onChange={(review) => apply({ review })}
+                            />
+                            <FilterSelect
+                                id="f-state"
+                                label={t('audit.field.status')}
+                                value={filters.state}
+                                options={named(
+                                    ['active', 'deprecated'],
+                                    'audit.value',
+                                )}
+                                onChange={(state) => apply({ state })}
+                            />
+                        </>
+                    )}
+                    detail={
+                        item && (
+                            <Detail
+                                key={item.key}
+                                project={project.code}
+                                item={item}
+                                closeUrl={assetUrl(project.code, 'test-cases', {
+                                    ...filters,
+                                    open: '',
+                                })}
+                            />
+                        )
+                    }
+                />
+            </ProjectLayout>
+        </>
+    );
+}
+
+TestCases.layout = {
+    breadcrumbs: [{ title: 'nav.projects', href: '/projects' }],
+};

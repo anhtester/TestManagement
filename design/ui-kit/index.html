@@ -114,7 +114,7 @@
       <p>Bộ token và component chuẩn của TestManagement, cùng hệ với AT UI kit của AnhTester LMS. Không control nào dùng kiểu mặc định của trình duyệt. Chữ nhỏ nhất 16px. Giao diện có hai ngôn ngữ: tiếng Việt (mặc định) và English. Phần giải thích trên trang này là tài liệu nên chỉ viết tiếng Việt.</p>
     </div>
     <nav class="toc" aria-label="Các mục">
-      <a href="#cai-dat">Cài đặt giao diện</a><a href="#quy-uoc">Quy ước màu</a><a href="#so-lieu">Thẻ số liệu</a><a href="#man-mau">Màn mẫu</a><a href="#nut">Nút</a><a href="#o-nhap">Ô nhập</a><a href="#trang-thai">Trạng thái và nhãn</a><a href="#dieu-huong">Tab và chọn</a><a href="#thong-bao">Thông báo</a><a href="#mau">Bảng màu</a><a href="#chu">Chữ</a><a href="#kich-thuoc">Kích thước</a>
+      <a href="#cai-dat">Cài đặt giao diện</a><a href="#quy-uoc">Quy ước màu</a><a href="#so-lieu">Thẻ số liệu</a><a href="#man-mau">Màn mẫu</a><a href="#nut">Nút</a><a href="#o-nhap">Ô nhập</a><a href="#trang-thai">Trạng thái và nhãn</a><a href="#dieu-huong">Tab và chọn</a><a href="#chi-tiet">Cây và chi tiết</a><a href="#thong-bao">Thông báo</a><a href="#mau">Bảng màu</a><a href="#chu">Chữ</a><a href="#kich-thuoc">Kích thước</a>
     </nav>
 
     <!-- Cài đặt giao diện -->
@@ -488,6 +488,24 @@
         </div>
         <details class="accordion" open><summary>Nhóm B · Đăng nhập thành công (6 test case)<svg class="i i-sm dropdown__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="accordion__body">CRM_LOGIN_TC_005 đến CRM_LOGIN_TC_010</div></details>
         <details class="accordion"><summary>Nhóm C · Dữ liệu đầu vào (11 test case)<svg class="i i-sm dropdown__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="accordion__body">CRM_LOGIN_TC_011 đến CRM_LOGIN_TC_021</div></details>
+      </div>
+    </section>
+
+    <!-- Cây, nội dung Markdown, so sánh phiên bản -->
+    <section class="section" id="chi-tiet" aria-labelledby="h-ct">
+      <h2 id="h-ct">Cây module, chi tiết và so sánh phiên bản</h2>
+      <p class="lede">Màn requirement và test case: cây bên trái, danh sách ở giữa, chi tiết bên phải (<code>.split</code>). Màn hẹp thì cây thành dropdown, chi tiết thay chỗ danh sách.</p>
+      <div class="split">
+        <aside class="card split__tree"><ul class="tree">
+          <li><button class="tree__item" type="button"><span class="tree__name">Tất cả module</span><span class="tree__count">180</span></button></li>
+          <li><div class="tree__row"><button class="tree__toggle" type="button" aria-expanded="true" aria-label="Thu gọn Đăng nhập"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="tree__item" type="button"><span class="tree__name">Đăng nhập</span><span class="tree__count">51</span></button></div>
+            <ul><li><button class="tree__item" type="button" aria-current="true"><span class="tree__name">A · Giao diện trang</span><span class="tree__count">4</span></button></li><li><button class="tree__item" type="button"><span class="tree__name">B · Đăng nhập thành công</span><span class="tree__count">6</span></button></li></ul></li>
+        </ul></aside>
+        <div class="card stack">
+          <dl class="facts"><div><dt>Priority</dt><dd><span class="prio prio-critical">Critical</span></dd></div><div><dt>Automation</dt><dd>Yes · UI</dd></div><div class="is-wide"><dt>Requirement</dt><dd class="mono">REQ-LOGIN-06</dd></div></dl>
+          <div class="md"><ol><li>Mở <code>/admin/authentication</code></li><li>Nhập ô <strong>Email</strong>, bấm <code>Login</code></li></ol></div>
+          <div class="diff">Hiện thông báo <del>đỏ</del><ins>vàng cam</ins> ở đầu trang</div>
+        </div>
       </div>
     </section>
 

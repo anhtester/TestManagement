@@ -1,12 +1,21 @@
 import { Link, setLayoutProps } from '@inertiajs/react';
-import { FileInput, History, LayoutGrid, Trash2, Users } from 'lucide-react';
+import {
+    FileInput,
+    FileText,
+    History,
+    LayoutGrid,
+    ListChecks,
+    Trash2,
+    Users,
+} from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
-/** Khung trang trong một project: tiêu đề + menu con (Tổng quan, Thành viên, Audit log, Thùng rác). */
+/** Khung trang trong một project: tiêu đề + menu con (Tổng quan, Requirement, Test case, Thành viên…). */
 export default function ProjectLayout({
     project,
     can,
@@ -23,6 +32,20 @@ export default function ProjectLayout({
     const t = useT();
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const base = `/projects/${project.code}`;
+    const nav = useRef<HTMLElement>(null);
+
+    // màn hẹp: thanh tab cuộn ngang, đưa tab đang mở vào giữa tầm nhìn
+    useEffect(() => {
+        const bar = nav.current;
+        const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+
+        if (bar && tab) {
+            bar.scrollLeft =
+                tab.offsetLeft -
+                bar.offsetLeft -
+                (bar.clientWidth - tab.offsetWidth) / 2;
+        }
+    }, []);
 
     // đường dẫn: Project › CRM (mã project không dịch)
     setLayoutProps({
@@ -37,6 +60,18 @@ export default function ProjectLayout({
             label: t('projects.tab.overview'),
             icon: LayoutGrid,
             show: true,
+        },
+        {
+            href: `${base}/requirements`,
+            label: t('projects.tab.requirements'),
+            icon: FileText,
+            show: can.viewRequirements,
+        },
+        {
+            href: `${base}/test-cases`,
+            label: t('projects.tab.test_cases'),
+            icon: ListChecks,
+            show: can.viewTestCases,
         },
         {
             href: `${base}/members`,
@@ -72,7 +107,7 @@ export default function ProjectLayout({
                 back={back}
                 action={action}
             />
-            <nav className="tabs mb-6" aria-label={project.name}>
+            <nav ref={nav} className="tabs mb-6" aria-label={project.name}>
                 {tabs.map((tab) => {
                     // tab có trang con (nhập dữ liệu) vẫn sáng khi đang ở trang con
                     const active =

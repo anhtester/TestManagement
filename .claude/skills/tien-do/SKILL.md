@@ -39,4 +39,5 @@ Người dùng muốn trang luôn phản ánh đúng việc đang làm. Cập nh
 4. Kiểm tra bằng Playwright theo rule `giao-dien`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền (Playwright chặn `file://`), mở `http://127.0.0.1:8765/docs/roadmap.html`, maximize, xem cả sáng và tối. Không có lỗi script nào trong console.
 5. **Không** cập nhật bản trên claude.ai: người dùng bỏ bước này ngày 21-12-2026 vì mất thời gian; xem trực tiếp `docs/roadmap.html`.
 6. Có quyết định của người dùng hoặc ngữ cảnh mới thì ghi vào `.claude/memory/`.
-7. Hỏi người dùng trước khi commit; commit xong thì push ngay.
+7. **Xong một giai đoạn** (hoặc xong phần việc người dùng vừa giao) thì mở `docs/roadmap.html` cho người dùng xem, cuộn tới đúng giai đoạn đó và mở phần chi tiết (người dùng dặn 21-12-2026). Mở trong cửa sổ Playwright đã maximize.
+8. Hỏi người dùng trước khi commit; commit xong thì push ngay.

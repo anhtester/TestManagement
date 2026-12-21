@@ -44,7 +44,7 @@ async (page) => {
   };
 
   for (const auth of [false, true]) {
-    const ctx = await browser.newContext({ viewport: null });
+    const ctx = await browser.newContext({ viewport: null, bypassCSP: true });
     const p = await ctx.newPage();
     await maximize(p);
     await p.goto(BASE + '/login');

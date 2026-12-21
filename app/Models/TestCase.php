@@ -27,7 +27,15 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $module_id
  * @property string $tc_id
  * @property Platform $platform
+ * @property string|null $group_code
+ * @property string|null $group_name
+ * @property list<string>|null $req_ids
+ * @property RiskLevel|null $risk_level
+ * @property Priority|null $priority
+ * @property Automation|null $automation
  * @property list<string>|null $tags
+ * @property ReviewStatus $review_status
+ * @property bool $is_deprecated
  * @property int $version
  * @property string|null $scenario
  * @property int|null $created_by

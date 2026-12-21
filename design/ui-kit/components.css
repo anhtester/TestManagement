@@ -701,3 +701,67 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
    Nút phụ (Huỷ, Quay lại) đứng trước, nút chính ngoài cùng bên phải; dòng trạng thái ("Đã lưu.") đứng ngay trước nút. */
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); }
 @media (max-width: 480px) { .form-actions > .btn { flex: 1 1 auto; } }
+
+/* ---------- Khung xem: cây – danh sách – chi tiết (requirement, test case) ----------
+   Chưa mở mục nào: cây + danh sách. Mở một mục (.has-detail): danh sách + chi tiết; màn rất rộng có đủ cả ba.
+   Màn hẹp: cây đổi thành dropdown (.split__compact), chi tiết thay chỗ danh sách. */
+.split { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
+.split__tree { display: none; }
+.split__compact { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.split__detail { scroll-margin-top: 80px; } /* chừa thanh trên cùng */
+@media (max-width: 1279px) { .split.has-detail .split__list { display: none; } }
+@media (min-width: 1280px) {
+  .split { grid-template-columns: 270px minmax(0, 1fr); }
+  .split:not(.has-detail) .split__tree { display: block; }
+  .split:not(.has-detail) .split__compact { display: none; }
+  .split.has-detail { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .split__tree, .split__detail { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; }
+}
+@media (min-width: 1640px) {
+  .split.has-detail { grid-template-columns: 270px minmax(0, 2fr) minmax(0, 3fr); }
+  .split.has-detail .split__tree { display: block; }
+  .split.has-detail .split__compact { display: none; }
+}
+
+/* Cây module → nhóm / User Story */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tree__row { display: flex; align-items: flex-start; }
+.tree__toggle { flex: none; width: 28px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.tree__toggle > svg { transition: transform var(--ease); }
+.tree__toggle[aria-expanded="true"] > svg { transform: rotate(90deg); }
+.tree__item {
+  flex: 1; width: 100%; display: flex; align-items: flex-start; gap: var(--space-2); padding: 8px 10px;
+  border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.tree__item:hover { background: var(--sunken); }
+.tree__item[aria-current="true"] { background: var(--accent-bg); color: var(--accent); font-weight: var(--fw-semibold); }
+.tree__name { flex: 1; overflow-wrap: anywhere; }
+.tree__count { flex: none; color: var(--muted); font-weight: var(--fw-regular); font-variant-numeric: tabular-nums; }
+.tree__item[aria-current="true"] .tree__count { color: inherit; }
+.tree ul { padding-left: 28px; }
+
+/* Thông tin ngắn của một mục: nhãn trên, giá trị dưới */
+.facts { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); margin: 0; }
+.facts > div { display: grid; gap: 2px; align-content: start; }
+.facts > .is-wide { grid-column: 1 / -1; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Nội dung Markdown lấy từ dữ liệu (đã lọc HTML) */
+.md { overflow-wrap: anywhere; }
+.md > * + * { margin-top: var(--space-2); }
+.md :is(ol, ul) { margin: 0; padding-left: 28px; display: grid; gap: var(--space-2); }
+.md ol { list-style: decimal; }
+.md ul { list-style: disc; }
+.md li::marker { color: var(--muted); }
+.md :is(li, p) > * + :is(ol, ul) { margin-top: var(--space-2); }
+.md :is(code, pre) { padding: 1px 6px; border-radius: 6px; background: var(--sunken); font: var(--fs-body)/var(--lh-body) var(--font-mono); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.md pre { padding: var(--space-3); }
+.md pre code { padding: 0; }
+.md strong { font-weight: var(--fw-semibold); }
+
+/* So sánh hai phiên bản: chữ bỏ đi gạch ngang nền đỏ nhạt, chữ thêm gạch chân nền xanh nhạt (không chỉ dựa vào màu) */
+.diff { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow-wrap: anywhere; white-space: pre-wrap; }
+.diff del { background: var(--fail-bg); color: var(--fail); text-decoration: line-through; }
+.diff ins { background: var(--pass-bg); color: var(--pass); text-decoration: underline; }
+.diff del + ins { margin-left: 3px; }

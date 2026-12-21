@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { Boxes, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
@@ -169,6 +169,19 @@ function ModuleDialog({
     );
 }
 
+/** Số lượng của module, bấm vào thì mở danh sách đã lọc theo module đó */
+function CountLink({ count, href }: { count: number; href: string | null }) {
+    const text = formatNumber(count, useLocale());
+
+    return href && count > 0 ? (
+        <Link href={href} className="text-link">
+            {text}
+        </Link>
+    ) : (
+        <>{text}</>
+    );
+}
+
 export default function ProjectShow({
     project,
     modules,
@@ -179,7 +192,6 @@ export default function ProjectShow({
     can: ProjectAbilities;
 }) {
     const t = useT();
-    const locale = useLocale();
 
     return (
         <>
@@ -338,16 +350,24 @@ export default function ProjectShow({
                                                 {m.folder ?? '—'}
                                             </td>
                                             <td className="text-right">
-                                                {formatNumber(
-                                                    m.requirements_count,
-                                                    locale,
-                                                )}
+                                                <CountLink
+                                                    count={m.requirements_count}
+                                                    href={
+                                                        can.viewRequirements
+                                                            ? `/projects/${project.code}/requirements?module=${m.prefix}`
+                                                            : null
+                                                    }
+                                                />
                                             </td>
                                             <td className="text-right">
-                                                {formatNumber(
-                                                    m.test_cases_count,
-                                                    locale,
-                                                )}
+                                                <CountLink
+                                                    count={m.test_cases_count}
+                                                    href={
+                                                        can.viewTestCases
+                                                            ? `/projects/${project.code}/test-cases?module=${m.prefix}`
+                                                            : null
+                                                    }
+                                                />
                                             </td>
                                             {can.manageModules && (
                                                 <td className="text-right">
