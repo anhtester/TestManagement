@@ -2277,5 +2277,10 @@
     "tickets.bulk.action.delete": "Move to trash",
     "tickets.bulk.confirm.delete": "Move :count tickets to the trash for 30 days, with their subtasks. Restore them from the Trash.",
     "tickets.bulk.done": "Updated :count tickets.",
-    "tickets.bulk.skipped": "Skipped :count tickets you may not edit: :keys."
+    "tickets.bulk.skipped": "Skipped :count tickets you may not edit: :keys.",
+    "notices.see_all": "See all notifications",
+    "notices.page_help": "All your notifications: assignments, mentions, changes to tickets you watch, finished runs and jobs. Click one to open it.",
+    "notices.filter_all": "All",
+    "notices.filter_unread": "Unread (:count)",
+    "notices.empty_unread": "You have read every notification."
 }

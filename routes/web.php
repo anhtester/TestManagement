@@ -59,6 +59,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Chuông thông báo
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('notifications/all', [NotificationController::class, 'page'])->name('notifications.page');
     Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');

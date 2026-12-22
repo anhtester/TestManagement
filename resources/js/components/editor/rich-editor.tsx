@@ -73,9 +73,11 @@ export default function RichEditor({
                     type: 'image',
                     attrs: { src: embed(file), alt: file.name },
                 };
-                at === undefined
-                    ? chain?.insertContent(node)
-                    : chain?.insertContentAt(at, node);
+                if (at === undefined) {
+                    chain?.insertContent(node);
+                } else {
+                    chain?.insertContentAt(at, node);
+                }
             });
             chain?.run();
         }

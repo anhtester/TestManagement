@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
 import { useState } from 'react';
 import { agentName } from '@/components/agents/pills';
@@ -12,7 +12,7 @@ import { postJson } from '@/lib/http';
 import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-type Notice = {
+export type Notice = {
     id: string;
     kind:
         | 'assigned'
@@ -36,6 +36,36 @@ type Notice = {
     url: string;
 };
 
+/** Một thông báo: câu mô tả, tên mục, giờ. Dùng ở chuông và trang Tất cả thông báo. */
+export function NoticeBody({ notice: n }: { notice: Notice }) {
+    const t = useT();
+    const locale = useLocale();
+
+    return (
+        <>
+            <span>
+                {t(`notices.${n.kind}`, {
+                    actor: n.kind.startsWith('job_')
+                        ? agentName(n.actor)
+                        : n.actor,
+                    key: n.key,
+                    count: n.count ?? 0,
+                    status: n.status
+                        ? (n.status_name ?? t(`tickets.status.${n.status}`))
+                        : '',
+                })}
+            </span>
+            <span>{n.title}</span>
+            <time
+                className="text-[var(--muted)]"
+                dateTime={n.created_at ?? undefined}
+            >
+                {formatDateTime(n.created_at, locale)}
+            </time>
+        </>
+    );
+}
+
 function NoticeList({
     onRead,
     onClose,
@@ -44,7 +74,6 @@ function NoticeList({
     onClose: () => void;
 }) {
     const t = useT();
-    const locale = useLocale();
     const { data, failed, retry } = useJson<{
         unread: number;
         items: Notice[];
@@ -112,31 +141,20 @@ function NoticeList({
                                     }
                                 }}
                             >
-                                <span>
-                                    {t(`notices.${n.kind}`, {
-                                        actor: n.kind.startsWith('job_')
-                                            ? agentName(n.actor)
-                                            : n.actor,
-                                        key: n.key,
-                                        count: n.count ?? 0,
-                                        status: n.status
-                                            ? (n.status_name ??
-                                              t(`tickets.status.${n.status}`))
-                                            : '',
-                                    })}
-                                </span>
-                                <span>{n.title}</span>
-                                <time
-                                    className="text-[var(--muted)]"
-                                    dateTime={n.created_at ?? undefined}
-                                >
-                                    {formatDateTime(n.created_at, locale)}
-                                </time>
+                                <NoticeBody notice={n} />
                             </a>
                         </li>
                     ))}
                 </ul>
             )}
+            <Link
+                href="/notifications/all"
+                className="text-link justify-self-center px-2 py-1 font-semibold"
+                data-test="all-notices"
+                onClick={onClose}
+            >
+                {t('notices.see_all')}
+            </Link>
         </div>
     );
 }

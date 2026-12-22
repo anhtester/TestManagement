@@ -998,6 +998,8 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .notice { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
 .notice:hover { background: var(--sunken); }
 .notice.is-unread { border-left-color: var(--accent); background: var(--accent-bg); }
+/* Trang Tất cả thông báo: không giới hạn chiều cao, trang tự cuộn */
+.notices--page { max-height: none; overflow: visible; }
 
 /* Phần chi tiết mở tại chỗ trong một ô bảng */
 .more > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; color: var(--accent); font-weight: var(--fw-semibold); }

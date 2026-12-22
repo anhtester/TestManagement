@@ -2277,5 +2277,10 @@
     "tickets.bulk.action.delete": "Đưa vào thùng rác",
     "tickets.bulk.confirm.delete": "Đưa :count ticket vào thùng rác 30 ngày, kèm các Subtask của chúng. Phục hồi ở mục Thùng rác.",
     "tickets.bulk.done": "Đã cập nhật :count ticket.",
-    "tickets.bulk.skipped": "Bỏ qua :count ticket bạn không có quyền sửa: :keys."
+    "tickets.bulk.skipped": "Bỏ qua :count ticket bạn không có quyền sửa: :keys.",
+    "notices.see_all": "Xem tất cả thông báo",
+    "notices.page_help": "Mọi thông báo của bạn: được giao việc, được nhắc tên, ticket đang theo dõi có thay đổi, lần chạy và job xong. Bấm vào thông báo để mở mục đó.",
+    "notices.filter_all": "Tất cả",
+    "notices.filter_unread": "Chưa đọc (:count)",
+    "notices.empty_unread": "Bạn đã đọc hết thông báo."
 }
