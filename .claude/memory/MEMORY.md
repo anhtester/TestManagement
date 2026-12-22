@@ -19,3 +19,4 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Tích hợp repo skills](tich-hop-repo-skills.md) — dữ liệu và tính năng đi qua token, tm sync push / pull, REST, MCP; không ghi thẳng database; trang Chat AI chờ chốt
 - [Thông báo ngoài app](thong-bao-ngoai-app.md) — email / Telegram / Slack có bật tắt hai tầng (Admin, từng người); Telegram đã chạy thật; Slack, email thật chưa thử
 - [Tour đi kèm](tour-di-kem.md) — thêm chức năng / trang mới thì làm luôn tour hướng dẫn, không đợi nhắc
+- [Đăng nhập SSO](sso.md) — Google / GitHub bật tắt riêng, menu "Đăng nhập SSO"; GitHub đã chạy thật, Google chưa

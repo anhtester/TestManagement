@@ -1,0 +1,15 @@
+---
+name: sso
+description: Đăng nhập SSO Google / GitHub (22–23-12-2026): người dùng muốn bật tắt riêng từng nhà cung cấp, menu tên "Đăng nhập SSO"; GitHub đã chạy thật, Google chưa
+metadata:
+  type: project
+---
+
+Người dùng chốt 22-12-2026 "Đăng nhập bằng Google, GitHub có cần đấy", dặn "phải có chỗ bật tắt chức năng này trong config", và đặt tên menu là **Đăng nhập SSO** (23-12-2026). Thiết kế ở `docs/PLAN.md` (khối "Đăng nhập bằng Google / GitHub"), mã ở `app/Auth/Sso.php`.
+
+- Chạy thật 23-12-2026 với OAuth App GitHub của người dùng (callback `http://127.0.0.1:8000/auth/github/callback`): email GitHub không trùng `admin@example.com` nên lần đầu bị từ chối đúng thiết kế; người dùng nối trong Cài đặt → Bảo mật rồi vào được. Google chưa thử thật.
+- Lúc thử lộ ra lỗi: lý do từ chối không hiện ra (Inertia `<Form>` không đọc lỗi của trang). Giờ lỗi SSO để ở `errors.sso`, trang đăng nhập hiện khung đỏ; mỗi lần từ chối ghi `login_failed` kèm `via`, `reason`.
+
+**Why:** người dùng muốn tự quyết nhà cung cấp nào được dùng; người lạ có tài khoản Google / GitHub không được tự vào.
+
+**How to apply:** thêm nhà cung cấp mới thì thêm vào `Sso::PROVIDERS`, route `whereIn`, logo trong `components/sso-buttons.tsx`, chữ `sso.provider.*`. Liên quan: [[tour-di-kem]].
