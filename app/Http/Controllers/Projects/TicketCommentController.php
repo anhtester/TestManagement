@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
+use App\Support\Undo;
 use App\WorkItems\AttachmentService;
 use App\WorkItems\TicketText;
 use App\WorkItems\WorkItemAccess;
@@ -62,6 +63,7 @@ class TicketCommentController extends Controller
         $access = new WorkItemAccess($request->user(), $project);
         abort_unless(($comment->user_id === $request->user()->id && $access->comment()) || $access->has('comment.moderate'), 403);
         $this->tickets->deleteComment($comment, $request->user());
+        Undo::flash(__('trash.deleted_comment'), $project, 'comment', $comment->id);
 
         return back();
     }

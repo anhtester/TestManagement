@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -20,10 +22,14 @@ use Illuminate\Support\Facades\URL;
  * @property string $mime
  * @property int $size
  * @property int|null $uploaded_by
+ * @property int|null $deleted_by
+ * @property CarbonInterface|null $deleted_at
  */
-#[Fillable(['project_id', 'attachable_type', 'attachable_id', 'path', 'original_name', 'mime', 'size', 'uploaded_by'])]
+#[Fillable(['project_id', 'attachable_type', 'attachable_id', 'path', 'original_name', 'mime', 'size', 'uploaded_by', 'deleted_by'])]
 class Attachment extends Model
 {
+    use SoftDeletes;
+
     /** Loại xem được ngay trong trình duyệt; còn lại luôn tải về */
     public const INLINE = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'video/webm'];
 

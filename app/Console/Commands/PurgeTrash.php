@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Attachment;
 use App\Models\AutomationRun;
 use App\Models\ChangeRequest;
 use App\Models\Checklist;
+use App\Models\Label;
 use App\Models\Milestone;
 use App\Models\ModuleNote;
 use App\Models\Requirement;
@@ -12,6 +14,8 @@ use App\Models\TestCase;
 use App\Models\TestRun;
 use App\Models\TestSuite;
 use App\Models\WorkItem;
+use App\Models\WorkItemComment;
+use App\Support\SecureUpload;
 use App\TestRuns\UploadService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -47,8 +51,40 @@ class PurgeTrash extends Command
             });
         }
 
+        $total += $this->purgeExtras();
         $this->info("Đã xoá vĩnh viễn: {$total}");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Comment, đính kèm, evidence, nhãn không có mã cần giữ: quá hạn thì xoá hẳn, cả file trên đĩa.
+     * Đính kèm của comment đã xoá đi theo comment.
+     */
+    private function purgeExtras(): int
+    {
+        $before = now()->subDays(TestCase::TRASH_DAYS);
+        $total = 0;
+        $dropFiles = function ($attachments): void {
+            foreach ($attachments as $a) {
+                SecureUpload::delete($a->path);
+                $a->forceDelete();
+            }
+        };
+
+        WorkItemComment::onlyTrashed()->where('deleted_at', '<', $before)->chunkById(200, function ($comments) use (&$total, $dropFiles): void {
+            foreach ($comments as $comment) {
+                $dropFiles(Attachment::withTrashed()->where('attachable_type', $comment->getMorphClass())->where('attachable_id', $comment->id)->get());
+                $comment->forceDelete();
+                $total++;
+            }
+        });
+        Attachment::onlyTrashed()->where('deleted_at', '<', $before)->chunkById(200, function ($attachments) use (&$total, $dropFiles): void {
+            $dropFiles($attachments);
+            $total += $attachments->count();
+        });
+        $total += Label::onlyTrashed()->where('deleted_at', '<', $before)->forceDelete();
+
+        return $total;
     }
 }

@@ -4,22 +4,28 @@ namespace App\Http\Controllers\Projects;
 
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
 use App\Models\AutomationRun;
 use App\Models\ChangeRequest;
 use App\Models\Checklist;
+use App\Models\Label;
 use App\Models\Milestone;
 use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
+use App\Models\TestResult;
 use App\Models\TestRun;
 use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Models\WorkItemComment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Thùng rác của project (docs/PLAN.md mục 9.3): mỗi người thấy mục mình xoá; PM và Admin thấy cả project.
@@ -31,6 +37,9 @@ class TrashController extends Controller
 
     /** Mục của Kế hoạch: mã và tên do model tự nói (Concerns\PlanItem) */
     private const PLAN = ['milestone' => Milestone::class, 'test_suite' => TestSuite::class, 'checklist' => Checklist::class, 'change_request' => ChangeRequest::class];
+
+    /** Không có mã, không có phiên bản: comment, đính kèm và evidence, nhãn (giữ 30 ngày rồi xoá hẳn) */
+    private const EXTRA = ['comment' => WorkItemComment::class, 'attachment' => Attachment::class, 'label' => Label::class];
 
     public function index(Request $request, Project $project): Response
     {
@@ -55,6 +64,7 @@ class TrashController extends Controller
             array_push($items, ...$scope($model::query())->map(fn (Milestone|TestSuite|Checklist|ChangeRequest $i) => $this->row($type, $i, $i->key(), $i->displayName(), $user))->all());
         }
 
+        array_push($items, ...$this->extras($project, $user, $all));
         usort($items, fn ($a, $b) => strcmp((string) $b['deleted_at'], (string) $a['deleted_at']));
 
         return Inertia::render('projects/trash', [
@@ -67,6 +77,50 @@ class TrashController extends Controller
 
     public function restore(Request $request, Project $project, string $type, int $id): RedirectResponse
     {
+        $problem = $this->restoreOne($request->user(), $project, $type, $id);
+        Inertia::flash('toast', $problem === null
+            ? ['type' => 'success', 'message' => self::text('projects.restored')]
+            : ['type' => 'error', 'message' => $problem]);
+
+        return back();
+    }
+
+    /** Phục hồi nhiều mục một lần; mục nào không được (thiếu quyền, cha còn ở thùng rác) thì bỏ qua và báo số lượng */
+    public function restoreMany(Request $request, Project $project): RedirectResponse
+    {
+        $data = $request->validate(['items' => ['required', 'array', 'min:1', 'max:500'], 'items.*.type' => ['required', 'string', 'max:30'], 'items.*.id' => ['required', 'integer']]);
+        [$done, $problems] = [0, []];
+
+        // cha trước con: ticket trước comment, comment trước đính kèm của nó
+        $order = ['work_item' => 0, 'test_run' => 0, 'comment' => 1, 'attachment' => 2];
+        /** @var list<array{type: string, id: int}> $items */
+        $items = array_values($data['items']);
+        usort($items, fn (array $a, array $b) => ($order[$a['type']] ?? 0) <=> ($order[$b['type']] ?? 0));
+
+        foreach ($items as $item) {
+            try {
+                $problem = $this->restoreOne($request->user(), $project, (string) $item['type'], (int) $item['id']);
+            } catch (HttpException) {
+                $problem = self::text('trash.cannot_restore');
+            }
+
+            $problem === null ? $done++ : $problems[] = $problem;
+        }
+
+        Inertia::flash('toast', $problems === []
+            ? ['type' => 'success', 'message' => self::text('trash.restored_many', ['count' => $done])]
+            : ['type' => 'warning', 'message' => self::text('trash.restored_some', ['count' => $done, 'skipped' => count($problems)]).' '.implode(' ', array_unique($problems))]);
+
+        return back();
+    }
+
+    /** Lấy một mục ra khỏi thùng rác; trả về lý do nếu không được */
+    private function restoreOne(User $user, Project $project, string $type, int $id): ?string
+    {
+        if (isset(self::EXTRA[$type])) {
+            return $this->restoreExtra($user, $project, $type, $id);
+        }
+
         $types = [...self::TYPES, ...self::PLAN];
         abort_unless(isset($types[$type]), 404);
         /** @var Requirement|TestCase|WorkItem|ModuleNote|TestRun|AutomationRun|Milestone|TestSuite|Checklist|ChangeRequest $item */
@@ -74,21 +128,82 @@ class TrashController extends Controller
 
         // kể cả Admin cũng không phục hồi được mục đã xoá vĩnh viễn
         abort_if($item->purged_at !== null, 410);
-        $this->authorize('restore', $item);
+        abort_unless($user->can('restore', $item), 403);
 
         // Subtask không đứng một mình: ticket cha còn ở thùng rác thì phục hồi cha trước
         if ($item instanceof WorkItem && $item->type === WorkItemType::Subtask && $item->parent === null) {
             $parent = WorkItem::withTrashed()->find($item->parent_id);
-            Inertia::flash('toast', ['type' => 'error', 'message' => __('tickets.error.restore_parent', ['key' => $parent?->key() ?? ''])]);
 
-            return back();
+            return self::text('tickets.error.restore_parent', ['key' => $parent?->key() ?? '']);
         }
 
         $item->restoreFromTrash();
-        activity('trash')->causedBy($request->user())->performedOn($item)->event('restored')->log('restored');
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.restored')]);
+        activity('trash')->causedBy($user)->performedOn($item)->event('restored')->log('restored');
 
-        return back();
+        return null;
+    }
+
+    /** Comment, đính kèm, evidence, nhãn: không có mã, phục hồi được khi chỗ chứa nó còn */
+    private function restoreExtra(User $user, Project $project, string $type, int $id): ?string
+    {
+        $item = match ($type) {
+            'comment' => WorkItemComment::onlyTrashed()->whereHas('workItem', fn ($q) => $q->withTrashed()->where('project_id', $project->id))->findOrFail($id),
+            'attachment' => Attachment::onlyTrashed()->where('project_id', $project->id)->findOrFail($id),
+            default => Label::onlyTrashed()->where('project_id', $project->id)->findOrFail($id),
+        };
+        $allowed = $item->deleted_by === $user->id || $user->canInProject($project, 'trash.restore_any')
+            || ($item instanceof WorkItemComment && $user->canInProject($project, 'comment.moderate'));
+        abort_unless($allowed, 403);
+
+        $problem = match (true) {
+            $item instanceof WorkItemComment => WorkItem::query()->whereKey($item->work_item_id)->exists() ? null : self::text('trash.restore_ticket_first'),
+            $item instanceof Attachment => $item->attachable()->exists() ? null : self::text('trash.restore_owner_first'),
+            default => Label::query()->where('project_id', $project->id)->where('name', $item->name)->exists() ? self::text('trash.label_taken', ['name' => $item->name]) : null,
+        };
+
+        if ($problem !== null) {
+            return $problem;
+        }
+
+        $item->forceFill(['deleted_by' => null])->save();
+        $item->restore();
+        activity('trash')->causedBy($user)->performedOn($project)->event('restored')->withProperties(['type' => $type, 'id' => $id])->log('restored');
+
+        return null;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function extras(Project $project, User $user, bool $all): array
+    {
+        $since = now()->subDays(30);
+        $mine = fn ($q) => $q->when(! $all, fn ($w) => $w->where('deleted_by', $user->id))->where('deleted_at', '>=', $since)->latest('deleted_at')->limit(500);
+        $row = fn (string $type, $item, string $key, ?string $title, bool $canRestore) => [
+            'type' => $type, 'id' => $item->id, 'key' => $key, 'title' => $title,
+            'deleted_at' => $item->deleted_at?->toIso8601String(), 'purge_at' => $item->deleted_at?->copy()->addDays(30)->toIso8601String(),
+            'deleted_by' => User::query()->whereKey($item->deleted_by)->value('name'), 'can_restore' => $canRestore,
+        ];
+        $any = $user->canInProject($project, 'trash.restore_any');
+        $comments = $mine(WorkItemComment::onlyTrashed()->whereHas('workItem', fn ($q) => $q->withTrashed()->where('project_id', $project->id))->with(['workItem' => fn ($q) => $q->withTrashed()]))->get();
+        $attachments = $mine(Attachment::onlyTrashed()->where('project_id', $project->id))->get();
+
+        return array_values([
+            ...$comments->map(fn (WorkItemComment $c) => $row('comment', $c, $project->code.'-'.$c->workItem?->number, Str::limit(trim((string) preg_replace('/\s+/u', ' ', (string) $c->body)), 160),
+                $c->deleted_by === $user->id || $any || $user->canInProject($project, 'comment.moderate')))->all(),
+            ...$attachments->map(fn (Attachment $a) => $row('attachment', $a, $a->original_name, $this->owner($project, $a), $a->deleted_by === $user->id || $any))->all(),
+            ...$mine(Label::onlyTrashed()->where('project_id', $project->id))->get()->map(fn (Label $l) => $row('label', $l, $l->name, null, $l->deleted_by === $user->id || $any))->all(),
+        ]);
+    }
+
+    /** Đính kèm thuộc về đâu: ticket, comment của ticket, hay kết quả trong lần chạy */
+    private function owner(Project $project, Attachment $a): ?string
+    {
+        return match ($a->attachable_type) {
+            TestResult::class => ($r = TestResult::query()->with(['run' => fn ($q) => $q->withTrashed(), 'testCase' => fn ($q) => $q->withTrashed()])->find($a->attachable_id)) === null ? null
+                : self::text('trash.owner_result', ['run' => $project->code.'-R'.$r->run?->number, 'case' => $r->testCase?->tc_id]),
+            WorkItemComment::class => ($c = WorkItemComment::withTrashed()->with(['workItem' => fn ($q) => $q->withTrashed()])->find($a->attachable_id)) === null ? null
+                : self::text('trash.owner_comment', ['key' => $project->code.'-'.$c->workItem?->number]),
+            default => ($w = WorkItem::withTrashed()->find($a->attachable_id)) === null ? null : self::text('trash.owner_ticket', ['key' => $w->key()]),
+        };
     }
 
     /** @return array<string, mixed> */
@@ -104,5 +219,13 @@ class TrashController extends Controller
             'deleted_by' => $item->deletedBy?->name,
             'can_restore' => $user->can('restore', $item),
         ];
+    }
+
+    /** @param  array<string, mixed>  $replace */
+    private static function text(string $key, array $replace = []): string
+    {
+        $text = __($key, $replace);
+
+        return is_string($text) ? $text : $key;
     }
 }

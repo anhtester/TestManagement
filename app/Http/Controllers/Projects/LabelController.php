@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Http\Controllers\Controller;
 use App\Models\Label;
 use App\Models\Project;
+use App\Support\Undo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,7 +16,10 @@ class LabelController extends Controller
     public function store(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('manageModules', $project);
-        $label = Label::create([...$this->validated($request, $project), 'project_id' => $project->id]);
+        $data = $this->validated($request, $project);
+        // nhãn cùng tên đang ở thùng rác: tạo lại là bỏ hẳn bản cũ, khỏi vướng tên trùng
+        Label::onlyTrashed()->where('project_id', $project->id)->where('name', $data['name'])->forceDelete();
+        $label = Label::create([...$data, 'project_id' => $project->id]);
         $this->log($request, $project, 'label_created', ['label' => $label->name]);
 
         return back();
@@ -26,7 +30,9 @@ class LabelController extends Controller
         $this->authorize('manageModules', $project);
         abort_unless($label->project_id === $project->id, 404);
         $old = $label->name;
-        $label->update($this->validated($request, $project, $label));
+        $data = $this->validated($request, $project, $label);
+        Label::onlyTrashed()->where('project_id', $project->id)->where('name', $data['name'])->forceDelete();
+        $label->update($data);
         $this->log($request, $project, 'label_updated', ['label' => $label->name], ['label' => $old]);
 
         return back();
@@ -36,8 +42,10 @@ class LabelController extends Controller
     {
         $this->authorize('manageModules', $project);
         abort_unless($label->project_id === $project->id, 404);
-        $label->delete();
+        $label->forceFill(['deleted_by' => $request->user()->id])->save();
+        $label->delete(); // thùng rác 30 ngày; ticket vẫn giữ liên kết, phục hồi là nhãn hiện lại
         $this->log($request, $project, 'label_deleted', ['label' => null], ['label' => $label->name]);
+        Undo::flash(__('trash.deleted_label', ['name' => $label->name]), $project, 'label', $label->id);
 
         return back();
     }
@@ -46,7 +54,7 @@ class LabelController extends Controller
     private function validated(Request $request, Project $project, ?Label $label = null): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:50', Rule::unique('labels', 'name')->where('project_id', $project->id)->ignore($label?->id)],
+            'name' => ['required', 'string', 'max:50', Rule::unique('labels', 'name')->where('project_id', $project->id)->whereNull('deleted_at')->ignore($label?->id)],
             'color' => ['required', 'string', 'regex:/^('.implode('|', Label::COLORS).'|#[0-9A-Fa-f]{6})$/D'],
         ]);
 

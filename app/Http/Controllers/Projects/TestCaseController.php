@@ -18,6 +18,7 @@ use App\Models\TestCase;
 use App\Models\User;
 use App\Queries\LatestResults;
 use App\Queries\TestCaseQuery;
+use App\Support\Undo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -96,7 +97,7 @@ class TestCaseController extends Controller
         $this->authorize('deleteTestCases', $project);
         $case = $this->find($project, $tcId);
         $editor->trash($project, $request->user(), $case->tc_id);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.trashed', ['key' => $case->tc_id])]);
+        Undo::flash(__('assets.trashed', ['key' => $case->tc_id]), $project, 'test_case', $case->id);
 
         return redirect("/projects/{$project->code}/test-cases?".http_build_query(['module' => $case->module?->prefix]));
     }

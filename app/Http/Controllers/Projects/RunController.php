@@ -23,6 +23,7 @@ use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
 use App\Runners\JobService;
 use App\Support\Search;
+use App\Support\Undo;
 use App\TestRuns\TestRunService;
 use App\TestRuns\UploadService;
 use App\WorkItems\Mentions;
@@ -165,7 +166,7 @@ class RunController extends Controller
         $this->authorize('manageRuns', $project);
         $run = $this->find($project, $number);
         $run->moveToTrash($request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.deleted', ['key' => $run->key()])]);
+        Undo::flash(__('runs.toast.deleted', ['key' => $run->key()]), $project, 'test_run', $run->id);
 
         return redirect("/projects/{$project->code}/runs");
     }

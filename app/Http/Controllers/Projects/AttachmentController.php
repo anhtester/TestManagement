@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\TestResult;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
+use App\Support\Undo;
 use App\TestRuns\UploadService;
 use App\WorkItems\AttachmentService;
 use App\WorkItems\WorkItemAccess;
@@ -66,6 +67,7 @@ class AttachmentController extends Controller
         if ($result = $this->result($attachment)) {
             abort_unless($attachment->uploaded_by === $request->user()->id || $request->user()->can('manageRuns', $project), 403);
             $this->uploads->delete($attachment, $result, $request->user());
+            Undo::flash(__('trash.deleted_file', ['name' => $attachment->original_name]), $project, 'attachment', $attachment->id);
 
             return back();
         }
@@ -74,6 +76,7 @@ class AttachmentController extends Controller
         $access = new WorkItemAccess($request->user(), $project);
         abort_unless($attachment->uploaded_by === $request->user()->id || $access->edit($item), 403);
         $this->attachments->delete($attachment, $item, $request->user());
+        Undo::flash(__('trash.deleted_file', ['name' => $attachment->original_name]), $project, 'attachment', $attachment->id);
 
         return back();
     }

@@ -1,15 +1,26 @@
 import { Head, router } from '@inertiajs/react';
-import { tableWidth } from '@/lib/utils';
-import { ArchiveRestore, Trash2 } from 'lucide-react';
+import { ArchiveRestore, SearchX, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import CodeText from '@/components/code-text';
+import ColumnMenu from '@/components/column-menu';
+import DataTable from '@/components/data-table';
+import FilterBar from '@/components/filter-bar';
+import FilterSelect from '@/components/filter-select';
 import { HistoryDialog } from '@/components/history-list';
 import type { HistoryType } from '@/components/history-list';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
-import { formatDate, useLocale, useT } from '@/lib/i18n';
+import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { matches } from '@/lib/search';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
+/** Mục không có lịch sử riêng: comment, file, nhãn */
+type ExtraType = 'comment' | 'attachment' | 'label';
+
 type TrashItem = {
-    type: HistoryType;
+    type: HistoryType | ExtraType;
     id: number;
     key: string;
     title: string | null;
@@ -18,6 +29,15 @@ type TrashItem = {
     deleted_by: string | null;
     can_restore: boolean;
 };
+
+/** id: khoá dòng (loại + số), vì comment và file có thể trùng số */
+type Row = Omit<TrashItem, 'id'> & { id: string; itemId: number };
+
+const EXTRA: string[] = ['comment', 'attachment', 'label'];
+const DAY = 86_400_000;
+
+const restoreUrl = (project: string, item: Row) =>
+    `/projects/${project}/trash/${item.type}/${item.itemId}/restore`;
 
 /** Thùng rác (docs/PLAN.md mục 9.3): mục đã xoá giữ 30 ngày rồi xoá vĩnh viễn (chỉ còn ID). */
 export default function ProjectTrash({
@@ -33,6 +53,163 @@ export default function ProjectTrash({
 }) {
     const t = useT();
     const locale = useLocale();
+    const [q, setQ] = useState('');
+    const [type, setType] = useState('');
+    const [by, setBy] = useState('');
+    const [picked, setPicked] = useState<string[]>([]);
+    const [busy, setBusy] = useState(false);
+    const rows: Row[] = items.map((i) => ({
+        ...i,
+        id: `${i.type}-${i.id}`,
+        itemId: i.id,
+    }));
+    const shown = rows.filter(
+        (r) =>
+            (type === '' || r.type === type) &&
+            (by === '' || r.deleted_by === by) &&
+            (q.trim() === '' ||
+                matches(q, `${r.key} ${r.title ?? ''} ${r.deleted_by ?? ''}`)),
+    );
+    const restorable = shown.filter((r) => r.can_restore);
+    const chosen = rows.filter((r) => picked.includes(r.id));
+    const allPicked =
+        restorable.length > 0 && restorable.every((r) => picked.includes(r.id));
+    const toggle = (key: string, on: boolean) =>
+        setPicked(on ? [...picked, key] : picked.filter((x) => x !== key));
+    const left = (item: Row) =>
+        item.purge_at
+            ? Math.max(
+                  0,
+                  Math.ceil((Date.parse(item.purge_at) - Date.now()) / DAY),
+              )
+            : null;
+
+    const restoreMany = () =>
+        router.post(
+            `/projects/${project.code}/trash/restore`,
+            {
+                items: chosen.map(({ type: kind, itemId }) => ({
+                    type: kind,
+                    id: itemId,
+                })),
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+                onSuccess: () => setPicked([]),
+            },
+        );
+
+    const columns = useColumns<Row>('trash', [
+        {
+            id: 'item',
+            label: t('trash.item'),
+            cell: (item) => (
+                <div className="flex items-start gap-3">
+                    {item.can_restore ? (
+                        <Checkbox
+                            className="mt-0.5"
+                            checked={picked.includes(item.id)}
+                            aria-label={t('trash.select_one', {
+                                key: item.key,
+                            })}
+                            onCheckedChange={(on) =>
+                                toggle(item.id, on === true)
+                            }
+                        />
+                    ) : (
+                        <span className="w-5 flex-none" />
+                    )}
+                    <div className="grid min-w-0 gap-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                            <span className="code-chip">{item.key}</span>
+                            <span className="tag">
+                                {t(`trash.type.${item.type}`)}
+                            </span>
+                        </span>
+                        {item.title && (
+                            <span className="break-words">
+                                <CodeText text={item.title} />
+                            </span>
+                        )}
+                    </div>
+                </div>
+            ),
+        },
+        {
+            id: 'deleted',
+            label: t('trash.deleted'),
+            cell: (item) => (
+                <>
+                    {item.deleted_at
+                        ? formatDate(item.deleted_at, locale)
+                        : '—'}
+                    {item.deleted_by && (
+                        <span className="block text-[var(--muted)]">
+                            {item.deleted_by}
+                        </span>
+                    )}
+                </>
+            ),
+        },
+        {
+            id: 'purge',
+            label: t('trash.purge_at'),
+            cell: (item) => (
+                <>
+                    {item.purge_at ? formatDate(item.purge_at, locale) : '—'}
+                    {left(item) !== null && (
+                        <span
+                            className={`block ${left(item)! <= 3 ? 'font-semibold text-[var(--fail)]' : 'text-[var(--muted)]'}`}
+                        >
+                            {t('trash.days_left', {
+                                count: formatNumber(left(item)!, locale),
+                            })}
+                        </span>
+                    )}
+                </>
+            ),
+        },
+        {
+            id: 'actions',
+            label: t('common.actions'),
+            headClass: 'text-right',
+            cell: (item) => (
+                <div className="flex flex-wrap justify-end gap-2">
+                    {!EXTRA.includes(item.type) && (
+                        <HistoryDialog
+                            projectCode={project.code}
+                            type={item.type as HistoryType}
+                            id={item.itemId}
+                            itemKey={item.key}
+                        />
+                    )}
+                    {item.can_restore && (
+                        <Button
+                            variant="ghost-success"
+                            size="sm"
+                            onClick={() =>
+                                router.post(
+                                    restoreUrl(project.code, item),
+                                    {},
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            <ArchiveRestore />
+                            {t('trash.restore')}
+                        </Button>
+                    )}
+                </div>
+            ),
+        },
+    ]);
+
+    const types = [...new Set(rows.map((r) => r.type))];
+    const people = [
+        ...new Set(rows.flatMap((r) => (r.deleted_by ? [r.deleted_by] : []))),
+    ].sort();
 
     return (
         <>
@@ -60,105 +237,120 @@ export default function ProjectTrash({
                             </strong>
                         </div>
                     ) : (
-                        <div className="table-wrap">
-                            <table
-                                className="table"
-                                style={{ minWidth: tableWidth(720) }}
+                        <>
+                            <FilterBar
+                                id="trash"
+                                search={{
+                                    id: 'trash-q',
+                                    value: q,
+                                    placeholder: t('trash.search'),
+                                    onChange: setQ,
+                                }}
+                                active={[type, by].filter(Boolean).length}
+                                onClear={
+                                    q || type || by
+                                        ? () => {
+                                              setQ('');
+                                              setType('');
+                                              setBy('');
+                                          }
+                                        : undefined
+                                }
+                                end={
+                                    <>
+                                        <ColumnMenu columns={columns} />
+                                        {chosen.length > 0 && (
+                                            <Button
+                                                variant="success"
+                                                disabled={busy}
+                                                onClick={restoreMany}
+                                                data-test="restore-selected"
+                                            >
+                                                <ArchiveRestore />
+                                                {t('trash.restore_selected', {
+                                                    count: formatNumber(
+                                                        chosen.length,
+                                                        locale,
+                                                    ),
+                                                })}
+                                            </Button>
+                                        )}
+                                    </>
+                                }
                             >
-                                <thead>
-                                    <tr>
-                                        <th scope="col">{t('trash.item')}</th>
-                                        <th scope="col">
-                                            {t('trash.deleted')}
-                                        </th>
-                                        <th scope="col">
-                                            {t('trash.purge_at')}
-                                        </th>
-                                        <th scope="col">
-                                            <span className="sr-only">
-                                                {t('common.actions')}
-                                            </span>
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {items.map((item) => (
-                                        <tr key={`${item.type}-${item.id}`}>
-                                            <td>
-                                                <div className="grid gap-1">
-                                                    <span className="flex flex-wrap items-center gap-2">
-                                                        <span className="code-chip">
-                                                            {item.key}
-                                                        </span>
-                                                        <span className="tag">
-                                                            {t(
-                                                                `trash.type.${item.type}`,
-                                                            )}
-                                                        </span>
-                                                    </span>
-                                                    {item.title && (
-                                                        <span className="break-words">
-                                                            {item.title}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                {item.deleted_at
-                                                    ? formatDate(
-                                                          item.deleted_at,
-                                                          locale,
-                                                      )
-                                                    : '—'}
-                                                {item.deleted_by && (
-                                                    <span className="block text-[var(--muted)]">
-                                                        {item.deleted_by}
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td>
-                                                {item.purge_at
-                                                    ? formatDate(
-                                                          item.purge_at,
-                                                          locale,
-                                                      )
-                                                    : '—'}
-                                            </td>
-                                            <td className="text-right">
-                                                <div className="flex flex-wrap justify-end gap-2">
-                                                    <HistoryDialog
-                                                        projectCode={
-                                                            project.code
-                                                        }
-                                                        type={item.type}
-                                                        id={item.id}
-                                                        itemKey={item.key}
-                                                    />
-                                                    {item.can_restore && (
-                                                        <Button
-                                                            variant="ghost-success"
-                                                            size="sm"
-                                                            onClick={() =>
-                                                                router.post(
-                                                                    `/projects/${project.code}/trash/${item.type}/${item.id}/restore`,
-                                                                    {},
-                                                                    {
-                                                                        preserveScroll: true,
-                                                                    },
-                                                                )
-                                                            }
-                                                        >
-                                                            <ArchiveRestore />
-                                                            {t('trash.restore')}
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                <FilterSelect
+                                    id="trash-type"
+                                    label={t('trash.filter_type')}
+                                    value={type}
+                                    options={types.map((value) => ({
+                                        value,
+                                        label: t(`trash.type.${value}`),
+                                    }))}
+                                    onChange={setType}
+                                />
+                                {can.manageTrash && (
+                                    <FilterSelect
+                                        id="trash-by"
+                                        searchable
+                                        label={t('trash.filter_by')}
+                                        value={by}
+                                        options={people.map((value) => ({
+                                            value,
+                                            label: value,
+                                        }))}
+                                        onChange={setBy}
+                                    />
+                                )}
+                            </FilterBar>
+                            {restorable.length > 0 && (
+                                <label className="check justify-self-start">
+                                    <Checkbox
+                                        checked={allPicked}
+                                        data-test="select-all"
+                                        onCheckedChange={(on) =>
+                                            setPicked(
+                                                on === true
+                                                    ? [
+                                                          ...new Set([
+                                                              ...picked,
+                                                              ...restorable.map(
+                                                                  (r) => r.id,
+                                                              ),
+                                                          ]),
+                                                      ]
+                                                    : picked.filter(
+                                                          (key) =>
+                                                              !restorable.some(
+                                                                  (r) =>
+                                                                      r.id ===
+                                                                      key,
+                                                              ),
+                                                      ),
+                                            )
+                                        }
+                                    />
+                                    <span>{t('trash.select_all')}</span>
+                                </label>
+                            )}
+                            {shown.length === 0 ? (
+                                <div className="empty">
+                                    <span
+                                        className="stat__icon tone-slate"
+                                        aria-hidden="true"
+                                    >
+                                        <SearchX />
+                                    </span>
+                                    <span>{t('trash.none_match')}</span>
+                                </div>
+                            ) : (
+                                <DataTable
+                                    columns={columns}
+                                    rows={shown}
+                                    minWidth={760}
+                                    data-test="trash-rows"
+                                />
+                            )}
+                        </>
                     )}
                 </section>
             </ProjectLayout>

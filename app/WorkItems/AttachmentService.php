@@ -57,11 +57,11 @@ class AttachmentService
 
     public function delete(Attachment $attachment, WorkItem $item, User $user): void
     {
+        // vào thùng rác: file giữ 30 ngày để phục hồi được, trash:purge mới xoá hẳn
         DB::transaction(function () use ($attachment, $item, $user): void {
+            $attachment->forceFill(['deleted_by' => $user->id])->save();
             $attachment->delete();
             $this->tickets->log($item, $user, 'attachment_removed', [], ['file' => $attachment->original_name]);
         });
-
-        SecureUpload::delete($attachment->path);
     }
 }

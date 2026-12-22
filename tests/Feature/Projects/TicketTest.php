@@ -292,7 +292,9 @@ class TicketTest extends TestCase
         $dev = $this->member($this->project, ['developer']);
         $this->actingAs($dev)->delete("/projects/CRM/attachments/{$image->id}")->assertForbidden();
         $this->actingAs($this->pm)->delete("/projects/CRM/attachments/{$image->id}")->assertRedirect();
-        Storage::disk('local')->assertMissing($image->path);
+        // vào thùng rác: file còn giữ để phục hồi, quá 30 ngày mới xoá hẳn
+        Storage::disk('local')->assertExists($image->path);
+        $this->assertSoftDeleted($image);
 
         // comment chỉ có file
         $this->post("/projects/CRM/tickets/{$task->number}/comments", ['files' => [UploadedFile::fake()->image('a.jpg')]])->assertSessionHasNoErrors();

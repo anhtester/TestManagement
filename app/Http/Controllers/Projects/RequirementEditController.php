@@ -11,6 +11,7 @@ use App\Ingest\AssetEditor;
 use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
+use App\Support\Undo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -50,21 +51,19 @@ class RequirementEditController extends Controller
     public function destroy(Request $request, Project $project, string $kind, string $key, AssetEditor $editor): RedirectResponse
     {
         $this->authorize('deleteRequirements', $project);
-        $module = $this->find($project, $kind, $key);
+        $model = $this->find($project, $kind, $key);
         $editor->trash($project, $request->user(), $key);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.trashed', ['key' => $key])]);
+        Undo::flash(__('assets.trashed', ['key' => $key]), $project, $kind === 'requirement' ? 'requirement' : 'module_note', $model->id);
 
-        return redirect("/projects/{$project->code}/".self::PAGES[$kind].'?'.http_build_query(['module' => $module]));
+        return redirect("/projects/{$project->code}/".self::PAGES[$kind].'?'.http_build_query(['module' => $model->module?->prefix]));
     }
 
-    /** Mục đang có (không ở thùng rác); trả về prefix module để quay về đúng chỗ */
-    private function find(Project $project, string $kind, string $key): string
+    /** Mục đang có (không ở thùng rác) */
+    private function find(Project $project, string $kind, string $key): Requirement|ModuleNote
     {
-        $model = $kind === 'requirement'
+        return $kind === 'requirement'
             ? Requirement::query()->where('project_id', $project->id)->where('req_id', $key)->with('module')->firstOrFail()
             : ModuleNote::query()->where('project_id', $project->id)->where('kind', $kind)->where('code', $key)->with('module')->firstOrFail();
-
-        return (string) $model->module?->prefix;
     }
 
     /** @return array<string, mixed> */

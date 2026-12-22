@@ -12,6 +12,8 @@ export type AppVariant = 'header' | 'sidebar';
 export type FlashToast = {
     type: 'success' | 'info' | 'warning' | 'error';
     message: string;
+    /** Vừa xoá: nút Hoàn tác lấy mục ra khỏi thùng rác */
+    undo?: { url: string; label: string };
 };
 
 export type AuthLayoutProps = {

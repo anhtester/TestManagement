@@ -94,12 +94,12 @@ class UploadService
 
     public function delete(Attachment $attachment, TestResult $result, User $user): void
     {
+        // vào thùng rác: file giữ 30 ngày để phục hồi được, trash:purge mới xoá hẳn
         DB::transaction(function () use ($attachment, $result, $user): void {
+            $attachment->forceFill(['deleted_by' => $user->id])->save();
             $attachment->delete();
             $this->runs->log($result->run, $user, 'evidence_removed', [], ['test_case' => $result->testCase?->tc_id, 'file' => $attachment->original_name]);
         });
-
-        SecureUpload::delete($attachment->path);
     }
 
     /** Bỏ các lần tải dở đã quá hạn */

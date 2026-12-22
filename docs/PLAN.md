@@ -607,7 +607,10 @@ Thứ tự tính quyền của một người trong một project: Admin → đ�
 
 ### 9.3. Thùng rác và xoá vĩnh viễn
 
-Áp cho **requirement, test case, ticket** (người dùng chốt 21-12-2026).
+Áp cho **requirement, test case, ticket** (người dùng chốt 21-12-2026), sau đó mở rộng cho AMB, RISK, lần chạy, kết quả automation, mốc release, bộ test, checklist, change request, và **từ 22-12-2026 cả comment, file đính kèm, evidence, nhãn** (người dùng yêu cầu phục hồi được sau khi xoá). Bốn loại sau không có mã nên quá 30 ngày thì xoá hẳn, cả file trên đĩa.
+
+- Sau khi xoá, thông báo có nút **Hoàn tác** (10 giây) lấy mục ra khỏi thùng rác ngay.
+- Thùng rác tìm theo mã, tên, người xoá; lọc theo loại; chọn nhiều mục để phục hồi một lần (mục không đủ quyền, hoặc chỗ chứa nó còn trong thùng rác, thì bỏ qua và báo).
 
 | Trạng thái trên giao diện | Dữ liệu | Ai làm gì |
 |---|---|---|

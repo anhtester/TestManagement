@@ -25,6 +25,7 @@ use App\Queries\LatestResults;
 use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
 use App\Support\Search;
+use App\Support\Undo;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
 use App\WorkItems\TicketText;
@@ -201,7 +202,7 @@ class TicketController extends Controller
         abort_unless($access->delete($item), 403);
 
         $item->trashWithSubtasks($request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('tickets.toast.deleted', ['key' => $item->key()])]);
+        Undo::flash(__('tickets.toast.deleted', ['key' => $item->key()]), $project, 'work_item', $item->id);
 
         return redirect("/projects/{$project->code}/tickets");
     }

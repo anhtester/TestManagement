@@ -14,7 +14,25 @@ export function useFlashToast(): void {
                 return;
             }
 
-            toast[data.type](createElement(CodeText, { text: data.message }));
+            const { undo } = data;
+            toast[data.type](
+                createElement(CodeText, { text: data.message }),
+                undo
+                    ? {
+                          // đủ lâu để kịp đọc rồi bấm
+                          duration: 10000,
+                          action: {
+                              label: undo.label,
+                              onClick: () =>
+                                  router.post(
+                                      undo.url,
+                                      {},
+                                      { preserveScroll: true },
+                                  ),
+                          },
+                      }
+                    : undefined,
+            );
         });
     }, []);
 }
