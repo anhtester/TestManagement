@@ -2813,5 +2813,10 @@
     "audit.event.sso_unlinked": "Disconnected Google / GitHub account",
     "audit.event.sso_signup": "Account created on Google / GitHub sign-in",
     "audit.event.sso_settings_updated": "Changed Google / GitHub sign-in settings",
-    "audit.event.sso_keys_removed": "Removed Google / GitHub sign-in keys"
+    "audit.event.sso_keys_removed": "Removed Google / GitHub sign-in keys",
+    "link.google_console": "Open Google Cloud Console",
+    "link.github_oauth": "Open GitHub Developer settings",
+    "link.botfather": "Open @BotFather",
+    "link.slack_apps": "Open Slack app setup",
+    "link.github_token": "Create a token on GitHub"
 }

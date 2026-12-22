@@ -2813,5 +2813,10 @@
     "audit.event.sso_unlinked": "Gỡ tài khoản Google / GitHub",
     "audit.event.sso_signup": "Tự tạo tài khoản khi đăng nhập Google / GitHub",
     "audit.event.sso_settings_updated": "Đổi cấu hình đăng nhập Google / GitHub",
-    "audit.event.sso_keys_removed": "Xoá khoá đăng nhập Google / GitHub"
+    "audit.event.sso_keys_removed": "Xoá khoá đăng nhập Google / GitHub",
+    "link.google_console": "Mở Google Cloud Console",
+    "link.github_oauth": "Mở GitHub Developer settings",
+    "link.botfather": "Mở @BotFather",
+    "link.slack_apps": "Mở trang tạo Slack app",
+    "link.github_token": "Tạo token trên GitHub"
 }

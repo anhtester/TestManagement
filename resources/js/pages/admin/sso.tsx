@@ -4,6 +4,7 @@ import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import CopyBox from '@/components/copy-box';
+import ExternalLink from '@/components/external-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -32,6 +33,11 @@ type Props = {
 
 const URL = '/admin/sso';
 const PROVIDERS: SsoProvider[] = ['google', 'github'];
+// nơi tạo OAuth app của từng nhà cung cấp
+const LINKS: Record<SsoProvider, string> = {
+    google: 'https://console.cloud.google.com/apis/credentials',
+    github: 'https://github.com/settings/developers',
+};
 
 /** Quản trị → Đăng nhập Google / GitHub: bật / tắt riêng từng nhà cung cấp, nhập khoá OAuth */
 export default function SsoSettings({ providers, domains }: Props) {
@@ -123,7 +129,17 @@ export default function SsoSettings({ providers, domains }: Props) {
                                     <span className="help">
                                         <CodeText
                                             text={t(`sso.admin.${p}_help`)}
-                                        />
+                                        />{' '}
+                                        <ExternalLink
+                                            href={LINKS[p]}
+                                            test={`link-${p}`}
+                                        >
+                                            {t(
+                                                p === 'google'
+                                                    ? 'link.google_console'
+                                                    : 'link.github_oauth',
+                                            )}
+                                        </ExternalLink>
                                     </span>
                                 </div>
                                 <div className="grid max-w-2xl gap-2">

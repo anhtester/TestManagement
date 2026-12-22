@@ -21,6 +21,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import CodeText from '@/components/code-text';
+import ExternalTextLink from '@/components/external-link';
 import ConfirmDialog from '@/components/confirm-dialog';
 import GuideLink from '@/components/guide-link';
 import InputError from '@/components/input-error';
@@ -306,6 +307,17 @@ function Connect({
                         <CodeText
                             text={t(`ai_chat.step.${step}`, { workflow })}
                         />
+                        {step === 'token' && (
+                            <>
+                                {' '}
+                                <ExternalTextLink
+                                    href="https://github.com/settings/personal-access-tokens/new"
+                                    test="link-github-token"
+                                >
+                                    {t('link.github_token')}
+                                </ExternalTextLink>
+                            </>
+                        )}
                     </li>
                 ))}
             </ol>

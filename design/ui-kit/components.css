@@ -1052,6 +1052,10 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .chat-steps { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-2); }
 .chat-steps li { padding-left: var(--space-1); }
 
+/* Link ra trang ngoài trong câu hướng dẫn: icon mũi tên nhỏ theo cỡ chữ, không tách khỏi chữ cuối khi xuống dòng */
+.external-link { white-space: normal; }
+.external-link__icon { display: inline-block; width: .9em; height: .9em; margin-left: .2em; vertical-align: -0.1em; }
+
 /* Đăng nhập bằng Google / GitHub: logo trong nút, dòng tài khoản đã nối */
 .sso-logo { width: var(--icon-md); height: var(--icon-md); flex: none; }
 .sso-account { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }

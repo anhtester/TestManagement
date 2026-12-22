@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
+import ExternalLink from '@/components/external-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -280,7 +281,13 @@ function SlackConnect() {
                 </Button>
             </div>
             <span className="help">
-                <CodeText text={t('notify.slack.webhook_help')} />
+                <CodeText text={t('notify.slack.webhook_help')} />{' '}
+                <ExternalLink
+                    href="https://api.slack.com/apps"
+                    test="link-slack"
+                >
+                    {t('link.slack_apps')}
+                </ExternalLink>
             </span>
             <InputError message={form.errors.webhook} />
         </div>

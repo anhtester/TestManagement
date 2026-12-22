@@ -3,6 +3,7 @@ import { Hash, Info, Mail, Send, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
+import ExternalLink from '@/components/external-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -194,7 +195,13 @@ export default function NotificationChannels({
                             <span className="help">
                                 <CodeText
                                     text={t('notify.admin.telegram_help')}
-                                />
+                                />{' '}
+                                <ExternalLink
+                                    href="https://t.me/BotFather"
+                                    test="link-botfather"
+                                >
+                                    {t('link.botfather')}
+                                </ExternalLink>
                             </span>
                             <InputError message={form.errors.telegram_token} />
                         </div>
