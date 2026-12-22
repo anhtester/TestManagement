@@ -2767,7 +2767,7 @@
     "sso.error.state": "Phiên đăng nhập đã hết hạn hoặc bị mở ở tab khác. Bấm nút đăng nhập lại một lần nữa.",
     "sso.error.failed": "Không đăng nhập được qua nhà cung cấp này. Thử lại sau ít phút, hoặc đăng nhập bằng email và mật khẩu.",
     "sso.error.no_email": "Tài khoản này không có email đã xác minh, nên không nhận ra bạn là ai. Xác minh email ở Google / GitHub, hoặc đăng nhập bằng email và mật khẩu.",
-    "sso.error.no_account": "Chưa có tài khoản nào dùng email :email. Nhờ Admin mời bạn, hoặc đăng nhập bằng email đã được mời.",
+    "sso.error.no_account": "Chưa có tài khoản nào dùng email :email. Đăng nhập bằng email và mật khẩu, rồi vào Cài đặt → Bảo mật → Nối tài khoản để lần sau vào bằng nút này. Chưa có tài khoản thì nhờ Admin mời.",
     "sso.error.disabled": "Tài khoản này đã bị khoá. Liên hệ Admin để mở lại.",
     "sso.error.taken": "Tài khoản này đã nối với một người dùng khác. Gỡ ở tài khoản kia trước rồi nối lại.",
     "sso.settings.title": "Đăng nhập bằng Google / GitHub",

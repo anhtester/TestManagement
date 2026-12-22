@@ -1,4 +1,6 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
+import { CircleAlert } from 'lucide-react';
+import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
 import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
@@ -23,10 +25,26 @@ type Props = {
 
 export default function Login({ status, canResetPassword, sso = [] }: Props) {
     const t = useT();
+    // đăng nhập Google / GitHub bị từ chối: server trả lý do ở errors.sso (không thuộc ô nào của form)
+    const ssoError = usePage<{ errors?: Record<string, string> }>().props.errors
+        ?.sso;
 
     return (
         <>
             <Head title={t('auth.login.head')} />
+
+            {ssoError && (
+                <Alert
+                    variant="destructive"
+                    className="mb-4"
+                    data-test="sso-error"
+                >
+                    <CircleAlert className="i" aria-hidden="true" />
+                    <AlertDescription>
+                        <CodeText text={ssoError} />
+                    </AlertDescription>
+                </Alert>
+            )}
 
             {status && (
                 <Alert variant="success" className="mb-4">

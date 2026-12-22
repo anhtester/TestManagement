@@ -85,13 +85,14 @@ class SsoTest extends TestCase
         // email chưa xác minh: không dùng để khớp
         User::factory()->create(['email' => 'lan@example.com']);
         Socialite::fake('google', $this->social('g-1', 'lan@example.com', ['email_verified' => false]));
-        $this->get('/auth/google/callback')->assertRedirect('/login')->assertSessionHasErrors('email');
+        $this->get('/auth/google/callback')->assertRedirect('/login')->assertSessionHasErrors('sso');
         $this->assertGuest();
 
         // chưa có tài khoản
         Socialite::fake('google', $this->social('g-2', 'new@tpone.group', ['email_verified' => true]));
-        $this->get('/auth/google/callback')->assertSessionHasErrors('email');
+        $this->get('/auth/google/callback')->assertSessionHasErrors('sso');
         $this->assertGuest();
+        $this->assertDatabaseHas('activity_log', ['event' => 'login_failed', 'properties->via' => 'google', 'properties->reason' => 'no_account', 'properties->email' => 'new@tpone.group']);
 
         // tên miền được phép: tự tạo tài khoản, không có quyền Admin
         SystemSetting::put('sso.domains', 'tpone.group');
@@ -108,7 +109,7 @@ class SsoTest extends TestCase
         $this->turnOn('github');
         $locked = User::factory()->create(['email' => 'off@example.com', 'disabled_at' => now()]);
         Socialite::fake('github', $this->social('1', 'off@example.com'));
-        $this->get('/auth/github/callback')->assertSessionHasErrors('email');
+        $this->get('/auth/github/callback')->assertSessionHasErrors('sso');
         $this->assertGuest();
 
         $guarded = User::factory()->create(['email' => '2fa@example.com']);

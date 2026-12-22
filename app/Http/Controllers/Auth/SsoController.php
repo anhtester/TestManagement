@@ -35,11 +35,11 @@ class SsoController extends Controller
         try {
             $social = Sso::driver($provider)->user();
         } catch (InvalidStateException) {
-            return $this->fail($linking, 'state');
+            return $this->fail($linking, $provider, 'state');
         } catch (Throwable $e) {
             report($e);
 
-            return $this->fail($linking, 'failed');
+            return $this->fail($linking, $provider, 'failed');
         }
 
         if ($linking) {
@@ -47,7 +47,7 @@ class SsoController extends Controller
             $user = $request->user();
 
             if (! Sso::link($user, $provider, $social)) {
-                return $this->fail(true, 'taken');
+                return $this->fail(true, $provider, 'taken');
             }
 
             activity('auth')->causedBy($user)->performedOn($user)->event('sso_linked')->withProperties(['provider' => $provider])->log('sso_linked');
@@ -59,7 +59,7 @@ class SsoController extends Controller
         [$user, $reason] = Sso::resolve($provider, $social);
 
         if ($user === null) {
-            return $this->fail(false, $reason ?? 'failed', ['email' => (string) $social->getEmail()]);
+            return $this->fail(false, $provider, $reason ?? 'failed', (string) $social->getEmail());
         }
 
         // đã bật 2FA: vẫn phải nhập mã như đăng nhập bằng mật khẩu (màn two-factor-challenge của Fortify)
@@ -92,10 +92,22 @@ class SsoController extends Controller
         return back();
     }
 
-    /** @param  array<string, string>  $replace */
-    private function fail(bool $linking, string $reason, array $replace = []): RedirectResponse
+    /**
+     * Không vào / không nối được: báo lý do cho người dùng và ghi nhật ký (Admin thấy ai bị từ chối, vì sao). Lỗi để ở
+     * errors.sso, trang đăng nhập hiện thành khung báo đỏ ở đầu trang.
+     */
+    private function fail(bool $linking, string $provider, string $reason, string $email = ''): RedirectResponse
     {
-        $message = __("sso.error.{$reason}", $replace);
+        $message = __("sso.error.{$reason}", ['email' => $email]);
+        $entry = activity('auth')->event('login_failed')->withProperties(array_filter([
+            'via' => $provider, 'reason' => $reason, 'email' => mb_substr($email, 0, 255), 'linking' => $linking ?: null,
+        ]));
+
+        if ($linking && request()->user()) {
+            $entry->causedBy(request()->user())->performedOn(request()->user());
+        }
+
+        $entry->log('login_failed');
 
         if ($linking) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
@@ -103,6 +115,6 @@ class SsoController extends Controller
             return redirect('/settings/security');
         }
 
-        return redirect()->route('login')->withErrors(['email' => $message]);
+        return redirect()->route('login')->withErrors(['sso' => $message]);
     }
 }
