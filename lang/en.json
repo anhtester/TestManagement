@@ -2218,5 +2218,20 @@
     "runs.took": "· took :time",
     "runs.duration": "Run time",
     "runs.duration_measured": "sum of :count timed test cases",
-    "runs.approved_only": "Approved only"
+    "runs.approved_only": "Approved only",
+    "runs.configs": "Run configurations",
+    "runs.configs_help": "Tick the environments and devices to test: each combination gets its own run with the same test cases. Tick nothing to create one run from the fields above.",
+    "runs.configs_manage": "Edit list",
+    "runs.configs_done": "Done",
+    "runs.configs_empty": "Nothing here yet. Click Edit list to add some.",
+    "runs.configs_add": "Add",
+    "runs.configs_new_environment": "Environment name, e.g. Staging",
+    "runs.configs_new_device": "Device or browser name, e.g. Chrome 131",
+    "runs.configs_remove": "Remove :name from the list",
+    "runs.configs_count": ":count runs will be created.",
+    "runs.configs_too_many": ":count combinations selected; at most :max per batch. Untick some environments or devices.",
+    "runs.config_name": "Name",
+    "runs.toast.created_many": "Created :count runs: :keys",
+    "runs.create_many": "Create :count runs",
+    "runs.config_exists": "The list already has `:name`. Tick it above, or use another name, e.g. `:name 2`."
 }

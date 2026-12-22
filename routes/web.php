@@ -24,6 +24,7 @@ use App\Http\Controllers\Projects\ReportController;
 use App\Http\Controllers\Projects\RequirementController;
 use App\Http\Controllers\Projects\RequirementEditController;
 use App\Http\Controllers\Projects\RunController;
+use App\Http\Controllers\Projects\RunEnvironmentController;
 use App\Http\Controllers\Projects\RunnerController;
 use App\Http\Controllers\Projects\SuiteController;
 use App\Http\Controllers\Projects\TestCaseController;
@@ -116,6 +117,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('runs/{number}', [RunController::class, 'show'])->where('number', ItemKey::PATTERN)->name('runs.show');
         Route::middleware('throttle:240,1')->group(function () {
             Route::post('runs', [RunController::class, 'store'])->name('runs.store');
+            Route::post('run-environments', [RunEnvironmentController::class, 'store'])->name('run-environments.store');
+            Route::delete('run-environments/{environment}', [RunEnvironmentController::class, 'destroy'])->withoutScopedBindings()->name('run-environments.destroy');
             Route::patch('runs/{number}', [RunController::class, 'update'])->where('number', ItemKey::PATTERN)->name('runs.update');
             Route::delete('runs/{number}', [RunController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('runs.destroy');
             Route::post('runs/{number}/status', [RunController::class, 'status'])->where('number', ItemKey::PATTERN)->name('runs.status');

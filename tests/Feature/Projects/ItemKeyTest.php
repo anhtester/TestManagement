@@ -3,6 +3,7 @@
 namespace Tests\Feature\Projects;
 
 use App\Models\Project;
+use App\Models\RunEnvironment;
 use App\Models\TestCase as TestCaseModel;
 use App\Models\TestResult;
 use App\Models\User;
@@ -70,5 +71,38 @@ class ItemKeyTest extends TestCase
         $this->assertSame(['CRM_LOGIN_TC_001', 'CRM_LOGIN_TC_002'], $keys(''));
         $this->assertSame(['CRM_LOGIN_TC_001'], $keys('&review=approved'));
         $this->assertSame(1, $run->number);
+    }
+
+    public function test_run_configurations_are_listed_and_make_one_run_each()
+    {
+        $this->actingAs($this->qa);
+        foreach ([['environment', 'Staging'], ['environment', 'UAT'], ['device', 'Chrome'], ['device', 'Safari']] as [$kind, $name]) {
+            $this->post('/projects/CRM/run-environments', ['kind' => $kind, 'name' => $name])->assertSessionHasNoErrors();
+        }
+        // trùng tên cùng loại thì báo lỗi, khác loại thì được
+        $this->post('/projects/CRM/run-environments', ['kind' => 'device', 'name' => 'Chrome'])->assertSessionHasErrors(['name' => 'Danh sách đã có `Chrome`. Tích mục đó ở trên, hoặc đặt tên khác, ví dụ `Chrome 2`.']);
+        $this->get('/projects/CRM/runs/new')->assertInertia(fn ($p) => $p->has('environments', 4)->where('maxConfigs', 12));
+
+        $cases = TestCaseModel::pluck('id')->all();
+        $configs = [];
+        foreach (['Staging', 'UAT'] as $env) {
+            foreach (['Chrome', 'Safari'] as $device) {
+                $configs[] = ['environment' => $env, 'device' => $device];
+            }
+        }
+        $this->post('/projects/CRM/runs', ['name' => 'Hồi quy', 'platform' => 'web', 'build' => '1.2', 'test_cases' => $cases, 'configs' => $configs])
+            ->assertRedirect('/projects/CRM/runs');
+        $runs = $this->project->testRuns()->orderBy('number')->get();
+        $this->assertSame(['Hồi quy · Staging · Chrome', 'Hồi quy · Staging · Safari', 'Hồi quy · UAT · Chrome', 'Hồi quy · UAT · Safari'], $runs->pluck('name')->all());
+        $this->assertSame(['UAT', 'Safari', '1.2', 2], [$runs[3]->environment, $runs[3]->device, $runs[3]->build, $runs[3]->results()->count()]);
+        // quá số tổ hợp cho phép
+        $this->post('/projects/CRM/runs', ['name' => 'x', 'platform' => 'web', 'test_cases' => $cases, 'configs' => array_fill(0, 13, ['environment' => 'UAT'])])->assertSessionHasErrors('configs');
+
+        // xoá khỏi danh sách: lần chạy đã tạo vẫn giữ chữ của nó
+        $chrome = RunEnvironment::where('name', 'Chrome')->firstOrFail();
+        $this->delete("/projects/CRM/run-environments/{$chrome->id}")->assertRedirect();
+        $this->assertSame('Chrome', $runs[0]->refresh()->device);
+        // người không tạo được lần chạy thì không sửa được danh sách
+        $this->actingAs($this->member($this->project, ['developer']))->post('/projects/CRM/run-environments', ['kind' => 'device', 'name' => 'Edge'])->assertForbidden();
     }
 }

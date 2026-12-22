@@ -3,6 +3,8 @@ import { Globe, Smartphone, Webhook } from 'lucide-react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import CasePicker from '@/components/runs/case-picker';
+import ConfigPicker, { configsOf } from '@/components/runs/config-picker';
+import type { RunEnvironment } from '@/components/runs/config-picker';
 import RunFields from '@/components/runs/run-fields';
 import MilestoneSelect from '@/components/plans/milestone-select';
 import type { RunValues } from '@/components/runs/run-fields';
@@ -13,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { useState } from 'react';
 import { personOption } from '@/lib/people';
 import type { Platform } from '@/types/asset';
 import type { MilestoneRef } from '@/types/plan';
@@ -42,6 +45,8 @@ export default function RunCreate({
     max,
     milestones,
     preset,
+    environments,
+    maxConfigs,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -51,6 +56,8 @@ export default function RunCreate({
     recent: Partial<Record<'environment' | 'device' | 'build', string[]>>;
     max: number;
     milestones: MilestoneRef[];
+    environments: RunEnvironment[];
+    maxConfigs: number;
     /** Mở từ bộ test hoặc từ mốc release: điền sẵn */
     preset: Partial<
         Pick<Draft, 'name' | 'platform' | 'test_cases' | 'milestone_id'>
@@ -75,9 +82,14 @@ export default function RunCreate({
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const tooMany = data.test_cases.length > max;
+    const [picked, setPicked] = useState<
+        Record<'environment' | 'device', string[]>
+    >({ environment: [], device: [] });
+    const configs = configsOf(picked);
     const submit = (accept = false) => {
         form.transform((draft) => ({
             ...draft,
+            ...(configs.length > 0 ? { configs } : {}),
             ...(accept ? { accept_secret: true } : {}),
         }));
         form.post(base);
@@ -180,6 +192,13 @@ export default function RunCreate({
                             />
                         </div>
                     </section>
+                    <ConfigPicker
+                        project={project.code}
+                        environments={environments}
+                        picked={picked}
+                        max={maxConfigs}
+                        onChange={setPicked}
+                    />
                     <section className="card grid gap-5">
                         <Heading
                             variant="small"
@@ -217,12 +236,20 @@ export default function RunCreate({
                                 disabled={
                                     form.processing ||
                                     data.test_cases.length === 0 ||
-                                    tooMany
+                                    tooMany ||
+                                    configs.length > maxConfigs
                                 }
                                 data-test="save-run"
                             >
                                 {form.processing && <Spinner />}
-                                {t('runs.create')}
+                                {configs.length > 1
+                                    ? t('runs.create_many', {
+                                          count: formatNumber(
+                                              configs.length,
+                                              locale,
+                                          ),
+                                      })
+                                    : t('runs.create')}
                             </Button>
                         </div>
                     </section>

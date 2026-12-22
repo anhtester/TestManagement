@@ -2218,5 +2218,20 @@
     "runs.took": "· chạy mất :time",
     "runs.duration": "Thời gian chạy",
     "runs.duration_measured": "cộng :count test case có đo",
-    "runs.approved_only": "Chỉ đã duyệt"
+    "runs.approved_only": "Chỉ đã duyệt",
+    "runs.configs": "Cấu hình chạy",
+    "runs.configs_help": "Tích môi trường và thiết bị cần thử: mỗi tổ hợp tạo một lần chạy riêng, cùng bộ test case. Không tích gì thì tạo một lần chạy theo các ô ở trên.",
+    "runs.configs_manage": "Sửa danh sách",
+    "runs.configs_done": "Xong",
+    "runs.configs_empty": "Chưa có mục nào. Bấm Sửa danh sách để thêm.",
+    "runs.configs_add": "Thêm",
+    "runs.configs_new_environment": "Tên môi trường, ví dụ Staging",
+    "runs.configs_new_device": "Tên thiết bị, trình duyệt, ví dụ Chrome 131",
+    "runs.configs_remove": "Bỏ :name khỏi danh sách",
+    "runs.configs_count": "Sẽ tạo :count lần chạy.",
+    "runs.configs_too_many": "Đang chọn :count tổ hợp, mỗi lượt tạo tối đa :max. Bỏ bớt môi trường hoặc thiết bị.",
+    "runs.config_name": "Tên",
+    "runs.toast.created_many": "Đã tạo :count lần chạy: :keys",
+    "runs.create_many": "Tạo :count lần chạy",
+    "runs.config_exists": "Danh sách đã có `:name`. Tích mục đó ở trên, hoặc đặt tên khác, ví dụ `:name 2`."
 }

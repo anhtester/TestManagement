@@ -288,6 +288,7 @@ const ITEMS=[
 {p:7,g:12,s:'todo',n:'Chuyển từ giai đoạn 1. Chưa có; chỉ cần khi đưa app lên hosting. Bản chạy ở máy không cần',t:'Gói cài đặt cho cPanel và trình cài đặt web'},
 {p:7,g:1,s:'todo',n:'Chuyển từ giai đoạn 3. Nên làm sau khi các màn hình đã ổn định',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
 {p:7,g:7,s:'drop',n:'Bỏ khỏi lộ trình 21-12-2026: không dùng Jira, hệ thống tự quản lý ticket',t:'Đẩy bug sang Jira, Xray'},
+{p:7,g:6,s:'done',d:'22-12-2026',n:'Tham khảo TestRail, Xray, Squash TM',t:'Chạy test: khoá lần chạy đã xong, đo thời gian từng test case, chỉ chọn test case đã duyệt, cấu hình môi trường × thiết bị tạo nhiều lần chạy một lượt; địa chỉ trang dùng mã'},
 {p:7,g:13,s:'todo',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
 {p:7,g:13,s:'done',d:'22-12-2026',t:'Trạng thái và cột Kanban tuỳ biến theo project: thêm, đổi tên, màu, nhóm, kéo sắp xếp, xoá cột'},
 {p:7,g:13,s:'todo',n:'Chờ người dùng chốt có làm không',t:'Story point, time tracking'},
@@ -350,7 +351,8 @@ const LOG=[
 {d:'22-12-2026',t:'README có mục Cài đặt: yêu cầu hệ thống, cài trên máy dev, đưa lên server (cron, document root), kiểm tra. Thêm lệnh php artisan tm:admin để tạo Admin đầu tiên trên server.'},
 {d:'22-12-2026',t:'Thùng rác đầy đủ: comment, file đính kèm, evidence, nhãn xoá rồi phục hồi được (giữ 30 ngày); tìm, lọc, chọn nhiều mục để phục hồi một lần; thông báo sau khi xoá có nút Hoàn tác.'},
 {d:'22-12-2026',t:'Xuất ngược đầy đủ: ticket ra Excel / CSV theo bộ lọc; bug ra BUG_*.md kèm danh mục; lần chạy ra execution_report.md; checklist ra checklist_*.md. File Markdown nhập lại vào hệ thống báo không đổi, kể cả mục tạo trên web.'},
-{d:'22-12-2026',t:'Địa chỉ trang dùng mã: /tickets/CRM-29, /runs/CRM-R4, /automation/CRM-A12, /jobs/CRM-J5; link số cũ tự chuyển sang. Chạy test đo thời gian từng test case (agent gửi được qua API) và cộng tổng của lần chạy; chọn test case cho lần chạy có nút Chỉ đã duyệt.'}
+{d:'22-12-2026',t:'Địa chỉ trang dùng mã: /tickets/CRM-29, /runs/CRM-R4, /automation/CRM-A12, /jobs/CRM-J5; link số cũ tự chuyển sang. Chạy test đo thời gian từng test case (agent gửi được qua API) và cộng tổng của lần chạy; chọn test case cho lần chạy có nút Chỉ đã duyệt.'},
+{d:'22-12-2026',t:'Cấu hình chạy: dự án có danh sách môi trường và thiết bị, sửa ngay ở trang tạo lần chạy; tích nhiều mục thì mỗi tổ hợp tạo một lần chạy cùng bộ test case. Sửa lỗi nhập lại kết quả automation sau khi hoàn tác hai lô đôi khi báo nhầm đang ở thùng rác.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

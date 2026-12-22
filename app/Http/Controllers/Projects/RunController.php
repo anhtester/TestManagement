@@ -13,6 +13,7 @@ use App\Models\Attachment;
 use App\Models\ChangeRequest;
 use App\Models\Module;
 use App\Models\Project;
+use App\Models\RunEnvironment;
 use App\Models\TestCase;
 use App\Models\TestResult;
 use App\Models\TestRun;
@@ -33,6 +34,7 @@ use App\WorkItems\WorkItemAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -61,6 +63,9 @@ class RunController extends Controller
         ]);
     }
 
+    /** Số tổ hợp tối đa trong một lượt tạo */
+    private const MAX_CONFIGS = 12;
+
     public function create(Request $request, Project $project): Response
     {
         $this->authorize('manageRuns', $project);
@@ -69,10 +74,13 @@ class RunController extends Controller
             ...$this->shared($request, $project),
             'tags' => fn () => PlanController::tags($project),
             'max' => TestRunService::MAX_CASES,
+            'maxConfigs' => self::MAX_CONFIGS,
             'milestones' => fn () => PlanController::openMilestones($project),
             // tạo từ bộ test hoặc từ mốc release: điền sẵn
             'preset' => $this->preset($request, $project),
             // môi trường, thiết bị thường lặp lại: gợi ý theo các lần chạy gần đây
+            // danh sách môi trường, thiết bị của dự án: chọn nhanh, tích nhiều để tạo nhiều lần chạy
+            'environments' => fn () => RunEnvironment::query()->where('project_id', $project->id)->orderBy('position')->orderBy('id')->get(['id', 'kind', 'name'])->all(),
             'recent' => fn () => TestRun::query()->where('project_id', $project->id)->latest('id')->limit(30)->get(['environment', 'device', 'build'])
                 ->pipe(fn ($runs) => array_map(fn (string $field) => $runs->pluck($field)->filter()->unique()->take(5)->values()->all(), ['environment' => 'environment', 'device' => 'device', 'build' => 'build'])),
         ]);
@@ -121,12 +129,33 @@ class RunController extends Controller
             ...$this->rules(), 'platform' => ['required', Rule::enum(Platform::class)],
             'test_cases' => ['required', 'array', 'min:1', 'max:'.TestRunService::MAX_CASES], 'test_cases.*' => ['integer'],
             'assignee_id' => ['nullable', 'integer'],
+            // nhiều cấu hình: mỗi tổ hợp môi trường × thiết bị một lần chạy, cùng bộ test case
+            'configs' => ['nullable', 'array', 'max:'.self::MAX_CONFIGS],
+            'configs.*.environment' => ['nullable', 'string', 'max:500'],
+            'configs.*.device' => ['nullable', 'string', 'max:500'],
         ]);
         $this->checkText($request, $data);
-        $run = $this->runs->create($project, $request->user(), $data, array_values(array_map(intval(...), $data['test_cases'])));
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
+        $cases = array_values(array_map(intval(...), $data['test_cases']));
+        $configs = array_values($data['configs'] ?? []);
+        unset($data['configs']);
 
-        return redirect("/projects/{$project->code}/runs/{$run->key()}");
+        if ($configs === []) {
+            $run = $this->runs->create($project, $request->user(), $data, $cases);
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
+
+            return redirect("/projects/{$project->code}/runs/{$run->key()}");
+        }
+
+        $keys = DB::transaction(fn (): array => array_map(function (array $config) use ($project, $request, $data, $cases): string {
+            $parts = array_filter([trim((string) ($config['environment'] ?? '')), trim((string) ($config['device'] ?? ''))]);
+            $name = mb_substr(implode(' · ', [$data['name'], ...$parts]), 0, 255);
+
+            return $this->runs->create($project, $request->user(), [...$data, 'name' => $name, 'environment' => ($config['environment'] ?? null) ?: ($data['environment'] ?? null),
+                'device' => ($config['device'] ?? null) ?: ($data['device'] ?? null)], $cases)->key();
+        }, $configs));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created_many', ['count' => count($keys), 'keys' => implode(', ', $keys)])]);
+
+        return redirect("/projects/{$project->code}/runs");
     }
 
     public function show(Request $request, Project $project, int $number): Response

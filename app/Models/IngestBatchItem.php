@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -33,10 +34,18 @@ class IngestBatchItem extends Model
     /** Mục nằm trong thùng rác vì lô tạo ra nó đã bị hoàn tác, không phải vì có người xoá: nhập lại thì được lấy ra. */
     public static function wasReverted(string $type, int $id, ?CarbonInterface $deletedAt): bool
     {
-        $item = self::query()->where('entity_type', $type)->where('entity_id', $id)->latest('id')->first();
-        $revertedAt = $item?->result === 'reverted' ? IngestBatch::query()->find($item->ingest_batch_id)?->reverted_at : null;
+        if ($deletedAt === null) {
+            return false;
+        }
 
-        // hoàn tác xong mục vẫn còn, sau đó có người xoá: đó là xoá có chủ ý
-        return $revertedAt !== null && $deletedAt !== null && $deletedAt->lessThanOrEqualTo($revertedAt);
+        // mục bị xoá cùng lúc một lô của nó được hoàn tác (không nhất thiết lô mới nhất: hoàn tác lô sau rồi lô đầu thì lô đầu mới xoá mục).
+        // Hoàn tác xong mục vẫn còn, sau đó có người xoá: đó là xoá có chủ ý.
+        // chỉ xét các lô sau lần ghi còn hiệu lực cuối cùng: gửi lại sau khi hoàn tác là mục đã sống lại
+        $items = self::query()->where('entity_type', $type)->where('entity_id', $id);
+        $alive = (int) (clone $items)->where('result', '!=', 'reverted')->max('id');
+        $revertedAt = IngestBatch::query()->whereIn('id', $items->where('result', 'reverted')->where('id', '>', $alive)->select('ingest_batch_id'))
+            ->max('reverted_at');
+
+        return $revertedAt !== null && $deletedAt->lessThanOrEqualTo(CarbonImmutable::parse($revertedAt));
     }
 }
