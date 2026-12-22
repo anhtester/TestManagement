@@ -11,10 +11,15 @@ export const COVERAGES = [
 ] as const;
 export type Coverage = (typeof COVERAGES)[number];
 
+/** Bốn chỉ số requirement (đợt 5): có test case, mọi test case đã duyệt, đã chạy, đạt */
+export const METRICS = ['tested', 'reviewed', 'executed', 'passed'] as const;
+export type Metric = (typeof METRICS)[number];
+
 export type CoverageSummary = {
     coverage: Record<Coverage, number>;
     /** Requirement trong phạm vi: đã trừ phần loại trừ */
     in_scope: number;
+    metrics: Record<Metric, number>;
     covered: number;
     platforms: { total: number; covered: number };
     cases: number;
@@ -36,6 +41,7 @@ export type MatrixRow = {
     } | null;
     epic: { number: number; key: string; title: string | null } | null;
     coverage: Coverage;
+    metrics: Record<Metric, boolean>;
     checklist_items: number;
     test_cases: {
         key: string;

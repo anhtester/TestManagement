@@ -2286,5 +2286,21 @@
     "assets.tree_close": "Thu gọn cột :name",
     "assets.tree_open": "Mở cột :name",
     "nav.fullscreen": "Toàn màn hình",
-    "nav.fullscreen_exit": "Thoát toàn màn hình"
+    "nav.fullscreen_exit": "Thoát toàn màn hình",
+    "reports.metrics": "Bốn chỉ số requirement",
+    "reports.metrics_help": "Số requirement trong phạm vi đạt từng mức: có test case → mọi test case đã duyệt → đã chạy → đạt ở lần chạy gần nhất. Bấm tên một chỉ số để xem các requirement chưa đạt.",
+    "reports.metric.tested": "Có test case",
+    "reports.metric.reviewed": "Đã duyệt",
+    "reports.metric.executed": "Đã chạy",
+    "reports.metric.passed": "Đạt",
+    "reports.metric_pick": "Xem requirement chưa đạt “:name”",
+    "reports.metric_yes": "đạt",
+    "reports.metric_no": "chưa đạt",
+    "reports.not_metric.tested": "Chưa có test case",
+    "reports.not_metric.reviewed": "Còn test case chưa duyệt",
+    "reports.not_metric.executed": "Còn test case chưa chạy",
+    "reports.not_metric.passed": "Chưa đạt hết",
+    "reports.scope_milestone": "Mốc release",
+    "reports.scope_environment": "Môi trường",
+    "reports.scope_help": "Chọn mốc release hoặc môi trường thì “Đã chạy”, “Đạt” và kết quả chỉ tính các lần chạy thuộc mốc / môi trường đó."
 }

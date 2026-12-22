@@ -4,8 +4,10 @@ namespace App\Reports;
 
 use App\Automation\AutomationStatus;
 use App\Enums\RequirementStatus;
+use App\Enums\ReviewStatus;
 use App\Models\Checklist;
 use App\Models\ChecklistItem;
+use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Queries\LatestResults;
@@ -17,23 +19,30 @@ use Illuminate\Support\Facades\DB;
  * excluded (loại trừ có căn cứ) · none (chưa có TC) · checklist (chỉ có checklist) · manual (thủ công) · partial (automate một
  * phần) · automated (mọi TC đều có script). Test case Deprecated không tính là đang phủ.
  *
- * @phpstan-type CaseRow array{key: string, platform: string, result: string|null, automated: bool, flaky: bool, bugs: int}
- * @phpstan-type Row array{id: int, key: string, title: string|null, status: string, module_id: int, platforms: list<string>, story: array{number: int, key: string, code: string|null, title: string|null}|null, epic: array{number: int, key: string, title: string|null}|null, coverage: string, test_cases: list<CaseRow>, checklist_items: int, open_bugs: list<array{number: int, key: string, severity: string|null}>}
+ * Bốn chỉ số của từng requirement (đợt 5, theo Squash TM): có test case · mọi test case đã duyệt · mọi test case đã chạy · mọi
+ * test case đạt ở lần chạy gần nhất. Cộng dồn lên Story, Epic, module bằng số requirement đạt từng chỉ số. Lọc theo mốc release,
+ * môi trường thì "đã chạy", "đạt" chỉ tính các lần chạy thuộc mốc / môi trường đó (theo Xray).
+ *
+ * @phpstan-type CaseRow array{key: string, platform: string, result: string|null, automated: bool, flaky: bool, bugs: int, approved: bool}
+ * @phpstan-type Row array{id: int, key: string, title: string|null, status: string, module_id: int, platforms: list<string>, story: array{number: int, key: string, code: string|null, title: string|null}|null, epic: array{number: int, key: string, title: string|null}|null, coverage: string, metrics: array{tested: bool, reviewed: bool, executed: bool, passed: bool}, test_cases: list<CaseRow>, checklist_items: int, open_bugs: list<array{number: int, key: string, severity: string|null}>}
  */
 class Traceability
 {
     public const COVERAGE = ['none', 'checklist', 'manual', 'partial', 'automated', 'excluded'];
 
+    /** Bốn chỉ số theo thứ tự hiện */
+    public const METRICS = ['tested', 'reviewed', 'executed', 'passed'];
+
     /**
      * @param  list<int>|null  $moduleIds
      * @return list<Row> theo thứ tự mã
      */
-    public static function requirements(Project $project, ?array $moduleIds = null): array
+    public static function requirements(Project $project, ?array $moduleIds = null, ?Milestone $milestone = null, ?string $environment = null): array
     {
         $requirements = Requirement::query()->where('project_id', $project->id)->when($moduleIds !== null, fn ($q) => $q->whereIn('module_id', $moduleIds))
-            ->with(['story.parent', 'testCases' => fn ($q) => $q->where('is_deprecated', false)->select(['test_cases.id', 'tc_id', 'platform'])])
+            ->with(['story.parent', 'testCases' => fn ($q) => $q->where('is_deprecated', false)->select(['test_cases.id', 'tc_id', 'platform', 'review_status'])])
             ->orderByRaw('length(req_id)')->orderBy('req_id')->get(['id', 'req_id', 'title', 'status', 'module_id', 'platforms', 'story_id']);
-        $latest = LatestResults::for($project);
+        $latest = LatestResults::for($project, null, $milestone, environment: $environment);
         $scripts = AutomationStatus::for($project);
         $bugs = self::openBugs($project);
         $checked = self::checklistItems($project);
@@ -47,6 +56,7 @@ class Traceability
                 return [
                     'key' => $c->tc_id, 'platform' => $c->platform->value, 'result' => $latest->get($c->id)?->result,
                     'automated' => isset($scripts[$c->tc_id]), 'flaky' => $scripts[$c->tc_id]['flaky'] ?? false, 'bugs' => count($own),
+                    'approved' => $c->review_status === ReviewStatus::Approved,
                 ];
             })->all());
             $story = $r->story;
@@ -57,9 +67,26 @@ class Traceability
                 'id' => $r->id, 'key' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value, 'module_id' => $r->module_id, 'platforms' => $r->platforms ?? [],
                 'story' => $story === null ? null : ['number' => $story->number, 'key' => "{$project->code}-{$story->number}", 'code' => $story->external_code, 'title' => $story->title],
                 'epic' => $epic === null ? null : ['number' => $epic->number, 'key' => "{$project->code}-{$epic->number}", 'title' => $epic->title],
-                'coverage' => self::coverage($r->status, $cases, $items), 'test_cases' => $cases, 'checklist_items' => $items, 'open_bugs' => array_values($open),
+                'coverage' => self::coverage($r->status, $cases, $items), 'metrics' => self::metrics($cases), 'test_cases' => $cases, 'checklist_items' => $items, 'open_bugs' => array_values($open),
             ];
         })->all());
+    }
+
+    /**
+     * @param  list<CaseRow>  $cases
+     * @return array{tested: bool, reviewed: bool, executed: bool, passed: bool}
+     */
+    private static function metrics(array $cases): array
+    {
+        $tested = $cases !== [];
+        $all = fn (callable $test): bool => $tested && array_filter($cases, fn (array $c) => ! $test($c)) === [];
+
+        return [
+            'tested' => $tested,
+            'reviewed' => $all(fn (array $c) => $c['approved']),
+            'executed' => $all(fn (array $c) => $c['result'] !== null),
+            'passed' => $all(fn (array $c) => $c['result'] === 'pass'),
+        ];
     }
 
     /** @param  list<CaseRow>  $cases */
@@ -124,9 +151,12 @@ class Traceability
         }
 
         $results = array_count_values(array_map(fn (array $c) => $c['result'] ?? 'untested', $cases));
+        // bốn chỉ số: chỉ tính requirement trong phạm vi (đã trừ loại trừ)
+        $scoped = array_filter($rows, fn (array $r) => $r['coverage'] !== 'excluded');
+        $metrics = array_map(fn (string $m) => count(array_filter($scoped, fn (array $r) => $r['metrics'][$m])), array_combine(self::METRICS, self::METRICS));
 
         return [
-            'coverage' => $counts, 'in_scope' => $in, 'covered' => $counts['manual'] + $counts['partial'] + $counts['automated'], 'platforms' => $pairs,
+            'coverage' => $counts, 'in_scope' => $in, 'metrics' => $metrics, 'covered' => $counts['manual'] + $counts['partial'] + $counts['automated'], 'platforms' => $pairs,
             'cases' => count($cases), 'automated' => count(array_filter(array_column($cases, 'automated'))),
             'results' => [...['pass' => 0, 'fail' => 0, 'blocked' => 0, 'skipped' => 0, 'untested' => 0], ...$results, 'total' => count($cases)],
         ];

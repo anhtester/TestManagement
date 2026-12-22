@@ -19,14 +19,16 @@ class LatestResults
      * @param  list<int>|null  $caseIds  null: cả project
      * @param  Milestone|null  $milestone  chỉ tính lần chạy gắn vào mốc, và lần chạy không gắn mốc nào từ ngày mốc bắt đầu
      * @param  bool  $skipSkipped  Skipped không thay kết quả thật có trước đó (luật của checklist)
+     * @param  string|null  $environment  chỉ tính lần chạy trên môi trường này (độ phủ theo môi trường, đợt 5)
      * @return Collection<int, object{test_case_id: int, result: string, executed_at: string|null, run_number: int, result_id: int}> theo id test case
      */
-    public static function for(Project $project, ?array $caseIds = null, ?Milestone $milestone = null, bool $skipSkipped = false): Collection
+    public static function for(Project $project, ?array $caseIds = null, ?Milestone $milestone = null, bool $skipSkipped = false, ?string $environment = null): Collection
     {
         $latest = [];
         $rows = DB::table('test_results')->join('test_runs', 'test_runs.id', '=', 'test_results.test_run_id')
             ->where('test_runs.project_id', $project->id)->whereNull('test_runs.deleted_at')->whereNotNull('test_results.result')
             ->when($caseIds !== null, fn ($q) => $q->whereIn('test_results.test_case_id', $caseIds))
+            ->when($environment !== null, fn ($q) => $q->where('test_runs.environment', $environment))
             ->when($milestone, fn ($q, $m) => $q->where(fn ($w) => $w->where('test_runs.milestone_id', $m->id)->orWhere(fn ($x) => $x->whereNull('test_runs.milestone_id')
                 ->when($m->starts_on, fn ($y, $from) => $y->where('test_results.executed_at', '>=', self::dayStart($from))))))
             ->orderBy('test_results.executed_at')->orderBy('test_results.id')

@@ -7,6 +7,8 @@ use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
+use App\Models\RunEnvironment;
+use App\Models\TestRun;
 use App\Reports\DefectTrends;
 use App\Reports\ReleaseRisk;
 use App\Reports\TestSelection;
@@ -27,13 +29,20 @@ class ReportController extends PlanController
     {
         $this->authorizeReports($project);
         $filters = $this->filters($request);
-        $rows = Traceability::requirements($project);
+        $rows = Traceability::requirements($project, null, $this->milestone($project, $filters), $filters['environment'] ?: null);
         $modules = $project->modules()->withCount(['testCases'])->get();
         $byModule = collect($rows)->groupBy('module_id');
         $module = $modules->firstWhere('prefix', $filters['module']);
 
         return Inertia::render('projects/reports/traceability', [
             ...$this->shared($request, $project), 'filters' => $filters,
+            // lọc theo mốc release, môi trường (đợt 5, theo Xray): "đã chạy", "đạt" chỉ tính lần chạy thuộc mốc / môi trường đó
+            'scopes' => fn () => [
+                'milestones' => Milestone::query()->where('project_id', $project->id)->orderByDesc('id')->get(['slug', 'name'])->map(fn (Milestone $m) => ['value' => $m->slug, 'label' => $m->name])->all(),
+                'environments' => RunEnvironment::query()->where('project_id', $project->id)->where('kind', 'environment')->pluck('name')
+                    ->merge(TestRun::query()->where('project_id', $project->id)->whereNotNull('environment')->where('environment', '!=', '')->distinct()->pluck('environment'))
+                    ->map(fn ($e) => (string) $e)->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values()->all(),
+            ],
             'overall' => Traceability::summary($rows),
             'summary' => $modules->map(fn (Module $m) => [
                 'prefix' => $m->prefix, 'name' => $m->name, 'requirements' => $byModule->get($m->id, collect())->count(), 'cases' => (int) $m->getAttribute('test_cases_count'),
@@ -49,7 +58,7 @@ class ReportController extends PlanController
         $this->authorizeReports($project);
         $filters = $this->filters($request);
         $modules = $project->modules()->pluck('prefix', 'id');
-        $rows = array_filter(Traceability::requirements($project), fn (array $r) => ($filters['module'] === '' || ($modules[$r['module_id']] ?? '') === $filters['module']) && $this->matches($r, $filters));
+        $rows = array_filter(Traceability::requirements($project, null, $this->milestone($project, $filters), $filters['environment'] ?: null), fn (array $r) => ($filters['module'] === '' || ($modules[$r['module_id']] ?? '') === $filters['module']) && $this->matches($r, $filters));
         $column = fn (string $key): string => __($key);
 
         return Csv::download("traceability_{$project->code}".($filters['module'] === '' ? '' : '_'.strtolower($filters['module'])).'_'.now()->format('Ymd').'.csv', [
@@ -124,19 +133,32 @@ class ReportController extends PlanController
         $this->authorize('viewReports', $project);
     }
 
-    /** @return array{module: string, coverage: string, q: string} */
+    /** @return array{module: string, coverage: string, q: string, milestone: string, environment: string} */
     private function filters(Request $request): array
     {
         $data = $request->validate([
-            'module' => ['nullable', 'string', 'max:30'], 'coverage' => ['nullable', Rule::in([...Traceability::COVERAGE, 'failing', 'bugs'])], 'q' => ['nullable', 'string', 'max:100'],
+            'module' => ['nullable', 'string', 'max:30'], 'coverage' => ['nullable', Rule::in([...Traceability::COVERAGE, 'failing', 'bugs', ...array_map(fn ($m) => "not_{$m}", Traceability::METRICS)])],
+            'q' => ['nullable', 'string', 'max:100'], 'milestone' => ['nullable', 'string', 'max:120'], 'environment' => ['nullable', 'string', 'max:500'],
         ]);
 
-        return ['module' => (string) ($data['module'] ?? ''), 'coverage' => (string) ($data['coverage'] ?? ''), 'q' => (string) ($data['q'] ?? '')];
+        $value = fn (string $key): string => (string) ($data[$key] ?? '');
+
+        return ['module' => $value('module'), 'coverage' => $value('coverage'), 'q' => $value('q'), 'milestone' => $value('milestone'), 'environment' => $value('environment')];
+    }
+
+    /**
+     * Mốc release đang lọc; slug không có thì bỏ lọc
+     *
+     * @param  array<string, string>  $filters
+     */
+    private function milestone(Project $project, array $filters): ?Milestone
+    {
+        return $filters['milestone'] === '' ? null : Milestone::query()->where('project_id', $project->id)->where('slug', $filters['milestone'])->first();
     }
 
     /**
      * @param  array<string, mixed>  $row
-     * @param  array{module: string, coverage: string, q: string}  $filters
+     * @param  array<string, string>  $filters
      */
     private function matches(array $row, array $filters): bool
     {
@@ -144,6 +166,8 @@ class ReportController extends PlanController
             '' => true,
             'failing' => in_array('fail', array_column($row['test_cases'], 'result'), true),
             'bugs' => $row['open_bugs'] !== [],
+            // chưa đạt một trong bốn chỉ số (loại trừ có căn cứ thì không tính)
+            'not_tested', 'not_reviewed', 'not_executed', 'not_passed' => $row['coverage'] !== 'excluded' && ! $row['metrics'][substr($filters['coverage'], 4)],
             default => $row['coverage'] === $filters['coverage'],
         };
 

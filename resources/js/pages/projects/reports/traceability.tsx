@@ -8,7 +8,6 @@ import {
     Play,
 } from 'lucide-react';
 import { PlatformLabel, RequirementStatusPill } from '@/components/asset-pills';
-import CodeText from '@/components/code-text';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
@@ -23,6 +22,12 @@ import {
     ResultBar,
     SeverityDot,
 } from '@/components/runs/pills';
+import {
+    countMetrics,
+    MetricChecks,
+    MetricLine,
+    MetricList,
+} from '@/components/reports/metrics';
 import { Stat } from '@/components/runs/progress';
 import SubTabs from '@/components/sub-tabs';
 import { Button } from '@/components/ui/button';
@@ -67,6 +72,9 @@ function Row({ root, row }: { root: string; row: MatrixRow }) {
                 <strong className="font-semibold">
                     <Markdown inline text={row.title} />
                 </strong>
+            )}
+            {row.coverage !== 'excluded' && (
+                <MetricChecks metrics={row.metrics} />
             )}
             {row.test_cases.length > 0 && (
                 <span className="flex flex-wrap gap-2">
@@ -128,6 +136,7 @@ export default function TraceabilityPage({
     matrix,
     filters,
     modules,
+    scopes,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -138,8 +147,16 @@ export default function TraceabilityPage({
         requirements: number;
     })[];
     matrix: MatrixRow[] | null;
-    filters: Record<'module' | 'coverage' | 'q', string>;
+    filters: Record<
+        'module' | 'coverage' | 'q' | 'milestone' | 'environment',
+        string
+    >;
     modules: ModuleRef[];
+    /** Phạm vi kết quả: mốc release, môi trường */
+    scopes: {
+        milestones: { value: string; label: string }[];
+        environments: string[];
+    };
 }) {
     const t = useT();
     const locale = useLocale();
@@ -158,6 +175,15 @@ export default function TraceabilityPage({
         Object.entries(filters).filter(([, v]) => v !== ''),
     );
     const blind = summary.filter((m) => m.requirements === 0);
+    // giữ mốc release, môi trường đang chọn khi chuyển module
+    const scope = new URLSearchParams(
+        Object.entries({
+            milestone: filters.milestone,
+            environment: filters.environment,
+        }).filter(([, v]) => v !== ''),
+    ).toString();
+    const withScope = (extra: string) =>
+        [extra, scope].filter(Boolean).join('&');
 
     return (
         <>
@@ -178,6 +204,30 @@ export default function TraceabilityPage({
                         </a>
                     </Button>
                 </div>
+                <section className="card grid gap-3" data-test="report-scope">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <FilterSelect
+                            id="rtm-milestone"
+                            searchable
+                            label={t('reports.scope_milestone')}
+                            value={filters.milestone}
+                            options={scopes.milestones}
+                            onChange={(milestone) => f.apply({ milestone })}
+                        />
+                        <FilterSelect
+                            id="rtm-environment"
+                            searchable
+                            label={t('reports.scope_environment')}
+                            value={filters.environment}
+                            options={scopes.environments.map((e) => ({
+                                value: e,
+                                label: e,
+                            }))}
+                            onChange={(environment) => f.apply({ environment })}
+                        />
+                    </div>
+                    <p className="help">{t('reports.scope_help')}</p>
+                </section>
                 <div className="stats">
                     <Stat
                         icon={FileText}
@@ -225,6 +275,22 @@ export default function TraceabilityPage({
                     </Stat>
                 </div>
 
+                <section className="card grid gap-4" data-test="metric-card">
+                    <header className="grid gap-1">
+                        <h3>{t('reports.metrics')}</h3>
+                        <p className="muted">{t('reports.metrics_help')}</p>
+                    </header>
+                    <MetricList
+                        counts={shown.metrics}
+                        total={shown.in_scope}
+                        onPick={
+                            current
+                                ? (m) => f.apply({ coverage: `not_${m}` })
+                                : undefined
+                        }
+                    />
+                </section>
+
                 {!current ? (
                     <section className="card grid gap-5">
                         <header className="grid gap-1">
@@ -255,7 +321,7 @@ export default function TraceabilityPage({
                                         <span className="grid content-start gap-1">
                                             <Link
                                                 className="text-link"
-                                                href={`${base}?module=${m.prefix}`}
+                                                href={`${base}?${withScope(`module=${m.prefix}`)}`}
                                                 data-test={`module-${m.prefix}`}
                                             >
                                                 {m.name}
@@ -269,6 +335,10 @@ export default function TraceabilityPage({
                                                     automated: n(m.automated),
                                                 })}
                                             </span>
+                                            <MetricLine
+                                                counts={m.metrics}
+                                                total={m.in_scope}
+                                            />
                                         </span>
                                         <span className="grid content-start gap-2">
                                             <CoverageBar counts={m.coverage} />
@@ -288,7 +358,7 @@ export default function TraceabilityPage({
                     <section className="card grid gap-5">
                         <header className="grid justify-items-start gap-3">
                             <Button variant="neutral" size="sm" asChild>
-                                <Link href={base}>
+                                <Link href={`${base}?${withScope('')}`}>
                                     <ArrowLeft />
                                     {t('reports.all_modules')}
                                 </Link>
@@ -335,6 +405,17 @@ export default function TraceabilityPage({
                                         value: 'bugs',
                                         label: t('reports.has_bugs'),
                                     },
+                                    ...(
+                                        [
+                                            'tested',
+                                            'reviewed',
+                                            'executed',
+                                            'passed',
+                                        ] as const
+                                    ).map((m) => ({
+                                        value: `not_${m}`,
+                                        label: t(`reports.not_metric.${m}`),
+                                    })),
                                 ]}
                                 onChange={(coverage) => f.apply({ coverage })}
                             />
@@ -371,12 +452,25 @@ export default function TraceabilityPage({
                                 >
                                     <header className="grid gap-1">
                                         {epic && (
-                                            <Link
-                                                className="text-link justify-self-start text-[var(--muted)]"
-                                                href={`${root}/ticket/${epic.key}`}
-                                            >
-                                                Epic · {epic.title}
-                                            </Link>
+                                            <span className="grid gap-1">
+                                                <Link
+                                                    className="text-link justify-self-start text-[var(--muted)]"
+                                                    href={`${root}/ticket/${epic.key}`}
+                                                >
+                                                    Epic · {epic.title}
+                                                </Link>
+                                                {/* cộng dồn lên Epic: mọi requirement của các Story thuộc Epic này */}
+                                                <MetricLine
+                                                    {...countMetrics(
+                                                        matrix.filter(
+                                                            (r) =>
+                                                                r.epic
+                                                                    ?.number ===
+                                                                epic.number,
+                                                        ),
+                                                    )}
+                                                />
+                                            </span>
                                         )}
                                         <h3>
                                             {story ? (
@@ -391,18 +485,7 @@ export default function TraceabilityPage({
                                                 t('reports.no_story')
                                             )}
                                         </h3>
-                                        <span className="text-[var(--muted)]">
-                                            <CodeText
-                                                text={t('reports.story_line', {
-                                                    covered: rows.filter(
-                                                        (r) =>
-                                                            r.test_cases
-                                                                .length > 0,
-                                                    ).length,
-                                                    total: rows.length,
-                                                })}
-                                            />
-                                        </span>
+                                        <MetricLine {...countMetrics(rows)} />
                                     </header>
                                     <ul className="grid gap-0">
                                         {rows.map((row) => (

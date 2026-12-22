@@ -2286,5 +2286,21 @@
     "assets.tree_close": "Collapse the :name column",
     "assets.tree_open": "Expand the :name column",
     "nav.fullscreen": "Full screen",
-    "nav.fullscreen_exit": "Exit full screen"
+    "nav.fullscreen_exit": "Exit full screen",
+    "reports.metrics": "Four requirement metrics",
+    "reports.metrics_help": "In-scope requirements reaching each level: has test cases → all test cases approved → all run → all passed in the latest run. Click a metric to see the requirements that fall short.",
+    "reports.metric.tested": "Has test cases",
+    "reports.metric.reviewed": "Approved",
+    "reports.metric.executed": "Executed",
+    "reports.metric.passed": "Passed",
+    "reports.metric_pick": "Show requirements not yet “:name”",
+    "reports.metric_yes": "met",
+    "reports.metric_no": "not met",
+    "reports.not_metric.tested": "No test cases",
+    "reports.not_metric.reviewed": "Some test cases not approved",
+    "reports.not_metric.executed": "Some test cases not run",
+    "reports.not_metric.passed": "Not all passed",
+    "reports.scope_milestone": "Release milestone",
+    "reports.scope_environment": "Environment",
+    "reports.scope_help": "Pick a milestone or environment and “Executed”, “Passed”, and results count only runs in that milestone or environment."
 }

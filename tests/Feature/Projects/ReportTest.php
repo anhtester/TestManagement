@@ -73,6 +73,32 @@ class ReportTest extends TestCase
         app(WorkItemService::class)->create($this->project, $this->qa, ['type' => 'bug', 'title' => 'Lỗi', 'platform' => 'web', ...$data]);
     }
 
+    /** Đợt 5: bốn chỉ số requirement, cộng dồn, lọc theo môi trường và mốc release */
+    public function test_four_metrics_and_scope_by_environment_and_milestone()
+    {
+        TestCaseModel::whereIn('id', [$this->ids[2], $this->ids[3]])->update(['review_status' => 'approved']);
+        $service = app(TestRunService::class);
+        $staging = $service->create($this->project, $this->qa, ['name' => 'Staging', 'platform' => Platform::Web, 'environment' => 'Staging'], [$this->ids[2], $this->ids[3]]);
+        foreach ($staging->results as $result) {
+            $service->record($result->setRelation('run', $staging), $this->qa, ['result' => 'pass']);
+        }
+        $this->results(1, ['fail']);
+
+        $metrics = fn (string $query) => $this->actingAs($this->qa)->get("/projects/CRM/reports{$query}")->viewData('page')['props']['overall']['metrics'];
+        // REQ-01: có TC chưa duyệt, đã chạy, fail · REQ-02: đủ cả bốn · REQ-03, 04: chưa có TC · REQ-05 loại trừ
+        $this->assertSame(['tested' => 2, 'reviewed' => 1, 'executed' => 2, 'passed' => 1], $metrics(''));
+        $this->assertSame(['tested' => 2, 'reviewed' => 1, 'executed' => 1, 'passed' => 1], $metrics('?environment=Staging'));
+        $this->get('/projects/CRM/reports')->assertInertia(fn ($p) => $p->where('scopes.environments', ['Staging']));
+
+        // mốc chưa có lần chạy nào: chưa chạy, chưa đạt
+        Milestone::create(['project_id' => $this->project->id, 'slug' => 'r2', 'name' => 'R2', 'status' => 'active', 'starts_on' => now()->addDays(5)]);
+        $this->assertSame(['tested' => 2, 'reviewed' => 1, 'executed' => 0, 'passed' => 0], $metrics('?milestone=r2'));
+
+        // xem requirement chưa đạt, theo từng REQ
+        $this->get('/projects/CRM/reports?module=LOGIN&coverage=not_passed')->assertInertia(fn ($p) => $p->where('matrix', fn ($rows) => collect($rows)->pluck('key')->all() === ['REQ-LOGIN-01', 'REQ-LOGIN-03', 'REQ-LOGIN-04']));
+        $this->get('/projects/CRM/reports?module=LOGIN')->assertInertia(fn ($p) => $p->where('matrix.1.metrics', ['tested' => true, 'reviewed' => true, 'executed' => true, 'passed' => true]));
+    }
+
     public function test_coverage_levels_follow_the_skills_repo()
     {
         Checklist::create(['project_id' => $this->project->id, 'code' => 'CL-smoke_20261222', 'platform' => 'web', 'type' => 'smoke', 'title' => 'S'])->items()->create(['no' => 1, 'title' => 'x', 'req_ids' => ['REQ-LOGIN-03']]);
