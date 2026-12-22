@@ -42,7 +42,7 @@ class IngestService
         'risk' => [ModuleNote::class, 'code'],
     ];
 
-    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation, private readonly ChecklistIngest $checklists, private readonly ChangeService $changes) {}
+    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation, private readonly ChecklistIngest $checklists, private readonly ChangeService $changes, private readonly PlanPushService $plans) {}
 
     private Project $project;
 
@@ -116,6 +116,7 @@ class IngestService
                     str_starts_with($item->entity_type, 'checklist') => $this->checklists->revert($item, $user),
                     $item->entity_type === 'automation_run' => $this->automation->revert($item, $user),
                     in_array($item->entity_type, ['test_run', 'test_result'], true) => $this->runs->revert($item, $user),
+                    in_array($item->entity_type, ['test_suite', 'milestone'], true) => $this->plans->revert($item, $user),
                     isset($item->before['new']) || $item->entity_type === 'comment' => $this->tickets->revert($item, $user),
                     $item->entity_type === 'work_item' => $this->revertStory($item, $user),
                     $item->entity_type === 'change' => $this->revertChange($item),

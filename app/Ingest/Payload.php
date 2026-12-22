@@ -75,6 +75,39 @@ class Payload
         ];
     }
 
+    /**
+     * Kết quả một file của lần đồng bộ Markdown (REST /files, công cụ tm_push_files): số đếm và các dòng bị chặn.
+     *
+     * @param  array{report: array<string, mixed>, review_reason: string|null}  $result
+     * @return array<string, mixed>
+     */
+    public static function file(array $result, bool $dryRun): array
+    {
+        $report = $result['report'];
+
+        return [
+            'path' => $report['path'],
+            // ignored: không có bảng nào, hoặc thuộc hệ thống khác; denied: người sở hữu token thiếu quyền
+            'status' => match (true) {
+                $report['status'] !== 'ready' => $report['status'],
+                $result['review_reason'] !== null => 'pending_review',
+                $dryRun => 'ready',
+                $report['batch'] !== null => 'applied',
+                default => $report['stats']['blocked'] > 0 ? 'blocked' : 'unchanged',
+            },
+            'message' => $report['message'],
+            'review_reason' => $result['review_reason'],
+            'batch' => $report['batch'],
+            'stats' => $report['stats'],
+            'new_modules' => $report['new_modules'],
+            'errors' => $report['errors'],
+            'blocked' => array_values(array_map(
+                fn (array $row) => ['line' => $row['line'], 'key' => $row['key'], 'message' => $row['message']],
+                array_filter($report['rows'], fn (array $row) => $row['result'] === 'blocked'),
+            )),
+        ];
+    }
+
     /** @return array<string, mixed> */
     public static function note(ModuleNote $n): array
     {

@@ -49,32 +49,7 @@ class BatchController extends Controller
             (bool) ($data['dry_run'] ?? false), $data['agent'] ?? null, $data['model'] ?? null,
         );
 
-        return response()->json(['data' => array_map(function (array $result) use ($data): array {
-            $report = $result['report'];
-            $waiting = $result['review_reason'] !== null;
-
-            return [
-                'path' => $report['path'],
-                // ignored: không có bảng nào, hoặc thuộc hệ thống khác; denied: người sở hữu token thiếu quyền
-                'status' => match (true) {
-                    $report['status'] !== 'ready' => $report['status'],
-                    $waiting => 'pending_review',
-                    $data['dry_run'] ?? false => 'ready',
-                    $report['batch'] !== null => 'applied',
-                    default => $report['stats']['blocked'] > 0 ? 'blocked' : 'unchanged',
-                },
-                'message' => $report['message'],
-                'review_reason' => $result['review_reason'],
-                'batch' => $report['batch'],
-                'stats' => $report['stats'],
-                'new_modules' => $report['new_modules'],
-                'errors' => $report['errors'],
-                'blocked' => array_values(array_map(
-                    fn (array $row) => ['line' => $row['line'], 'key' => $row['key'], 'message' => $row['message']],
-                    array_filter($report['rows'], fn (array $row) => $row['result'] === 'blocked'),
-                )),
-            ];
-        }, $results)]);
+        return response()->json(['data' => array_map(fn (array $result): array => Payload::file($result, (bool) ($data['dry_run'] ?? false)), $results)]);
     }
 
     /** Kết quả một lô của chính token này, để hỏi lại lô đang chờ duyệt */

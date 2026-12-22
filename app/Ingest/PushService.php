@@ -73,9 +73,10 @@ class PushService
      * vượt ngưỡng thì riêng file đó chờ duyệt. Dòng trông như mật khẩu luôn bị chặn: chỉ người nhập trên web mới xác nhận được.
      *
      * @param  list<File>  $files
+     * @param  string  $source  kênh ghi vào lô và nhật ký: api hoặc mcp
      * @return list<array{report: FileReport, review_reason: string|null}>
      */
-    public function files(Project $project, ApiToken $token, User $owner, array $files, bool $dryRun, ?string $agent = null, ?string $model = null): array
+    public function files(Project $project, ApiToken $token, User $owner, array $files, bool $dryRun, ?string $agent = null, ?string $model = null, string $source = 'api'): array
     {
         $documents = ImportFiles::read($files);
         $byPath = $filesByPath = [];
@@ -85,7 +86,7 @@ class PushService
             $filesByPath[$document->path] = [...$files[$i], 'path' => $document->path];
         }
 
-        $origin = new Origin('api', $token, self::label($agent ?? $token->agent, 50), self::label($model, 100), keepsBlocked: false);
+        $origin = new Origin($source, $token, self::label($agent ?? $token->agent, 50), self::label($model, 100), keepsBlocked: false);
         $reports = $reasons = [];
 
         foreach ($this->ingest->preview($project, $owner, array_values($byPath)) as $plan) {

@@ -348,7 +348,7 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 
 ### 6.3. Công cụ MCP
 
-Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket, run và bug đã có.
+Đã có phần requirement, test case, AMB / RISK và lô (hướng dẫn kết nối: [MCP.md](MCP.md)). Phần ticket, run và bug đã có. Ngày 22-12-2026 thêm phần kế hoạch (bộ test, mốc release, checklist, change request), báo cáo, lịch sử và gửi file Markdown, sau khi rà các quy trình của repo skills.
 
 | Công cụ | Quyền | Mô tả |
 |---|---|---|
@@ -356,6 +356,9 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 | `tm_search_automation` | Đọc | Trạng thái automate từng TC theo kết quả CI, test không ổn định |
 | `tm_get_traceability` | Đọc | Truy vết REQ → TC → kết quả → bug và mức độ phủ, tính trên dữ liệu hiện tại |
 | `tm_get_release_report` | Đọc | Số liệu go / no-go và rủi ro của một mốc release |
+| `tm_get_report` | Đọc | Xu hướng lỗi, tổng hợp bug, so sánh hai run, chọn test hồi quy theo thay đổi (`select-regression-tests`) |
+| `tm_get_suite`, `tm_get_checklist`, `tm_get_change_request` | Đọc | Bộ test kèm kết quả gần nhất; checklist `CL-…` và trạng thái từng mục; change request và việc với từng TC |
+| `tm_get_history` | Đọc | Lịch sử một mục từ audit log, không kèm IP, email |
 | `tm_list_stories`, `tm_get_work_item`, `tm_search_work_items` | Đọc | Tra Story, ticket theo project, module, trạng thái |
 | `tm_push_requirements` | Ghi | Thêm hoặc sửa REQ theo lô (kèm Story); trả kết quả từng dòng |
 | `tm_push_testcases` | Ghi | Thêm hoặc sửa TC theo lô; trả kết quả từng dòng. Thay cho `tm_propose_testcases` của plan gốc |
@@ -364,14 +367,16 @@ Màn hình đi kèm: danh sách lô (lọc theo token, agent, trạng thái), ch
 | `tm_deprecate_testcases` | Ghi | Chuyển Deprecated; đủ số mục theo ngưỡng thì chờ duyệt |
 | `tm_trash_items` | Ghi nguy hiểm | Đưa vào thùng rác. Token thường: luôn chờ duyệt, dù chỉ một mục |
 | `tm_get_batch` | Đọc | Xem trạng thái và kết quả từng dòng của một lô |
-| `tm_create_run`, `tm_report_result` | Ghi | Tạo run, ghi kết quả từng TC kèm bước fail và ghi chú |
+| `tm_create_run`, `tm_report_result` | Ghi | Tạo run (theo TC ID, bộ test hoặc bộ lọc; gắn mốc release), ghi kết quả từng TC kèm bước fail và ghi chú |
+| `tm_save_suite`, `tm_save_milestone` | Ghi | Tạo, sửa bộ test và mốc release theo lô, hoàn tác được; quyền `plan.manage`. Không chấm tiêu chí, không quyết định go / no-go |
+| `tm_push_files` | Ghi | Tối đa 20 file Markdown của repo skills (checklist, `execution_report.md`, impact report, bug), cùng bộ đọc với `POST /files`. Thay cho tạo checklist, ghi kết quả rà, nhập change request bằng công cụ riêng |
 | `tm_request_upload` | Ghi | Xin URL tải evidence lên, không gửi file qua MCP |
 | `tm_create_bug`, `tm_retest_bug` | Ghi | Mở ticket loại Bug gắn TC, run; ghi kết quả retest |
 | `tm_search_runs`, `tm_get_run` | Đọc | Danh sách lần chạy, kết quả từng TC |
 
 Nhận job và báo tiến độ **không phải công cụ MCP** (đổi 22-12-2026, plan gốc có `tm_next_job`, `tm_update_job`): việc đó do chương trình runner làm qua REST, không phải model. Agent chạy job chỉ thấy các công cụ ghi mà workflow cần.
 
-Mọi công cụ ghi đi qua cổng ở mục 6.2. **Không có công cụ phục hồi, xoá vĩnh viễn, hoàn tác lô, duyệt lô, quản lý token hay thành viên.** Plan gốc ghi "MCP không có công cụ xoá": nay có `tm_trash_items` nhưng chỉ đưa vào thùng rác và mặc định chờ duyệt.
+Mọi công cụ ghi đi qua cổng ở mục 6.2. **Không có công cụ phục hồi, xoá vĩnh viễn, hoàn tác lô, duyệt lô, quản lý token hay thành viên, quyết định go / no-go.** Kết quả automation giữ ở REST (`POST /automation`): CI gửi file, không qua model. Plan gốc ghi "MCP không có công cụ xoá": nay có `tm_trash_items` nhưng chỉ đưa vào thùng rác và mặc định chờ duyệt.
 
 ### 6.4. Runner
 

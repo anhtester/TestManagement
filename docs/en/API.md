@@ -229,7 +229,7 @@ A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work
 
 | Call | What it does |
 |---|---|
-| `POST /projects/{code}/runs` | Create: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Replace `tc_ids` with `filter` (`module`, `priority`, `tag`, `round`, `automation`) to select by filter |
+| `POST /projects/{code}/runs` | Create: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Replace `tc_ids` with `suite` (a saved suite of the same platform) or `filter` (`module`, `priority`, `tag`, `round`, `automation`). `milestone` (a release milestone code) makes the results count toward it |
 | `POST /projects/{code}/runs/{CRM-R12}/results` | Record up to 200 results: `{"results": [{"tc_id": "CRM_LOGIN_TC_001", "result": "fail", "failed_step": "4", "actual": "Blank page", "duration": 95}], "finish": true}`. `duration` (seconds, optional) is how long that test case took |
 | `POST /projects/{code}/uploads` | Ask for an upload link: `{"run": "CRM-R12", "tc_id": "CRM_LOGIN_TC_001", "name": "error.png", "size": 48213}`. To attach to a ticket, send `key` instead of `run` and `tc_id` |
 

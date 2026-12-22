@@ -8,10 +8,12 @@ use App\Models\ApiToken;
 use App\Models\BugDetail;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
+use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestResult;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Queries\TestCaseQuery;
 use App\TestRuns\TestRunService;
@@ -23,7 +25,7 @@ class RunPushService extends BatchWriter
 {
     public const MAX_RESULTS = 200;
 
-    public const RUN_FIELDS = ['name', 'platform', 'module', 'environment', 'build', 'device', 'note', 'tc_ids', 'filter'];
+    public const RUN_FIELDS = ['name', 'platform', 'module', 'milestone', 'environment', 'build', 'device', 'note', 'tc_ids', 'suite', 'filter'];
 
     public const RESULT_FIELDS = ['tc_id', 'result', 'failed_step', 'actual', 'note', 'duration'];
 
@@ -40,14 +42,16 @@ class RunPushService extends BatchWriter
                 $this->allow($owner->canInProject($project, 'test_run.manage'), 'test_run.manage');
                 $data = Validator::make($this->object($fields, self::RUN_FIELDS), [
                     'name' => ['required', 'string', 'max:255'], 'platform' => ['required', Rule::enum(Platform::class)],
-                    'module' => ['nullable', 'string', 'max:30'], 'environment' => ['nullable', 'string', 'max:500'],
+                    'module' => ['nullable', 'string', 'max:30'], 'milestone' => ['nullable', 'string', 'max:60'], 'suite' => ['nullable', 'string', 'max:255'],
+                    'environment' => ['nullable', 'string', 'max:500'],
                     'build' => ['nullable', 'string', 'max:255'], 'device' => ['nullable', 'string', 'max:500'], 'note' => ['nullable', 'string', 'max:20000'],
                     'tc_ids' => ['nullable', 'array', 'list', 'max:'.TestRunService::MAX_CASES], 'tc_ids.*' => ['string', 'max:60'],
                     'filter' => ['nullable', 'array:module,priority,tag,round,automation'], 'filter.*' => ['string', 'max:100'],
                 ])->validate();
                 $this->clean(array_intersect_key($data, array_flip(['name', 'environment', 'build', 'device', 'note'])));
                 $module = isset($data['module']) ? ($project->modules()->where('prefix', $data['module'])->value('id') ?? $this->fail('tickets.error.module')) : null;
-                $run = $this->runs->create($project, $owner, [...$data, 'module_id' => $module], $this->cases($project, $data), ['source' => 'ai', 'ingest_batch_id' => $batch->id]);
+                $milestone = isset($data['milestone']) ? (Milestone::query()->where('project_id', $project->id)->where('slug', $data['milestone'])->value('id') ?? $this->fail('plans.error.missing')) : null;
+                $run = $this->runs->create($project, $owner, [...$data, 'module_id' => $module, 'milestone_id' => $milestone], $this->cases($project, $data), ['source' => 'ai', 'ingest_batch_id' => $batch->id]);
 
                 return ['key' => $run->key(), 'result' => 'created', 'id' => $run->id, 'before' => ['old' => null, 'new' => []]];
             }),
@@ -189,6 +193,17 @@ class RunPushService extends BatchWriter
             }
 
             return array_values($found->map(fn ($id): int => (int) $id)->all());
+        }
+
+        // bộ test lưu sẵn: chỉ test case còn dùng, như khi tạo lần chạy từ bộ test trên web
+        if (isset($data['suite'])) {
+            $suite = TestSuite::query()->where('project_id', $project->id)->where('name', $data['suite'])->first() ?? $this->fail('mcp.not_found');
+
+            if ($suite->platform->value !== $data['platform']) {
+                $this->fail('runs.error.cases');
+            }
+
+            return array_values($suite->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id): int => (int) $id)->all());
         }
 
         if (($data['filter'] ?? []) === []) {
