@@ -28,7 +28,7 @@ class IdAllocatorTest extends TestCase
         $this->module = $this->project->modules()->create(['prefix' => 'LOGIN', 'name' => 'Đăng nhập']);
     }
 
-    private function test_case(string $id, string $platform = 'web'): TestCaseModel
+    private function makeCase(string $id, string $platform = 'web'): TestCaseModel
     {
         return TestCaseModel::create(['project_id' => $this->project->id, 'module_id' => $this->module->id, 'tc_id' => $id, 'platform' => $platform, 'scenario' => $id]);
     }
@@ -50,9 +50,9 @@ class IdAllocatorTest extends TestCase
 
     public function test_numbers_never_come_back_and_are_shared_by_platforms()
     {
-        $this->testCase('CRM_LOGIN_TC_001');
-        $this->testCase('CRM_LOGIN_TC_007', 'mobile');
-        $this->testCase('CRM_LOGIN_TC_009', 'api')->moveToTrash(null);
+        $this->makeCase('CRM_LOGIN_TC_001');
+        $this->makeCase('CRM_LOGIN_TC_007', 'mobile');
+        $this->makeCase('CRM_LOGIN_TC_009', 'api')->moveToTrash(null);
         $this->assertSame('CRM_LOGIN_TC_010', IdAllocator::next($this->module, 'test_case'));
 
         $this->requirement('REQ-LOGIN-01');
@@ -69,7 +69,7 @@ class IdAllocatorTest extends TestCase
         $this->requirement('REQ-CRM-LOGIN-06');
         $this->assertSame('REQ-CRM-LOGIN-07', IdAllocator::next($this->module, 'requirement'));
 
-        $this->testCase('CRM_LOGIN_TC_0999');
+        $this->makeCase('CRM_LOGIN_TC_0999');
         $this->assertSame('CRM_LOGIN_TC_1000', IdAllocator::next($this->module, 'test_case'));
     }
 }
