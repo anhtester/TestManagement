@@ -10,6 +10,7 @@ use App\Models\IngestBatchItem;
 use App\Models\Module;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\RequirementChange;
 use App\Models\TestCase;
@@ -40,6 +41,7 @@ class IngestService
         'test_case' => [TestCase::class, 'tc_id'],
         'ambiguity' => [ModuleNote::class, 'code'],
         'risk' => [ModuleNote::class, 'code'],
+        'document' => [ProjectDocument::class, 'path'],
     ];
 
     public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation, private readonly ChecklistIngest $checklists, private readonly ChangeService $changes, private readonly PlanPushService $plans) {}
@@ -60,7 +62,7 @@ class IngestService
     /** @var array<string, WorkItem> mã Story => ticket */
     private array $stories = [];
 
-    /** @var array<string, Requirement|TestCase|ModuleNote> loại:ID => bản ghi, kể cả trong thùng rác */
+    /** @var array<string, Requirement|TestCase|ModuleNote|ProjectDocument> loại:ID => bản ghi, kể cả trong thùng rác */
     private array $existing = [];
 
     /** @var array<string, string> loại:ID => file đã có dòng này trong cùng lần nhập */
@@ -207,7 +209,7 @@ class IngestService
         $keys = [];
 
         foreach ($documents as $d) {
-            foreach ([...$d->requirements, ...$d->testCases, ...$d->notes] as $entry) {
+            foreach ([...$d->requirements, ...$d->testCases, ...$d->notes, ...$d->documents] as $entry) {
                 $keys[$entry['type']][] = $entry['key'];
             }
         }
@@ -260,7 +262,7 @@ class IngestService
             $items[] = $this->story($story, $d, $batch);
         }
 
-        foreach ([...$d->requirements, ...$d->testCases, ...$d->notes] as $entry) {
+        foreach ([...$d->requirements, ...$d->testCases, ...$d->notes, ...$d->documents] as $entry) {
             $items[] = $this->record($entry, $d, $batch);
         }
 
@@ -308,6 +310,7 @@ class IngestService
             $d->testCases !== [] => 'test_cases',
             $d->requirements !== [] => 'requirements',
             $d->stories !== [] => 'stories',
+            $d->documents !== [] => 'documents',
             default => 'notes',
         };
     }
@@ -334,7 +337,7 @@ class IngestService
     private function denied(Document $d): ?string
     {
         $verb = $this->origin->source === 'web' ? 'edit' : 'import';
-        $aboutRequirements = $d->requirements !== [] || $d->stories !== [] || $d->notes !== [] || $d->changes !== [] || $d->change !== null;
+        $aboutRequirements = $d->requirements !== [] || $d->stories !== [] || $d->notes !== [] || $d->changes !== [] || $d->change !== null || $d->documents !== [];
 
         $needs = array_keys(array_filter([
             // sửa ngay trên web (AssetEditor) là quyền sửa; nhập file, API, MCP là quyền nhập
@@ -372,7 +375,9 @@ class IngestService
 
         foreach ($items as [$row, $extra]) {
             $rows[] = [
-                'ingest_batch_id' => $batch->id, 'row_no' => $row['line'], 'entity_type' => $row['type'], 'entity_key' => $row['key'],
+                'ingest_batch_id' => $batch->id, 'row_no' => $row['line'], 'entity_type' => $row['type'],
+                // đường dẫn tài liệu có thể dài hơn cột: giữ phần cuối, chỗ có tên file
+                'entity_key' => mb_strlen($row['key']) > 120 ? '…'.mb_substr($row['key'], -119) : $row['key'],
                 'entity_id' => $extra['id'] ?? null, 'action' => 'upsert', 'result' => $row['result'],
                 'version_before' => $extra['before'] ?? null, 'version_after' => $extra['after'] ?? null,
                 'before' => isset($extra['fields']) ? json_encode($extra['fields'], JSON_UNESCAPED_UNICODE) : null,
@@ -480,7 +485,8 @@ class IngestService
             return $blocked($entry['error']);
         }
 
-        $prefix = $this->prefix($entry['key'], $entry['type'] === 'test_case' ? 'TC' : '');
+        $isDocument = $entry['type'] === 'document'; // mã là đường dẫn, không có prefix module
+        $prefix = $isDocument ? '' : $this->prefix($entry['key'], $entry['type'] === 'test_case' ? 'TC' : '');
 
         if ($prefix === null) {
             return $blocked(Message::get('other_project', ['code' => $this->project->code]));
@@ -525,13 +531,13 @@ class IngestService
             return $blocked(Message::get('in_trash'));
         }
 
-        [$module, $problem] = $this->module($prefix, $d);
+        [$module, $problem] = $isDocument ? [$this->moduleOfPath($entry['key']), null] : $this->module($prefix, $d);
 
-        if ($module === null) {
+        if ($module === null && ! $isDocument) {
             return $blocked((string) $problem);
         }
 
-        $attributes = [...$entry['attributes'], 'project_id' => $this->project->id, 'module_id' => $module->id, ...($d->path === '' ? [] : ['source_file' => mb_substr($d->path, -255)])];
+        $attributes = [...$entry['attributes'], 'project_id' => $this->project->id, 'module_id' => $module?->id, ...($d->path === '' ? [] : ['source_file' => mb_substr($d->path, -255)])];
 
         if ($model === null && $entry['type'] === 'ambiguity') {
             $attributes += ['status' => NoteStatus::Open->value]; // nguồn không nói gì thì là chưa trả lời
@@ -551,7 +557,7 @@ class IngestService
         $changed = $model->changedBy($attributes);
 
         if ($model->exists && ! $trashed && $changed === []) {
-            return [[...$row, 'result' => 'unchanged'], ['id' => $model->id, 'module' => $module->id]];
+            return [[...$row, 'result' => 'unchanged'], ['id' => $model->id, 'module' => $module?->id]];
         }
 
         // mục đã sửa trên web: file / API cũ không được âm thầm đè mất
@@ -559,7 +565,7 @@ class IngestService
             $clash = $model->webConflict($attributes);
 
             if ($clash === 'keep') {
-                return [[...$row, 'result' => 'unchanged', 'warnings' => [...$row['warnings'], Message::get('kept_web')]], ['id' => $model->id, 'module' => $module->id]];
+                return [[...$row, 'result' => 'unchanged', 'warnings' => [...$row['warnings'], Message::get('kept_web')]], ['id' => $model->id, 'module' => $module?->id]];
             }
 
             if ($clash === 'conflict') {
@@ -578,7 +584,7 @@ class IngestService
 
         return [
             [...$row, 'result' => $before === null ? 'created' : 'updated', 'changed' => $before === null ? [] : $changed],
-            ['id' => $model->id, 'module' => $module->id, 'before' => $before, 'after' => $model->version, 'fields' => $trashed ? ['trashed' => true] : null],
+            ['id' => $model->id, 'module' => $module?->id, 'before' => $before, 'after' => $model->version, 'fields' => $trashed ? ['trashed' => true] : null],
         ];
     }
 
@@ -664,6 +670,20 @@ class IngestService
         }
 
         return count($parts) === 1 && preg_match('/^[A-Z][A-Z0-9]*$/', $parts[0]) ? $parts[0] : null;
+    }
+
+    /** Module của tài liệu theo tên thư mục trong đường dẫn: docs/user-guides/login/… → LOGIN. Không khớp module nào thì là tài liệu chung. */
+    private function moduleOfPath(string $path): ?Module
+    {
+        $folders = array_map(strtolower(...), array_slice(explode('/', $path), 0, -1));
+
+        foreach ($this->modules as $module) {
+            if ($module->exists && in_array(strtolower($module->folder ?: $module->prefix), $folders, true)) {
+                return $module;
+            }
+        }
+
+        return null;
     }
 
     /**

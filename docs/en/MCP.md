@@ -63,6 +63,7 @@ Never commit a token to Git. Keep any file that holds a plain token outside the 
 | `tm_create_work_item`, `tm_update_work_item` | Create (up to 50 tickets per batch) and edit tickets |
 | `tm_add_comment` | Comment on a ticket; `@` + a full name notifies that person |
 | `tm_search_requirements`, `tm_get_requirement` | Find requirements and read them in full |
+| `tm_search_documents`, `tm_get_document` | Find and read documents: test plans, user guides, analysis reports. A long document comes in parts |
 | `tm_search_testcases`, `tm_get_testcase` | Find test cases and read them in full |
 | `tm_get_traceability` | Requirement → test case → latest result → bug, with coverage levels, for the project or one module |
 | `tm_get_release_report` | Go / no-go figures of a release milestone: exit criteria, results by module, untested areas, open bugs, risk |
@@ -83,7 +84,7 @@ Never commit a token to Git. Keep any file that holds a plain token outside the 
 | `tm_get_batch` | Result of a batch and whether it has been approved |
 | `tm_get_history` | History of one item: who did what, which fields changed, on the web or by an agent |
 | `tm_push_requirements`, `tm_push_testcases`, `tm_push_notes` | Create and edit in batches |
-| `tm_push_files` | Send a few Markdown files of the skills repo as they are (up to 20): `checklist_*.md`, `execution_report.md`, `impact_*.md`, `BUG_*.md`, requirements, test cases. Read by the same importer as the Import screen, with `dry_run`. For a whole folder use `tm sync push` |
+| `tm_push_files` | Send a few Markdown files of the skills repo as they are (up to 20): `checklist_*.md`, `execution_report.md`, `impact_*.md`, `BUG_*.md`, requirements, test cases. Any other Markdown file goes to Documents. Read by the same importer as the Import screen, with `dry_run`. For a whole folder use `tm sync push` |
 | `tm_deprecate_testcases` | Retire test cases: adds `@Deprecated` and keeps the history |
 | `tm_trash_items` | Move items to the trash, tickets (`CRM-12`) included. A regular token **always waits for review**, even for one item |
 

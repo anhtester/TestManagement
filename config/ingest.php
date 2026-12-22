@@ -8,6 +8,9 @@ return [
     'max_file_kb' => 10 * 1024,
     'max_total_kb' => 20 * 1024,
 
+    // một file vào kho Tài liệu: mỗi phiên bản giữ cả nội dung
+    'max_document_kb' => 1024,
+
     // file kết quả automation (JUnit, Playwright JSON, Allure .zip): phải nhỏ hơn upload_max_filesize
     'automation_max_kb' => 11 * 1024,
 

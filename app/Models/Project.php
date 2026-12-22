@@ -72,6 +72,12 @@ class Project extends Model
         return $this->hasMany(ModuleNote::class);
     }
 
+    /** @return HasMany<ProjectDocument, $this> */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ProjectDocument::class);
+    }
+
     /** @return HasMany<RequirementChange, $this> */
     public function requirementChanges(): HasMany
     {

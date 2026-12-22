@@ -6,6 +6,7 @@ use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
@@ -28,6 +29,7 @@ class TrashService
         '/^REQ(-[A-Z0-9]+)+-\d+$/' => ['requirement', Requirement::class, 'req_id', 'requirement.delete'],
         '/^AMB(-[A-Z0-9]+)+-\d+$/' => ['ambiguity', ModuleNote::class, 'code', 'requirement.delete'],
         '/^RISK(-[A-Z0-9]+)+-\d+$/' => ['risk', ModuleNote::class, 'code', 'requirement.delete'],
+        '/^[^\\\\]+\.md$/i' => ['document', ProjectDocument::class, 'path', 'requirement.delete'],
     ];
 
     /**
@@ -90,6 +92,7 @@ class TrashService
             'test_case' => TestCase::class,
             'requirement' => Requirement::class,
             'work_item' => WorkItem::class,
+            'document' => ProjectDocument::class,
             default => ModuleNote::class,
         };
         $model = $class::withTrashed()->find($item->entity_id);
@@ -109,7 +112,7 @@ class TrashService
 
     /**
      * @param  list<string>  $codes
-     * @return list<array{0: PlannedRow, 1: Requirement|TestCase|ModuleNote|WorkItem|null}>
+     * @return list<array{0: PlannedRow, 1: Requirement|TestCase|ModuleNote|ProjectDocument|WorkItem|null}>
      */
     private function rows(Project $project, User $user, array $codes): array
     {
@@ -118,7 +121,7 @@ class TrashService
         $access = new WorkItemAccess($user, $project);
 
         foreach (array_values(array_unique($codes)) as $i => $code) {
-            $row = ['type' => 'unknown', 'key' => mb_substr($code, 0, 60), 'line' => $i + 1, 'title' => '', 'result' => 'blocked', 'message' => null, 'changed' => [], 'suspect' => false, 'warnings' => []];
+            $row = ['type' => 'unknown', 'key' => mb_strlen($code) > 120 ? '…'.mb_substr($code, -119) : $code, 'line' => $i + 1, 'title' => '', 'result' => 'blocked', 'message' => null, 'changed' => [], 'suspect' => false, 'warnings' => []];
             $kind = null;
 
             // CRM-12 hoặc STORY-LOGIN-01: quyền xoá tuỳ loại ticket và ai tạo

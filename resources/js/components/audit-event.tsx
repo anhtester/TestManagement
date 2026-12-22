@@ -162,6 +162,7 @@ const GROUP: Record<string, string> = {
     checklist: 'pill-teal',
     change_request: 'pill-amber',
     module_note: 'pill-amber',
+    project_document: 'pill-blue',
     ingest: 'pill-orange',
     token: 'pill-purple',
     runner: 'pill-indigo',

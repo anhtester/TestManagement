@@ -4,6 +4,7 @@ namespace App\Export;
 
 use App\Models\Checklist;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -16,7 +17,7 @@ use ZipArchive;
 /**
  * Xuất cả dự án thành một file zip (đợt 2): đúng cây thư mục docs/ của repo skills để chép thẳng vào repo hoặc nhập lại.
  * requirement (kèm Story, AMB, RISK, nhật ký thay đổi) và test case dạng Markdown, BUG_*.md, execution_report.md của từng
- * lần chạy, checklist_*.md, và danh sách ticket dạng Excel. Phần nào người xuất không có quyền xem thì không có trong gói.
+ * lần chạy, checklist_*.md, tài liệu trong kho, và danh sách ticket dạng Excel. Phần nào người xuất không có quyền xem thì không có trong gói.
  */
 class ProjectExporter
 {
@@ -34,6 +35,9 @@ class ProjectExporter
             $requirements = Requirement::query()->where('project_id', $project->id)->with(['module', 'story'])->orderByRaw('length(req_id)')->orderBy('req_id')->get();
             $files += $markdown->requirements($requirements, true);
             $counts['requirements'] = $requirements->count();
+            $documents = ProjectDocument::query()->where('project_id', $project->id)->orderBy('path')->get(['path', 'content']);
+            $files += $documents->pluck('content', 'path')->map(strval(...))->all();
+            $counts['documents'] = $documents->count();
         }
 
         if ($user->can('viewTestCases', $project)) {

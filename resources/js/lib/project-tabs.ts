@@ -1,6 +1,7 @@
 import {
     Activity,
     BadgeCheck,
+    BookOpen,
     Bug,
     Bot,
     ChartColumn,
@@ -143,6 +144,7 @@ export function requirementPages(code: string): ProjectPage[] {
             icon: CircleHelp,
         },
         { href: `${base}/risks`, label: 'notes.risks', icon: ShieldAlert },
+        { href: `${base}/documents`, label: 'documents.title', icon: BookOpen },
         { href: `${base}/changes`, label: 'notes.changes', icon: FileClock },
         {
             href: `${base}/change-requests`,

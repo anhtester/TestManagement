@@ -20,6 +20,7 @@ use App\Http\Controllers\Projects\AutomationController;
 use App\Http\Controllers\Projects\AutomationReportController;
 use App\Http\Controllers\Projects\ChangeRequestController;
 use App\Http\Controllers\Projects\ChecklistController;
+use App\Http\Controllers\Projects\DocumentController;
 use App\Http\Controllers\Projects\ImportController;
 use App\Http\Controllers\Projects\JobController;
 use App\Http\Controllers\Projects\LabelController;
@@ -266,6 +267,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects/{project}/requirements/ambiguities/export', [NoteController::class, 'export'])->defaults('kind', 'ambiguity')->middleware('throttle:20,1')->name('projects.ambiguities.export');
     Route::get('projects/{project}/requirements/risks/export', [NoteController::class, 'export'])->defaults('kind', 'risk')->middleware('throttle:20,1')->name('projects.risks.export');
     Route::get('projects/{project}/requirements/risks', [NoteController::class, 'risks'])->name('projects.risks.index');
+    Route::prefix('projects/{project}/requirements/documents')->name('projects.documents.')->group(function () {
+        Route::get('', [DocumentController::class, 'index'])->name('index');
+        Route::post('', [DocumentController::class, 'store'])->name('store');
+        Route::patch('{document}', [DocumentController::class, 'update'])->whereNumber('document')->name('update');
+        Route::delete('{document}', [DocumentController::class, 'destroy'])->whereNumber('document')->name('destroy');
+        Route::get('{document}/download', [DocumentController::class, 'download'])->whereNumber('document')->name('download');
+    });
     Route::get('projects/{project}/requirements/changes', [NoteController::class, 'changes'])->name('projects.changes.index');
     Route::prefix('projects/{project}/requirements/change-requests')->name('projects.change-requests.')->group(function () {
         Route::get('', [ChangeRequestController::class, 'index'])->name('index');
@@ -290,7 +298,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'update'])->name('projects.test-cases.update');
     Route::patch('projects/{project}/test-cases/{tcId}/deprecate', [TestCaseController::class, 'deprecate'])->name('projects.test-cases.deprecate');
     Route::delete('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'destroy'])->name('projects.test-cases.destroy');
-    Route::get('projects/{project}/versions/{type}/{id}', [VersionController::class, 'index'])->whereIn('type', ['requirement', 'test_case', 'module_note'])->whereNumber('id')->name('projects.versions');
+    Route::get('projects/{project}/versions/{type}/{id}', [VersionController::class, 'index'])->whereIn('type', ['requirement', 'test_case', 'module_note', 'project_document'])->whereNumber('id')->name('projects.versions');
 
     Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');
     Route::get('projects/{project}/audit/export', [AuditLogController::class, 'exportProject'])->middleware('throttle:10,1')->name('projects.audit.export');

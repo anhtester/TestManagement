@@ -28,6 +28,9 @@ abstract class Document
     /** @var list<Entry> type = ambiguity | risk */
     public array $notes = [];
 
+    /** @var list<Entry> file vào kho Tài liệu; mã là đường dẫn */
+    public array $documents = [];
+
     /** @var list<Change> dòng nhật ký thay đổi; module là prefix */
     public array $changes = [];
 
@@ -72,7 +75,7 @@ abstract class Document
 
     public function isEmpty(): bool
     {
-        return $this->requirements === [] && $this->testCases === [] && $this->stories === []
+        return $this->documents === [] && $this->requirements === [] && $this->testCases === [] && $this->stories === []
             && $this->notes === [] && $this->changes === [] && $this->run === null && $this->checklist === null && $this->change === null && $this->bugs === [] && $this->bugStatuses === [] && $this->errors === [];
     }
 

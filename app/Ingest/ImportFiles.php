@@ -131,6 +131,12 @@ class ImportFiles
     public static function document(array $file): TableDocument
     {
         $content = (string) ($file['content'] ?? '');
+        $path = str_replace('\\', '/', $file['path']);
+
+        if (TextDocument::matches($path, $content)) {
+            return new TextDocument($path, $content);
+        }
+
         $class = match (true) {
             ReportDocument::matches($content) => ReportDocument::class,
             BugDocument::matches($content) => BugDocument::class,
@@ -139,7 +145,9 @@ class ImportFiles
             default => MarkdownDocument::class,
         };
 
-        return new $class(str_replace('\\', '/', $file['path']), $content, isset($file['platform']) ? Platform::from($file['platform']) : null);
+        $document = new $class($path, $content, isset($file['platform']) ? Platform::from($file['platform']) : null);
+
+        return $document instanceof MarkdownDocument && TextDocument::matches($path, $content, $document) ? new TextDocument($path, $content, $document->notices) : $document;
     }
 
     /**

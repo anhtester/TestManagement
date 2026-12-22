@@ -20,12 +20,12 @@ class TrashItems extends TmWriteTool
 
     public function schema(JsonSchema $schema): array
     {
-        return ['ids' => $schema->array()->items($schema->string())->min(1)->description('REQ, TC, AMB, or RISK IDs, or ticket keys like CRM-12. A ticket takes its subtasks with it.')->required(), ...$this->common($schema)];
+        return ['ids' => $schema->array()->items($schema->string())->min(1)->description('REQ, TC, AMB, or RISK IDs, document paths, or ticket keys like CRM-12. A ticket takes its subtasks with it.')->required(), ...$this->common($schema)];
     }
 
     protected function run(Request $request): array
     {
-        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:'.config('ingest.api.max_rows')], 'ids.*' => ['string', 'max:60'], 'model' => ['nullable', 'string', 'max:100']]);
+        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:'.config('ingest.api.max_rows')], 'ids.*' => ['string', 'max:255'], 'model' => ['nullable', 'string', 'max:100']]);
         $key = $this->key($request);
         $this->throttle();
 

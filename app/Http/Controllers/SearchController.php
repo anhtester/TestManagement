@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AutomationRun;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -55,6 +56,7 @@ class SearchController extends Controller
             'test_case' => [TestCase::query()->toBase(), 'test_case.view', 'tc_id', 'scenario', 'test-cases?open='],
             'ambiguity' => [ModuleNote::query()->where('kind', 'ambiguity')->toBase(), 'requirement.view', 'code', 'title', 'requirements/ambiguities?open='],
             'risk' => [ModuleNote::query()->where('kind', 'risk')->toBase(), 'requirement.view', 'code', 'title', 'requirements/risks?open='],
+            'document' => [ProjectDocument::query()->toBase(), 'requirement.view', 'path', 'title', 'requirements/documents?open='],
         ];
         $groups = ['project' => $this->projects($projects, $words), 'work_item' => $this->tickets($projects, $visible['project.view'], $current, $words, $exact)];
 

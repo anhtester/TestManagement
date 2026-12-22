@@ -28,7 +28,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `docs/en/` | Bản English của API, MCP, RUNNER; cả hai bản hiện ở trang Hướng dẫn kết nối trong app (`app/Support/Guide.php`) |
 | `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |
 | `app/`, `routes/`, `database/` | Backend Laravel 13 (Fortify, Inertia 3); cài đặt cá nhân ở `app/Support/Preferences.php` |
-| `app/Ingest/` | Cổng nhập dùng chung cho file và API: đọc Markdown / Excel / JSON, quét bí mật, ghi theo lô, chờ duyệt, hoàn tác |
+| `app/Ingest/` | Cổng nhập dùng chung cho file và API: đọc Markdown / Excel / JSON, quét bí mật, ghi theo lô, chờ duyệt, hoàn tác. Tên cột, giá trị đồng nghĩa và nhánh tài liệu khai ở `config/formats.php`; file không phải bảng dữ liệu vào kho Tài liệu |
 | `app/Mcp/` | MCP server và công cụ `tm_*`; lớp mỏng gọi lại `app/Ingest/` và `app/Queries/` |
 | `app/WorkItems/` | Nghiệp vụ ticket: tạo, sửa, kéo thả, comment, đính kèm, thông báo, quyền theo loại ticket; web, API và MCP cùng gọi vào đây |
 | `app/TestRuns/` | Nghiệp vụ lần chạy test: tạo, phân công, chấm kết quả, tải evidence chia khúc; web, API, MCP và nhập báo cáo cùng gọi vào đây |

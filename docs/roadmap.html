@@ -332,8 +332,8 @@ const ITEMS=[
 {p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Thông báo khi có lô chờ duyệt'},
 {p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'MCP: tìm bug theo test case, xem ảnh lỗi và đính kèm'},
 {p:7,g:8,s:'done',d:'23-12-2026',n:'Giao từ trang bug và trang Test case. Đã test hai phía; chưa chạy với agent thật',t:'Runner: thêm workflow retest bug và review test case'},
-{p:7,g:4,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Bộ đọc linh động: tên cột trong cấu hình, giữ cột lạ, báo bảng không nhận ra, phiên bản định dạng'},
-{p:7,g:2,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Kho Tài liệu theo module, nhận mọi file Markdown'},
+{p:7,g:4,s:'done',d:'23-12-2026',n:'Repo skills khai bản định dạng ở scripts/test-management/format.json',t:'Bộ đọc linh động: tên cột trong cấu hình, giữ cột lạ, báo bảng không nhận ra, phiên bản định dạng'},
+{p:7,g:2,s:'done',d:'23-12-2026',n:'Trang Requirement → Tài liệu; REST, MCP, tm sync push',t:'Kho Tài liệu theo module, nhận mọi file Markdown'},
 {p:7,g:12,s:'todo',n:'Người dùng yêu cầu 23-12-2026',t:'Skill chạy test: nhóm smoke cho các luồng chính, nhóm phụ theo từng tính năng'}
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
@@ -426,7 +426,8 @@ const LOG=[
 {d:'23-12-2026',t:'Trang Gọi thử API bằng Scalar, đọc từ file OpenAPI: song ngữ, sáng / tối theo app, có tour. JSON mẫu có đủ cho cả lệnh ghi; REST API trả chữ có dấu nguyên dạng thay cho mã \\u.'},
 {d:'23-12-2026',t:'Rà tính năng so với kế hoạch gốc; thêm 14 việc: report Allure, dọn dẹp dữ liệu, duyệt test case, bộ đọc linh động, skill chạy test'},
 {d:'23-12-2026',t:'Report Allure lưu và mở ngay trong hệ thống, kết quả tách theo bộ dữ liệu, tạo bug từ test fail; trang Dọn dẹp dữ liệu cho Admin; lệnh tm allure push'},
-{d:'23-12-2026',t:'Test case đã duyệt mà đổi nội dung thì tự về Đang review, lưu người duyệt và phiên bản được duyệt, lý do trả về; ticket có mốc release; bug do AI mở có nút Không phải lỗi; AMB có người trả lời; báo khi có lô chờ duyệt. MCP tìm bug theo test case và xem được ảnh lỗi (tm_view_attachment). Runner nhận thêm hai việc: retest một bug, review test case của một module.'}
+{d:'23-12-2026',t:'Test case đã duyệt mà đổi nội dung thì tự về Đang review, lưu người duyệt và phiên bản được duyệt, lý do trả về; ticket có mốc release; bug do AI mở có nút Không phải lỗi; AMB có người trả lời; báo khi có lô chờ duyệt. MCP tìm bug theo test case và xem được ảnh lỗi (tm_view_attachment). Runner nhận thêm hai việc: retest một bug, review test case của một module.'},
+{d:'23-12-2026',t:'Bộ đọc file linh động: tên cột đồng nghĩa, giữ cột lạ, nhắc thay vì chặn; repo skills khai bản định dạng. Kho Tài liệu nhận mọi file Markdown không phải bảng dữ liệu, có phiên bản, hoàn tác, thùng rác, tìm kiếm; agent đọc qua tm_search_documents, tm_get_document. Đẩy thử toàn bộ docs/ thật: 77 file.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

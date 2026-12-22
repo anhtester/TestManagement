@@ -29,7 +29,7 @@ Hai mảng có **đường vào dữ liệu khác nhau** (người dùng chốt 
 
 **Song ngữ ngay từ đầu**: giao diện có tiếng Việt (mặc định) và English, mỗi người tự chọn. Mọi chữ trên giao diện, thông báo, email lấy từ file ngôn ngữ, không viết cứng (người dùng chốt 20-12-2026).
 
-Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quản lý design review và user guide (chỉ lưu dạng đính kèm), luật chuyển trạng thái (workflow). **Sprint, story point, time tracking không làm** (người dùng chốt 23-12-2026). Cột Kanban riêng từng dự án đã làm 22-12-2026. **Tích hợp Jira / Xray không nằm trong lộ trình** (mục 10, giai đoạn 7 ghi rõ).
+Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quy trình riêng cho design review và user guide (chỉ lưu, xem ở kho Tài liệu), luật chuyển trạng thái (workflow). **Sprint, story point, time tracking không làm** (người dùng chốt 23-12-2026). Cột Kanban riêng từng dự án đã làm 22-12-2026. **Tích hợp Jira / Xray không nằm trong lộ trình** (mục 10, giai đoạn 7 ghi rõ).
 
 ## 2. Nguyên tắc kế thừa từ repo skills
 
@@ -92,6 +92,8 @@ Requirement và test case vào hệ thống bằng ba đường, **cùng một b
 | Thêm cột chưa biết | Giữ nguyên văn ở `extra` (tối đa 20 cột), hiện ở chi tiết, xuất ra và kéo về đủ cột |
 | Giá trị chưa biết trong cột cố định (`Priority: Urgent`) | Vẫn nhập dòng đó, trường đó giữ như cũ, có nhắc nhở |
 | Bảng giống dữ liệu mà không nhận ra | Nhắc nhở, kèm tên các cột, không lặng lẽ bỏ qua |
+
+**Kho Tài liệu** (23-12-2026): file Markdown không phải bảng dữ liệu (test plan, hướng dẫn sử dụng, báo cáo phân tích, design review, bản đồ khám phá, ma trận truy vết) được giữ **nguyên văn**, theo module nhận ra từ tên thư mục. Đường dẫn trong repo là mã của tài liệu; đẩy lại là phiên bản mới. Đi cùng cổng nhập nên có lô, hoàn tác, thùng rác, quét bí mật; quyền dùng chung với requirement. Nhờ vậy repo skills thêm loại tài liệu mới thì hệ thống vẫn nhận. Các nhánh chỉ chứa tài liệu khai báo ở `config/formats.php`.
 
 **Mẫu Excel dùng đúng cột của file Markdown: cùng tên, cùng thứ tự** (người dùng chốt 21-12-2026). Cột thêm chỉ có khi tài liệu nguồn có, đứng sau các cột của mẫu.
 

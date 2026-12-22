@@ -42,6 +42,8 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | `GET /projects/{code}/test-cases/{TC ID}` | One test case | |
 | `GET /projects/{code}/ambiguities` | Ambiguities (AMB) | `module` `status` `level` `q` |
 | `GET /projects/{code}/risks` | Risks (RISK) | `module` `q` |
+| `GET /projects/{code}/documents` | Documents: every Markdown file that is not a data table | `module` (`-` for the whole project) `q` |
+| `GET /projects/{code}/documents/content?path=…` | One document as it is | |
 | `GET /projects/{code}/changes` | Change log of the requirement documents | `module` `q` |
 | `GET /projects/{code}/batches/{batch}` | Result of a batch sent with this same token | |
 
@@ -62,13 +64,15 @@ Lists take `page` and `per_page` (200 at most); page numbers are in `meta`. At m
 - `path` is relative to the repo root and starts with `docs/`: the system uses it to work out the module and platform, and to skip documents of other systems.
 - Each file is one batch. If a file goes over a threshold, only that file waits for review. `dry_run` previews without writing.
 - Send the index file (`*_SUMMARY.md`) in the same call as the module's files so that requirements are linked to the right user story.
-- Accepts requirements, impact reports, test cases, checklists, `execution_report.md` and `BUG_*.md`. Send test cases before the files that point to TC IDs (`tm sync push` orders them for you).
+- Accepts requirements, impact reports, test cases, checklists, `execution_report.md` and `BUG_*.md`. Any other Markdown file (test plan, user guide, analysis report…) goes to **Documents** as it is, 1 MB per file at most; `README.md` is skipped. Send test cases before the files that point to TC IDs (`tm sync push` orders them for you).
 - Rows with something that looks like a password are blocked, unless the item is already in the system unchanged (a person confirmed it when importing on the web).
 - At most 200 files and 20 MB per call.
 - Changing the document format does not break syncing: known synonyms of a column name are accepted, a missing secondary column keeps the old value, an unknown column is kept in `extra`, and an unknown value skips that cell. Each case adds a sentence to `warnings` and blocks nothing. Columns and synonyms are listed in `config/formats.php`.
 - Status of each file: `ready` (preview) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
 
 ## Pulling web edits back into the repo
+
+Documents do not travel this way: download each file on the Documents page.
 
 Requirements, test cases, AMB and RISK edited on the web go back into the right row of the skills repo's Markdown files. Use the ready-made `tm sync pull` command (`--dry-run` to preview, `--theirs` to take the web version for conflicting rows) instead of calling this yourself. The server writes no files.
 
@@ -300,6 +304,7 @@ Each list shows a single sample item with made-up values. Fields without a value
     "abilities": ["read", "write"],
     "trusted": false,
     "expires_at": "2027-03-21T09:30:00+00:00",
+    "format_version": 1,
     "limits": {
       "max_rows": 500,
       "max_kb": 2048,
@@ -414,6 +419,25 @@ Each list shows a single sample item with made-up values. Fields without a value
 ```
 
 `GET …/test-cases/{TC ID}` returns one such item in `data`. `review_status`: `draft`, `in_review`, `approved`. When the content of an approved test case changes, it goes back to `in_review`; `approved_version` is the version approved last, and `review_note` is why the reviewer returned it.
+
+### `GET /projects/{code}/documents`
+
+```json
+{
+  "data": [
+    {
+      "path": "docs/user-guides/login/user_guide_login.md",
+      "title": "Login user guide",
+      "module": "LOGIN",
+      "version": 1,
+      "updated_at": "2026-12-23T09:30:00+00:00"
+    }
+  ],
+  "meta": { "notice": "…", "page": 1, "per_page": 50, "pages": 1, "total": 1 }
+}
+```
+
+`GET …/documents/content?path=<path>` returns one item as above in `data`, plus `content`, the Markdown as it is.
 
 ### `GET /projects/{code}/ambiguities`
 

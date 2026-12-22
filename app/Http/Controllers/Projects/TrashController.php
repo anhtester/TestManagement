@@ -12,6 +12,7 @@ use App\Models\Label;
 use App\Models\Milestone;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestResult;
@@ -33,7 +34,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class TrashController extends Controller
 {
-    private const TYPES = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class];
+    private const TYPES = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'project_document' => ProjectDocument::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class];
 
     /** Mục của Kế hoạch: mã và tên do model tự nói (Concerns\PlanItem) */
     private const PLAN = ['milestone' => Milestone::class, 'test_suite' => TestSuite::class, 'checklist' => Checklist::class, 'change_request' => ChangeRequest::class];
@@ -56,6 +57,7 @@ class TrashController extends Controller
             ...$scope(TestCase::query())->map(fn (TestCase $t) => $this->row('test_case', $t, $t->tc_id, $t->scenario, $user))->all(),
             ...$scope(WorkItem::query())->map(fn (WorkItem $w) => $this->row('work_item', $w, $project->code.'-'.$w->number, $w->title, $user))->all(),
             ...$scope(ModuleNote::query())->map(fn (ModuleNote $n) => $this->row('module_note', $n, $n->code, $n->title, $user))->all(),
+            ...$scope(ProjectDocument::query())->map(fn (ProjectDocument $d) => $this->row('project_document', $d, $d->path, $d->title, $user))->all(),
             ...$scope(TestRun::query())->map(fn (TestRun $r) => $this->row('test_run', $r, $project->code.'-R'.$r->number, $r->name, $user))->all(),
             ...$scope(AutomationRun::query())->map(fn (AutomationRun $r) => $this->row('automation_run', $r, $project->code.'-A'.$r->number, $r->name, $user))->all(),
         ];
@@ -123,7 +125,7 @@ class TrashController extends Controller
 
         $types = [...self::TYPES, ...self::PLAN];
         abort_unless(isset($types[$type]), 404);
-        /** @var Requirement|TestCase|WorkItem|ModuleNote|TestRun|AutomationRun|Milestone|TestSuite|Checklist|ChangeRequest $item */
+        /** @var Requirement|TestCase|WorkItem|ModuleNote|ProjectDocument|TestRun|AutomationRun|Milestone|TestSuite|Checklist|ChangeRequest $item */
         $item = $types[$type]::query()->onlyTrashed()->where('project_id', $project->id)->findOrFail($id);
 
         // kể cả Admin cũng không phục hồi được mục đã xoá vĩnh viễn
@@ -207,7 +209,7 @@ class TrashController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function row(string $type, Requirement|TestCase|WorkItem|ModuleNote|TestRun|AutomationRun|Milestone|TestSuite|Checklist|ChangeRequest $item, string $key, ?string $title, User $user): array
+    private function row(string $type, Requirement|TestCase|WorkItem|ModuleNote|ProjectDocument|TestRun|AutomationRun|Milestone|TestSuite|Checklist|ChangeRequest $item, string $key, ?string $title, User $user): array
     {
         return [
             'type' => $type,

@@ -27,6 +27,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('projects/{project}/test-cases', [AssetController::class, 'testCases']);
         Route::get('projects/{project}/test-cases/{tcId}', [AssetController::class, 'testCase']);
         Route::get('projects/{project}/{list}', [AssetController::class, 'notes'])->whereIn('list', ['ambiguities', 'risks']);
+        Route::get('projects/{project}/documents', [AssetController::class, 'documents']);
+        Route::get('projects/{project}/documents/content', [AssetController::class, 'document']);
         Route::get('projects/{project}/ticket-options', [WorkItemController::class, 'options']);
         Route::get('projects/{project}/work-items', [WorkItemController::class, 'index']);
         Route::get('projects/{project}/work-items/{key}', [WorkItemController::class, 'show']);

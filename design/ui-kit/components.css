@@ -786,6 +786,8 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 
 /* ---------- Mã, ID ---------- */
 .code-chip { display: inline-flex; padding: 0 8px; border-radius: 6px; background: var(--sunken); color: var(--text); font: var(--fs-body)/var(--lh-body) var(--font-mono); white-space: nowrap; }
+/* Mã dài (đường dẫn tài liệu) trong cột hẹp: gãy dòng thay vì đè cột bên */
+.code-chip--wrap { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 /* Tên file, đường dẫn, lệnh, mã nằm trong câu (callout, gợi ý, toast): nền pha từ màu chữ nên nổi trên mọi nền */
 .code-inline {
   padding: 1px 6px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);

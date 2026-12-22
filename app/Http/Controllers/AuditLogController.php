@@ -31,7 +31,7 @@ class AuditLogController extends Controller
 
     /** Quyền xem lịch sử của loại không có quyền xem riêng; requirement, test case dùng quyền xem của chính chúng */
     private const HISTORY_PERMISSION = [
-        'work_item' => 'project.view', 'module_note' => 'requirement.view', 'change_request' => 'requirement.view',
+        'work_item' => 'project.view', 'module_note' => 'requirement.view', 'project_document' => 'requirement.view', 'change_request' => 'requirement.view',
         'test_run' => 'test_case.view', 'automation_run' => 'test_case.view', 'milestone' => 'test_case.view', 'test_suite' => 'test_case.view', 'checklist' => 'test_case.view',
     ];
 

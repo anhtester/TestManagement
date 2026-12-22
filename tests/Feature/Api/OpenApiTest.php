@@ -76,7 +76,7 @@ class OpenApiTest extends TestCase
     {
         foreach (['vi', 'en'] as $locale) {
             preg_match_all('/^### `GET (\S.*?)`\n\n```json\n(.*?)\n```/ms', (string) file_get_contents(Guide::path('api', $locale)), $m, PREG_SET_ORDER);
-            $this->assertCount(16, $m);
+            $this->assertCount(17, $m);
 
             foreach ($m as [, $path, $json]) {
                 $this->assertMatches('get', $path, json_decode($json, true, flags: JSON_THROW_ON_ERROR), "{$locale} {$path}");
@@ -157,13 +157,15 @@ class OpenApiTest extends TestCase
         // sửa trên web để có mục cần kéo về file
         $file = ['path' => 'docs/requirements/login/x.md', 'content' => "# x\n"];
         $call('POST', "{$p}/files", ['dry_run' => true, 'files' => [$file]]);
+        $call('POST', "{$p}/files", ['files' => [$file]]);
+        $call('GET', "{$p}/documents/content?path=".urlencode($file['path']), as: "{$p}/documents/content");
         $this->actingAs($pm)->post("{$p}/test-cases", ['module' => 'LOGIN', 'platform' => 'web', 'scenario' => 'Tạo trên web', 'priority' => 'medium'])->assertSessionHasNoErrors();
         $pending = $call('GET', "{$p}/pull")->json('data');
         $this->assertNotEmpty($pending);
         $this->assertNotEmpty($call('POST', "{$p}/pull", ['files' => [['path' => $pending[0]['file'], 'content' => null]]])->json('data.items'));
         $call('POST', "{$p}/pull/ack", ['items' => [array_intersect_key($pending[0], ['type' => 1, 'key' => 1, 'version' => 1])]]);
 
-        foreach (['modules', 'stories', 'requirements', 'test-cases', 'ambiguities', 'risks', 'changes', 'work-items', 'runs', 'automation', 'automation/cases'] as $list) {
+        foreach (['modules', 'stories', 'requirements', 'test-cases', 'ambiguities', 'risks', 'documents', 'changes', 'work-items', 'runs', 'automation', 'automation/cases'] as $list) {
             $this->assertNotEmpty($call('GET', "{$p}/{$list}")->json('data'), $list);
         }
 

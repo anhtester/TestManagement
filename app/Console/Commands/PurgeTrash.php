@@ -10,6 +10,7 @@ use App\Models\Checklist;
 use App\Models\Label;
 use App\Models\Milestone;
 use App\Models\ModuleNote;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -36,13 +37,14 @@ class PurgeTrash extends Command
         $reports->prune(); // report Allure vượt số lần chạy được giữ
         $total = 0;
 
-        foreach ([Requirement::class, TestCase::class, ModuleNote::class, TestRun::class, AutomationRun::class, WorkItem::class, Milestone::class, TestSuite::class, Checklist::class, ChangeRequest::class] as $model) {
+        foreach ([Requirement::class, TestCase::class, ModuleNote::class, ProjectDocument::class, TestRun::class, AutomationRun::class, WorkItem::class, Milestone::class, TestSuite::class, Checklist::class, ChangeRequest::class] as $model) {
             $model::query()->dueForPurge()->chunkById(200, function ($items) use (&$total): void {
                 foreach ($items as $item) {
                     $id = match (true) {
                         $item instanceof TestCase => $item->tc_id,
                         $item instanceof Requirement => $item->req_id,
                         $item instanceof ModuleNote => $item->code,
+                        $item instanceof ProjectDocument => $item->path,
                         default => $item->key(),
                     };
                     $item->purge();

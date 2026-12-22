@@ -7,6 +7,7 @@ use App\Models\ChangeRequest;
 use App\Models\Checklist;
 use App\Models\Milestone;
 use App\Models\ModuleNote;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -41,7 +42,7 @@ class AuditServiceProvider extends ServiceProvider
         Gate::before(fn ($user) => $user?->is_admin ? true : null);
 
         // phục hồi thùng rác dùng chung một policy cho requirement, test case, ticket
-        foreach ([Requirement::class, TestCase::class, WorkItem::class, ModuleNote::class, TestRun::class, AutomationRun::class, Milestone::class, TestSuite::class, Checklist::class, ChangeRequest::class] as $model) {
+        foreach ([Requirement::class, TestCase::class, WorkItem::class, ModuleNote::class, ProjectDocument::class, TestRun::class, AutomationRun::class, Milestone::class, TestSuite::class, Checklist::class, ChangeRequest::class] as $model) {
             Gate::policy($model, TrashPolicy::class);
         }
 

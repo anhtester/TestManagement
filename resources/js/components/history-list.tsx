@@ -20,6 +20,7 @@ export type HistoryType =
     | 'test_case'
     | 'work_item'
     | 'module_note'
+    | 'project_document'
     | 'test_run'
     | 'automation_run'
     | 'milestone'

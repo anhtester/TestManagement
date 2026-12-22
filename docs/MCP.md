@@ -63,6 +63,7 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_create_work_item`, `tm_update_work_item` | Tạo (tối đa 50 ticket mỗi lô), sửa ticket |
 | `tm_add_comment` | Comment vào ticket; `@` + họ tên thì người đó nhận thông báo |
 | `tm_search_requirements`, `tm_get_requirement` | Tìm, đọc đầy đủ requirement |
+| `tm_search_documents`, `tm_get_document` | Tìm, đọc tài liệu trong kho: test plan, hướng dẫn sử dụng, báo cáo phân tích. Tài liệu dài trả từng phần |
 | `tm_search_testcases`, `tm_get_testcase` | Tìm, đọc đầy đủ test case |
 | `tm_get_traceability` | Truy vết requirement → test case → kết quả gần nhất → bug, kèm mức độ phủ, của cả dự án hoặc một module |
 | `tm_get_release_report` | Số liệu go / no-go của một mốc release: tiêu chí exit, kết quả theo module, phần chưa kiểm thử, bug mở, rủi ro |
@@ -83,7 +84,7 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_get_batch` | Kết quả một lô, đã duyệt hay chưa |
 | `tm_get_history` | Lịch sử một mục: ai làm gì, trường nào đổi, qua web hay agent |
 | `tm_push_requirements`, `tm_push_testcases`, `tm_push_notes` | Tạo, sửa theo lô |
-| `tm_push_files` | Gửi nguyên vài file Markdown của repo skills (tối đa 20): `checklist_*.md`, `execution_report.md`, `impact_*.md`, `BUG_*.md`, requirement, test case. Đọc bằng đúng bộ đọc của màn Nhập dữ liệu, có `dry_run`. Cả thư mục thì dùng `tm sync push` |
+| `tm_push_files` | Gửi nguyên vài file Markdown của repo skills (tối đa 20): `checklist_*.md`, `execution_report.md`, `impact_*.md`, `BUG_*.md`, requirement, test case. File Markdown khác vào kho Tài liệu. Đọc bằng đúng bộ đọc của màn Nhập dữ liệu, có `dry_run`. Cả thư mục thì dùng `tm sync push` |
 | `tm_deprecate_testcases` | Ngừng dùng test case: gắn `@Deprecated`, giữ nguyên lịch sử |
 | `tm_trash_items` | Đưa vào thùng rác, kể cả ticket (`CRM-12`). Token thường **luôn chờ duyệt**, dù chỉ một mục |
 

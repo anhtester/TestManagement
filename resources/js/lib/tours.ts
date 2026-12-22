@@ -180,6 +180,7 @@ export const PAGES = [
     'projects/tickets/show',
     'projects/requirements',
     'projects/notes',
+    'projects/documents',
     'projects/changes',
     'projects/change-requests/index',
     'projects/change-requests/show',

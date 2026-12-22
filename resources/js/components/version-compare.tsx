@@ -66,7 +66,7 @@ export default function VersionCompare({
     id,
 }: {
     projectCode: string;
-    type: 'requirement' | 'test_case' | 'module_note';
+    type: 'requirement' | 'test_case' | 'module_note' | 'project_document';
     id: number;
 }) {
     const t = useT();

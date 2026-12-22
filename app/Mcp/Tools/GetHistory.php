@@ -8,6 +8,7 @@ use App\Models\ChangeRequest;
 use App\Models\Checklist;
 use App\Models\Milestone;
 use App\Models\ModuleNote;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -25,7 +26,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /** Lịch sử một mục, như hộp Lịch sử trên web: ai làm gì, trường nào đổi. Không trả IP, trình duyệt, email (docs/PLAN.md mục 9.2). */
 #[Name('tm_get_history')]
-#[Description('History of one item, newest first: who did what and which fields changed (old -> new), including changes made by agents through batches. Works for requirements, test cases, tickets, runs, AMB / RISK, milestones, suites, checklists, and change requests, also when the item is in the trash.')]
+#[Description('History of one item, newest first: who did what and which fields changed (old -> new), including changes made by agents through batches. Works for requirements, test cases, tickets, runs, AMB / RISK, documents, milestones, suites, checklists, and change requests, also when the item is in the trash.')]
 #[IsReadOnly]
 class GetHistory extends TmTool
 {
@@ -41,6 +42,7 @@ class GetHistory extends TmTool
         'work_item' => [WorkItem::class, null, null],
         'test_run' => [TestRun::class, null, 'test_case.view'],
         'note' => [ModuleNote::class, 'code', 'requirement.view'],
+        'document' => [ProjectDocument::class, 'path', 'requirement.view'],
         'milestone' => [Milestone::class, 'slug', 'test_case.view'],
         'suite' => [TestSuite::class, 'name', 'test_case.view'],
         'checklist' => [Checklist::class, 'code', 'test_case.view'],
@@ -51,7 +53,7 @@ class GetHistory extends TmTool
     {
         return [
             'type' => $schema->string()->enum(array_keys(self::TYPES))->required(),
-            'key' => $schema->string()->description('REQ ID, TC ID, ticket key (CRM-12), run key (CRM-R12), AMB / RISK ID, milestone code, suite name, checklist code, or change request code.')->required(),
+            'key' => $schema->string()->description('REQ ID, TC ID, ticket key (CRM-12), run key (CRM-R12), AMB / RISK ID, document path, milestone code, suite name, checklist code, or change request code.')->required(),
         ];
     }
 

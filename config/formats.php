@@ -13,6 +13,10 @@ return [
     // Bản định dạng repo skills khai ở scripts/test-management/format.json. Bản cao hơn vẫn nhập được, chỉ nhắc cập nhật.
     'version' => 1,
 
+    // nhánh của docs/ chỉ chứa tài liệu đọc: cất nguyên văn vào kho Tài liệu, không tìm bảng dữ liệu trong đó. File ở nhánh khác
+    // mà không có bảng nào nhận ra được cũng vào kho.
+    'document_folders' => ['documents', 'test-plans', 'user-guides', 'design-reviews', 'quality-insights', 'traceability'],
+
     // số cột thêm giữ lại tối đa cho mỗi bảng
     'max_extra' => 20,
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Http\Controllers\Controller;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\WorkItem;
@@ -25,6 +26,7 @@ class VersionController extends Controller
         $item = match ($type) {
             'requirement' => Requirement::query()->where('project_id', $project->id)->findOrFail($id),
             'test_case' => TestCase::query()->where('project_id', $project->id)->findOrFail($id),
+            'project_document' => ProjectDocument::query()->where('project_id', $project->id)->findOrFail($id),
             default => ModuleNote::query()->where('project_id', $project->id)->findOrFail($id),
         };
 

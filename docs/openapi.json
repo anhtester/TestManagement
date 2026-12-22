@@ -74,6 +74,7 @@
                     ],
                     "trusted": false,
                     "expires_at": "2027-03-21T09:30:00+00:00",
+                    "format_version": 1,
                     "limits": {
                       "max_rows": 500,
                       "max_kb": 2048,
@@ -1138,6 +1139,179 @@
                     "per_page": 50,
                     "pages": 1,
                     "total": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          }
+        }
+      }
+    },
+    "/projects/{project}/documents": {
+      "get": {
+        "tags": [
+          "Requirement và test case"
+        ],
+        "summary": "Tài liệu",
+        "operationId": "getDocuments",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/project"
+          },
+          {
+            "name": "module",
+            "in": "query",
+            "description": "Prefix của module, - là tài liệu chung",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Từ khoá",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/per_page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Document"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ListMeta"
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "path": "docs/user-guides/login/user_guide_login.md",
+                      "title": "Hướng dẫn đăng nhập",
+                      "module": "LOGIN",
+                      "version": 1,
+                      "updated_at": "2026-12-23T09:30:00+00:00"
+                    }
+                  ],
+                  "meta": {
+                    "notice": "…",
+                    "page": 1,
+                    "per_page": 50,
+                    "pages": 1,
+                    "total": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          }
+        }
+      }
+    },
+    "/projects/{project}/documents/content": {
+      "get": {
+        "tags": [
+          "Requirement và test case"
+        ],
+        "summary": "Nội dung một tài liệu",
+        "operationId": "getDocument",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/project"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "example": "docs/user-guides/login/user_guide_login.md"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DocumentDetail"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "path": "docs/user-guides/login/user_guide_login.md",
+                    "title": "Hướng dẫn đăng nhập",
+                    "module": "LOGIN",
+                    "version": 1,
+                    "updated_at": "2026-12-23T09:30:00+00:00",
+                    "content": "# Hướng dẫn đăng nhập\n\n…"
+                  },
+                  "meta": {
+                    "notice": "…"
                   }
                 }
               }
@@ -4224,6 +4398,7 @@
           "abilities",
           "trusted",
           "expires_at",
+          "format_version",
           "limits"
         ],
         "properties": {
@@ -4266,6 +4441,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "format_version": {
+            "type": "integer",
+            "description": "Bản định dạng tài liệu repo skills mà hệ thống biết"
           },
           "limits": {
             "type": "object",
@@ -7224,6 +7403,76 @@
             "description": "Tên model AI, ghi vào nhật ký",
             "maxLength": 100,
             "nullable": true
+          }
+        }
+      },
+      "Document": {
+        "type": "object",
+        "required": [
+          "path",
+          "title",
+          "module",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Đường dẫn trong repo skills, là mã của tài liệu"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "module": {
+            "type": "string",
+            "nullable": true,
+            "description": "null: tài liệu chung của dự án"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DocumentDetail": {
+        "type": "object",
+        "required": [
+          "path",
+          "title",
+          "module",
+          "version",
+          "updated_at",
+          "content"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Đường dẫn trong repo skills, là mã của tài liệu"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "module": {
+            "type": "string",
+            "nullable": true,
+            "description": "null: tài liệu chung của dự án"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content": {
+            "type": "string",
+            "nullable": true,
+            "description": "Markdown"
           }
         }
       }

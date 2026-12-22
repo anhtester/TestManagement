@@ -10,11 +10,13 @@ use App\Models\ApiToken;
 use App\Models\Module;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\WorkItem;
 use App\Queries\AssetQuery;
 use App\Queries\ChangeQuery;
+use App\Queries\DocumentQuery;
 use App\Queries\NoteQuery;
 use App\Queries\RequirementQuery;
 use App\Queries\TestCaseQuery;
@@ -43,6 +45,8 @@ class AssetController extends Controller
             'abilities' => $token->abilities,
             'trusted' => $token->is_trusted,
             'expires_at' => $token->expires_at?->toIso8601String(),
+            // bản định dạng tài liệu hệ thống biết: tm sync push so với format.json của repo skills
+            'format_version' => config('formats.version'),
             'limits' => ['max_rows' => config('ingest.api.max_rows'), 'max_kb' => config('ingest.api.max_kb'), 'review' => ReviewLimits::for($project)],
         ]]);
     }
@@ -115,6 +119,26 @@ class AssetController extends Controller
         $rows = ModuleNote::query()->whereIn('id', $page->items())->with('module')->get()->keyBy('id');
 
         return $this->list($page, fn (int $id) => Payload::note($rows[$id]));
+    }
+
+    /** Kho Tài liệu: đường dẫn và tên, không kèm nội dung */
+    public function documents(Request $request, Project $project): JsonResponse
+    {
+        $this->authorize('viewRequirements', $project);
+        $page = DocumentQuery::page($request, $project, $this->filters($request, DocumentQuery::rules()), $this->perPage($request));
+        $rows = ProjectDocument::query()->whereIn('id', $page->items())->with('module')->get(['id', 'path', 'title', 'module_id', 'version', 'updated_at'])->keyBy('id');
+
+        return $this->list($page, fn (int $id) => Payload::document($rows[$id]));
+    }
+
+    /** Một tài liệu kèm nội dung. Mã là đường dẫn có dấu / nên đi ở query, không ở địa chỉ */
+    public function document(Request $request, Project $project): JsonResponse
+    {
+        $this->authorize('viewRequirements', $project);
+        $path = $request->validate(['path' => ['required', 'string', 'max:255']])['path'];
+        $d = ProjectDocument::query()->where('project_id', $project->id)->where('path', $path)->with('module')->firstOrFail();
+
+        return $this->content([...Payload::document($d), 'content' => $d->content]);
     }
 
     public function changes(Request $request, Project $project): JsonResponse

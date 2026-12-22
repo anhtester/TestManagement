@@ -90,17 +90,17 @@ class McpTest extends TestCase
         $this->assertSame(['tools'], array_keys($hello['capabilities']));
 
         $all = $this->tools($write);
-        $this->assertCount(37, $all);
+        $this->assertCount(39, $all);
         $this->assertContains('tm_trash_items', $all);
 
         // token chỉ đọc không thấy và không gọi được công cụ ghi
         $read = $this->token($this->qa, write: false);
-        $this->assertCount(21, $this->tools($read));
+        $this->assertCount(23, $this->tools($read));
         $this->rpc('tools/call', ['name' => 'tm_push_testcases', 'arguments' => []], $read)->assertStatus(400);
 
         // Developer có token ghi: làm việc với ticket, không nhập được requirement, test case
         $dev = $this->token($this->member($this->project, ['developer']));
-        $this->assertCount(27, $this->tools($dev));
+        $this->assertCount(29, $this->tools($dev));
         $this->assertEmpty(array_intersect(['tm_push_testcases', 'tm_push_files', 'tm_save_suite', 'tm_save_milestone'], $this->tools($dev)));
 
         // mọi công cụ có mô tả và schema hợp lệ
@@ -108,6 +108,23 @@ class McpTest extends TestCase
             $this->assertLessThan(1200, strlen($tool['description']), $tool['name']);
             $this->assertSame('object', $tool['inputSchema']['type']);
         }
+    }
+
+    public function test_agent_stores_and_reads_documents()
+    {
+        $token = $this->token($this->qa);
+        $path = 'docs/quality-insights/defect_trends_20261223.md';
+        $sent = $this->use('tm_push_files', ['files' => [['path' => $path, 'content' => "# Xu hướng lỗi\n\n".str_repeat('nội dung ', 5000)]]], $token)['files'][0];
+        $this->assertSame(['applied', 1], [$sent['status'], $sent['stats']['created']]);
+        $this->assertSame([[$path], 1], [array_column($this->use('tm_search_documents', ['q' => 'xu huong'], $token)['items'], 'path'), $this->use('tm_search_documents', ['module' => '-'], $token)['total']]);
+
+        $first = $this->use('tm_get_document', ['path' => $path], $token);
+        $this->assertSame([40000, 40000], [mb_strlen($first['content']), $first['next_offset']]);
+        $this->assertNull($this->use('tm_get_document', ['path' => $path, 'offset' => 40000], $token)['next_offset']);
+        $this->assertNotEmpty($this->use('tm_get_history', ['type' => 'document', 'key' => $path], $token));
+
+        // xoá vẫn phải chờ người duyệt
+        $this->assertSame('pending_review', $this->use('tm_trash_items', ['ids' => [$path]], $token)['status']);
     }
 
     public function test_agent_writes_and_reads_back()

@@ -42,6 +42,8 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | `GET /projects/{mã}/test-cases/{TC ID}` | Một test case | |
 | `GET /projects/{mã}/ambiguities` | Điểm chưa rõ (AMB) | `module` `status` `level` `q` |
 | `GET /projects/{mã}/risks` | Rủi ro (RISK) | `module` `q` |
+| `GET /projects/{mã}/documents` | Kho Tài liệu: mọi file Markdown không phải bảng dữ liệu | `module` (`-` là tài liệu chung) `q` |
+| `GET /projects/{mã}/documents/content?path=…` | Nguyên văn một tài liệu | |
 | `GET /projects/{mã}/changes` | Nhật ký thay đổi trong tài liệu requirement | `module` `q` |
 | `GET /projects/{mã}/batches/{mã lô}` | Kết quả một lô của chính token này | |
 
@@ -62,13 +64,15 @@ Danh sách có `page`, `per_page` (tối đa 200); số trang nằm ở `meta`. 
 - `path` tính từ gốc repo, bắt đầu bằng `docs/`: hệ thống dựa vào đó để biết module, nền tảng và bỏ qua tài liệu của hệ thống khác.
 - Mỗi file là một lô. File nào vượt ngưỡng thì riêng file đó chờ duyệt. `dry_run` thì chỉ xem trước.
 - Gửi file index (`*_SUMMARY.md`) cùng lần gọi với các file của module để requirement gắn đúng User Story.
-- Nhận requirement, impact report, test case, checklist, `execution_report.md`, `BUG_*.md`. Gửi test case trước các file trỏ tới TC ID (`tm sync push` tự xếp thứ tự).
+- Nhận requirement, impact report, test case, checklist, `execution_report.md`, `BUG_*.md`. File Markdown khác (test plan, hướng dẫn sử dụng, báo cáo phân tích…) vào **kho Tài liệu** nguyên văn, tối đa 1 MB mỗi file; `README.md` thì bỏ qua. Gửi test case trước các file trỏ tới TC ID (`tm sync push` tự xếp thứ tự).
 - Dòng có chuỗi trông như mật khẩu bị chặn, trừ khi mục đó đã có y nguyên trong hệ thống (người đã xác nhận khi nhập trên web).
 - Tối đa 200 file, 20 MB mỗi lần gọi.
 - Đổi định dạng tài liệu không làm hỏng việc đồng bộ: tên cột đồng nghĩa vẫn nhận, cột phụ thiếu thì giữ giá trị cũ, cột chưa biết thì giữ lại ở `extra`, giá trị chưa biết thì bỏ qua ô đó. Mỗi trường hợp có một câu trong `warnings`, không chặn gì. Danh sách cột và tên đồng nghĩa ở `config/formats.php`.
 - Trạng thái từng file: `ready` (xem trước) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
 
 ## Kéo bản sửa trên web về repo
+
+Tài liệu trong kho không đi theo đường này: tải từng file ở trang Tài liệu.
 
 Requirement, test case, AMB, RISK sửa trên web đi ngược về đúng dòng trong file Markdown của repo skills. Dùng sẵn lệnh `tm sync pull` (`--dry-run` xem trước, `--theirs` lấy bản web cho dòng xung đột) thay vì tự gọi. Server không ghi file nào.
 
@@ -300,6 +304,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
     "abilities": ["read", "write"],
     "trusted": false,
     "expires_at": "2027-03-21T09:30:00+00:00",
+    "format_version": 1,
     "limits": {
       "max_rows": 500,
       "max_kb": 2048,
@@ -414,6 +419,25 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
 ```
 
 `GET …/test-cases/{TC ID}` trả một mục như trên trong `data`. `review_status`: `draft`, `in_review`, `approved`. Nội dung của test case đã duyệt mà đổi thì tự về `in_review`; `approved_version` là phiên bản được duyệt gần nhất, `review_note` là lý do người duyệt trả về.
+
+### `GET /projects/{mã}/documents`
+
+```json
+{
+  "data": [
+    {
+      "path": "docs/user-guides/login/user_guide_login.md",
+      "title": "Hướng dẫn đăng nhập",
+      "module": "LOGIN",
+      "version": 1,
+      "updated_at": "2026-12-23T09:30:00+00:00"
+    }
+  ],
+  "meta": { "notice": "…", "page": 1, "per_page": 50, "pages": 1, "total": 1 }
+}
+```
+
+`GET …/documents/content?path=<đường dẫn>` trả một mục như trên trong `data`, thêm `content` là nguyên văn Markdown.
 
 ### `GET /projects/{mã}/ambiguities`
 

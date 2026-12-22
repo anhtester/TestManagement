@@ -57,7 +57,8 @@ export function assetUrl(
         | 'requirements'
         | 'test-cases'
         | 'requirements/ambiguities'
-        | 'requirements/risks',
+        | 'requirements/risks'
+        | 'requirements/documents',
     filters: Record<string, string>,
 ): string {
     return `/projects/${project}/${page}?${new URLSearchParams(query(filters))}`;
@@ -110,7 +111,8 @@ export default function AssetBrowser<T extends Row>({
     };
     /** Mã project, và loại file mẫu mời tải khi chưa có dữ liệu */
     project: string;
-    template: TemplateKind;
+    /** Mẫu file để tải; tài liệu tự do thì không có mẫu */
+    template?: TemplateKind;
     canImport: boolean;
     /** Có nút Xuất (requirement, test case, AMB, RISK) */
     exportable?: boolean;
@@ -262,7 +264,9 @@ export default function AssetBrowser<T extends Row>({
                         className="grid gap-1 text-[var(--text)] no-underline"
                     >
                         <span className="flex flex-wrap items-center gap-2">
-                            <span className="code-chip">{row.key}</span>
+                            <span className="code-chip code-chip--wrap">
+                                {row.key}
+                            </span>
                             {badges?.(row)}
                         </span>
                         <Markdown inline text={row.title} />
@@ -314,11 +318,15 @@ export default function AssetBrowser<T extends Row>({
                                     {t('imports.new')}
                                 </Link>
                             </Button>
-                            <span>{t('imports.template_help')}</span>
-                            <TemplateLinks
-                                projectCode={project}
-                                kinds={[template]}
-                            />
+                            {template && (
+                                <>
+                                    <span>{t('imports.template_help')}</span>
+                                    <TemplateLinks
+                                        projectCode={project}
+                                        kinds={[template]}
+                                    />
+                                </>
+                            )}
                         </>
                     )}
                 </div>
@@ -515,7 +523,10 @@ export function AssetDetail({
     children,
 }: {
     project: string;
-    type: Extract<HistoryType, 'requirement' | 'test_case' | 'module_note'>;
+    type: Extract<
+        HistoryType,
+        'requirement' | 'test_case' | 'module_note' | 'project_document'
+    >;
     item: { id: number; key: string; title: string | null; version: number };
     closeUrl: string;
     badges: ReactNode;
@@ -552,7 +563,9 @@ export function AssetDetail({
             <header className="grid gap-3">
                 <div className="flex items-start justify-between gap-3">
                     <span className="flex flex-wrap items-center gap-2">
-                        <span className="code-chip">{item.key}</span>
+                        <span className="code-chip code-chip--wrap">
+                            {item.key}
+                        </span>
                         <Button
                             variant="ghost"
                             size="sm"

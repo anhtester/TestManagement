@@ -52,6 +52,7 @@ const ICONS: Record<string, LucideIcon> = {
     automation_run: Workflow,
     ambiguity: CircleHelp,
     risk: ShieldAlert,
+    document: FileText,
 };
 
 /** Server chỉ tìm từ hai ký tự */

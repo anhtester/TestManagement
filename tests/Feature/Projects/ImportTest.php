@@ -359,7 +359,7 @@ class ImportTest extends TestCase
         $this->assertStringContainsString('Nội dung kiểm', $file['notices'][0]);
 
         // bảng thống kê trong tài liệu cũng có mã TC: không báo
-        [$file] = $this->preview($pm, ['test_cases_login_web.md' => $table('TC ID | Điểm | Xếp loại | Vấn đề chính | Đề xuất sửa')]);
+        [$file] = $this->preview($pm, ['phan_tich.md' => $table('TC ID | Điểm | Xếp loại | Vấn đề chính | Đề xuất sửa')]);
         $this->assertSame([], $file['notices']);
 
         // bí mật nằm trong cột thêm vẫn bị chặn

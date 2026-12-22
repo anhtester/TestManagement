@@ -4,8 +4,10 @@ namespace App\Ingest;
 
 use App\Models\Module;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -84,6 +86,28 @@ final class AssetEditor
         return ['stats' => $report['stats'], 'batch' => $report['batch'], 'message' => $blocked === [] ? null : "{$blocked[0]['key']}: {$blocked[0]['message']}"];
     }
 
+    /** Tạo tài liệu trên web: đường dẫn tự đặt theo tên, trùng thì thêm số. Trả về đường dẫn. */
+    public function createDocument(Project $project, User $user, ?Module $module, string $title, string $content, bool $acceptSuspects = false): string
+    {
+        $folder = implode('/', array_filter(['docs/documents', $project->namespace, $module === null ? null : ($module->folder ?: strtolower($module->prefix))]));
+        $slug = Str::limit(Str::slug($title, '_') ?: 'tai_lieu', 80, '');
+
+        for ($n = 1, $path = "{$folder}/{$slug}.md"; ProjectDocument::withTrashed()->where('project_id', $project->id)->where('path', $path)->exists(); $path = "{$folder}/{$slug}_{$n}.md") {
+            $n++;
+        }
+
+        // tên người dùng gõ là tiêu đề của file, để tải về hay đẩy lại vẫn ra đúng tên đó
+        $text = preg_match('/^#\s+/', ltrim($content)) ? $content : "# {$title}\n\n{$content}";
+        $this->saveDocument($project, $user, $path, $text, $acceptSuspects);
+
+        return $path;
+    }
+
+    public function saveDocument(Project $project, User $user, string $path, string $content, bool $acceptSuspects = false): string
+    {
+        return $this->writeDocument($project, $user, new TextDocument($path, $content), $acceptSuspects);
+    }
+
     /** Đưa vào thùng rác 30 ngày, ghi thành lô để hoàn tác được. Lý do bị chặn (test case đã chạy…) báo lại cho người dùng. */
     public function trash(Project $project, User $user, string $key): void
     {
@@ -102,7 +126,12 @@ final class AssetEditor
      */
     private function write(Project $project, User $user, string $kind, array $row, bool $acceptSuspects): string
     {
-        $report = $this->ingest->apply($project, $user, [new JsonDocument([self::LISTS[$kind] => [$row]])], $acceptSuspects, new Origin('web'));
+        return $this->writeDocument($project, $user, new JsonDocument([self::LISTS[$kind] => [$row]]), $acceptSuspects);
+    }
+
+    private function writeDocument(Project $project, User $user, Document $document, bool $acceptSuspects): string
+    {
+        $report = $this->ingest->apply($project, $user, [$document], $acceptSuspects, new Origin('web'));
         $file = $report[0];
         $line = $file['rows'][0] ?? null;
 

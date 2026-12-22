@@ -14,6 +14,7 @@ use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\Role;
 use App\Models\Runner;
@@ -63,6 +64,7 @@ class AuditTrail
         'checklist' => ['created', 'updated', 'deleted', 'restored', 'checklist_started', 'checklist_finished', 'exported'],
         'change_request' => ['created', 'updated', 'deleted', 'restored', 'impact_resolved'],
         'module_note' => ['created', 'updated', 'deleted', 'restored'],
+        'project_document' => ['created', 'updated', 'deleted', 'restored'],
         'trash' => ['restored', 'purged'],
         'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
         'token' => ['token_created', 'token_trusted', 'token_untrusted', 'token_revoked'],
@@ -79,7 +81,7 @@ class AuditTrail
     ];
 
     /** Đối tượng có mã riêng trong project */
-    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class, 'milestone' => Milestone::class, 'test_suite' => TestSuite::class, 'checklist' => Checklist::class, 'change_request' => ChangeRequest::class];
+    public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'project_document' => ProjectDocument::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class, 'milestone' => Milestone::class, 'test_suite' => TestSuite::class, 'checklist' => Checklist::class, 'change_request' => ChangeRequest::class];
 
     /** Giá trị lọc "người làm" cho dòng không gắn tài khoản nào */
     public const SYSTEM = 'system';
@@ -158,6 +160,7 @@ class AuditTrail
             Requirement::class => Requirement::withTrashed()->where('req_id', 'like', $like)->select('id'),
             TestCase::class => TestCase::withTrashed()->where('tc_id', 'like', $like)->select('id'),
             ModuleNote::class => ModuleNote::withTrashed()->where('code', 'like', $like)->select('id'),
+            ProjectDocument::class => ProjectDocument::withTrashed()->where(fn ($q) => $q->where('path', 'like', $like)->orWhere('title', 'like', $like))->select('id'),
         ];
 
         // mã ticket ghép từ mã project và số thứ tự
@@ -260,6 +263,7 @@ class AuditTrail
             TestCase::class => 'test_case',
             WorkItem::class => 'work_item',
             ModuleNote::class => 'module_note',
+            ProjectDocument::class => 'project_document',
             TestRun::class => 'test_run',
             AutomationRun::class => 'automation_run',
             Milestone::class => 'milestone',
@@ -295,6 +299,7 @@ class AuditTrail
             $subject instanceof WorkItem => $subject->key(),
             $subject instanceof TestRun, $subject instanceof AutomationRun, $subject instanceof Milestone, $subject instanceof TestSuite, $subject instanceof Checklist, $subject instanceof ChangeRequest => $subject->key(),
             $subject instanceof ModuleNote => $subject->code,
+            $subject instanceof ProjectDocument => $subject->path,
             // lô gọi qua API không có tên file: dùng mã lô
             $subject instanceof IngestBatch => $subject->file_name !== null ? basename($subject->file_name) : $subject->code,
             $subject instanceof ApiToken, $subject instanceof Runner => $subject->name,

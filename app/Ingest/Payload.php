@@ -8,6 +8,7 @@ use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\RequirementChange;
 use App\Models\TestCase;
@@ -131,6 +132,18 @@ class Payload
             fn (string $warning, array $list) => implode(', ', array_slice($list, 0, 5)).(count($list) > 5 ? '…' : '').': '.$warning,
             array_keys($keys), $keys,
         );
+    }
+
+    /** @return array<string, mixed> */
+    public static function document(ProjectDocument $d): array
+    {
+        return [
+            'path' => $d->path,
+            'title' => $d->title,
+            'module' => $d->module?->prefix,
+            'version' => $d->version,
+            'updated_at' => $d->updated_at?->toIso8601String(),
+        ];
     }
 
     /** @return array<string, mixed> */
