@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useRef } from 'react';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 import type { Member } from '@/types/ticket';
@@ -40,13 +40,27 @@ export default function RichText({
     ...props
 }: RichTextProps & { label: string; error?: string }) {
     const labelId = `${props.id}-label`;
+    const focusTimer = useRef<number | undefined>(undefined);
 
     return (
         <div className="field">
             <Label
                 id={labelId}
-                // ô soạn thảo không phải <textarea> nên htmlFor không đưa con trỏ vào được
-                onClick={() => document.getElementById(props.id)?.focus()}
+                // ô soạn thảo không phải <textarea> nên htmlFor không đưa con trỏ vào được. Đợi một nhịp: bấm đúp, kéo chuột
+                // để bôi đen copy nhãn thì không đưa con trỏ vào ô (đưa vào sẽ mất phần đang bôi đen)
+                onClick={(e) => {
+                    window.clearTimeout(focusTimer.current);
+
+                    if (e.detail > 1) {
+                        return;
+                    }
+
+                    focusTimer.current = window.setTimeout(() => {
+                        if (!window.getSelection()?.toString()) {
+                            document.getElementById(props.id)?.focus();
+                        }
+                    }, 250);
+                }}
             >
                 {label}
             </Label>

@@ -1,3 +1,4 @@
+import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { X } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -5,9 +6,13 @@ import { Input } from '@/components/ui/input';
 import { useT } from '@/lib/i18n';
 import { matches } from '@/lib/search';
 
+/** Số gợi ý hiện cùng lúc; nhiều hơn thì gõ để lọc */
+const SHOWN = 50;
+
 /**
  * Ô nhập nhiều giá trị dạng chip (tag, REQ ID): gõ rồi Enter hoặc dấu phẩy để thêm, Backspace ở ô trống để bỏ chip cuối.
- * Gợi ý lấy từ giá trị đang có trong dự án; giá trị mới vẫn thêm được.
+ * Gợi ý lấy từ giá trị đang có trong dự án, hiện ngay khi bấm vào ô, gõ để lọc (người dùng báo 22-12-2026: không tìm được
+ * mã đang có để chọn); giá trị mới vẫn thêm được. Danh sách nổi trên cùng (portal) nên không bị khung hộp thoại cắt.
  */
 export default function TokenField({
     id,
@@ -33,17 +38,17 @@ export default function TokenField({
     const listId = useId();
     const [text, setText] = useState('');
     const [active, setActive] = useState(0);
-    const shown =
-        text.trim() === ''
-            ? []
-            : suggestions
-                  .filter(
-                      (s) =>
-                          !value.includes(s.value) &&
-                          (matches(text, s.value) ||
-                              (s.label ? matches(text, s.label) : false)),
-                  )
-                  .slice(0, 8);
+    const [focused, setFocused] = useState(false);
+    const shown = suggestions
+        .filter(
+            (s) =>
+                !value.includes(s.value) &&
+                (text.trim() === '' ||
+                    matches(text, s.value) ||
+                    (s.label ? matches(text, s.label) : false)),
+        )
+        .slice(0, SHOWN);
+    const open = focused && shown.length > 0;
 
     const add = (raw: string) => {
         const next = normalize(raw);
@@ -66,9 +71,11 @@ export default function TokenField({
         } else if ((e.key === 'Enter' || e.key === ',') && text.trim()) {
             e.preventDefault();
             add(shown[active]?.value ?? text);
-        } else if (e.key === 'Escape' && text) {
+        } else if (e.key === 'Escape' && (text || open)) {
+            // đóng danh sách trước, không đóng cả hộp thoại
             e.stopPropagation();
             setText('');
+            setFocused(false);
         } else if (e.key === 'Backspace' && text === '' && value.length > 0) {
             onChange(value.slice(0, -1));
         }
@@ -97,60 +104,86 @@ export default function TokenField({
                     ))}
                 </ul>
             )}
-            <div className="relative">
-                <Input
-                    id={id}
-                    value={text}
-                    autoComplete="off"
-                    role="combobox"
-                    aria-expanded={shown.length > 0}
-                    aria-controls={listId}
-                    aria-activedescendant={
-                        shown.length > 0 ? `${listId}-${active}` : undefined
-                    }
-                    aria-invalid={invalid || undefined}
-                    aria-describedby={describedBy}
-                    placeholder={placeholder}
-                    onChange={(e) => {
-                        setText(e.target.value);
-                        setActive(0);
-                    }}
-                    onKeyDown={onKey}
-                    // rời ô mà còn chữ: thêm luôn, khỏi mất
-                    onBlur={() => text.trim() && add(text)}
-                />
-                {shown.length > 0 && (
-                    <ul
-                        id={listId}
-                        role="listbox"
-                        className="dropdown__list popover token__list"
+            <PopoverPrimitive.Root open={open}>
+                <PopoverPrimitive.Anchor asChild>
+                    <Input
+                        id={id}
+                        value={text}
+                        autoComplete="off"
+                        role="combobox"
+                        aria-expanded={open}
+                        aria-controls={listId}
+                        aria-activedescendant={
+                            open ? `${listId}-${active}` : undefined
+                        }
+                        aria-invalid={invalid || undefined}
+                        aria-describedby={describedBy}
+                        placeholder={placeholder}
+                        onChange={(e) => {
+                            setText(e.target.value);
+                            setActive(0);
+                        }}
+                        onKeyDown={onKey}
+                        onFocus={() => setFocused(true)}
+                        onClick={() => setFocused(true)}
+                        // rời ô mà còn chữ: thêm luôn, khỏi mất
+                        onBlur={() => {
+                            setFocused(false);
+
+                            if (text.trim()) {
+                                add(text);
+                            }
+                        }}
+                    />
+                </PopoverPrimitive.Anchor>
+                <PopoverPrimitive.Portal>
+                    <PopoverPrimitive.Content
+                        align="start"
+                        sideOffset={6}
+                        collisionPadding={8}
+                        // con trỏ ở lại ô nhập để gõ tiếp
+                        onOpenAutoFocus={(e) => e.preventDefault()}
+                        onCloseAutoFocus={(e) => e.preventDefault()}
+                        className="popover"
+                        style={{
+                            position: 'static',
+                            width: 'var(--radix-popover-trigger-width)',
+                        }}
                     >
-                        {shown.map((s, i) => (
-                            <li
-                                key={s.value}
-                                id={`${listId}-${i}`}
-                                role="option"
-                                aria-selected={i === active}
-                                className="dropdown__opt"
-                                // bấm chuột không làm ô mất focus trước khi chọn
-                                onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    add(s.value);
-                                }}
-                            >
-                                <span className="grid">
-                                    <span className="font-mono">{s.value}</span>
-                                    {s.label && (
-                                        <span className="text-[var(--muted)]">
-                                            {s.label}
+                        <ul
+                            id={listId}
+                            role="listbox"
+                            className="dropdown__list token__list"
+                        >
+                            {shown.map((s, i) => (
+                                <li
+                                    key={s.value}
+                                    id={`${listId}-${i}`}
+                                    role="option"
+                                    aria-selected={i === active}
+                                    className="dropdown__opt"
+                                    // bấm chuột không làm ô mất focus trước khi chọn
+                                    onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        add(s.value);
+                                    }}
+                                >
+                                    <span className="grid">
+                                        <span className="font-mono">
+                                            {s.value}
                                         </span>
-                                    )}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
+                                        {s.label && (
+                                            <span className="text-[var(--muted)]">
+                                                {s.label}
+                                            </span>
+                                        )}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </PopoverPrimitive.Content>
+                </PopoverPrimitive.Portal>
+            </PopoverPrimitive.Root>
         </div>
     );
 }

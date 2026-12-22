@@ -614,7 +614,7 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
   width: min(480px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg);
   background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg);
 }
-.modal::backdrop { background: rgba(15, 23, 42, .5); backdrop-filter: blur(2px); }
+.modal::backdrop { background: rgba(15, 23, 42, .5); }   /* không làm mờ: cuộn hộp thoại dài trên màn hình độ phân giải cao bị giật */
 .modal__body { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-6) var(--space-4); text-align: center; }
 .modal__title { font: var(--fw-bold) var(--fs-h3)/var(--lh-h3) var(--font-sans); }
 .modal__text { color: var(--muted); }
