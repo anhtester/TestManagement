@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ClipboardCheck, Flag, Play, Trash2 } from 'lucide-react';
+import { ClipboardCheck, Download, Flag, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -280,6 +280,17 @@ export default function ChecklistShow({
                                 id={checklist.id}
                                 itemKey={checklist.code}
                             />
+                            <Button variant="outline" size="sm" asChild>
+                                {/* tải file, không phải trang Inertia */}
+                                <a
+                                    href={`/projects/${project.code}/plans/checklists/${checklist.id}/export.md`}
+                                    data-test="export-checklist"
+                                    data-tip={t('checklists.export_help')}
+                                >
+                                    <Download />
+                                    {t('checklists.export')}
+                                </a>
+                            </Button>
                             {can.managePlans && (
                                 <Button
                                     variant="ghost-danger"

@@ -265,4 +265,20 @@ class PlanTest extends TestCase
         $this->import([$list => self::CHECKLIST]);
         $this->assertSame(1, Checklist::count());
     }
+
+    public function test_checklists_export_to_markdown_that_imports_back_unchanged()
+    {
+        $this->import(['docs/checklists/login/web/checklist_smoke_20261014.md' => self::CHECKLIST]);
+        // checklist tạo trên web: mục từ test case và mục gõ tay không có kết quả kỳ vọng
+        $this->actingAs($this->qa)->post('/projects/CRM/plans/checklists', ['type' => 'regression', 'platform' => 'web', 'module_id' => $this->moduleId, 'title' => 'Hồi quy | tay',
+            'test_cases' => [$this->ids[1], $this->ids[2]], 'lines' => "Mở trang chủ\nĐăng xuất | Về trang đăng nhập"])->assertSessionHasNoErrors();
+
+        foreach (Checklist::orderBy('id')->get() as $c) {
+            $file = $this->actingAs($this->qa)->get("/projects/CRM/plans/checklists/{$c->id}/export.md")->assertOk();
+            $name = preg_match('/filename="([^"]+)"/', (string) $file->headers->get('Content-Disposition'), $m) ? $m[1] : '';
+            $this->assertStringStartsWith('checklist_', $name);
+            $preview = $this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', ['files' => [['path' => "docs/checklists/login/web/{$name}", 'content' => $file->getContent()]]])->assertOk()->json('files.0');
+            $this->assertSame([[], ['unchanged']], [$preview['errors'], array_column($preview['rows'], 'result')], $c->code);
+        }
+    }
 }

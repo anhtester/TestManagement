@@ -2205,5 +2205,9 @@
     "export.tickets.csv": "CSV",
     "export.tickets.csv_help": "Like Excel, for other tools",
     "export.tickets.md": "Bugs as Markdown (.md)",
-    "export.tickets.md_help": "One `BUG_*.md` file per bug in the skills repo format, with an index; imports back"
+    "export.tickets.md_help": "One `BUG_*.md` file per bug in the skills repo format, with an index; imports back",
+    "runs.export": "Export report",
+    "runs.export_help": "Download execution_report.md in the skills repo format; importing it back changes nothing",
+    "checklists.export": "Export Markdown",
+    "checklists.export_help": "Download checklist_*.md in the skills repo format; importing it back changes nothing"
 }

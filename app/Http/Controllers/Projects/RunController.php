@@ -6,6 +6,7 @@ use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\TestOutcome;
 use App\Enums\WorkItemType;
+use App\Export\RunMarkdown;
 use App\Http\Controllers\Controller;
 use App\Models\AgentJob;
 use App\Models\Attachment;
@@ -35,6 +36,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** Lần chạy test (docs/PLAN.md mục 4, hạng mục 6): danh sách, tạo, chạy tay từng bước, phân công, evidence, chạy lại. */
 class RunController extends Controller
@@ -161,6 +163,19 @@ class RunController extends Controller
     }
 
     /** Đưa vào thùng rác; kết quả và evidence đi theo và phục hồi cùng lúc */
+    /** Báo cáo của lần chạy ra execution_report.md đúng mẫu repo skills; nhập lại vào chính lần chạy này không đổi gì */
+    public function export(Request $request, Project $project, int $number): HttpResponse
+    {
+        $this->authorize('viewRuns', $project);
+        $run = $this->find($project, $number)->load(['module', 'results.testCase']);
+        activity('test_run')->causedBy($request->user())->performedOn($run)->event('exported')->withProperties(['format' => 'md'])->log('exported');
+
+        return response(RunMarkdown::render($project, $run), 200, [
+            'Content-Type' => 'text/markdown; charset=UTF-8', 'Cache-Control' => 'no-store',
+            'Content-Disposition' => 'attachment; filename="execution_report_'.RunMarkdown::code($run).'.md"',
+        ]);
+    }
+
     public function destroy(Request $request, Project $project, int $number): RedirectResponse
     {
         $this->authorize('manageRuns', $project);

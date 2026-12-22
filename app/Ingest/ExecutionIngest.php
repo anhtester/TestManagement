@@ -61,7 +61,11 @@ class ExecutionIngest
         }
 
         $head = $this->row('test_run', $d->run['code'], $d->run['line'], $d->run['name']);
-        $run = TestRun::withTrashed()->where('project_id', $this->project->id)->where('external_code', $d->run['code'])->first();
+        $run = TestRun::withTrashed()->where('project_id', $this->project->id)->where('external_code', $d->run['code'])->first()
+            // lần chạy tạo trên web rồi xuất ra file: khớp theo mã lần chạy ghi trong file
+            ?? (($d->run['local']['code'] ?? null) === $this->project->code
+                ? TestRun::withTrashed()->where('project_id', $this->project->id)->whereNull('external_code')->where('number', $d->run['local']['number'])->first()
+                : null);
         $problem = match (true) {
             $d->run['error'] !== null => $d->run['error'],
             $run?->purged_at !== null => Message::get('purged'),

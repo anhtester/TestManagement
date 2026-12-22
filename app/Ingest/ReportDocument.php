@@ -68,6 +68,8 @@ class ReportDocument extends TableDocument
         $checklist = preg_match('/\bCL-[^\s`|]+/u', MarkdownTables::plain(($info['Loại nguồn'] ?? '').' '.($info['Mã checklist'] ?? '')), $m) ? $m[0] : null;
         $this->run = [
             'checklist' => $checklist,
+            // file do TestManagement xuất: mã lần chạy trong hệ thống, để khớp lần chạy tạo trên web (chưa có Run ID lưu sẵn)
+            'local' => preg_match('/\b([A-Z][A-Z0-9]*)-R(\d+)\b/', MarkdownTables::plain($info['Lần chạy'] ?? ''), $l) ? ['code' => $l[1], 'number' => (int) $l[2]] : null,
             'code' => mb_substr($code, 0, 120), 'line' => $lines['run'] ?? 1,
             'name' => mb_substr(trim((string) preg_replace('/^(?:Execution|Retest) Report\s*[—–-]\s*/iu', '', $title)), 0, 255),
             'attributes' => $attributes,
@@ -125,9 +127,10 @@ class ReportDocument extends TableDocument
         return preg_match('/[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+/', $plain, $m) ? $m[0] : $plain;
     }
 
+    /** Ô trống là null; <br> là xuống dòng (ô bảng không chứa được xuống dòng thật) */
     private static function cell(string $cell): ?string
     {
-        return in_array(trim($cell), ['', '—', '-', '–'], true) ? null : trim($cell);
+        return in_array(trim($cell), ['', '—', '-', '–'], true) ? null : trim((string) preg_replace('/<br\s*\/?>/i', "\n", trim($cell)));
     }
 
     /**

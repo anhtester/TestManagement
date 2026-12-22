@@ -3,6 +3,7 @@ import {
     Bot,
     CircleCheck,
     CirclePlay,
+    Download,
     ListPlus,
     Pencil,
     RotateCcw,
@@ -685,6 +686,17 @@ export default function RunShow({
                             onClick={() => setShowHistory((s) => !s)}
                         >
                             {t('audit.history')}
+                        </Button>
+                        <Button variant="ghost" asChild>
+                            {/* tải file, không phải trang Inertia */}
+                            <a
+                                href={`${url}/report.md`}
+                                data-test="export-run"
+                                data-tip={t('runs.export_help')}
+                            >
+                                <Download />
+                                {t('runs.export')}
+                            </a>
                         </Button>
                         <span className="ml-auto flex flex-wrap justify-end gap-3">
                             {can.manageRuns && (

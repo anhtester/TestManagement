@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Export;
+
+use App\Enums\TestOutcome;
+use App\Models\Project;
+use App\Models\TestResult;
+use App\Models\TestRun;
+
+/**
+ * Lần chạy ra execution_report.md đúng mẫu skills-manual-test-executor; nhập lại vào chính lần chạy đó mà không đổi gì
+ * (ReportDocument, ExecutionIngest). Lần chạy tạo trên web chưa có Run ID của repo: cấp run_<thời điểm tạo>, kèm dòng
+ * "Lần chạy" (mã trong hệ thống) để nhập lại khớp đúng. Xuống dòng trong ô ghi bằng <br>, bộ đọc đổi lại thành xuống dòng.
+ */
+final class RunMarkdown
+{
+    private const OUTCOME = ['pass' => '✅ PASS', 'fail' => '❌ FAIL', 'blocked' => '⚠️ BLOCKED', 'skipped' => '⏭️ SKIPPED'];
+
+    public static function code(TestRun $run): string
+    {
+        return $run->external_code !== null && preg_match('/^(?:run|retest)_\w+$/', $run->external_code)
+            ? $run->external_code : 'run_'.($run->created_at?->getTimestamp() ?? $run->id);
+    }
+
+    public static function path(TestRun $run): string
+    {
+        $folder = $run->module?->folder ?: ($run->module ? strtolower($run->module->prefix) : 'chung');
+
+        return "docs/executions/{$folder}/{$run->platform->value}/".self::code($run).'/execution_report.md';
+    }
+
+    public static function render(Project $project, TestRun $run): string
+    {
+        $tz = (string) config('app.local_timezone');
+        $start = $run->started_at?->copy()->setTimezone($tz);
+        $end = $run->finished_at?->copy()->setTimezone($tz);
+        $period = $start === null ? null : $start->format('d-m-Y H:i').($end === null ? '' : ' → '.$end->format('d-m-Y H:i'));
+        $results = $run->results->filter(fn (TestResult $r) => $r->result !== null)
+            ->sortBy(fn (TestResult $r) => [strlen((string) $r->testCase?->tc_id), $r->testCase?->tc_id])->values();
+        $counts = $results->countBy(fn (TestResult $r) => $r->result->value);
+        $row = fn (string $label, ?string $value) => $value === null || trim($value) === '' ? [] : ["| {$label} | ".self::cell($value).' |'];
+
+        $L = [
+            '# Execution Report — '.self::line((string) ($run->name ?: $run->key())), '',
+            '| Thông tin | Nội dung |', '|---|---|',
+            '| Run ID | '.self::code($run).' |',
+            "| Lần chạy | {$project->code}-R{$run->number} |",
+            '| Nền tảng | `'.$run->platform->value.'` |',
+            ...$row('Môi trường', $run->environment),
+            ...$row('Thiết bị', $run->device),
+            ...$row('Build', $run->build),
+            ...$row('Người thực hiện', $run->executor),
+            ...$row('Bắt đầu → Kết thúc', $period),
+            ...$row('Phạm vi', $run->note),
+            '', '## 1. Tổng quan', '',
+            '| Tổng | ✅ PASS | ❌ FAIL | ⚠️ BLOCKED | ⏭️ SKIPPED |', '|---|---|---|---|---|',
+            '| '.$results->count().' | '.implode(' | ', array_map(fn ($k) => $counts[$k] ?? 0, array_keys(self::OUTCOME))).' |',
+            '', '## 2. Kết quả từng TC', '',
+            '| TC ID | Test Scenario | Kết quả | Bước fail | Ghi chú |', '|---|---|---|---|---|',
+        ];
+
+        foreach ($results as $r) {
+            $L[] = '| '.$r->testCase?->tc_id.' | '.self::cell(self::line((string) $r->testCase?->scenario)).' | '.self::OUTCOME[$r->result->value]
+                .' | '.self::cell($r->failed_step).' | '.self::cell($r->note).' |';
+        }
+
+        $failed = $results->filter(fn (TestResult $r) => $r->result === TestOutcome::Fail && trim((string) $r->actual) !== '')->values();
+
+        if ($failed->isNotEmpty()) {
+            $L = [...$L, '', '## 3. Chi tiết TC FAIL'];
+
+            foreach ($failed as $i => $r) {
+                $L = [...$L, '', '### FAIL #'.($i + 1).' — '.$r->testCase?->tc_id.' · '.self::line((string) $r->testCase?->scenario), '', '| | |', '|---|---|',
+                    ...($r->failed_step ? ['| Bước fail | '.self::cell($r->failed_step).' |'] : []), '| **Actual** | '.self::cell($r->actual).' |'];
+            }
+        }
+
+        return implode("\n", $L)."\n";
+    }
+
+    private static function line(string $value): string
+    {
+        return trim((string) preg_replace('/\s*\R\s*/u', ' ', $value));
+    }
+
+    /** Một ô bảng: xuống dòng thành <br>, | thành \| */
+    private static function cell(?string $value): string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? '—' : str_replace(['|', "\r\n", "\n"], ['\\|', '<br>', '<br>'], $value);
+    }
+}

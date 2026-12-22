@@ -1,11 +1,11 @@
 ---
 name: kiem-tra-giao-dien
-description: Claude tự thử giao diện thì chạy Chrome ẩn bằng tools/headless.cjs; mở cho người dùng xem mới dùng Playwright MCP cửa sổ rời, maximize
+description: Thử giao diện luôn bằng Playwright MCP, cửa sổ hiện ra và maximize (người dùng chốt lại 22-12-2026; bỏ cách chạy ẩn)
 metadata:
   type: feedback
 ---
 
-**Từ 22-12-2026, Claude tự thử thì chạy ẩn** bằng `node tools/headless.cjs <file.js>`: Playwright MCP bật một cửa sổ `about:blank` mỗi lần gọi, che màn hình khi người dùng đang làm việc ("Nó luôn hiện cái chrome lên chi vậy"). Những điều dưới đây áp dụng khi **mở cho người dùng xem**.
+**Chốt lại 22-12-2026 (sau cùng):** người dùng yêu cầu "Bạn chạy test phải bật browser với PW MCP. Luôn bật maximize browser". Mọi lần thử giao diện đều dùng Playwright MCP với cửa sổ hiện ra, maximize ngay; không chạy ẩn bằng `tools/headless.cjs` nữa (trước đó cùng ngày từng chuyển sang chạy ẩn vì cửa sổ bật lên che màn hình, nay người dùng muốn thấy).
 
 Khi mở giao diện (mockup, UI Kit, trang HTML, màn hình thật), dùng Playwright MCP mở một cửa sổ trình duyệt rời, không dùng khung trình duyệt tích hợp của Claude desktop. Cửa sổ luôn maximize.
 

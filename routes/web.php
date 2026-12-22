@@ -111,6 +111,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('runs', [RunController::class, 'index'])->name('runs.index');
         Route::get('runs/new', [RunController::class, 'create'])->name('runs.create');
         Route::get('runs/cases', [RunController::class, 'cases'])->middleware('throttle:120,1')->name('runs.cases');
+        Route::get('runs/{number}/report.md', [RunController::class, 'export'])->whereNumber('number')->middleware('throttle:20,1')->name('runs.export');
         Route::get('runs/{number}', [RunController::class, 'show'])->whereNumber('number')->name('runs.show');
         Route::middleware('throttle:240,1')->group(function () {
             Route::post('runs', [RunController::class, 'store'])->name('runs.store');
@@ -138,6 +139,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('checklists/new', [ChecklistController::class, 'create'])->name('checklists.create');
             Route::post('checklists', [ChecklistController::class, 'store'])->name('checklists.store');
             Route::get('checklists/{checklist}', [ChecklistController::class, 'show'])->whereNumber('checklist')->name('checklists.show');
+            Route::get('checklists/{checklist}/export.md', [ChecklistController::class, 'export'])->whereNumber('checklist')->middleware('throttle:20,1')->name('checklists.export');
             Route::delete('checklists/{checklist}', [ChecklistController::class, 'destroy'])->whereNumber('checklist')->name('checklists.destroy');
             Route::post('checklists/{checklist}/runs', [ChecklistController::class, 'start'])->whereNumber('checklist')->name('checklists.start');
             Route::patch('checklists/{checklist}/runs/{run}', [ChecklistController::class, 'record'])->whereNumber(['checklist', 'run'])->middleware('throttle:240,1')->name('checklists.record');

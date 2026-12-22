@@ -11,6 +11,7 @@ use App\Models\TestResult;
 use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\TestRuns\TestRunService;
 use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\ProjectFixtures;
@@ -267,5 +268,30 @@ class ExecutionImportTest extends TestCase
         $this->assertStringContainsString('Viết | test', $csv);
         $this->actingAs($this->qa)->get('/projects/CRM/tickets/export?format=xlsx')->assertOk()->assertHeader('Content-Type', ExcelFile::MIME);
         $this->actingAs($this->qa)->get('/projects/CRM/tickets/export?format=pdf')->assertSessionHasErrors('format');
+    }
+
+    public function test_runs_export_to_execution_reports_that_import_back_unchanged()
+    {
+        $this->actingAs($this->qa)->post('/projects/CRM/imports', $this->files(['docs/executions/login/web/run_1791925499/execution_report.md' => self::REPORT]))->assertSessionHasNoErrors();
+        $imported = TestRun::sole();
+
+        // lần chạy làm trên web: ghi chú nhiều dòng, có dấu |
+        $cases = TestCaseModel::query()->orderBy('tc_id')->pluck('id')->all();
+        $web = app(TestRunService::class)->create($this->project, $this->qa, ['name' => 'Hồi quy tay', 'platform' => 'web', 'environment' => 'Staging'], array_slice($cases, 0, 2));
+        $results = $web->results()->orderBy('id')->get();
+        app(TestRunService::class)->record($results[0], $this->qa, ['result' => 'pass', 'note' => "Dòng 1\nDòng 2 | có gạch"]);
+        app(TestRunService::class)->record($results[1], $this->qa, ['result' => 'fail', 'failed_step' => '2', 'actual' => "Trắng trang\nkhông có lỗi"]);
+
+        foreach ([$imported, $web] as $run) {
+            $file = $this->actingAs($this->qa)->get("/projects/CRM/runs/{$run->number}/report.md")->assertOk();
+            $content = $file->getContent();
+            $this->assertStringContainsString('| Lần chạy | CRM-R'.$run->number.' |', $content);
+            $preview = $this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', ['files' => [['path' => 'execution_report.md', 'content' => $content]]])->assertOk()->json('files.0');
+            $this->assertSame([], $preview['errors']);
+            $this->assertSame(['unchanged'], array_values(array_unique(array_column($preview['rows'], 'result'))), $run->key());
+        }
+
+        $this->actingAs($this->qa)->post('/projects/CRM/imports', ['files' => [['path' => 'execution_report.md', 'content' => $this->get("/projects/CRM/runs/{$web->number}/report.md")->getContent()]]]);
+        $this->assertSame(2, TestRun::count());
     }
 }

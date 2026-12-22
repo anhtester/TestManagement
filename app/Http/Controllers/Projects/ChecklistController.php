@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Enums\Platform;
 use App\Enums\TestOutcome;
+use App\Export\ChecklistMarkdown;
 use App\Models\Checklist;
 use App\Models\ChecklistItem;
 use App\Models\ChecklistRun;
@@ -17,6 +18,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** Checklist rà nhanh: danh sách, tạo từ test case, tick từng mục, ký nhận (docs/PLAN.md mục 4, hạng mục 5). */
 class ChecklistController extends PlanController
@@ -59,6 +61,19 @@ class ChecklistController extends PlanController
         $this->toast('checklists.toast.created', ['code' => $checklist->code]);
 
         return redirect("/projects/{$project->code}/plans/checklists/{$checklist->id}");
+    }
+
+    /** checklist_*.md đúng mẫu repo skills; nhập lại không đổi gì */
+    public function export(Request $request, Project $project, int $checklist): HttpResponse
+    {
+        $this->authorize('viewRuns', $project);
+        $c = $this->find($project, $checklist)->load(['items', 'module']);
+        activity('checklist')->causedBy($request->user())->performedOn($c)->event('exported')->withProperties(['format' => 'md'])->log('exported');
+
+        return response(ChecklistMarkdown::render($c), 200, [
+            'Content-Type' => 'text/markdown; charset=UTF-8', 'Cache-Control' => 'no-store',
+            'Content-Disposition' => 'attachment; filename="'.basename(ChecklistMarkdown::path($c)).'"',
+        ]);
     }
 
     public function show(Request $request, Project $project, int $checklist): Response

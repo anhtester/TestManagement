@@ -2205,5 +2205,9 @@
     "export.tickets.csv": "CSV",
     "export.tickets.csv_help": "Như Excel, để đưa vào công cụ khác",
     "export.tickets.md": "Bug ra Markdown (.md)",
-    "export.tickets.md_help": "Mỗi bug một file `BUG_*.md` đúng mẫu repo skills, kèm danh mục; nhập lại được"
+    "export.tickets.md_help": "Mỗi bug một file `BUG_*.md` đúng mẫu repo skills, kèm danh mục; nhập lại được",
+    "runs.export": "Xuất báo cáo",
+    "runs.export_help": "Tải execution_report.md đúng mẫu repo skills; nhập lại vào lần chạy này không đổi gì",
+    "checklists.export": "Xuất Markdown",
+    "checklists.export_help": "Tải checklist_*.md đúng mẫu repo skills; nhập lại không đổi gì"
 }
