@@ -202,7 +202,7 @@ class PlanPushService extends BatchWriter
         $ids = $suite->testCases()->pluck('test_cases.id')->map(fn ($id): int => (int) $id)->all();
         sort($ids);
 
-        return ['description' => $suite->description, 'cases' => array_values($ids)];
+        return ['description' => $suite->description, 'cases' => $ids];
     }
 
     /** @return array<string, mixed> */

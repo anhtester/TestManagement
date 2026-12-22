@@ -30,7 +30,7 @@ class GetSuite extends TmTool
         $project = $this->project();
         $suites = TestSuite::query()->where('project_id', $project->id)->when(($data['name'] ?? '') !== '', fn ($q) => $q->where('name', $data['name']))
             ->with(['creator', 'testCases' => fn ($q) => $q->orderByRaw('length(tc_id)')->orderBy('tc_id')])->orderBy('name')->get();
-        $latest = $suites->isEmpty() ? collect() : LatestResults::for($project, $suites->flatMap->testCases->pluck('id')->unique()->values()->all());
+        $latest = $suites->isEmpty() ? collect() : LatestResults::for($project, array_values($suites->flatMap->testCases->pluck('id')->map(fn ($id): int => (int) $id)->unique()->all()));
         $props = function (TestSuite $s) use ($latest): array {
             $stats = ProgressQuery::EMPTY;
 

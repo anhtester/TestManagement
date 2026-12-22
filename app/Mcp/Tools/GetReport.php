@@ -99,7 +99,7 @@ class GetReport extends TmTool
         abort_if($missing !== [], 404, __('mcp.not_found').' '.implode(', ', $missing));
         abort_if($codes === [] && ($data['req_ids'] ?? []) === [] && ($data['modules'] ?? []) === [], 422, __('validation.required', ['attribute' => 'change_requests, req_ids, modules']));
 
-        return TestSelection::build($project, $changes->pluck('id')->map(fn ($id) => (int) $id)->all(), array_values($data['req_ids'] ?? []),
+        return TestSelection::build($project, array_values($changes->pluck('id')->map(fn ($id): int => (int) $id)->all()), array_values($data['req_ids'] ?? []),
             array_values($data['modules'] ?? []), $data['platform'] ?? null, isset($data['budget']) ? (float) $data['budget'] : null);
     }
 }
