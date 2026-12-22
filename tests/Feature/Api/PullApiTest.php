@@ -124,6 +124,34 @@ class PullApiTest extends TestCase
         $this->assertStringContainsString('Đăng nhập đúng bằng email', $theirs);
     }
 
+    public function test_files_with_renamed_and_extra_columns_are_pushed_and_pulled()
+    {
+        $file = implode("\n", [
+            '# Test Cases — `LOGIN` · Web', '',
+            '| Test Case ID | Test Title | Steps | Expected Result | Priority | Persona |', '|---|---|---|---|---|---|',
+            '| CRM_LOGIN_TC_001 | Mở trang | 1. Mở trang | Thấy biểu mẫu | High | Khách mới |', '',
+        ]);
+        $result = $this->push($file)->json('data.0');
+        $this->assertSame(['applied', []], [$result['status'], $result['errors']]);
+        $this->assertStringContainsString('Persona', implode(' ', $result['warnings']));
+        $this->assertSame(['Persona' => 'Khách mới'], $this->api('GET', 'projects/CRM/test-cases/CRM_LOGIN_TC_001')->json('data.extra'));
+
+        // sửa trên web, tạo thêm một mục: về đúng cột có tên khác, cột riêng của file giữ nguyên
+        $this->actingAs($this->qa)->patch('/projects/CRM/test-cases/CRM_LOGIN_TC_001', ['platform' => 'web', 'scenario' => 'Mở trang đăng nhập', 'steps' => '1. Mở trang', 'expected_result' => 'Thấy biểu mẫu', 'priority' => 'low'])->assertSessionHasNoErrors();
+        $this->actingAs($this->qa)->post('/projects/CRM/test-cases', ['module' => 'LOGIN', 'platform' => 'web', 'scenario' => 'Quên mật khẩu', 'priority' => 'medium'])->assertSessionHasNoErrors();
+        $content = $this->plan($file)['content'];
+        $this->assertStringContainsString('| CRM_LOGIN_TC_001 | Mở trang đăng nhập | 1. Mở trang | Thấy biểu mẫu | Low | Khách mới |', $content);
+        $this->assertMatchesRegularExpression('/\| CRM_LOGIN_TC_002 \| Quên mật khẩu \|/u', $content);
+    }
+
+    public function test_extra_fields_through_a_json_batch()
+    {
+        $send = fn (array $extra) => $this->api('POST', 'projects/CRM/batches', ['test_cases' => [['tc_id' => 'CRM_LOGIN_TC_001', 'platform' => 'web', 'scenario' => 'Mở trang', 'extra' => $extra]]]);
+        $this->assertSame('created', $send(['Persona' => 'Khách mới'])->assertOk()->json('data.results.0.result'));
+        $this->assertSame('blocked', $send(['Persona' => 'AKIAABCDEFGHIJKLMNOP'])->json('data.results.0.result'));
+        $this->assertSame(['Persona' => 'Khách mới'], TestCaseModel::query()->sole()->extra);
+    }
+
     public function test_new_item_without_any_table_creates_one_and_paths_are_checked()
     {
         $this->actingAs($this->qa)->post('/projects/CRM/test-cases', ['module' => 'LOGIN', 'platform' => 'web', 'scenario' => 'Mở trang'])->assertSessionHasNoErrors();

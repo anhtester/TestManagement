@@ -27,6 +27,7 @@ class PushRequirements extends TmWriteTool
                 'acceptance_criteria' => $schema->string()->nullable()->description('Markdown. One criterion per line.'),
                 'status' => $schema->string()->enum(RequirementStatus::class),
                 'status_note' => $schema->string()->nullable(),
+                'extra' => $schema->object()->description('Columns of the skills repo document that have no field here, as column name -> text, at most 20. Replaces the current set; leave it out to keep it.'),
                 'source' => $schema->string()->nullable()->description('Where this requirement comes from: document, ticket, UI.'),
                 'platforms' => $schema->array()->items($schema->string()->enum(Platform::class)),
                 'story' => $schema->string()->nullable()->description('STORY-<MODULE>-<number> it belongs to.'),

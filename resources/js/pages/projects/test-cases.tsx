@@ -17,6 +17,7 @@ import AssetBrowser, {
     AssetDetail,
     assetUrl,
     ContentSection,
+    ExtraSections,
     Fact,
 } from '@/components/asset-browser';
 import {
@@ -74,6 +75,8 @@ type Item = Row & {
     steps: string | null;
     test_data: string | null;
     expected_result: string | null;
+    /** Cột tài liệu có mà hệ thống chưa biết */
+    extra: Record<string, string> | null;
     risk_level: Level | null;
     auto_type: string | null;
     round: string | null;
@@ -485,6 +488,7 @@ function Detail({
                 label={t('audit.field.expected_result')}
                 text={item.expected_result}
             />
+            <ExtraSections extra={item.extra} />
             {item.runs.length > 0 && (
                 <CaseHistory project={project} items={item.runs} />
             )}

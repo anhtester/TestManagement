@@ -451,6 +451,15 @@ export default function ImportCreate({
                                                 <CodeText text={e} />
                                             </p>
                                         ))}
+                                        {file.notices.map((n) => (
+                                            <p
+                                                key={n}
+                                                className="text-[var(--block)]"
+                                                data-test="import-notice"
+                                            >
+                                                <CodeText text={n} />
+                                            </p>
+                                        ))}
                                         {(file.needs_platform ||
                                             files.find(
                                                 (f) => f.path === file.path,

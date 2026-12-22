@@ -174,7 +174,7 @@ class ImportTest extends TestCase
         $files = [
             'REQUIREMENTS_LOGIN_SUMMARY.md' => self::SUMMARY,
             'requirements_login_web.md' => $this->requirements(),
-            'test_cases_login_web.md' => $this->tcFile([$this->tc(), $this->tc('CRM_LOGIN_TC_002', priority: 'Urgent')]),
+            'test_cases_login_web.md' => $this->tcFile([$this->tc(), str_replace('CRM_LOGIN_TC_001', 'CRM_LOGIN_TC', $this->tc())]),
             'README.md' => "# Ghi chú\n\n| A | B |\n|---|---|\n| 1 | 2 |",
         ];
         $reports = collect($this->preview($pm, $files))->keyBy('path');
@@ -183,7 +183,6 @@ class ImportTest extends TestCase
         $this->assertSame('ignored', $reports['README.md']['status']);
         $this->assertSame(['LOGIN'], $reports['REQUIREMENTS_LOGIN_SUMMARY.md']['new_modules']);
         $this->assertSame(['created' => 1, 'updated' => 0, 'unchanged' => 0, 'blocked' => 1], $reports['test_cases_login_web.md']['stats']);
-        $this->assertStringContainsString('Urgent', $reports['test_cases_login_web.md']['rows'][1]['message']);
 
         $this->import($pm, $files);
         $batch = IngestBatch::query()->where('kind', 'test_cases')->sole();
@@ -309,7 +308,63 @@ class ImportTest extends TestCase
         $this->assertSame('created', $response->json('files.0.rows.0.result'));
 
         [$file] = $this->preview($pm, ['test_cases_x_web.md' => "| TC ID | Test Steps | Expected Result |\n|---|---|---|\n| CRM_X_TC_001 | a | b |"]);
-        $this->assertStringContainsString('Priority', $file['errors'][0]);
+        $this->assertStringContainsString('Test Scenario', $file['errors'][0]);
+    }
+
+    public function test_tables_that_changed_in_the_skills_repo_still_import()
+    {
+        [, $pm] = $this->setUpProject();
+        $this->import($pm, ['test_cases_login_web.md' => $this->tcFile([$this->tc(), $this->tc('CRM_LOGIN_TC_002')])]);
+        $case = fn (string $id = 'CRM_LOGIN_TC_001') => TestCaseModel::where('tc_id', $id)->sole();
+
+        // tên cột khác cùng nghĩa, thiếu cột phụ, thêm hai cột mới, giá trị bằng tiếng Việt và giá trị lạ
+        $changed = implode("\n", [
+            '# Test Cases — `LOGIN` · Web', '',
+            '| Test Case ID | Test Title | Steps | Expected | Priority | Automatable | Thời lượng | Persona |',
+            '|---|---|---|---|---|---|---|---|',
+            '| CRM_LOGIN_TC_001 | Mở trang | 1. Mở trang<br>2. Nhìn | Thấy biểu mẫu | Thấp | No | 5 phút | — |',
+            '| CRM_LOGIN_TC_002 | Mở trang | 1. Mở trang<br>2. Nhìn | Thấy biểu mẫu | Urgent | No | — | Khách mới |',
+        ]);
+        [$file] = $this->preview($pm, ['test_cases_login_web.md' => $changed]);
+        $this->assertSame([[], 2], [$file['errors'], $file['stats']['updated']]);
+        $this->assertStringContainsString('Risk Level', $file['notices'][0]);
+        $this->assertStringContainsString('Thời lượng, Persona', $file['notices'][1]);
+        $this->assertStringContainsString('Urgent', $file['rows'][1]['warnings'][0]);
+
+        $this->import($pm, ['test_cases_login_web.md' => $changed]);
+        $this->assertSame(['low', 'no', 'critical', ['@Smoke', '@Login'], ['Thời lượng' => '5 phút']], [$case()->priority->value, $case()->automation->value, $case()->risk_level->value, $case()->tags, $case()->extra]);
+        $this->assertSame(['high', ['Persona' => 'Khách mới']], [$case('CRM_LOGIN_TC_002')->priority->value, $case('CRM_LOGIN_TC_002')->extra]); // giá trị lạ: giữ giá trị cũ
+        $this->assertNotEmpty(IngestBatch::query()->latest('id')->first()->messages);
+
+        // nhập lại y nguyên thì không đổi; file cũ không có hai cột thì không xoá mất chúng
+        $this->assertSame(2, $this->preview($pm, ['test_cases_login_web.md' => $changed])[0]['stats']['unchanged']);
+        $this->import($pm, ['test_cases_login_web.md' => $this->tcFile([$this->tc()])]);
+        $this->assertSame(['Thời lượng' => '5 phút'], $case()->extra);
+
+        // xuất ra có đủ cột, nhập lại không đổi gì
+        foreach (['md' => 'test_cases_login_web.md', 'xlsx' => 'test_cases_crm_web.xlsx'] as $format => $name) {
+            $file = $this->actingAs($pm)->get("/projects/CRM/test-cases/export?format={$format}")->assertOk()->streamedContent();
+            // Markdown chia bảng theo nhóm: bảng nào có cột thêm nào thì ghi cột đó
+            $format === 'md' && $this->assertSame([1, 1], [substr_count($file, '| Tags | Thời lượng |'), substr_count($file, '| Tags | Persona |')]);
+            $report = $this->postJson('/projects/CRM/imports/preview', ['files' => [['path' => $name, 'content' => $format === 'md' ? $file : base64_encode($file)]]])->assertOk()->json('files.0');
+            $this->assertSame([2, []], [$report['stats']['unchanged'], $report['errors']], $format);
+        }
+    }
+
+    public function test_tables_that_look_like_data_but_are_not_recognised_are_reported()
+    {
+        [, $pm] = $this->setUpProject();
+        $table = fn (string $headers) => "# Test Cases — `LOGIN` · Web\n\n| {$headers} |\n|".str_repeat('---|', substr_count($headers, '|') + 1)."\n| CRM_LOGIN_TC_001 |".str_repeat(' x |', substr_count($headers, '|'));
+        [$file] = $this->preview($pm, ['test_cases_login_web.md' => $table('TC ID | Priority | Automation | Tags | Nội dung kiểm')]);
+        $this->assertStringContainsString('Nội dung kiểm', $file['notices'][0]);
+
+        // bảng thống kê trong tài liệu cũng có mã TC: không báo
+        [$file] = $this->preview($pm, ['test_cases_login_web.md' => $table('TC ID | Điểm | Xếp loại | Vấn đề chính | Đề xuất sửa')]);
+        $this->assertSame([], $file['notices']);
+
+        // bí mật nằm trong cột thêm vẫn bị chặn
+        [$file] = $this->preview($pm, ['test_cases_login_web.md' => str_replace(['Tags |', '@Smoke, @Login |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|'], ['Tags | Ghi chú |', '@Smoke, @Login | AKIAABCDEFGHIJKLMNOP |', '|'.str_repeat('---|', 14)], $this->tcFile([$this->tc()]))]);
+        $this->assertSame('blocked', $file['rows'][0]['result']);
     }
 
     public function test_permissions_follow_the_role()

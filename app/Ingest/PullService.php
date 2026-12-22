@@ -243,10 +243,13 @@ class PullService
                 $cells = [];
 
                 // chỉ thay ô có nội dung đổi, ô khác giữ nguyên cách viết của người viết file
+                $names = Columns::map($item['type'], $table['headers']);
+
                 foreach ($table['headers'] as $header) {
                     $mine = $row['cells'][$header] ?? '';
-                    $changed = array_key_exists($header, $current) && ($base[$header] ?? null) !== $current[$header];
-                    $cells[] = $changed && $this->plainCell($mine) !== $this->plainCell($current[$header]) ? $current[$header] : $mine;
+                    $name = $names[$header] ?? $header; // file có thể dùng tên khác của cột
+                    $changed = array_key_exists($name, $current) && ($base[$name] ?? null) !== $current[$name];
+                    $cells[] = $changed && $this->plainCell($mine) !== $this->plainCell($current[$name]) ? $current[$name] : $mine;
                 }
 
                 $edits[] = ['line' => $entry['line'], 'replace' => $this->line($cells)];
@@ -257,7 +260,8 @@ class PullService
                     $fresh[$item['type']][] = $current;
                 } else {
                     $after = $table['rows'] === [] ? $table['line'] + 1 : (int) end($table['rows'])['line'];
-                    $inserts[$after][] = $this->line(array_map(fn (string $h) => $current[$h] ?? '', $table['headers']));
+                    $names = Columns::map($item['type'], $table['headers']);
+                    $inserts[$after][] = $this->line(array_map(fn (string $h) => $current[$names[$h] ?? $h] ?? '', $table['headers']));
                 }
             }
 
@@ -353,6 +357,8 @@ class PullService
             default => array_combine(TableDocument::RISK_COLUMNS, Cells::risk($m)),
         };
 
+        $cells += $m instanceof ModuleNote ? [] : ($m->extra ?? []);
+
         return array_map(fn (string $c) => trim((string) preg_replace('/\R/u', '<br>', $c)), $cells);
     }
 
@@ -394,7 +400,7 @@ class PullService
         $found = null;
 
         foreach ($tables as $table) {
-            if (in_array(self::TYPES[$type][3], $table['headers'], true)) {
+            if (in_array(self::TYPES[$type][3], Columns::map($type, $table['headers']), true)) {
                 $found = $table;
             }
         }

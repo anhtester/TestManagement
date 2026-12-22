@@ -378,6 +378,7 @@ class TestCaseController extends Controller
             ],
             'deprecated' => $t->is_deprecated,
             'version' => $t->version,
+            'extra' => $t->extra ?: null,
             'source_file' => $t->source_file,
             'updated_at' => $t->updated_at?->toIso8601String(),
             'module' => ['prefix' => $t->module->prefix, 'name' => $t->module->name],

@@ -245,6 +245,7 @@ class RequirementController extends Controller
             'source' => $r->source,
             'platforms' => $r->platforms ?? [],
             'version' => $r->version,
+            'extra' => $r->extra ?: null,
             'source_file' => $r->source_file,
             'updated_at' => $r->updated_at?->toIso8601String(),
             'module' => ['prefix' => $r->module->prefix, 'name' => $r->module->name],

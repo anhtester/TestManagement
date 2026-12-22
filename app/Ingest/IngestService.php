@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  * @phpstan-import-type Change from Document
  *
  * @phpstan-type PlannedRow array{type: string, key: string, line: int, title: string, result: string, message: string|null, changed: list<string>, suspect: bool, warnings: list<string>, conflict?: bool}
- * @phpstan-type FileReport array{path: string, status: string, message: string|null, platform: string|null, needs_platform: bool, stats: array<string, int>, new_modules: list<string>, errors: list<string>, rows: list<PlannedRow>, batch: string|null}
+ * @phpstan-type FileReport array{path: string, status: string, message: string|null, platform: string|null, needs_platform: bool, stats: array<string, int>, new_modules: list<string>, errors: list<string>, notices?: list<string>, rows: list<PlannedRow>, batch: string|null}
  */
 class IngestService
 {
@@ -234,7 +234,7 @@ class IngestService
             'path' => $d->path, 'status' => 'ready', 'message' => null, 'platform' => $d->platform?->value,
             'needs_platform' => $d->platform === null && ($d->testCases !== [] || $d->run !== null),
             'stats' => ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'blocked' => 0],
-            'new_modules' => [], 'errors' => $d->errors, 'rows' => [], 'batch' => null,
+            'new_modules' => [], 'errors' => $d->errors, 'notices' => $d->notices, 'rows' => [], 'batch' => null,
         ];
 
         if ($d->isEmpty()) {
@@ -387,7 +387,7 @@ class IngestService
         $modules = array_unique(array_filter(array_column(array_column($items, 1), 'module')));
         $batch->update([
             'module_id' => count($modules) === 1 ? reset($modules) : null,
-            'row_count' => count($items), 'stats' => $stats, 'messages' => $report['errors'] ?: null,
+            'row_count' => count($items), 'stats' => $stats, 'messages' => [...$report['errors'], ...($report['notices'] ?? [])] ?: null,
             'status' => $stats['created'] + $stats['updated'] + $stats['unchanged'] > 0 ? 'applied' : 'blocked',
         ]);
         activity('ingest')->causedBy($this->user)->performedOn($batch)->event('batch_applied')
@@ -494,7 +494,7 @@ class IngestService
 
         $model = $this->existing[$id] ?? null;
 
-        foreach (SecretScanner::scan(implode("\n", array_filter($entry['attributes'], is_string(...)))) as $secret) {
+        foreach (SecretScanner::scan(implode("\n", array_filter([...$entry['attributes'], ...array_values($entry['attributes']['extra'] ?? [])], is_string(...)))) as $secret) {
             // chuỗi nghi ngờ đã có sẵn y nguyên trong hệ thống (người đã xác nhận khi nhập trên web): đồng bộ lại không
             // chặn lần nữa, để `tm sync push` không báo lỗi mãi với mục chẳng đổi gì
             $accepted = ! $secret['certain'] && $model !== null && $model->deleted_at === null && $model->changedBy($entry['attributes']) === [];

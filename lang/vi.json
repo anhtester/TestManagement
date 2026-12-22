@@ -2978,5 +2978,13 @@
     "jobs.option.review_scope.not_approved": "Chỉ test case chưa duyệt",
     "jobs.option.open_task": "Khi có chỗ cần sửa",
     "jobs.option.open_task.yes": "Tạo một task ghi danh sách cần sửa",
-    "jobs.option.open_task.no": "Chỉ viết trong lời kết của job"
+    "jobs.option.open_task.no": "Chỉ viết trong lời kết của job",
+    "ingest.near_miss": "Bảng ở dòng :line giống bảng :type nhưng thiếu cột nhận dạng nên không nhập. Cột trong bảng: :columns.",
+    "ingest.absent_columns": "Bảng ở dòng :line không có cột: :columns. Mục đã có thì giữ giá trị cũ.",
+    "ingest.extra_columns": "Bảng ở dòng :line có cột hệ thống chưa biết, đã giữ lại ở mục Cột thêm: :columns.",
+    "ingest.unknown_value": "Cột \":column\" có giá trị chưa biết: :value. Trường này giữ nguyên như cũ.",
+    "ingest.kind.test_case": "test case",
+    "ingest.kind.requirement": "requirement",
+    "audit.field.extra": "Cột thêm",
+    "assets.extra": "Cột thêm từ tài liệu"
 }

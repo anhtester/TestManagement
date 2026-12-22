@@ -6,6 +6,7 @@ import AssetBrowser, {
     AssetDetail,
     assetUrl,
     ContentSection,
+    ExtraSections,
     Fact,
 } from '@/components/asset-browser';
 import {
@@ -60,6 +61,8 @@ type Item = Omit<Row, 'test_cases'> & {
     acceptance_criteria: string | null;
     status_note: string | null;
     source: string | null;
+    /** Cột tài liệu có mà hệ thống chưa biết */
+    extra: Record<string, string> | null;
     version: number;
     source_file: string | null;
     updated_at: string | null;
@@ -242,6 +245,7 @@ function Detail({
                     label={t('audit.field.status_note')}
                     text={item.status_note}
                 />
+                <ExtraSections extra={item.extra} />
                 <dl className="facts">
                     <Fact label={t('assets.updated_at')}>
                         {formatDateTime(item.updated_at, locale)}

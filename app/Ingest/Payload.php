@@ -38,6 +38,7 @@ class Payload
             'source' => $r->source,
             'platforms' => $r->platforms ?? [],
             'story' => $r->story?->external_code,
+            'extra' => (object) ($r->extra ?? []),
             'version' => $r->version,
             'updated_at' => $r->updated_at?->toIso8601String(),
         ];
@@ -101,11 +102,35 @@ class Payload
             'stats' => $report['stats'],
             'new_modules' => $report['new_modules'],
             'errors' => $report['errors'],
+            // không chặn gì: cột lạ đã giữ, cột thiếu, bảng không nhận ra, dòng có giá trị lạ
+            'warnings' => [...($report['notices'] ?? []), ...self::rowWarnings($report['rows'])],
             'blocked' => array_values(array_map(
                 fn (array $row) => ['line' => $row['line'], 'key' => $row['key'], 'message' => $row['message']],
                 array_filter($report['rows'], fn (array $row) => $row['result'] === 'blocked'),
             )),
         ];
+    }
+
+    /**
+     * Nhắc nhở ở từng dòng, gộp theo nội dung để một cột lạ không thành trăm dòng chữ.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<string>
+     */
+    private static function rowWarnings(array $rows): array
+    {
+        $keys = [];
+
+        foreach ($rows as $row) {
+            foreach ($row['warnings'] as $warning) {
+                $keys[$warning][] = $row['key'];
+            }
+        }
+
+        return array_map(
+            fn (string $warning, array $list) => implode(', ', array_slice($list, 0, 5)).(count($list) > 5 ? '…' : '').': '.$warning,
+            array_keys($keys), $keys,
+        );
     }
 
     /** @return array<string, mixed> */
@@ -171,6 +196,7 @@ class Payload
             'group_name' => $t->group_name,
             'round' => $t->round,
             'is_deprecated' => $t->is_deprecated,
+            'extra' => (object) ($t->extra ?? []),
             'review_status' => $t->review_status->value,
             'review_note' => $t->review_note,
             'approved_version' => $t->approved_version,

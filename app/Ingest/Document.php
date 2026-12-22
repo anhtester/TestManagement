@@ -62,6 +62,9 @@ abstract class Document
     /** @var list<string> */
     public array $errors = [];
 
+    /** @var list<string> nhắc nhở về cả file (cột lạ, cột thiếu, bảng không nhận ra), không chặn gì */
+    public array $notices = [];
+
     public ?Platform $platform = null;
 
     /** Đường dẫn file, rỗng nếu không đến từ file */

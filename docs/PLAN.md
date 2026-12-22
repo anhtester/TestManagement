@@ -82,7 +82,18 @@ Requirement và test case vào hệ thống bằng ba đường, **cùng một b
 - Mục ở thùng rác vì có người xoá thì bị chặn; ở thùng rác vì lô tạo ra nó bị hoàn tác thì nhập lại được.
 - Risk Level nhận thêm `Critical`, vì tài liệu thật có dùng.
 
-**Mẫu Excel dùng đúng cột của file Markdown: cùng tên, cùng thứ tự, không thêm cột riêng** (người dùng chốt 21-12-2026). Sai tên cột thì báo lỗi, không đoán.
+**Định dạng tài liệu đổi thì hệ thống vẫn đọc được** (23-12-2026). Cột, tên đồng nghĩa và giá trị khai báo ở `config/formats.php`, không nằm trong mã:
+
+| Tài liệu đổi | Hệ thống làm |
+|---|---|
+| Đổi tên cột sang tên đồng nghĩa đã khai báo | Nhận như cột cũ |
+| Thiếu cột **cốt lõi** (test case: TC ID, Test Scenario, Test Steps, Expected Result; requirement: REQ ID, tên) | Báo lỗi cả bảng, không đoán |
+| Thiếu cột phụ | Nhập phần còn lại, mục đã có giữ giá trị cũ, có nhắc nhở |
+| Thêm cột chưa biết | Giữ nguyên văn ở `extra` (tối đa 20 cột), hiện ở chi tiết, xuất ra và kéo về đủ cột |
+| Giá trị chưa biết trong cột cố định (`Priority: Urgent`) | Vẫn nhập dòng đó, trường đó giữ như cũ, có nhắc nhở |
+| Bảng giống dữ liệu mà không nhận ra | Nhắc nhở, kèm tên các cột, không lặng lẽ bỏ qua |
+
+**Mẫu Excel dùng đúng cột của file Markdown: cùng tên, cùng thứ tự** (người dùng chốt 21-12-2026). Cột thêm chỉ có khi tài liệu nguồn có, đứng sau các cột của mẫu.
 
 | Sheet | Cột |
 |---|---|

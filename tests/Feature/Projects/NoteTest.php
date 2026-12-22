@@ -37,7 +37,7 @@ class NoteTest extends TestCase
             '|---|---|---|---|---|---|---|',
             "| AMB-LOGIN-01 | Khoá sau mấy lần sai? | Không test được biên | 🔴 | 5 lần | {$status} | {$conclusion} |",
             '| AMB-LOGIN-02 | Có nhớ đăng nhập không? | — | 🟠 | Có | ⏭️ Bỏ qua 18-08-2026 | Ngoài phạm vi |',
-            '| AMB-LOGIN-03 | Mức lạ | — | cao | — | ❓ | — |', '',
+            '| AMB-LOGIN | Sai mã | — | 🟡 | — | ❓ | — |', '',
             '### 11.2. Risks', '',
             '| Mã | Rủi ro | Mô tả | Mitigation |',
             '|---|---|---|---|',

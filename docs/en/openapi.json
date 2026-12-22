@@ -422,6 +422,7 @@
                         "web"
                       ],
                       "story": "STORY-LOGIN-01",
+                      "extra": {},
                       "version": 2,
                       "updated_at": "2026-12-21T09:30:00+00:00"
                     }
@@ -510,6 +511,7 @@
                       "web"
                     ],
                     "story": "STORY-LOGIN-01",
+                    "extra": {},
                     "version": 2,
                     "updated_at": "2026-12-21T09:30:00+00:00",
                     "test_cases": [
@@ -701,6 +703,7 @@
                       "group_name": "Layout",
                       "round": "V1",
                       "is_deprecated": false,
+                      "extra": {},
                       "review_status": "approved",
                       "review_note": null,
                       "approved_version": 3,
@@ -802,6 +805,7 @@
                     "group_name": "Layout",
                     "round": "V1",
                     "is_deprecated": false,
+                    "extra": {},
                     "review_status": "approved",
                     "review_note": null,
                     "approved_version": 3,
@@ -3684,6 +3688,7 @@
                         "LOGIN"
                       ],
                       "errors": [],
+                      "warnings": [],
                       "blocked": []
                     }
                   ]
@@ -4472,6 +4477,7 @@
           "source",
           "platforms",
           "story",
+          "extra",
           "version",
           "updated_at"
         ],
@@ -4526,6 +4532,13 @@
             "type": "string",
             "nullable": true
           },
+          "extra": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Columns in the document the system does not know: column name → text"
+          },
           "version": {
             "type": "integer"
           },
@@ -4549,6 +4562,7 @@
           "source",
           "platforms",
           "story",
+          "extra",
           "version",
           "updated_at",
           "test_cases"
@@ -4604,6 +4618,13 @@
             "type": "string",
             "nullable": true
           },
+          "extra": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Columns in the document the system does not know: column name → text"
+          },
           "version": {
             "type": "integer"
           },
@@ -4641,6 +4662,7 @@
           "group_name",
           "round",
           "is_deprecated",
+          "extra",
           "review_status",
           "review_note",
           "approved_version",
@@ -4751,6 +4773,13 @@
           },
           "is_deprecated": {
             "type": "boolean"
+          },
+          "extra": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Columns in the document the system does not know: column name → text"
           },
           "review_status": {
             "type": "string",
@@ -6120,6 +6149,7 @@
           "stats",
           "new_modules",
           "errors",
+          "warnings",
           "blocked"
         ],
         "properties": {
@@ -6172,6 +6202,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Notes that block nothing: unknown columns kept, missing columns, tables not recognised, unknown values"
           },
           "blocked": {
             "type": "array",

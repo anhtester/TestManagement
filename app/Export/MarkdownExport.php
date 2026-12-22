@@ -59,7 +59,8 @@ class MarkdownExport
                 }
 
                 $round = $inName ? null : $t->round;
-                array_push($lines, ...$this->table(TableDocument::TEST_CASE_COLUMNS, $rows->map(Cells::testCase(...))->all()), ...['']);
+                $extra = Cells::extraColumns($rows);
+                array_push($lines, ...$this->table([...TableDocument::TEST_CASE_COLUMNS, ...$extra], $rows->map(fn (TestCase $t) => [...Cells::testCase($t), ...Cells::extra($t, $extra)])->all()), ...['']);
             }
 
             $folder = $this->folder($first->module);
@@ -133,14 +134,15 @@ class MarkdownExport
         foreach ($requirements->groupBy(fn (Requirement $r) => (string) $r->story?->external_code)->sortKeys() as $code => $rows) {
             $lines[] = $code === '' ? '## Chưa gắn User Story' : "## {$rows->firstOrFail()->story?->title} ({$code})";
             $lines[] = '';
-            array_push($lines, ...$this->table($columns, $rows->map(function (Requirement $r) use ($withPlatforms): array {
+            $extra = Cells::extraColumns($rows);
+            array_push($lines, ...$this->table([...$columns, ...$extra], $rows->map(function (Requirement $r) use ($withPlatforms, $extra): array {
                 $cells = Cells::requirement($r);
 
                 if ($withPlatforms) {
                     array_splice($cells, 2, 0, [implode(' · ', array_map(fn ($p) => self::PLATFORM[$p] ?? $p, $r->platforms ?? []))]);
                 }
 
-                return $cells;
+                return [...$cells, ...Cells::extra($r, $extra)];
             })->all()), ...['']);
         }
 

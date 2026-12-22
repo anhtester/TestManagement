@@ -37,7 +37,9 @@ class AssetExporter
         $this->log('test_case', $format, $cases->count(), $filters);
 
         if ($format === 'csv') {
-            return Csv::download("test_cases_{$code}.csv", TableDocument::TEST_CASE_COLUMNS, $cases->map(fn (TestCase $t) => ExcelFile::lines(Cells::testCase($t))));
+            $extra = Cells::extraColumns($cases);
+
+            return Csv::download("test_cases_{$code}.csv", [...TableDocument::TEST_CASE_COLUMNS, ...$extra], $cases->map(fn (TestCase $t) => ExcelFile::lines([...Cells::testCase($t), ...Cells::extra($t, $extra)])));
         }
 
         if ($format === 'md') {
@@ -48,7 +50,8 @@ class AssetExporter
         $files = [];
 
         foreach ($cases->groupBy(fn (TestCase $t) => $t->platform->value) as $platform => $rows) {
-            $files["test_cases_{$code}_{$platform}.xlsx"] = ExcelFile::content('TestCases', TableDocument::TEST_CASE_COLUMNS, $rows->map(Cells::testCase(...)));
+            $extra = Cells::extraColumns($rows);
+            $files["test_cases_{$code}_{$platform}.xlsx"] = ExcelFile::content('TestCases', [...TableDocument::TEST_CASE_COLUMNS, ...$extra], $rows->map(fn (TestCase $t) => [...Cells::testCase($t), ...Cells::extra($t, $extra)]));
         }
 
         return $this->download($files ?: ["test_cases_{$code}.xlsx" => ExcelFile::content('TestCases', TableDocument::TEST_CASE_COLUMNS, [])], "test_cases_{$code}");
@@ -62,12 +65,16 @@ class AssetExporter
         $code = strtolower($this->project->code);
         $this->log('requirement', $format, $requirements->count(), $filters);
 
+        $extra = Cells::extraColumns($requirements);
+        $columns = [...TableDocument::REQUIREMENT_COLUMNS, ...$extra];
+        $cells = fn (Requirement $r) => [...Cells::requirement($r, text: true), ...Cells::extra($r, $extra)];
+
         if ($format === 'csv') {
-            return Csv::download("requirements_{$code}.csv", TableDocument::REQUIREMENT_COLUMNS, $requirements->map(fn (Requirement $r) => ExcelFile::lines(Cells::requirement($r, text: true))));
+            return Csv::download("requirements_{$code}.csv", $columns, $requirements->map(fn (Requirement $r) => ExcelFile::lines($cells($r))));
         }
 
         if ($format === 'xlsx') {
-            return $this->download(["requirements_{$code}.xlsx" => ExcelFile::content('Requirements', TableDocument::REQUIREMENT_COLUMNS, $requirements->map(fn (Requirement $r) => Cells::requirement($r, text: true)))], '');
+            return $this->download(["requirements_{$code}.xlsx" => ExcelFile::content('Requirements', $columns, $requirements->map($cells))], '');
         }
 
         // không lọc gì ngoài module: xuất trọn tài liệu của module, kèm Story, AMB, RISK, nhật ký thay đổi

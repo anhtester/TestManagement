@@ -22,6 +22,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $module_id
  * @property string $req_id
  * @property RequirementStatus $status
+ * @property array<string, string>|null $extra cột tài liệu có mà hệ thống chưa biết
  * @property int $version
  * @property string|null $title
  * @property list<string>|null $platforms
@@ -31,13 +32,13 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property CarbonInterface|null $deleted_at
  * @property CarbonInterface|null $purged_at
  */
-#[Fillable(['project_id', 'module_id', 'story_id', 'req_id', 'title', 'description', 'acceptance_criteria', 'status', 'status_note', 'source', 'platforms', 'source_file'])]
+#[Fillable(['project_id', 'module_id', 'story_id', 'req_id', 'title', 'description', 'acceptance_criteria', 'status', 'status_note', 'source', 'platforms', 'source_file', 'extra'])]
 class Requirement extends Model
 {
     use HasTrash, HasVersions, LogsActivity;
 
     /** Nội dung theo dõi phiên bản */
-    public const VERSIONED_FIELDS = ['req_id', 'story_id', 'title', 'description', 'acceptance_criteria', 'status', 'status_note', 'source', 'platforms'];
+    public const VERSIONED_FIELDS = ['req_id', 'story_id', 'title', 'description', 'acceptance_criteria', 'status', 'status_note', 'source', 'platforms', 'extra'];
 
     /** Còn giữ khi xoá vĩnh viễn */
     public const PURGE_KEEP = ['req_id', 'status'];
@@ -50,6 +51,7 @@ class Requirement extends Model
         return [
             'status' => RequirementStatus::class,
             'platforms' => 'array',
+            'extra' => 'array',
             'purged_at' => 'datetime',
         ];
     }

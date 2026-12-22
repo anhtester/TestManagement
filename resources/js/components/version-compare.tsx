@@ -45,6 +45,13 @@ function toText(
         return t(value ? 'audit.value.yes' : 'audit.value.no');
     }
 
+    // cột thêm từ tài liệu: tên cột → nội dung, mỗi cột một đoạn
+    if (typeof value === 'object') {
+        return Object.entries(value)
+            .map(([k, v]) => `${k}: ${cellLines(String(v)).join('\n')}`)
+            .join('\n');
+    }
+
     const text = typeof value === 'string' ? value : JSON.stringify(value);
 
     return VALUE_PREFIX[field]

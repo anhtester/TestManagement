@@ -41,6 +41,7 @@ class PushTestcases extends TmWriteTool
                 'group_code' => $schema->string()->max(10)->nullable()->description('Short group letter, for example A.'),
                 'group_name' => $schema->string()->max(255)->nullable()->description('Name of the group, for example Input validation.'),
                 'round' => $schema->string()->enum(['V1', 'V2', 'V3', 'V4']),
+                'extra' => $schema->object()->description('Columns of the skills repo document that have no field here, as column name -> text, at most 20. Replaces the current set; leave it out to keep it.'),
             ])->withoutAdditionalProperties())->required(),
             'modules' => $this->modules($schema),
             ...$this->common($schema),

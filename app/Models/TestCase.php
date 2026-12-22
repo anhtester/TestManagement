@@ -40,6 +40,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int|null $approved_version
  * @property string|null $review_note
  * @property bool $is_deprecated
+ * @property array<string, string>|null $extra cột tài liệu có mà hệ thống chưa biết
  * @property int $version
  * @property string|null $scenario
  * @property int|null $created_by
@@ -51,7 +52,7 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Fillable([
     'project_id', 'module_id', 'tc_id', 'platform', 'group_code', 'group_name',
     'req_ids', 'risk_level', 'scenario', 'pre_condition', 'steps', 'test_data', 'expected_result',
-    'priority', 'automation', 'auto_type', 'tags', 'round', 'review_status', 'is_deprecated', 'source_file',
+    'priority', 'automation', 'auto_type', 'tags', 'round', 'review_status', 'is_deprecated', 'source_file', 'extra',
 ])]
 class TestCase extends Model
 {
@@ -59,7 +60,7 @@ class TestCase extends Model
 
     public const VERSIONED_FIELDS = [
         'tc_id', 'platform', 'group_code', 'group_name', 'req_ids', 'risk_level', 'scenario', 'pre_condition',
-        'steps', 'test_data', 'expected_result', 'priority', 'automation', 'auto_type', 'tags', 'round', 'is_deprecated',
+        'steps', 'test_data', 'expected_result', 'priority', 'automation', 'auto_type', 'tags', 'round', 'is_deprecated', 'extra',
     ];
 
     /** Đổi các trường này là đổi điều người duyệt đã đọc; đổi tag, priority, nhóm, vòng thì không phải duyệt lại */
@@ -80,6 +81,7 @@ class TestCase extends Model
             'review_status' => ReviewStatus::class,
             'req_ids' => 'array',
             'tags' => 'array',
+            'extra' => 'array',
             'is_deprecated' => 'boolean',
             'reviewed_at' => 'datetime',
             'purged_at' => 'datetime',

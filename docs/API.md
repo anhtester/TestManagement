@@ -65,6 +65,7 @@ Danh sách có `page`, `per_page` (tối đa 200); số trang nằm ở `meta`. 
 - Nhận requirement, impact report, test case, checklist, `execution_report.md`, `BUG_*.md`. Gửi test case trước các file trỏ tới TC ID (`tm sync push` tự xếp thứ tự).
 - Dòng có chuỗi trông như mật khẩu bị chặn, trừ khi mục đó đã có y nguyên trong hệ thống (người đã xác nhận khi nhập trên web).
 - Tối đa 200 file, 20 MB mỗi lần gọi.
+- Đổi định dạng tài liệu không làm hỏng việc đồng bộ: tên cột đồng nghĩa vẫn nhận, cột phụ thiếu thì giữ giá trị cũ, cột chưa biết thì giữ lại ở `extra`, giá trị chưa biết thì bỏ qua ô đó. Mỗi trường hợp có một câu trong `warnings`, không chặn gì. Danh sách cột và tên đồng nghĩa ở `config/formats.php`.
 - Trạng thái từng file: `ready` (xem trước) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
 
 ## Kéo bản sửa trên web về repo
@@ -133,7 +134,7 @@ Requirement, test case, AMB, RISK sửa trên web đi ngược về đúng dòng
 | `automation` | `yes` · `partial` · `no` |
 | `round` | `V1` · `V2` · `V3` · `V4` |
 
-Requirement còn nhận `source`, `status_note`.
+Requirement còn nhận `source`, `status_note`. Requirement và test case nhận thêm `extra`: cột riêng của tài liệu mà hệ thống chưa có trường, dạng `{"Thời lượng": "5 phút"}` (tối đa 20 cột). Gửi `extra` là thay cả bộ đang có.
 
 Cùng một lô còn nhận ba danh sách sau:
 
@@ -365,6 +366,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
       "source": "PO",
       "platforms": ["web"],
       "story": "STORY-LOGIN-01",
+      "extra": {},
       "version": 2,
       "updated_at": "2026-12-21T09:30:00+00:00"
     }
@@ -399,6 +401,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
       "group_name": "Giao diện",
       "round": "V1",
       "is_deprecated": false,
+      "extra": {},
       "review_status": "approved",
       "review_note": null,
       "approved_version": 3,

@@ -293,7 +293,7 @@ class PushService
                 ...$origin->batchAttributes(),
                 'project_id' => $project->id, 'user_id' => $owner->id, 'kind' => $kind,
                 'status' => 'pending_review', 'review_reason' => $reason,
-                'row_count' => count($plan['rows']), 'stats' => $plan['stats'], 'messages' => $plan['errors'] ?: null,
+                'row_count' => count($plan['rows']), 'stats' => $plan['stats'], 'messages' => [...$plan['errors'], ...($plan['notices'] ?? [])] ?: null,
                 'payload' => $payload,
             ]);
 

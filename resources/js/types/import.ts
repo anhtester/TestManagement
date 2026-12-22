@@ -40,6 +40,8 @@ export type FileReport = {
     stats: ImportStats;
     new_modules: string[];
     errors: string[];
+    /** Không chặn: cột lạ đã giữ, cột phụ thiếu, bảng giống dữ liệu mà không nhận ra */
+    notices: string[];
     rows: ImportRow[];
 };
 

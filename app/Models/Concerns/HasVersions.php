@@ -28,7 +28,14 @@ trait HasVersions
     /** Trống là trống: null, chuỗi rỗng và danh sách rỗng không tính là khác nhau, để file và API không đánh nhau */
     private static function sameValue(mixed $a, mixed $b): bool
     {
-        $plain = fn (mixed $value): mixed => $value === '' || $value === [] ? null : $value;
+        $plain = function (mixed $value): mixed {
+            // MySQL tự xếp lại khoá của cột JSON nên thứ tự khoá không có nghĩa
+            if (is_array($value) && ! array_is_list($value)) {
+                ksort($value);
+            }
+
+            return $value === '' || $value === [] ? null : $value;
+        };
 
         return json_encode($plain($a)) === json_encode($plain($b));
     }

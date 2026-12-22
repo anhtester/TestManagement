@@ -191,7 +191,15 @@ export default function ImportShow({
                         </div>
                     )}
                     {batch.messages.map((m) => (
-                        <p key={m} className="text-[var(--fail)]">
+                        <p
+                            key={m}
+                            className={
+                                batch.status === 'blocked' ||
+                                batch.status === 'failed'
+                                    ? 'text-[var(--fail)]'
+                                    : 'text-[var(--block)]'
+                            }
+                        >
                             {m}
                         </p>
                     ))}

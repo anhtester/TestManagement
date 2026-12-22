@@ -78,10 +78,9 @@ class ExcelDocument extends TableDocument
             if ($table === null) {
                 $headers = array_map(MarkdownTables::plain(...), array_values(array_filter($values, fn ($v) => $v !== '')));
 
-                // AMB, RISK xuất từ hệ thống: cột Mã kèm Câu hỏi hoặc Rủi ro
-                $notes = in_array('Mã', $headers, true) && array_intersect(['Câu hỏi', 'Rủi ro'], $headers) !== [];
+                $known = Columns::type($headers) !== null || in_array('TC ID', Columns::map('test_case', $headers), true) || in_array('REQ ID', Columns::map('requirement', $headers), true);
 
-                if (array_intersect(['TC ID', 'REQ ID'], $headers) === [] && ! $notes) {
+                if (! $known) {
                     $skip = true;
 
                     continue;

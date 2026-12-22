@@ -66,6 +66,32 @@ class Cells
         return [$n->code, $dash($n->title), $dash($n->description), $dash($n->mitigation)];
     }
 
+    /**
+     * Cột thêm của các dòng xuất ra, gộp mọi dòng: xuất xong nhập lại không mất cột nào.
+     *
+     * @param  iterable<Requirement|TestCase>  $rows
+     * @return list<string>
+     */
+    public static function extraColumns(iterable $rows): array
+    {
+        $names = [];
+
+        foreach ($rows as $row) {
+            $names += array_fill_keys(array_keys($row->extra ?? []), true);
+        }
+
+        return array_map(strval(...), array_keys($names));
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @return list<string>
+     */
+    public static function extra(Requirement|TestCase $row, array $columns): array
+    {
+        return array_map(fn (string $column) => (string) ($row->extra[$column] ?? ''), $columns);
+    }
+
     /** high → High */
     private static function label(?BackedEnum $value): string
     {

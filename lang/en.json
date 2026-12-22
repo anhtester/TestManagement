@@ -2978,5 +2978,13 @@
     "jobs.option.review_scope.not_approved": "Only test cases not approved yet",
     "jobs.option.open_task": "When something needs fixing",
     "jobs.option.open_task.yes": "Create a task with the list of fixes",
-    "jobs.option.open_task.no": "Only write it in the job summary"
+    "jobs.option.open_task.no": "Only write it in the job summary",
+    "ingest.near_miss": "The table on line :line looks like a :type table but lacks its key columns, so it was not imported. Columns found: :columns.",
+    "ingest.absent_columns": "The table on line :line has no columns: :columns. Existing items keep their values.",
+    "ingest.extra_columns": "The table on line :line has columns the system does not know. They are kept under Extra columns: :columns.",
+    "ingest.unknown_value": "Column \":column\" has an unknown value: :value. The field was left as it is.",
+    "ingest.kind.test_case": "test case",
+    "ingest.kind.requirement": "requirement",
+    "audit.field.extra": "Extra columns",
+    "assets.extra": "Extra columns from the document"
 }

@@ -142,12 +142,13 @@ class JsonDocument extends Document
             'platforms' => ['nullable', 'array', 'max:3'],
             'platforms.*' => ['string'],
             'story' => ['nullable', 'string', 'max:120', self::STORY_ID],
+            ...self::extraRules(),
         ]);
         $row = is_array($row) ? $row : [];
         $attributes = [];
 
         if ($error === null) {
-            $attributes = ['req_id' => $row['req_id'], ...$this->texts($row, ['title', 'description', 'acceptance_criteria', 'source', 'status_note'])];
+            $attributes = ['req_id' => $row['req_id'], ...$this->texts($row, ['title', 'description', 'acceptance_criteria', 'source', 'status_note']), ...$this->extra($row)];
 
             if (isset($row['status'])) {
                 $attributes['status'] = $this->choice(RequirementStatus::tryFrom(strtolower($row['status'])), 'status', $row['status'], $error);
@@ -186,6 +187,7 @@ class JsonDocument extends Document
             'group_code' => ['nullable', 'string', 'max:10'],
             'group_name' => ['nullable', 'string', 'max:255'],
             'round' => ['nullable', 'in:V1,V2,V3,V4'],
+            ...self::extraRules(),
         ]);
         $row = is_array($row) ? $row : [];
         $attributes = [];
@@ -194,6 +196,7 @@ class JsonDocument extends Document
             $attributes = [
                 'tc_id' => $row['tc_id'],
                 ...$this->texts($row, ['scenario', 'pre_condition', 'steps', 'test_data', 'expected_result', 'auto_type', 'group_code', 'group_name', 'round']),
+                ...$this->extra($row),
             ];
 
             foreach (['platform' => Platform::class, 'risk_level' => RiskLevel::class, 'priority' => Priority::class, 'automation' => Automation::class] as $field => $enum) {
@@ -315,6 +318,30 @@ class JsonDocument extends Document
         $error = Validator::make($row, $rules, ['code.regex' => __('ingest.story_format')], $names)->errors()->first();
 
         return $error === '' ? null : $error;
+    }
+
+    /** @return array<string, list<mixed>> */
+    private static function extraRules(): array
+    {
+        return ['extra' => ['nullable', 'array', 'max:'.config('formats.max_extra')], 'extra.*' => ['nullable', 'string', 'max:20000']];
+    }
+
+    /**
+     * Cột thêm của tài liệu: tên cột => nội dung, thay cả bộ đang có.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array{extra?: array<string, string>|null}
+     */
+    private function extra(array $row): array
+    {
+        if (! array_key_exists('extra', $row)) {
+            return [];
+        }
+
+        $extra = (array) ($row['extra'] ?? []);
+        $names = array_map(fn (int|string $name) => mb_substr(trim((string) $name), 0, 100), array_keys($extra));
+
+        return ['extra' => array_filter($this->texts(array_combine($names, $extra), array_values(array_filter($names)))) ?: null];
     }
 
     /**

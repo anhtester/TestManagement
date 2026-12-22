@@ -65,6 +65,7 @@ Lists take `page` and `per_page` (200 at most); page numbers are in `meta`. At m
 - Accepts requirements, impact reports, test cases, checklists, `execution_report.md` and `BUG_*.md`. Send test cases before the files that point to TC IDs (`tm sync push` orders them for you).
 - Rows with something that looks like a password are blocked, unless the item is already in the system unchanged (a person confirmed it when importing on the web).
 - At most 200 files and 20 MB per call.
+- Changing the document format does not break syncing: known synonyms of a column name are accepted, a missing secondary column keeps the old value, an unknown column is kept in `extra`, and an unknown value skips that cell. Each case adds a sentence to `warnings` and blocks nothing. Columns and synonyms are listed in `config/formats.php`.
 - Status of each file: `ready` (preview) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
 
 ## Pulling web edits back into the repo
@@ -133,7 +134,7 @@ Requirements, test cases, AMB and RISK edited on the web go back into the right 
 | `automation` | `yes` · `partial` · `no` |
 | `round` | `V1` · `V2` · `V3` · `V4` |
 
-Requirements also accept `source` and `status_note`.
+Requirements also accept `source`, `status_note`. Requirements and test cases also accept `extra`: columns of your document that the system has no field for, as `{"Duration": "5 minutes"}` (20 columns at most). Sending `extra` replaces the whole set.
 
 The same batch can also carry these three lists:
 
@@ -365,6 +366,7 @@ Each list shows a single sample item with made-up values. Fields without a value
       "source": "PO",
       "platforms": ["web"],
       "story": "STORY-LOGIN-01",
+      "extra": {},
       "version": 2,
       "updated_at": "2026-12-21T09:30:00+00:00"
     }
@@ -399,6 +401,7 @@ Each list shows a single sample item with made-up values. Fields without a value
       "group_name": "Layout",
       "round": "V1",
       "is_deprecated": false,
+      "extra": {},
       "review_status": "approved",
       "review_note": null,
       "approved_version": 3,

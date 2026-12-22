@@ -48,20 +48,110 @@ abstract class TableDocument extends Document
     /** @param  Table  $table */
     protected function readTable(array $table): void
     {
-        $headers = $table['headers'];
+        $type = Columns::type($table['headers']);
 
-        match (true) {
-            in_array('TC ID', $headers, true) && in_array('Test Steps', $headers, true) => $this->readTestCases($table),
-            in_array('REQ ID', $headers, true) && in_array('Acceptance Criteria', $headers, true) => $this->readRequirements($table),
-            in_array('Story ID', $headers, true) && in_array('Tên Story', $headers, true) => $this->readStories($table),
-            in_array('Câu hỏi', $headers, true) && in_array('Assumption tạm', $headers, true) => $this->readNotes($table, 'ambiguity', self::AMBIGUITY_COLUMNS),
-            in_array('Rủi ro', $headers, true) && in_array('Mitigation', $headers, true) => $this->readNotes($table, 'risk', self::RISK_COLUMNS),
-            in_array('Ngày', $headers, true) && in_array('Tóm tắt thay đổi', $headers, true) => $this->readChanges($table),
-            // Excel: sheet đã có cột mã mà thiếu cột nhận dạng thì báo, vì người dùng chủ ý nhập sheet này
-            ! $this->hasSections && in_array('TC ID', $headers, true) => $this->readTestCases($table),
-            ! $this->hasSections && in_array('REQ ID', $headers, true) => $this->readRequirements($table),
-            default => null,
+        // Excel: sheet đã có cột mã mà thiếu cột nhận dạng thì báo, vì người dùng chủ ý nhập sheet này
+        if ($type === null && ! $this->hasSections) {
+            $type = match (true) {
+                in_array('TC ID', Columns::map('test_case', $table['headers']), true) => 'test_case',
+                in_array('REQ ID', Columns::map('requirement', $table['headers']), true) => 'requirement',
+                default => null,
+            };
+        }
+
+        if ($type === null) {
+            if (($near = Columns::nearMiss($table['headers'])) !== null) {
+                $this->notices[] = Message::get('near_miss', ['line' => $table['line'], 'type' => __("ingest.kind.{$near}"), 'columns' => mb_substr(implode(', ', $table['headers']), 0, 200)]);
+            }
+
+            return;
+        }
+
+        $map = Columns::map($type, $table['headers']);
+        [$core, $other] = Columns::missing($type, array_values($map));
+
+        if ($core !== []) {
+            // sai tên cột thì báo, không đoán (docs/PLAN.md mục 2.2); tên khác cùng nghĩa khai ở config/formats.php
+            $this->errors[] = Message::get('missing_columns', ['line' => $table['line'], 'columns' => implode(', ', $core)]);
+
+            return;
+        }
+
+        if ($other !== []) {
+            $this->notices[] = Message::get('absent_columns', ['line' => $table['line'], 'columns' => implode(', ', $other)]);
+        }
+
+        $extra = array_values(array_filter(array_diff($table['headers'], array_keys($map)), fn (string $h) => $h !== '' && ! preg_match('/^#\d*$/', $h)));
+
+        if (in_array($type, ['test_case', 'requirement'], true)) {
+            $extra = array_slice($extra, 0, (int) config('formats.max_extra'));
+
+            if ($extra !== []) {
+                $this->notices[] = Message::get('extra_columns', ['line' => $table['line'], 'columns' => mb_substr(implode(', ', $extra), 0, 200)]);
+            }
+        }
+
+        foreach ($table['rows'] as $i => $row) {
+            $cells = [];
+
+            foreach ($row['cells'] as $header => $cell) {
+                $cells[$map[$header] ?? $header] = $cell;
+            }
+
+            $table['rows'][$i]['cells'] = $cells;
+        }
+
+        match ($type) {
+            'test_case' => $this->readTestCases($table, $extra),
+            'requirement' => $this->readRequirements($table, $extra),
+            'story' => $this->readStories($table),
+            'change' => $this->readChanges($table),
+            default => $this->readNotes($table, $type),
         };
+    }
+
+    /**
+     * Trường của các cột có trong bảng; cột không có thì không nói gì để giữ giá trị cũ.
+     *
+     * @param  array<string, string>  $cells
+     * @param  array<string, array{0: string, 1: callable(string): mixed}>  $fields  trường => [cột, cách đọc]
+     * @return array<string, mixed>
+     */
+    private static function pick(array $cells, array $fields): array
+    {
+        $out = [];
+
+        foreach ($fields as $field => [$column, $read]) {
+            if (isset($cells[$column])) {
+                $out[$field] = $read($cells[$column]);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Cột hệ thống chưa biết: giữ nguyên văn theo tên cột.
+     *
+     * @param  array<string, string>  $cells
+     * @param  list<string>  $columns
+     * @return array{extra?: array<string, string>|null}
+     */
+    private static function extra(array $cells, array $columns): array
+    {
+        if ($columns === []) {
+            return [];
+        }
+
+        $out = [];
+
+        foreach ($columns as $column) {
+            if (self::text($cells[$column] ?? '') !== null) {
+                $out[mb_substr($column, 0, 100)] = $cells[$column];
+            }
+        }
+
+        return ['extra' => $out ?: null];
     }
 
     /** Thư mục namespace trong đường dẫn: docs/requirements/_book-api/user/… → _book-api. Bỏ qua thư mục hệ thống. */
@@ -120,42 +210,44 @@ abstract class TableDocument extends Document
         };
     }
 
-    /** @param  Table  $table */
-    private function readTestCases(array $table): void
+    /**
+     * @param  Table  $table
+     * @param  list<string>  $extra
+     */
+    private function readTestCases(array $table, array $extra): void
     {
-        if ($this->missingColumns($table, self::TEST_CASE_COLUMNS)) {
-            return;
-        }
-
         [$groupCode, $groupName, $round] = $this->group($table['headings']);
 
         foreach ($table['rows'] as $row) {
             $c = $row['cells'];
             $id = MarkdownTables::plain($c['TC ID'] ?? '');
             $error = $row['error'];
-            $attributes = [];
+            $attributes = $warnings = [];
 
             if ($error === null) {
                 $error = $this->platform === null && $this->hasSections ? Message::get('no_platform') : null;
-                $tags = self::tags($c['Tags']);
+                $keep = fn (string $cell): string => $cell;
                 $attributes = [
                     'tc_id' => $id,
                     'platform' => $this->platform?->value,
                     'group_code' => $groupCode,
                     'group_name' => $groupName,
-                    'req_ids' => self::requirementIds($c['REQ ID']),
-                    'risk_level' => $this->choice(RiskLevel::fromLabel(MarkdownTables::plain($c['Risk Level'])), 'Risk Level', $c, $error),
-                    'scenario' => $c['Test Scenario'],
-                    'pre_condition' => $c['Pre-Condition'],
-                    'steps' => $c['Test Steps'],
-                    'test_data' => $c['Test Data'],
-                    'expected_result' => $c['Expected Result'],
-                    'priority' => $this->choice(Priority::fromLabel(MarkdownTables::plain($c['Priority'])), 'Priority', $c, $error),
-                    'automation' => $this->choice(Automation::fromLabel(MarkdownTables::plain($c['Automation'])), 'Automation', $c, $error),
-                    'auto_type' => mb_substr(MarkdownTables::plain($c['Auto Type']), 0, 10),
-                    'tags' => $tags,
                     'round' => $round,
-                    'is_deprecated' => in_array('@Deprecated', $tags, true),
+                    ...self::pick($c, [
+                        'req_ids' => ['REQ ID', self::requirementIds(...)],
+                        'scenario' => ['Test Scenario', $keep],
+                        'pre_condition' => ['Pre-Condition', $keep],
+                        'steps' => ['Test Steps', $keep],
+                        'test_data' => ['Test Data', $keep],
+                        'expected_result' => ['Expected Result', $keep],
+                        'auto_type' => ['Auto Type', fn (string $cell) => mb_substr(MarkdownTables::plain($cell), 0, 10)],
+                        'tags' => ['Tags', self::tags(...)],
+                        'is_deprecated' => ['Tags', fn (string $cell) => in_array('@Deprecated', self::tags($cell), true)],
+                    ]),
+                    ...$this->choice('risk_level', 'Risk Level', RiskLevel::fromLabel(...), $c, $warnings),
+                    ...$this->choice('priority', 'Priority', Priority::fromLabel(...), $c, $warnings),
+                    ...$this->choice('automation', 'Automation', Automation::fromLabel(...), $c, $warnings),
+                    ...self::extra($c, $extra),
                 ];
 
                 if (! preg_match('/^[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+$/', $id)) {
@@ -175,19 +267,18 @@ abstract class TableDocument extends Document
             }
 
             $this->testCases[] = [
-                ...$this->entry('test_case', $id, $row, $c['Test Scenario'] ?? '', null, $attributes, $error),
+                ...$this->entry('test_case', $id, $row, $c['Test Scenario'] ?? '', null, $attributes, $error, $warnings),
                 'required' => $this->platform === null ? ['platform'] : [],
             ];
         }
     }
 
-    /** @param  Table  $table */
-    private function readRequirements(array $table): void
+    /**
+     * @param  Table  $table
+     * @param  list<string>  $extra
+     */
+    private function readRequirements(array $table, array $extra): void
     {
-        if ($this->missingColumns($table, self::REQUIREMENT_COLUMNS)) {
-            return;
-        }
-
         $story = $this->storyInHeadings($table['headings'], $table['line']);
 
         foreach ($table['rows'] as $row) {
@@ -197,15 +288,17 @@ abstract class TableDocument extends Document
             $attributes = [];
 
             if ($error === null) {
-                $updated = trim($c['Cập nhật lần cuối']);
                 $attributes = [
                     'req_id' => $id,
                     'title' => mb_substr($c['Tên yêu cầu'], 0, 500),
-                    'description' => $c['Mô tả'],
-                    'acceptance_criteria' => $c['Acceptance Criteria'],
-                    'status' => RequirementStatus::fromCell($c['Trạng thái'])->value,
-                    'status_note' => in_array($updated, ['', '—', '-'], true) ? null : mb_substr($updated, 0, 255),
-                    'source' => $c['Nguồn'],
+                    ...self::pick($c, [
+                        'description' => ['Mô tả', fn (string $cell) => $cell],
+                        'acceptance_criteria' => ['Acceptance Criteria', fn (string $cell) => $cell],
+                        'status' => ['Trạng thái', fn (string $cell) => RequirementStatus::fromCell($cell)->value],
+                        'status_note' => ['Cập nhật lần cuối', fn (string $cell) => self::text($cell) === null ? null : mb_substr(trim($cell), 0, 255)],
+                        'source' => ['Nguồn', fn (string $cell) => $cell],
+                    ]),
+                    ...self::extra($c, $extra),
                 ];
 
                 if ($platforms = $this->platforms($c['Nền tảng'] ?? null)) {
@@ -251,29 +344,22 @@ abstract class TableDocument extends Document
         }
     }
 
-    /**
-     * @param  Table  $table
-     * @param  list<string>  $columns
-     */
-    private function readNotes(array $table, string $kind, array $columns): void
+    /** @param  Table  $table */
+    private function readNotes(array $table, string $kind): void
     {
-        if ($this->missingColumns($table, $columns)) {
-            return;
-        }
-
         $name = $kind === 'risk' ? 'Rủi ro' : 'Câu hỏi';
 
         foreach ($table['rows'] as $row) {
             $c = $row['cells'];
             $id = MarkdownTables::plain($c['Mã'] ?? '');
             $error = $row['error'];
-            $attributes = [];
+            $attributes = $warnings = [];
 
             if ($error === null) {
                 $attributes = ['kind' => $kind, 'code' => $id, 'title' => self::text($c[$name])];
                 $attributes += $kind === 'risk'
-                    ? ['description' => self::text($c['Mô tả']), 'mitigation' => self::text($c['Mitigation'])]
-                    : $this->ambiguity($c, $error);
+                    ? self::pick($c, ['description' => ['Mô tả', self::text(...)], 'mitigation' => ['Mitigation', self::text(...)]])
+                    : $this->ambiguity($c, $warnings);
 
                 if (! preg_match($kind === 'risk' ? '/^RISK(-[A-Z0-9]+)+-\d+$/' : '/^AMB(-[A-Z0-9]+)+-\d+$/', $id)) {
                     $error = Message::get('bad_note_id', ['example' => $kind === 'risk' ? 'RISK-LOGIN-01' : 'AMB-LOGIN-01']);
@@ -282,24 +368,23 @@ abstract class TableDocument extends Document
                 }
             }
 
-            $this->notes[] = $this->entry($kind, $id, $row, $c[$name] ?? '', null, $attributes, $error);
+            $this->notes[] = $this->entry($kind, $id, $row, $c[$name] ?? '', null, $attributes, $error, $warnings);
         }
     }
 
     /**
      * @param  array<string, string>  $c
-     * @return array<string, string|null>
+     * @param  list<string>  $warnings
+     * @return array<string, mixed>
      */
-    private function ambiguity(array $c, ?string &$error): array
+    private function ambiguity(array $c, array &$warnings): array
     {
-        $level = self::text($c['Mức độ']);
         // ô Trạng thái = ký hiệu (Markdown) hoặc chữ (Excel) + ghi chú; ghi chú là phần còn lại
         $status = trim((string) preg_replace(['/[❓✅⏭]\x{FE0F}?/u', '/^\s*(open|answered|skipped)\b/iu'], '', MarkdownTables::plain($c['Trạng thái'] ?? '')));
 
         return [
-            'impact' => self::text($c['Nguy cơ']),
-            'level' => $level === null ? null : $this->choice(NoteLevel::fromCell(MarkdownTables::plain($level)), 'Mức độ', $c, $error),
-            'assumption' => self::text($c['Assumption tạm']),
+            ...self::pick($c, ['impact' => ['Nguy cơ', self::text(...)], 'assumption' => ['Assumption tạm', self::text(...)]]),
+            ...$this->choice('level', 'Mức độ', NoteLevel::fromCell(...), $c, $warnings),
             // bảng không có hai cột này thì giữ câu trả lời đang có
             ...(isset($c['Trạng thái']) ? ['status' => NoteStatus::fromCell($c['Trạng thái'])->value, 'status_note' => self::text(mb_substr($status, 0, 255))] : []),
             ...(isset($c['Kết luận']) ? ['conclusion' => self::text($c['Kết luận'])] : []),
@@ -309,10 +394,6 @@ abstract class TableDocument extends Document
     /** @param  Table  $table */
     private function readChanges(array $table): void
     {
-        if ($this->missingColumns($table, self::CHANGE_COLUMNS)) {
-            return;
-        }
-
         foreach ($table['rows'] as $row) {
             $c = $row['cells'];
             $error = $row['error'];
@@ -322,10 +403,10 @@ abstract class TableDocument extends Document
                 $valid = preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', MarkdownTables::plain($c['Ngày']), $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3]);
                 $attributes = [
                     'changed_on' => $valid ? "{$m[3]}-{$m[2]}-{$m[1]}" : null,
-                    'type' => self::text(mb_substr(MarkdownTables::plain($c['Loại']), 0, 100)),
-                    'source' => self::text($c['Nguồn']),
-                    'affected_requirements' => self::text($c['REQ ảnh hưởng']),
-                    'affected_test_cases' => self::text($c['TC cần xử lý']),
+                    'type' => self::text(mb_substr(MarkdownTables::plain($c['Loại'] ?? ''), 0, 100)),
+                    'source' => self::text($c['Nguồn'] ?? ''),
+                    'affected_requirements' => self::text($c['REQ ảnh hưởng'] ?? ''),
+                    'affected_test_cases' => self::text($c['TC cần xử lý'] ?? ''),
                     'summary' => self::text($c['Tóm tắt thay đổi']),
                 ];
                 $error = match (true) {
@@ -456,41 +537,38 @@ abstract class TableDocument extends Document
     }
 
     /**
-     * Giá trị ngoài danh sách thì báo lỗi dòng, không âm thầm bỏ trống. Ô để trống thì được.
+     * Giá trị ngoài danh sách: dòng vẫn nhập, trường này không đụng tới và dòng có nhắc nhở, không âm thầm bỏ trống.
+     * Ô để trống thì xoá trống; bảng không có cột thì giữ nguyên.
      *
+     * @param  callable(string): (RiskLevel|Priority|Automation|NoteLevel|null)  $read
      * @param  array<string, string>  $cells
+     * @param  list<string>  $warnings
+     * @return array<string, string|null>
      */
-    private function choice(RiskLevel|Priority|Automation|NoteLevel|null $value, string $column, array $cells, ?string &$error): ?string
+    private function choice(string $field, string $column, callable $read, array $cells, array &$warnings): array
     {
+        if (! isset($cells[$column])) {
+            return [];
+        }
+
+        $value = $read(Columns::value($column, MarkdownTables::plain($cells[$column])));
+
         if ($value === null && self::text($cells[$column]) !== null) {
-            $error ??= Message::get('bad_value', ['column' => $column, 'value' => mb_substr($cells[$column], 0, 30)]);
+            $warnings[] = Message::get('unknown_value', ['column' => $column, 'value' => mb_substr($cells[$column], 0, 30)]);
+
+            return [];
         }
 
-        return $value?->value;
-    }
-
-    /**
-     * @param  Table  $table
-     * @param  list<string>  $columns
-     */
-    private function missingColumns(array $table, array $columns): bool
-    {
-        $missing = array_diff($columns, $table['headers']);
-
-        if ($missing !== []) {
-            // sai tên cột thì báo, không đoán (docs/PLAN.md mục 2.2)
-            $this->errors[] = Message::get('missing_columns', ['line' => $table['line'], 'columns' => implode(', ', $missing)]);
-        }
-
-        return $missing !== [];
+        return [$field => $value?->value];
     }
 
     /**
      * @param  array{line: int, repaired: bool}  $row
      * @param  array<string, mixed>  $attributes
+     * @param  list<string>  $warnings
      * @return Entry
      */
-    private function entry(string $type, string $key, array $row, string $title, ?string $story, array $attributes, ?string $error): array
+    private function entry(string $type, string $key, array $row, string $title, ?string $story, array $attributes, ?string $error, array $warnings = []): array
     {
         return [
             'type' => $type,
@@ -500,8 +578,8 @@ abstract class TableDocument extends Document
             'story' => $story,
             'attributes' => $attributes,
             'error' => $error,
-            'warnings' => $row['repaired'] ? [Message::get('repaired_pipe')] : [],
-            'required' => [], // bảng Markdown luôn đủ cột, thiếu thì đã báo lỗi ở trên
+            'warnings' => [...($row['repaired'] ? [Message::get('repaired_pipe')] : []), ...$warnings],
+            'required' => [], // thiếu cột bắt buộc thì đã báo lỗi cả bảng
         ];
     }
 }

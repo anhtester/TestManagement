@@ -657,6 +657,17 @@ export function Fact({
 }
 
 /** Một phần nội dung dài (Test Steps, Acceptance Criteria…) */
+/** Cột tài liệu có mà hệ thống chưa biết: giữ nguyên tên cột, mỗi cột một mục */
+export function ExtraSections({
+    extra,
+}: {
+    extra: Record<string, string> | null;
+}) {
+    return Object.entries(extra ?? {}).map(([name, text]) => (
+        <ContentSection key={name} label={name} text={text} />
+    ));
+}
+
 export function ContentSection({
     label,
     text,
