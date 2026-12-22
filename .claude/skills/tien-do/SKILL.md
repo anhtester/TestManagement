@@ -13,7 +13,7 @@ Nguồn tiến độ duy nhất là trang **`docs/roadmap.html`**. Dữ liệu n
 | `CURRENT` | Giai đoạn đang làm (số). Chuyển giai đoạn thì sửa ở đây |
 | `PHASES` | 8 giai đoạn (0–7) theo mục 10 của `docs/PLAN.md` |
 | `GROUPS` | "Chuẩn bị" và 13 hạng mục chức năng theo mục 4 của plan (hạng mục 13 "Quản lý công việc" thêm 21-12-2026, nằm cuối mảng) |
-| `ITEMS` | Từng việc: `p` giai đoạn, `g` hạng mục, `s` trạng thái (`done` · `doing` · `todo` · `drop` = đã bỏ, không tính vào số việc), `d` ngày xong, `t` tên việc, `n` ghi chú, `l` link |
+| `ITEMS` | Từng việc (STT = vị trí trong mảng): `p` giai đoạn, `g` hạng mục, `s` trạng thái (`done` · `doing` · `todo` · `drop` = đã bỏ, không tính vào số việc), `d` ngày xong, `t` tên việc, `n` ghi chú, `l` link |
 | `LOG` | Nhật ký cập nhật, mỗi dòng một mốc, cũ trước mới sau |
 
 Bản cũ trên claude.ai (<https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>) **không cập nhật nữa** từ 21-12-2026.
@@ -33,7 +33,7 @@ Bản cũ trên claude.ai (<https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>) 
 
 Người dùng muốn trang luôn phản ánh đúng việc đang làm. Cập nhật **ngay khi bắt đầu một việc** (`s:'doing'`) và **ngay khi xong** (`s:'done'`, `d:` ngày hôm nay), không đợi cuối phiên.
 
-1. Sửa `ITEMS`: đổi `s`, thêm `d` khi xong. Việc mới phát sinh thì thêm dòng đúng giai đoạn và hạng mục; việc plan chưa xếp giai đoạn thì ghi `n:'Tạm xếp'`. Không xoá việc đã có; việc bỏ thì đặt `s:'drop'` và ghi lý do vào `n`.
+1. Sửa `ITEMS`: đổi `s`, thêm `d` khi xong. Việc mới phát sinh thì thêm dòng với `p` / `g` đúng giai đoạn và hạng mục, **luôn thêm vào cuối mảng** `ITEMS`: STT hiện trên trang (`#12`) là vị trí trong mảng, người dùng dùng số này để trao đổi (yêu cầu 23-12-2026), chèn giữa sẽ làm lệch số. Việc plan chưa xếp giai đoạn thì ghi `n:'Tạm xếp'`. Không xoá việc đã có; việc bỏ thì đặt `s:'drop'` và ghi lý do vào `n`.
 2. Thêm một dòng vào cuối `LOG` (kèm mã commit nếu đã có) và sửa `UPDATED`.
 3. Nếu giai đoạn đổi hoặc đã có mã nguồn, sửa câu "Chưa có mã nguồn" trong `$('lead')` và dòng trạng thái đầu `docs/PLAN.md`, `README.md`.
 4. Kiểm tra bằng Playwright theo rule `giao-dien`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền (Playwright chặn `file://`), mở `http://127.0.0.1:8765/docs/roadmap.html`, maximize, xem cả sáng và tối. Không có lỗi script nào trong console.

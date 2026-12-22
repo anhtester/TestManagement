@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#F6F6F8,#0D0D10);--surface:light-dark(#FFFFFF,#16161B);--hover:light-dark(#EDEDF1,#22222A);--border:light-dark(#E3E3E8,#2B2B34);
 --text:light-dark(#17171C,#EDEDF1);--muted:light-dark(#5C5C68,#A3A3AF);--accent:light-dark(#4338CA,#A5B4FC);--accent-bg:light-dark(#ECEDFE,#232552);--solid:light-dark(#4338CA,#4F46E5);
---pass:light-dark(#166534,#86EFAC);--pass-bg:light-dark(#E3F4E8,#11301E);--skip-bg:light-dark(#ECECF0,#26262D);--bar-done:light-dark(#0AAC23,#22C55E);--bar-doing:light-dark(#F59E0B,#FBBF24);--doing:light-dark(#B45309,#FCD34D)}
+--pass:light-dark(#166534,#86EFAC);--pass-bg:light-dark(#E3F4E8,#11301E);--skip-bg:light-dark(#ECECF0,#26262D);--bar-done:light-dark(#0AAC23,#22C55E);--bar-doing:light-dark(#F59E0B,#FBBF24);--doing:light-dark(#B45309,#FCD34D);--todo:light-dark(#1D4ED8,#93C5FD);--drop:light-dark(#B91C1C,#FCA5A5)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
@@ -31,7 +31,7 @@ h1{font-size:clamp(34px,4.2vw,48px);line-height:1.08}
 .fig.pct b{color:var(--accent)}.fig.pct span::before{background:var(--accent)}
 .fig.done b{color:var(--pass)}.fig.done span::before{background:var(--bar-done)}
 .fig.doing b{color:var(--doing)}.fig.doing span::before{background:var(--bar-doing)}
-.fig.todo b{color:var(--muted)}.fig.todo span::before{background:var(--skip-bg);box-shadow:inset 0 0 0 1px var(--muted)}
+.fig.todo b{color:var(--todo)}.fig.todo span::before{background:var(--skip-bg);box-shadow:inset 0 0 0 1.5px var(--todo)}
 .phases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0 0}
 @media(max-width:980px){.phases{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -76,12 +76,14 @@ h1{font-size:clamp(34px,4.2vw,48px);line-height:1.08}
 .group[open] .chev{transform:rotate(90deg)}
 @media(prefers-reduced-motion:reduce){.chev{transition:none}}
 .items{list-style:none;margin:0;padding:0}
-.items li{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:10px 18px;border-top:1px solid var(--border)}
+.items li{display:grid;grid-template-columns:3.2em 150px minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding:10px 18px;border-top:1px solid var(--border)}
 .items li:first-child{border-top:0}
-@media(max-width:600px){.items li{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.items li{grid-template-columns:auto minmax(0,1fr)}.items li .it,.items li .meta{grid-column:1/-1}}
+/* STT cố định của từng việc (người dùng yêu cầu 23-12-2026: "đánh STT vào để dễ trao đổi") */
+.no{color:var(--muted);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .st{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:500;white-space:nowrap}
 .st svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.st.done{color:var(--pass)}.st.doing{color:var(--doing)}.st.todo{color:var(--muted)}.st.drop{color:var(--muted)}
+.st.done{color:var(--pass)}.st.doing{color:var(--doing)}.st.todo{color:var(--todo)}.st.drop{color:var(--drop)}
 .items li:has(.st.drop) .it{color:var(--muted)}
 .it{font-size:18px;line-height:1.5}.it small{display:block;margin-top:2px;color:var(--muted);font-size:16px}
 .meta{color:var(--muted);font-size:16px;text-align:right;white-space:nowrap}
@@ -92,6 +94,8 @@ h1{font-size:clamp(34px,4.2vw,48px);line-height:1.08}
 .log li{display:grid;grid-template-columns:130px minmax(0,1fr);font-size:18px;gap:12px;padding:8px 0;border-top:1px solid var(--border)}
 .log li:first-child{border-top:0}
 .log time{color:var(--muted);font-size:16px}
+.log li span,.it{overflow-wrap:anywhere}
+@media(max-width:600px){.log li{grid-template-columns:minmax(0,1fr);gap:2px}}
 h2.sec{font-size:28px;margin:40px 0 4px}
 .note{color:var(--muted);font-size:16px;margin:0}
 code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
@@ -132,7 +136,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 <button type="button" id="x-close">Thu gọn hết</button>
 </div>
 <label for="q" style="position:absolute;left:-9999px">Tìm việc</label>
-<input class="search" id="q" type="search" placeholder="Tìm việc, ví dụ: MCP, bug, sáng tối">
+<input class="search" id="q" type="search" placeholder="Tìm việc hoặc số, ví dụ: MCP, #12">
 </div>
 
 <div id="list"></div>
@@ -317,6 +321,8 @@ const ITEMS=[
 {p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng hỏi 22-12-2026: MCP đã đủ action cho AI chưa. Rà theo quy trình của repo skills, REST và ma trận quyền: thêm 8 công cụ (36 tổng). Bộ test, mốc release ghi theo lô, hoàn tác được; checklist, impact report, bug đi qua tm_push_files cùng bộ đọc màn Nhập. Cố ý không có: job runner (REST), duyệt / hoàn tác / phục hồi, token, go / no-go, upload automation (CI qua REST). Đã thử thật bằng Claude Code (haiku) trên app SQLite tạm: 10 bước đều đạt',t:'MCP đủ quy trình: tm_get_suite, tm_save_suite, tm_save_milestone, tm_get_checklist, tm_get_change_request, tm_get_report, tm_get_history, tm_push_files; tm_create_run nhận suite, milestone'},
 {p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026. JSON mẫu cho mọi lệnh đọc; file OpenAPI song ngữ tải từ trang Hướng dẫn; thêm GET ticket-options (cột Kanban, thành viên, nhãn) mà trước đó chỉ MCP có. Test đối chiếu tài liệu với route và dữ liệu trả về thật',t:'Tài liệu REST API đủ để đưa cho bên khác dùng: JSON mẫu, OpenAPI'}
 ];
+// STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
+ITEMS.forEach((i,k)=>{i.no=k+1});
 
 const LOG=[
 {d:'20-12-2026',t:'Lập kế hoạch tổng thể (commit addc6b4)'},
@@ -440,8 +446,8 @@ try{const raw=localStorage.getItem(KEY);if(raw)opened=new Set(JSON.parse(raw))}c
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...opened]))}catch(e){}};
 const auto=()=>filter!=='all'||!!q;
 let ids=[];
-const row=(i,showPhase)=>`<li><span class="st ${i.s}">${ICON[i.s]}${LABEL[i.s]}</span><span class="it">${i.l?`<a href="${esc(i.l)}">${esc(i.t)}</a>`:esc(i.t)}<small>${showPhase?'Giai đoạn '+i.p+' · '+esc(PHASES[i.p].name):esc(GROUPS[i.g])}${i.n?' · '+esc(i.n):''}</small></span><span class="meta">${i.d?esc(i.d):''}</span></li>`;
-const match=i=>(filter==='all'||i.s===filter)&&(!q||i.t.toLowerCase().includes(q)||GROUPS[i.g].toLowerCase().includes(q));
+const row=(i,showPhase)=>`<li><span class="no">#${i.no}</span><span class="st ${i.s}">${ICON[i.s]}${LABEL[i.s]}</span><span class="it">${i.l?`<a href="${esc(i.l)}">${esc(i.t)}</a>`:esc(i.t)}<small>${showPhase?'Giai đoạn '+i.p+' · '+esc(PHASES[i.p].name):esc(GROUPS[i.g])}${i.n?' · '+esc(i.n):''}</small></span><span class="meta">${i.d?esc(i.d):''}</span></li>`;
+const match=i=>(filter==='all'||i.s===filter)&&(!q||(/^#?\d+$/.test(q)?i.no===+q.replace('#',''):i.t.toLowerCase().includes(q)||GROUPS[i.g].toLowerCase().includes(q)));
 
 function render(){
 const sets=view==='phase'
@@ -464,7 +470,7 @@ $('x-close').onclick=()=>{ids.forEach(i=>opened.delete(i));save();if(auto()){fil
 $('phases').addEventListener('click',e=>{const a=e.target.closest('a.ph');if(!a)return;if(view!=='phase'){view='phase';press(['v-phase','v-group'],'v-phase')}opened.add(a.getAttribute('href').slice(1));save();render()});
 render();
 
-addEventListener('claude:export',e=>e.detail.setRows('#list',ITEMS.map(i=>({'Giai đoạn':`${i.p} · ${PHASES[i.p].name}`,'Hạng mục':GROUPS[i.g],'Việc':i.t,'Trạng thái':LABEL[i.s],'Ngày xong':i.d||'','Ghi chú':i.n||''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#list',ITEMS.map(i=>({'STT':i.no,'Giai đoạn':`${i.p} · ${PHASES[i.p].name}`,'Hạng mục':GROUPS[i.g],'Việc':i.t,'Trạng thái':LABEL[i.s],'Ngày xong':i.d||'','Ghi chú':i.n||''}))));
 }
 </script>
 </body>
