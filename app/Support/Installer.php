@@ -157,10 +157,10 @@ class Installer
 
     private static function phpBinary(): string
     {
-        $binary = PHP_BINARY;
+        $name = basename(PHP_BINARY); // có máy PHP_BINARY để trống
 
         // PHP chạy dạng FPM / LiteSpeed thì PHP_BINARY là trình chạy web, không gọi được từ cron
-        return $binary === '' || preg_match('/(fpm|lsphp|httpd|apache)/i', basename($binary)) ? 'php' : $binary;
+        return $name === '' || preg_match('/(fpm|lsphp|httpd|apache)/i', $name) ? 'php' : PHP_BINARY;
     }
 
     private static function bytes(string $size): int

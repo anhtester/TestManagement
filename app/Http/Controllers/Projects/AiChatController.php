@@ -159,7 +159,7 @@ class AiChatController extends Controller
             'synced_at' => $chat->synced_at?->toIso8601String(),
             'messages' => $messages->map(fn (AiChatMessage $m) => [
                 'id' => $m->id,
-                'author' => $m->user?->name ?? $m->author,
+                'author' => $m->user->name ?? $m->author,
                 'login' => $m->author,
                 'avatar' => $m->user?->avatar,
                 'is_bot' => $m->is_bot,

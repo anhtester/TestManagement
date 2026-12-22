@@ -166,7 +166,11 @@ class ChatService
     public function close(AiChat $chat, User $user): void
     {
         $setting = $this->setting($chat->project);
-        $this->call(fn () => $this->client($setting->token)->close($chat->repo, $chat->issue_number));
+        $this->call(function () use ($setting, $chat): array {
+            $this->client($setting->token)->close($chat->repo, $chat->issue_number);
+
+            return [];
+        });
         $chat->update(['state' => 'closed']);
         $this->log($chat, $user, 'chat_closed', ['issue' => $chat->issue_number]);
     }
@@ -315,7 +319,7 @@ class ChatService
     private function call(callable $call): array
     {
         try {
-            return (array) ($call() ?? []);
+            return $call();
         } catch (GitHubError $e) {
             throw ValidationException::withMessages(['body' => __('ai_chat.error.'.$e->reason)]);
         }
@@ -332,11 +336,11 @@ class ChatService
         $base = preg_quote(rtrim((string) config('services.github.web'), '/').'/'.$repo, '~');
 
         if (preg_match_all("~{$base}/(?:pull/\d+|compare/[^\s)\]\"'<>]+)~", $body, $m)) {
-            $links['pr_url'] = end($m[0]);
+            $links['pr_url'] = $m[0][count($m[0]) - 1];
         }
 
         if (preg_match_all("~{$base}/tree/[^\s)\]\"'<>]+~", $body, $m)) {
-            $links['branch_url'] = end($m[0]);
+            $links['branch_url'] = $m[0][count($m[0]) - 1];
         }
 
         return $links;

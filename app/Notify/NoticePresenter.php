@@ -106,7 +106,10 @@ final class NoticePresenter
             'actor' => (string) $row['actor'], 'key' => $row['key'], 'count' => (string) ($row['count'] ?? ''), 'status' => (string) $status,
         ]);
 
-        return ['text' => $text, 'key' => $row['key'], 'title' => $row['title'], 'url' => url($row['url']), 'kind' => $row['kind']];
+        return [
+            'text' => is_string($text) ? $text : '', 'key' => (string) $row['key'], 'title' => $row['title'] === null ? null : (string) $row['title'],
+            'url' => url()->to((string) $row['url']), 'kind' => (string) $row['kind'],
+        ];
     }
 
     /**

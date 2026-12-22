@@ -64,7 +64,7 @@ class TestSuite extends Model
     /**
      * Ghi nhật ký đổi danh sách test case, kèm TC ID để Lịch sử đọc được đã thêm, bỏ những gì.
      *
-     * @param  array{attached: list<int|string>, detached: list<int|string>}  $changes  kết quả sync()
+     * @param  array{attached: array<int|string>, detached: array<int|string>, ...}  $changes  kết quả sync()
      */
     public function logCasesChanged(User $user, array $changes): void
     {

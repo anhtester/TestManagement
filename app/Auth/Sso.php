@@ -6,6 +6,7 @@ use App\Models\SocialAccount;
 use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Support\Str;
+use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Contracts\User as SocialUser;
 use Laravel\Socialite\Facades\Socialite;
@@ -21,7 +22,11 @@ final class Sso
 {
     public const PROVIDERS = ['google', 'github'];
 
-    /** Nhà cung cấp đang bật và đã có đủ Client ID / Secret: hiện nút ở trang đăng nhập */
+    /**
+     * Nhà cung cấp đang bật và đã có đủ Client ID / Secret: hiện nút ở trang đăng nhập
+     *
+     * @return list<string>
+     */
     public static function enabled(): array
     {
         return array_values(array_filter(self::PROVIDERS, fn (string $p) => self::on($p)));
@@ -64,20 +69,29 @@ final class Sso
             return null;
         }
 
-        if ($provider === 'google' && ($social->getRaw()['email_verified'] ?? false) !== true) {
+        // không đọc được dữ liệu gốc thì coi như chưa xác minh
+        if ($provider === 'google' && (! $social instanceof AbstractUser || ($social->getRaw()['email_verified'] ?? false) !== true)) {
             return null;
         }
 
         return Str::lower(trim($email));
     }
 
-    /** Tên miền email được tự tạo tài khoản khi đăng nhập lần đầu, VD ["tpone.group"]; trống là không tự tạo */
+    /**
+     * Tên miền email được tự tạo tài khoản khi đăng nhập lần đầu, VD ["tpone.group"]; trống là không tự tạo
+     *
+     * @return list<string>
+     */
     public static function domains(): array
     {
         return self::normalizeDomains((string) SystemSetting::get('sso.domains', ''));
     }
 
-    /** "@tpone.group, example.com" → ["tpone.group", "example.com"] */
+    /**
+     * "@tpone.group, example.com" → ["tpone.group", "example.com"]
+     *
+     * @return list<string>
+     */
     public static function normalizeDomains(string $raw): array
     {
         $parts = array_map(fn (string $d) => Str::lower(trim($d, " \t\n\r@")), preg_split('/[\s,;]+/', $raw) ?: []);

@@ -49,6 +49,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $two_factor_confirmed_at
  * @property array<string, string>|null $preferences
  * @property list<string>|null $muted_notifications loại thông báo đã tắt
+ * @property array{seen?: array<string, string>}|null $onboarding tour đã xem
+ * @property array<string, array{on?: bool, kinds?: list<string>}>|null $channel_prefs kênh nhận thông báo ngoài app
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

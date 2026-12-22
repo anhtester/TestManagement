@@ -11,6 +11,7 @@ use App\Models\TestCase;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -133,7 +134,7 @@ class PullService
     {
         /** @var class-string<Model> $class */
         $class = self::TYPES[$type][0];
-        $query = $class::withTrashed()->where('project_id', $project->id)->whereNull('purged_at')->with('module');
+        $query = $class::query()->withoutGlobalScope(SoftDeletingScope::class)->where('project_id', $project->id)->whereNull('purged_at')->with('module');
 
         return $class === ModuleNote::class ? $query->where('kind', $type) : $query;
     }
@@ -180,9 +181,8 @@ class PullService
      * File chứa mục: file nhập gần nhất; mục tạo trên web thì nằm cùng file với mục cùng module, cùng nền tảng có mã lớn
      * nhất (repo skills hay chia test case thành nhiều file parts/), không có thì đúng chỗ của Xuất Markdown.
      */
-    private function fileOf(Project $project, string $type, Model $model): string
+    private function fileOf(Project $project, string $type, TestCase|Requirement|ModuleNote $model): string
     {
-        /** @var TestCase|Requirement|ModuleNote $model */
         $source = (string) $model->getAttribute('source_file');
 
         if (str_starts_with($source, 'docs/')) {
@@ -190,8 +190,9 @@ class PullService
         }
 
         $code = self::TYPES[$type][1];
+        $platform = $model instanceof TestCase ? $model->platform->value : null;
         $sibling = $this->query($project, $type)->whereNull('deleted_at')->where('module_id', $model->module_id)->where('source_file', 'like', 'docs/%')
-            ->when($model instanceof TestCase, fn ($q) => $q->where('platform', $model->platform->value))
+            ->when($platform !== null, fn ($q) => $q->where('platform', $platform))
             ->when($model instanceof Requirement, fn ($q) => $q->where('platforms', json_encode($model->platforms ?? [])))
             ->orderByRaw("length({$code}) desc")->orderByDesc($code)->value('source_file');
 
@@ -231,6 +232,7 @@ class PullService
         foreach ($items as $item) {
             $model = $this->query($project, $item['type'])->where(self::TYPES[$item['type']][1], $item['key'])->firstOrFail();
             $entry = $entries[$item['type'].'|'.$item['key']] ?? null;
+            assert($model instanceof TestCase || $model instanceof Requirement || $model instanceof ModuleNote);
             $current = $this->cells($item['type'], $model, null);
             [$result, $message] = $this->decide($model, $item, $entry, $theirs);
 
@@ -238,7 +240,7 @@ class PullService
                 $edits[] = ['line' => $entry['line'], 'remove' => true];
             } elseif ($result === 'updated') {
                 $table = $this->tableAt($tables, $entry['line']);
-                $row = $table['rows'][array_search($entry['line'], array_column($table['rows'], 'line'), true)];
+                $row = $table['rows'][(int) array_search($entry['line'], array_column($table['rows'], 'line'), true)]; // tableAt() đã chắc là có dòng này
                 $base = ($snapshot = $model->fileBase()) === null ? [] : $this->cells($item['type'], $model, $snapshot);
                 $cells = [];
 
@@ -344,16 +346,15 @@ class PullService
      * @param  array<string, mixed>|null  $snapshot
      * @return array<string, string>
      */
-    private function cells(string $type, Model $model, ?array $snapshot): array
+    private function cells(string $type, TestCase|Requirement|ModuleNote $model, ?array $snapshot): array
     {
-        /** @var TestCase|Requirement|ModuleNote $m */
         $m = $snapshot === null ? $model : (clone $model)->fill(array_intersect_key($snapshot, array_flip($model::VERSIONED_FIELDS)));
-        $cells = match ($type) {
-            'test_case' => array_combine(TableDocument::TEST_CASE_COLUMNS, Cells::testCase($m)),
-            'requirement' => array_combine(TableDocument::REQUIREMENT_COLUMNS, Cells::requirement($m)) + [
+        $cells = match (true) {
+            $m instanceof TestCase => array_combine(TableDocument::TEST_CASE_COLUMNS, Cells::testCase($m)),
+            $m instanceof Requirement => array_combine(TableDocument::REQUIREMENT_COLUMNS, Cells::requirement($m)) + [
                 'Nền tảng' => implode(' · ', array_map(fn ($p) => ['web' => 'Web', 'mobile' => 'Mobile', 'api' => 'API'][$p] ?? $p, $m->platforms ?? [])),
             ],
-            'ambiguity' => array_combine(TableDocument::AMBIGUITY_ALL_COLUMNS, Cells::ambiguity($m)),
+            $type === 'ambiguity' => array_combine(TableDocument::AMBIGUITY_ALL_COLUMNS, Cells::ambiguity($m)),
             default => array_combine(TableDocument::RISK_COLUMNS, Cells::risk($m)),
         };
 

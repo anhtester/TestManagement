@@ -23,7 +23,9 @@ class Telegram
     /** @return array{id: int, username: string, first_name?: string} */
     public function me(): array
     {
-        return $this->call('getMe');
+        $me = $this->call('getMe');
+
+        return ['id' => (int) ($me['id'] ?? 0), 'username' => (string) ($me['username'] ?? ''), 'first_name' => (string) ($me['first_name'] ?? '')];
     }
 
     public function send(string $chatId, string $html): void
@@ -39,7 +41,7 @@ class Telegram
     /** @return list<array<string, mixed>> */
     public function updates(int $offset): array
     {
-        return $this->call('getUpdates', ['offset' => $offset, 'timeout' => 0, 'allowed_updates' => ['message']]);
+        return array_values($this->call('getUpdates', ['offset' => $offset, 'timeout' => 0, 'allowed_updates' => ['message']]));
     }
 
     /**
