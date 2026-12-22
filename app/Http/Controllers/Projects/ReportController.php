@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\RunEnvironment;
 use App\Models\TestRun;
+use App\Reports\BugSummary;
 use App\Reports\DefectTrends;
 use App\Reports\ReleaseRisk;
 use App\Reports\RunComparison;
@@ -126,6 +127,20 @@ class ReportController extends PlanController
                 ->map(fn (TestRun $r) => ['value' => $r->setRelation('project', $project)->key(),
                     // tên tạo theo cấu hình đã có môi trường thì không ghi lặp
                     'label' => $r->key().' · '.$r->name.($r->environment && ! str_contains((string) $r->name, $r->environment) ? " · {$r->environment}" : '')])->all(),
+        ]);
+    }
+
+    /** Tổng hợp bug (đợt 5): theo module, mức độ, trạng thái, người phụ trách, test case hoặc requirement */
+    public function bugs(Request $request, Project $project): Response
+    {
+        $this->authorizeReports($project);
+        $data = $request->validate(['by' => ['nullable', Rule::in(BugSummary::BY)], 'state' => ['nullable', Rule::in(['all'])]]);
+        $by = $data['by'] ?? 'module';
+        $state = $data['state'] ?? '';
+
+        return Inertia::render('projects/reports/bugs', [
+            ...$this->shared($request, $project), 'by' => $by, 'state' => $state, 'listed' => BugSummary::LISTED,
+            ...BugSummary::build($project, $by, $state !== 'all'),
         ]);
     }
 

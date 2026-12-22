@@ -12,11 +12,13 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase as TestCaseModel;
 use App\Models\User;
+use App\Models\WorkItem;
 use App\Reports\DefectTrends;
 use App\Reports\ReleaseRisk;
 use App\Reports\TestTrends;
 use App\Reports\Traceability;
 use App\TestRuns\TestRunService;
+use App\WorkItems\Statuses;
 use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\ProjectFixtures;
@@ -120,6 +122,26 @@ class ReportTest extends TestCase
             ->where('rows.0', ['key' => 'CRM_LOGIN_TC_001', 'title' => 'Kịch bản 1', 'module' => 'LOGIN', 'a' => 'pass', 'b' => 'fail', 'change' => 'regressed'])
             ->where('rows.2.a', false));
         $this->get('/projects/CRM/reports/compare?a=CRM-R2&b=1')->assertInertia(fn ($p) => $p->where('counts.only_a', 1)->where('counts.fixed', 1));
+    }
+
+    /** Đợt 5: tổng hợp bug theo nhóm */
+    public function test_bug_summary_groups_by_module_severity_and_requirement()
+    {
+        $this->bug(['severity' => 'critical', 'test_case_id' => $this->ids[1]]);
+        $this->bug(['severity' => 'major', 'test_case_id' => $this->ids[2]]);
+        $this->bug(['severity' => 'minor', 'test_case_id' => $this->ids[3]]);
+        WorkItem::query()->where('number', 3)->update(['status' => Statuses::for($this->project)->closed()]);
+        $page = fn (string $query) => $this->actingAs($this->qa)->get("/projects/CRM/reports/bugs{$query}")->viewData('page')['props'];
+
+        $module = $page('');
+        $this->assertSame(['total' => 3, 'open' => 2, 'closed' => 1], array_intersect_key($module['totals'], ['total' => 1, 'open' => 1, 'closed' => 1]));
+        $this->assertSame([['LOGIN', 2, 1, 1]], array_map(fn ($g) => [$g['key'], $g['open'], $g['severity']['critical'], $g['severity']['major']], $module['groups']));
+
+        $this->assertSame(['critical', 'major', 'minor'], array_column($page('?by=severity&state=all')['groups'], 'key'));
+        // bug của TC_002, TC_003 cùng truy về REQ-LOGIN-02
+        $requirements = $page('?by=requirement&state=all')['groups'];
+        $this->assertSame([['REQ-LOGIN-02', 2, 1], ['REQ-LOGIN-01', 1, 1]], array_map(fn ($g) => [$g['key'], $g['total'], $g['open']], $requirements));
+        $this->get('/projects/CRM/reports/bugs?by=khac')->assertSessionHasErrors('by');
     }
 
     public function test_coverage_levels_follow_the_skills_repo()

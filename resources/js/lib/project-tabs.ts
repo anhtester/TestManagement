@@ -1,6 +1,7 @@
 import {
     Activity,
     BadgeCheck,
+    Bug,
     Bot,
     ChartColumn,
     CircleHelp,
@@ -192,6 +193,7 @@ export function reportPages(code: string): ProjectPage[] {
             label: 'reports.compare',
             icon: GitCompareArrows,
         },
+        { href: `${base}/bugs`, label: 'reports.bugs', icon: Bug },
     ];
 }
 
