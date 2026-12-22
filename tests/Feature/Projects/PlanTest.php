@@ -19,6 +19,7 @@ use App\Reports\ReleaseReport;
 use App\TestRuns\TestRunService;
 use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
@@ -134,6 +135,16 @@ class PlanTest extends TestCase
         $m = Milestone::sole();
         $this->assertSame(['conditional', 'done', $this->pm->id, 'conditional'], [$m->decision, $m->status, $m->decided_by, $m->decision_snapshot['recommendation'] ?? null]);
         $this->get('/projects/CRM/audit')->assertInertia(fn ($p) => $p->has('logs.data.0'));
+
+        // xuất báo cáo theo khung báo cáo tổng hợp của repo skills
+        $file = $this->actingAs($this->qa)->get("{$url}/report.md")->assertOk()->assertHeader('Content-Type', 'text/markdown; charset=UTF-8');
+        $this->assertStringContainsString('attachment; filename="test_summary_release_2.0_', (string) $file->headers->get('Content-Disposition'));
+        $md = $file->getContent();
+        $this->assertStringContainsString('> ## 🟡 GO CÓ ĐIỀU KIỆN', $md);
+        $this->assertStringContainsString('Quyết định của PM: **🟡 GO CÓ ĐIỀU KIỆN**', $md);
+        $this->assertStringContainsString('🟡 Ngoại lệ đã duyệt — Lỗi hiển thị, sửa ở bản sau', $md);
+        $this->assertMatchesRegularExpression('/\| \*\*Tổng\*\* \| \| \*\*3\*\* \| \*\*2\*\* \| \*\*1\*\* \|/u', $md);
+        $this->assertSame(1, DB::table('activity_log')->where('log_name', 'milestone')->where('event', 'exported')->count());
     }
 
     public function test_changing_criteria_after_the_start_is_flagged()

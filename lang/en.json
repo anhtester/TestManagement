@@ -2173,5 +2173,7 @@
     "reports.why.flip": "+10 flips Pass ↔ Fail",
     "reports.why.blocked": "+8 blocked last time",
     "reports.why.fixed_pending": "+25 fixed bug waiting for retest",
-    "reports.why.open_bug": "−15 open bug not fixed yet: running again adds nothing"
+    "reports.why.open_bug": "−15 open bug not fixed yet: running again adds nothing",
+    "plans.export": "Export report",
+    "plans.export_help": "Download a Markdown file in the skills repo test summary report format"
 }

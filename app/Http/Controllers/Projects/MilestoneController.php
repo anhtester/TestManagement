@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Projects;
 
 use App\Enums\Platform;
+use App\Export\ReleaseReportMarkdown;
 use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
@@ -18,6 +19,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** Mốc release kèm test plan: phạm vi, tiêu chí exit chốt trước, ngoại lệ, quyết định go / no-go (docs/PLAN.md mục 4, hạng mục 5). */
 class MilestoneController extends PlanController
@@ -71,6 +73,20 @@ class MilestoneController extends PlanController
         $this->toast('plans.toast.saved', ['name' => $milestone->name]);
 
         return redirect("/projects/{$project->code}/plans/{$milestone->slug}");
+    }
+
+    /** Báo cáo go / no-go ra file Markdown theo khung báo cáo tổng hợp của repo skills; ghi nhật ký như mọi lần xuất */
+    public function export(Request $request, Project $project, string $slug): HttpResponse
+    {
+        $this->authorize('viewRuns', $project);
+        $m = $this->find($project, $slug);
+        $markdown = ReleaseReportMarkdown::render($project, $m, ReleaseReport::build($project, $m));
+        activity('milestone')->causedBy($request->user())->performedOn($m)->event('exported')->withProperties(['format' => 'md'])->log('exported');
+
+        return response($markdown, 200, [
+            'Content-Type' => 'text/markdown; charset=UTF-8', 'Cache-Control' => 'no-store',
+            'Content-Disposition' => 'attachment; filename="test_summary_'.$m->slug.'_'.now()->format('Ymd').'.md"',
+        ]);
     }
 
     public function show(Request $request, Project $project, string $slug): Response

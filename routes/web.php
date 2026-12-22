@@ -145,6 +145,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('', [MilestoneController::class, 'index'])->name('index');
             Route::get('new', [MilestoneController::class, 'create'])->name('create');
             Route::post('', [MilestoneController::class, 'store'])->name('store');
+            Route::get('{slug}/report.md', [MilestoneController::class, 'export'])->middleware('throttle:20,1')->name('export');
             Route::get('{slug}', [MilestoneController::class, 'show'])->name('show');
             Route::get('{slug}/edit', [MilestoneController::class, 'edit'])->name('edit');
             Route::patch('{slug}', [MilestoneController::class, 'update'])->name('update');

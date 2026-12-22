@@ -56,7 +56,7 @@ class AuditTrail
             'run_assigned', 'run_cases_added', 'run_case_removed',
         ],
         'automation_run' => ['created', 'updated', 'deleted', 'restored'],
-        'milestone' => ['created', 'updated', 'deleted', 'restored', 'criterion_waive', 'criterion_unwaive', 'criterion_met', 'criterion_not_met', 'criterion_pending'],
+        'milestone' => ['created', 'updated', 'deleted', 'restored', 'criterion_waive', 'criterion_unwaive', 'criterion_met', 'criterion_not_met', 'criterion_pending', 'exported'],
         'test_suite' => ['created', 'updated', 'deleted', 'restored', 'suite_cases_changed'],
         'checklist' => ['created', 'updated', 'deleted', 'restored', 'checklist_started', 'checklist_finished'],
         'change_request' => ['created', 'updated', 'deleted', 'restored', 'impact_resolved'],

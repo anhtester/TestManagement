@@ -14,7 +14,7 @@ Làm ngày 22-12-2026, người dùng chỉ nói "Làm tiếp giai đoạn 6 đi
 - RTM dùng **6 mức độ phủ** của repo skills hiện hành, không phải 4 mức ghi ở lộ trình cũ.
 - Test case bị change request đánh dấu thì người đánh dấu xong bằng tay; có phiên bản mới chỉ là gợi ý, không tự đóng.
 
-**Chưa làm, chỉ nên làm khi người dùng cần:** xuất báo cáo go / no-go ra file, chọn test theo quỹ thời gian (`qi.py select`).
+**Hai việc còn lại đã làm 22-12-2026** (người dùng: "Kiểm tra GĐ6 hôm qua còn chỗ nào chưa xong làm luôn"): xuất báo cáo go / no-go ra Markdown theo khung Báo cáo tổng hợp của `skills-test-summary-reporter` (nút Xuất báo cáo ở trang mốc), và trang Báo cáo → Chọn test theo đúng thang điểm `qi.py select` (Bắt buộc / Smoke / Theo điểm, quỹ phút, mặc định 4 phút / TC), tạo lần chạy từ danh sách. Claude tự chọn: file báo cáo viết tiếng Việt như tài liệu của repo skills bất kể ngôn ngữ giao diện; bug "đã fix chờ retest" = đang ở cột Testing hoặc kết luận fixed.
 
 **Cách dựng app thử có dữ liệu thật:** app riêng trên SQLite tạm bằng `php -S` như [[runner-va-job]], seed rồi gọi `IngestService::apply` với các file `docs/{requirements,testcases,executions,bugs,checklists}` của repo skills (bỏ `_book-api`): ra 3 module, 180 test case, 6 bug, 2 checklist, 3 change request.
 

@@ -283,6 +283,7 @@ const ITEMS=[
 {p:6,g:10,s:'done',d:'22-12-2026',n:'Chuỗi Epic, Story, REQ, TC, kết quả, Bug; dùng 6 mức độ phủ hiện hành của repo skills; xuất CSV',t:'RTM tính trực tiếp với 4 mức độ phủ'},
 {p:6,g:10,s:'done',d:'22-12-2026',n:'Go / no-go ở từng mốc release; rủi ro và xu hướng lỗi ở tab Báo cáo, đúng thang của repo skills',t:'Báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi'},
 {p:6,g:10,s:'done',d:'22-12-2026',t:'Chọn test theo thay đổi và quỹ thời gian (thang điểm skills-quality-insights), tạo lần chạy từ danh sách'},
+{p:6,g:10,s:'done',d:'22-12-2026',t:'Xuất báo cáo go / no-go ra Markdown theo khung Báo cáo tổng hợp kiểm thử của repo skills'},
 
 {p:7,g:12,s:'todo',n:'Chuyển từ giai đoạn 1. Chưa có; chỉ cần khi đưa app lên hosting. Bản chạy ở máy không cần',t:'Gói cài đặt cho cPanel và trình cài đặt web'},
 {p:7,g:1,s:'todo',n:'Chuyển từ giai đoạn 3. Nên làm sau khi các màn hình đã ổn định',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
@@ -344,7 +345,8 @@ const LOG=[
 {d:'22-12-2026',t:'Test case tạo, sửa, gắn @Deprecated, xoá ngay trên web: mã do hệ thống cấp (số kế tiếp của module, không cấp lại số đã dùng), đủ 13 cột, xuất Markdown rồi nhập lại vẫn không đổi. Agent hỏi được mã kế tiếp qua tm_list_modules.'},
 {d:'22-12-2026',t:'File, API không còn âm thầm ghi đè bản sửa trên web: file không đổi thì giữ bản web, cả hai cùng đổi thì báo xung đột để người nhập chọn.'},
 {d:'22-12-2026',t:'Requirement, điểm chưa rõ (AMB), rủi ro (RISK) tạo, sửa, xoá ngay trên web như test case: mã tự cấp, có phiên bản, vào thùng rác 30 ngày.'},
-{d:'22-12-2026',t:'Báo cáo có thêm Chọn test: theo change request, REQ đổi, module và quỹ phút, chấm điểm đúng thang của repo skills, bấm một nút là tạo lần chạy. Mô tả repo trên GitHub đổi sang tiếng Việt có dấu.'}
+{d:'22-12-2026',t:'Báo cáo có thêm Chọn test: theo change request, REQ đổi, module và quỹ phút, chấm điểm đúng thang của repo skills, bấm một nút là tạo lần chạy. Mô tả repo trên GitHub đổi sang tiếng Việt có dấu.'},
+{d:'22-12-2026',t:'Rà lại giai đoạn 6, làm nốt hai việc còn để ngỏ: trang mốc release có nút Xuất báo cáo (Markdown theo mẫu báo cáo tổng hợp của repo skills).'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

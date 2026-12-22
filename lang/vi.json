@@ -2173,5 +2173,7 @@
     "reports.why.flip": "+10 kết quả lật Pass ↔ Fail",
     "reports.why.blocked": "+8 lần gần nhất Blocked",
     "reports.why.fixed_pending": "+25 bug đã fix chờ retest",
-    "reports.why.open_bug": "−15 bug còn mở chưa fix: chạy lại không thêm thông tin"
+    "reports.why.open_bug": "−15 bug còn mở chưa fix: chạy lại không thêm thông tin",
+    "plans.export": "Xuất báo cáo",
+    "plans.export_help": "Tải file Markdown theo khung Báo cáo tổng hợp kiểm thử của repo skills"
 }

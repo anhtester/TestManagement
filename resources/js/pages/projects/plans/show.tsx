@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CirclePlay, Gavel, Pencil, Trash2 } from 'lucide-react';
+import { CirclePlay, Download, Gavel, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -238,6 +238,17 @@ export default function MilestoneShow({
                                     </Button>
                                 </>
                             )}
+                            <Button variant="outline" size="sm" asChild>
+                                {/* tải file, không phải trang Inertia */}
+                                <a
+                                    href={`${base}/${m.slug}/report.md`}
+                                    data-test="export-report"
+                                    data-tip={t('plans.export_help')}
+                                >
+                                    <Download />
+                                    {t('plans.export')}
+                                </a>
+                            </Button>
                             {can.manageRuns && (
                                 <Button variant="outline" size="sm" asChild>
                                     <Link

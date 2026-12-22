@@ -672,7 +672,7 @@ Lý do của thứ tự:
 | 5. Mở rộng | 7 |
 | — (mới) | 3 (quản lý công việc) |
 
-Đồng bộ vẫn đi một chiều (repo skills → hệ thống) tới hết giai đoạn 6. Sửa test case trực tiếp trên web và đồng bộ ngược về Markdown để sang giai đoạn 7, vì đồng bộ hai chiều cần cơ chế phát hiện xung đột. Sửa tay REQ / TC trên web trước giai đoạn 7 (nếu bật) tạo phiên bản nguồn `web` và **bị lần nhập sau ghi đè theo ID**, giao diện phải cảnh báo điều này.
+Đồng bộ vẫn đi một chiều (repo skills → hệ thống); kéo ngược về Markdown (`tm sync pull`) để giai đoạn 7. **Từ 22-12-2026 sửa được REQ / TC / AMB / RISK ngay trên web** (người dùng yêu cầu): bản sửa trên web không bị file / API ghi đè âm thầm — file không đổi so với lần nhập trước thì giữ bản web, cả hai cùng đổi thì báo xung đột để người nhập chọn (`HasVersions::webConflict`). Muốn đưa bản web về repo thì Xuất Markdown.
 
 ## 11. Điểm cần chốt và cần xác minh
 
