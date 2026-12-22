@@ -172,6 +172,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('reports/risk', [ReportController::class, 'risk'])->name('reports.risk');
         Route::get('reports/trends', [ReportController::class, 'trends'])->name('reports.trends');
         Route::get('reports/select', [ReportController::class, 'select'])->name('reports.select');
+        Route::get('reports/compare', [ReportController::class, 'compare'])->name('reports.compare');
 
         // Automation: kết quả CI, trạng thái automate từng test case. {number} là số trong mã CRM-A12
         Route::get('automation', [AutomationController::class, 'index'])->name('automation.index');

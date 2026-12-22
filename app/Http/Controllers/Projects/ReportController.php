@@ -11,6 +11,7 @@ use App\Models\RunEnvironment;
 use App\Models\TestRun;
 use App\Reports\DefectTrends;
 use App\Reports\ReleaseRisk;
+use App\Reports\RunComparison;
 use App\Reports\TestSelection;
 use App\Reports\Traceability;
 use App\Support\Csv;
@@ -95,6 +96,36 @@ class ReportController extends PlanController
         return Inertia::render('projects/reports/trends', [
             ...$this->shared($request, $project), 'report' => DefectTrends::build($project),
             'limits' => ['bugs' => DefectTrends::MIN_BUGS, 'months' => DefectTrends::MIN_MONTHS, 'old' => DefectTrends::OLD_DAYS],
+        ]);
+    }
+
+    /**
+     * So sánh hai lần chạy (đợt 5): a, b là mã lần chạy (CRM-R4) hoặc số. Mặc định chỉ hiện test case đổi kết quả.
+     * Thiếu a thì lấy lần chạy cùng nền tảng ngay trước b.
+     */
+    public function compare(Request $request, Project $project): Response
+    {
+        $this->authorizeReports($project);
+        $data = $request->validate(['a' => ['nullable', 'string', 'max:40'], 'b' => ['nullable', 'string', 'max:40'], 'show' => ['nullable', Rule::in(['all'])]]);
+        $find = fn (?string $key): ?TestRun => $key === null || $key === '' ? null
+            : TestRun::query()->where('project_id', $project->id)->where('number', (int) preg_replace('/^.*-R/i', '', $key))->first();
+        $b = $find($data['b'] ?? null);
+        $a = $find($data['a'] ?? null)
+            // thiếu A: lần chạy trước gần nhất có chung test case với B (cùng nền tảng nhưng khác bộ test thì so cũng vô ích)
+            ?? ($b === null ? null : TestRun::query()->where('project_id', $project->id)->where('number', '<', $b->number)
+                ->whereHas('results', fn ($q) => $q->whereIn('test_case_id', $b->results()->select('test_case_id')))->orderByDesc('number')->first());
+        $result = $a !== null && $b !== null ? RunComparison::build($a, $b) : null;
+        $run = fn (?TestRun $r) => $r === null ? null : ['key' => $r->setRelation('project', $project)->key(), 'name' => $r->name, 'platform' => $r->platform->value, 'environment' => $r->environment];
+
+        return Inertia::render('projects/reports/compare', [
+            ...$this->shared($request, $project),
+            'a' => $run($a), 'b' => $run($b), 'show' => $data['show'] ?? '',
+            'counts' => $result['counts'] ?? null,
+            'rows' => $result === null ? [] : array_values(array_filter($result['rows'], fn (array $r) => ($data['show'] ?? '') === 'all' || $r['change'] !== 'same')),
+            'runs' => fn () => TestRun::query()->where('project_id', $project->id)->orderByDesc('number')->limit(300)->get(['id', 'number', 'name', 'platform', 'environment', 'project_id'])
+                ->map(fn (TestRun $r) => ['value' => $r->setRelation('project', $project)->key(),
+                    // tên tạo theo cấu hình đã có môi trường thì không ghi lặp
+                    'label' => $r->key().' · '.$r->name.($r->environment && ! str_contains((string) $r->name, $r->environment) ? " · {$r->environment}" : '')])->all(),
         ]);
     }
 

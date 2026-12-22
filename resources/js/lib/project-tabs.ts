@@ -12,6 +12,7 @@ import {
     FileText,
     Flag,
     Flame,
+    GitCompareArrows,
     GitPullRequestArrow,
     History,
     KeyRound,
@@ -186,6 +187,11 @@ export function reportPages(code: string): ProjectPage[] {
         { href: `${base}/risk`, label: 'reports.risk', icon: Flame },
         { href: `${base}/trends`, label: 'reports.trends', icon: TrendingUp },
         { href: `${base}/select`, label: 'reports.select', icon: ListChecks },
+        {
+            href: `${base}/compare`,
+            label: 'reports.compare',
+            icon: GitCompareArrows,
+        },
     ];
 }
 

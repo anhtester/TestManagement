@@ -5,6 +5,7 @@ import {
     CirclePlay,
     Copy,
     Download,
+    GitCompareArrows,
     ListPlus,
     Pencil,
     RotateCcw,
@@ -776,6 +777,15 @@ export default function RunShow({
                                     >
                                         <Copy />
                                         {t('runs.duplicate')}
+                                    </Button>
+                                    <Button variant="outline" asChild>
+                                        <Link
+                                            href={`/projects/${project.code}/reports/compare?b=${run.key}`}
+                                            data-test="compare-run"
+                                        >
+                                            <GitCompareArrows />
+                                            {t('reports.compare_short')}
+                                        </Link>
                                     </Button>
                                     {isOpen &&
                                         !job &&

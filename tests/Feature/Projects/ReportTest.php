@@ -99,6 +99,29 @@ class ReportTest extends TestCase
         $this->get('/projects/CRM/reports?module=LOGIN')->assertInertia(fn ($p) => $p->where('matrix.1.metrics', ['tested' => true, 'reviewed' => true, 'executed' => true, 'passed' => true]));
     }
 
+    /** Đợt 5: so sánh hai lần chạy */
+    public function test_two_runs_compare_case_by_case()
+    {
+        $service = app(TestRunService::class);
+        $run = function (array $results) use ($service) {
+            $r = $service->create($this->project, $this->qa, ['name' => 'R', 'platform' => Platform::Web], array_map(fn ($n) => $this->ids[$n], array_keys($results)));
+            foreach ($r->results as $res) {
+                $service->record($res->setRelation('run', $r), $this->qa, ['result' => $results[array_search($res->test_case_id, $this->ids, true)]]);
+            }
+
+            return $r;
+        };
+        $run([1 => 'pass', 2 => 'fail']);
+        $run([1 => 'fail', 2 => 'pass', 3 => 'pass']);
+
+        $this->actingAs($this->qa)->get('/projects/CRM/reports/compare?b=CRM-R2')->assertInertia(fn ($p) => $p->component('projects/reports/compare')
+            ->where('a.key', 'CRM-R1')->where('b.key', 'CRM-R2') // thiếu A thì lấy lần chạy liền trước cùng nền tảng
+            ->where('counts', ['regressed' => 1, 'fixed' => 1, 'changed' => 0, 'same' => 0, 'only_a' => 0, 'only_b' => 1])
+            ->where('rows.0', ['key' => 'CRM_LOGIN_TC_001', 'title' => 'Kịch bản 1', 'module' => 'LOGIN', 'a' => 'pass', 'b' => 'fail', 'change' => 'regressed'])
+            ->where('rows.2.a', false));
+        $this->get('/projects/CRM/reports/compare?a=CRM-R2&b=1')->assertInertia(fn ($p) => $p->where('counts.only_a', 1)->where('counts.fixed', 1));
+    }
+
     public function test_coverage_levels_follow_the_skills_repo()
     {
         Checklist::create(['project_id' => $this->project->id, 'code' => 'CL-smoke_20261222', 'platform' => 'web', 'type' => 'smoke', 'title' => 'S'])->items()->create(['no' => 1, 'title' => 'x', 'req_ids' => ['REQ-LOGIN-03']]);
