@@ -23,7 +23,7 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | Endpoint | Returns | Filters |
 |---|---|---|
 | `GET /me` | Project, access, token expiry, batch limits, review thresholds | |
-| `GET /projects/{code}/modules` | Modules with their number of requirements and test cases | |
+| `GET /projects/{code}/modules` | Modules with their number of requirements and test cases, and `next`: the next REQ, TC, AMB, RISK IDs (deleted ones count, IDs are never reused). Before minting new IDs in the repo, take the larger of `next` and the `README.md` catalog | |
 | `GET /projects/{code}/stories` | User stories | |
 | `GET /projects/{code}/work-items` | Tickets | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, a number), `epic` (Epic number, `none`), `label`, `module` |
 | `GET /projects/{code}/work-items/{CRM-12}` | One ticket with its child tickets, links, and comments | |

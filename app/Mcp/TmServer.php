@@ -48,7 +48,7 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Tickets are epic, story, task, subtask, or bug, with keys like CRM-12. An epic holds stories, tasks, and bugs; a subtask needs a story, task, or bug as its parent. Requirements belong to a story. Search before creating a ticket.
     - Traceability is story -> REQ ID -> TC ID -> run -> bug. IDs never change, are never renumbered, and are never reused. One module has one prefix for web, mobile, and api.
     - To execute tests: create a run (or continue an open one), read the steps with tm_get_testcase, record each result right after running it, attach evidence with tm_request_upload, and open a bug for each real failure that has no open bug yet. Run keys look like CRM-R12.
-    - Before adding items, search first and continue from the highest number in the module.
+    - Before adding items, call tm_list_modules: next_ids gives the next free ID of each module (deleted IDs are never reused). Use the larger of that and the README.md catalog of the skills repo.
     - Each push is one batch that people can undo on the web. Results come back per row: read the blocked rows, fix them, and send only those again.
     - A batch with status pending_review has not been written. Tell the user it waits for a Project Manager; do not send it again or split it to get under the limits.
     - Never put real passwords, tokens, or keys in any field. Such rows are blocked.

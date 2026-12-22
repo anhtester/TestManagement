@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Ingest\IdAllocator;
 use App\Ingest\ReviewLimits;
 use App\Models\Label;
 use App\Models\Module;
@@ -14,7 +15,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('tm_list_modules')]
-#[Description('List the modules of this project with their prefix, name, and counts. Start here: every requirement and test case ID contains a module prefix. Also returns the project code, the members, ticket statuses (Kanban columns; group done means closed) and labels to use in tickets, what this token may do, and the batch limits.')]
+#[Description('List the modules of this project with their prefix, name, and counts. Start here: every requirement and test case ID contains a module prefix. Each module carries next_ids: the next free REQ, TC, AMB, RISK IDs, counting deleted ones; when you mint new IDs take the larger of these and the README.md catalog. Also returns the project code, the members, ticket statuses (Kanban columns; group done means closed) and labels to use in tickets, what this token may do, and the batch limits.')]
 #[IsReadOnly]
 class ListModules extends TmTool
 {
@@ -34,6 +35,7 @@ class ListModules extends TmTool
             'labels' => Label::query()->where('project_id', $project->id)->orderBy('name')->pluck('name')->all(),
             'modules' => $project->modules()->withCount(['requirements', 'testCases'])->get()->map(fn (Module $m) => [
                 'prefix' => $m->prefix, 'name' => $m->name, 'folder' => $m->folder, 'requirements' => $m->requirements_count, 'test_cases' => $m->test_cases_count,
+                'next_ids' => IdAllocator::all($m->setRelation('project', $project)),
             ])->all(),
         ];
     }

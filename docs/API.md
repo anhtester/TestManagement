@@ -23,7 +23,7 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | Địa chỉ | Trả về | Bộ lọc |
 |---|---|---|
 | `GET /me` | Dự án, quyền, hạn dùng của token, giới hạn mỗi lô, ngưỡng chờ duyệt | |
-| `GET /projects/{mã}/modules` | Module kèm số requirement, test case | |
+| `GET /projects/{mã}/modules` | Module kèm số requirement, test case, và `next`: mã REQ, TC, AMB, RISK kế tiếp (tính cả mục đã xoá, không bao giờ cấp lại). Trước khi sinh mã mới trong repo, lấy số lớn hơn giữa `next` và danh mục `README.md` | |
 | `GET /projects/{mã}/stories` | User Story | |
 | `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, số), `epic` (số của Epic, `none`), `label`, `module` |
 | `GET /projects/{mã}/work-items/{CRM-12}` | Một ticket kèm ticket con, liên kết, comment | |

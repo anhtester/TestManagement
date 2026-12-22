@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Ingest\IdAllocator;
 use App\Ingest\Payload;
 use App\Ingest\ReviewLimits;
 use App\Models\ApiToken;
@@ -51,6 +52,8 @@ class AssetController extends Controller
         return response()->json(['data' => $project->modules()->withCount(['requirements', 'testCases'])->get()->map(fn (Module $m) => [
             'prefix' => $m->prefix, 'name' => $m->name, 'folder' => $m->folder,
             'requirements' => $m->requirements_count, 'test_cases' => $m->test_cases_count,
+            // mã kế tiếp, đã tính cả mục đã xoá: agent lấy số lớn hơn giữa danh mục README.md và số này
+            'next' => IdAllocator::all($m->setRelation('project', $project)),
         ])]);
     }
 
