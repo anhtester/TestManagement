@@ -2282,5 +2282,9 @@
     "notices.page_help": "Mọi thông báo của bạn: được giao việc, được nhắc tên, ticket đang theo dõi có thay đổi, lần chạy và job xong. Bấm vào thông báo để mở mục đó.",
     "notices.filter_all": "Tất cả",
     "notices.filter_unread": "Chưa đọc (:count)",
-    "notices.empty_unread": "Bạn đã đọc hết thông báo."
+    "notices.empty_unread": "Bạn đã đọc hết thông báo.",
+    "assets.tree_close": "Thu gọn cột :name",
+    "assets.tree_open": "Mở cột :name",
+    "nav.fullscreen": "Toàn màn hình",
+    "nav.fullscreen_exit": "Thoát toàn màn hình"
 }

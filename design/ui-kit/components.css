@@ -884,6 +884,17 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
   .split.has-detail .split__tree { display: block; }
   .split.has-detail .split__compact { display: none; }
 }
+/* Cột cây thu gọn: còn dải hẹp có nút mở lại; chọn module bằng dropdown ở đầu danh sách */
+.split__tree-head { display: flex; justify-content: flex-end; margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0 0; }
+@media (min-width: 1280px) {
+  .split.tree-collapsed { grid-template-columns: auto minmax(0, 1fr); }
+  .split.tree-collapsed .split__tree { padding: var(--space-2); }
+  .split.tree-collapsed:not(.has-detail) .split__compact { display: grid; }
+}
+@media (min-width: 1640px) {
+  .split.tree-collapsed.has-detail { grid-template-columns: auto minmax(0, 2fr) minmax(0, 3fr); }
+  .split.tree-collapsed.has-detail .split__compact { display: grid; }
+}
 
 /* Cây module → nhóm / User Story */
 .tree, .tree ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -1206,3 +1217,7 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 
 /* Thanh sửa hàng loạt: hiện khi đã tích ít nhất một dòng (đợt 4) */
 .bulk-bar { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--accent-line); border-radius: var(--radius-md); background: var(--accent-bg); }
+
+/* Toàn màn hình (Shift+Z): không có thanh trên cùng, nút thoát nổi ở góc phải */
+.fullscreen-exit { position: fixed; top: var(--space-3); right: var(--space-4); z-index: 40; background: var(--surface); }
+[data-fullscreen] { padding-top: var(--space-12); }

@@ -1,17 +1,25 @@
+import { Maximize2 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import CommandPalette from '@/components/command-palette';
 import NotificationBell from '@/components/notification-bell';
 import LanguageSwitch from '@/components/language-switch';
 import ThemeToggle from '@/components/theme-toggle';
+import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useT } from '@/lib/i18n';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
 /** Thanh trên cùng theo UI Kit (.topbar): đứng yên khi cuộn; nút thu gọn sidebar, đường dẫn, tìm nhanh, đổi ngôn ngữ + sáng tối. */
 export function AppSidebarHeader({
     breadcrumbs = [],
+    onFullscreen,
 }: {
     breadcrumbs?: BreadcrumbItemType[];
+    /** Bật toàn màn hình (Shift+Z) */
+    onFullscreen?: () => void;
 }) {
+    const t = useT();
+
     return (
         <header className="topbar shrink-0 !flex-nowrap !px-4 md:!px-6">
             <SidebarTrigger />
@@ -23,6 +31,20 @@ export function AppSidebarHeader({
                 <NotificationBell />
                 <LanguageSwitch />
                 <ThemeToggle />
+                {onFullscreen && (
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="hidden md:inline-flex"
+                        aria-label={t('nav.fullscreen')}
+                        data-tip={`${t('nav.fullscreen')} · Shift+Z`}
+                        aria-keyshortcuts="Shift+Z"
+                        data-test="fullscreen"
+                        onClick={onFullscreen}
+                    >
+                        <Maximize2 />
+                    </Button>
+                )}
             </div>
         </header>
     );

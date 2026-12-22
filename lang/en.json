@@ -2282,5 +2282,9 @@
     "notices.page_help": "All your notifications: assignments, mentions, changes to tickets you watch, finished runs and jobs. Click one to open it.",
     "notices.filter_all": "All",
     "notices.filter_unread": "Unread (:count)",
-    "notices.empty_unread": "You have read every notification."
+    "notices.empty_unread": "You have read every notification.",
+    "assets.tree_close": "Collapse the :name column",
+    "assets.tree_open": "Expand the :name column",
+    "nav.fullscreen": "Full screen",
+    "nav.fullscreen_exit": "Exit full screen"
 }

@@ -1,5 +1,13 @@
 import { Link, router } from '@inertiajs/react';
-import { Check, Copy, FileInput, SearchX, X } from 'lucide-react';
+import {
+    Check,
+    Copy,
+    FileInput,
+    PanelLeftClose,
+    PanelLeftOpen,
+    SearchX,
+    X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import ColumnMenu from '@/components/column-menu';
@@ -19,6 +27,7 @@ import TemplateLinks from '@/components/template-links';
 import type { TemplateKind } from '@/components/template-links';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { useColumns } from '@/hooks/use-columns';
+import { useStored } from '@/hooks/use-stored';
 import type { Column } from '@/hooks/use-columns';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -121,6 +130,9 @@ export default function AssetBrowser<T extends Row>({
     const active = filterKeys.filter((k) => filters[k] !== '').length;
     const list = useRef<HTMLDivElement>(null);
     const hasDetail = detail !== null;
+    // thu gọn cột cây module để danh sách, chi tiết rộng hơn (người dùng yêu cầu 22-12-2026); nhớ trên trình duyệt
+    const [treeStored, setTreeStored] = useStored('asset-tree-collapsed');
+    const treeCollapsed = treeStored === true;
     const [picked, setPicked] = useState<Set<string>>(() => new Set());
     const clearPicked = () => setPicked(new Set());
     const pick = (keys: string[], on: boolean) =>
@@ -312,9 +324,50 @@ export default function AssetBrowser<T extends Row>({
     }
 
     return (
-        <div className={cn('split', hasDetail && 'has-detail')}>
+        <div
+            className={cn(
+                'split',
+                hasDetail && 'has-detail',
+                treeCollapsed && 'tree-collapsed',
+            )}
+        >
             <aside className="card split__tree">
-                <ModuleTree {...treeProps} label={labels.tree} />
+                {treeCollapsed ? (
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t('assets.tree_open', {
+                            name: labels.tree,
+                        })}
+                        data-tip={t('assets.tree_open', { name: labels.tree })}
+                        aria-expanded={false}
+                        data-test="tree-toggle"
+                        onClick={() => setTreeStored(null)}
+                    >
+                        <PanelLeftOpen />
+                    </Button>
+                ) : (
+                    <>
+                        <div className="split__tree-head">
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={t('assets.tree_close', {
+                                    name: labels.tree,
+                                })}
+                                data-tip={t('assets.tree_close', {
+                                    name: labels.tree,
+                                })}
+                                aria-expanded
+                                data-test="tree-toggle"
+                                onClick={() => setTreeStored(true)}
+                            >
+                                <PanelLeftClose />
+                            </Button>
+                        </div>
+                        <ModuleTree {...treeProps} label={labels.tree} />
+                    </>
+                )}
             </aside>
 
             {/* khung ngoài lo ẩn / hiện: class grid của Tailwind đè được display: none của .split__list */}
