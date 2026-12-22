@@ -177,6 +177,12 @@ export default function RichEditor({
     useEffect(() => {
         current.current = editor;
     }, [editor]);
+    // ô mở ra để gõ ngay (trả lời comment, ghi kết quả): đưa con trỏ vào khi trình soạn thảo đã sẵn sàng
+    useEffect(() => {
+        if (autoFocus && editor) {
+            requestAnimationFrame(() => editor.commands.focus('end'));
+        }
+    }, [autoFocus, editor]);
 
     // form tự xoá trống sau khi gửi, hoặc vừa sửa ở chế độ Markdown
     useEffect(() => {

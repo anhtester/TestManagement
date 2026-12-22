@@ -30,12 +30,16 @@ class TicketCommentController extends Controller
             'body' => ['nullable', 'required_without:files', 'string', 'max:20000'],
             'mentions' => ['array', 'max:50'],
             'mentions.*' => ['integer'],
+            'parent_id' => ['nullable', 'integer'],
             ...AttachmentService::rules(),
         ]);
         TicketText::check($request, ['body' => $data['body'] ?? null]);
+        // chỉ hai cấp: trả lời một trả lời thì gắn vào comment cha của nó
+        $parent = isset($data['parent_id']) ? WorkItemComment::query()->where('work_item_id', $item->id)->whereKey((int) $data['parent_id'])->firstOrFail() : null;
+        $parent = $parent?->parent_id !== null ? WorkItemComment::query()->where('work_item_id', $item->id)->whereKey($parent->parent_id)->first() ?? $parent : $parent;
 
-        DB::transaction(function () use ($request, $item, $data): void {
-            $comment = $this->tickets->comment($item, $request->user(), $data['body'] ?? null, $this->mentions($data));
+        DB::transaction(function () use ($request, $item, $data, $parent): void {
+            $comment = $this->tickets->comment($item, $request->user(), $data['body'] ?? null, $this->mentions($data), parent: $parent);
             $stored = $this->attachments->store($item, $request->user(), $request->file('files') ?? [], $comment);
 
             // ảnh dán vào nội dung: trỏ tới file vừa lưu

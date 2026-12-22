@@ -150,6 +150,15 @@ export type TicketComment = {
     can_edit: boolean;
     can_delete: boolean;
     attachments: TicketAttachment[];
+    /** comment cha khi đây là một trả lời (chỉ hai cấp) */
+    parent_id: number | null;
+};
+
+/** Comment của ticket: các luồng mới nhất, hidden là số luồng cũ hơn chưa tải (nút Xem thêm) */
+export type TicketComments = {
+    items: TicketComment[];
+    total: number;
+    hidden: number;
 };
 
 /** Phần kiểm thử của ticket; null: không áp dụng hoặc không được xem */

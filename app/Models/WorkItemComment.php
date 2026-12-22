@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property int $id
  * @property int $work_item_id
+ * @property int|null $parent_id comment cha khi đây là một trả lời (chỉ hai cấp)
  * @property int|null $user_id
  * @property string|null $body
  * @property string $source
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $deleted_at
  */
-#[Fillable(['work_item_id', 'user_id', 'body', 'source', 'agent', 'ingest_batch_id', 'edited_at', 'deleted_by'])]
+#[Fillable(['work_item_id', 'parent_id', 'user_id', 'body', 'source', 'agent', 'ingest_batch_id', 'edited_at', 'deleted_by'])]
 class WorkItemComment extends Model
 {
     use SoftDeletes;

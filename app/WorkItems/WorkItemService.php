@@ -204,15 +204,16 @@ class WorkItemService
     }
 
     /** @param  list<int>  $mentions */
-    public function comment(WorkItem $item, User $user, ?string $body, array $mentions = [], string $source = 'web', ?string $agent = null, ?int $batchId = null): WorkItemComment
+    public function comment(WorkItem $item, User $user, ?string $body, array $mentions = [], string $source = 'web', ?string $agent = null, ?int $batchId = null, ?WorkItemComment $parent = null): WorkItemComment
     {
-        return DB::transaction(function () use ($item, $user, $body, $mentions, $source, $agent, $batchId): WorkItemComment {
+        return DB::transaction(function () use ($item, $user, $body, $mentions, $source, $agent, $batchId, $parent): WorkItemComment {
             $comment = WorkItemComment::create([
-                'work_item_id' => $item->id, 'user_id' => $user->id, 'body' => $body,
+                'work_item_id' => $item->id, 'parent_id' => $parent?->id, 'user_id' => $user->id, 'body' => $body,
                 'source' => $source, 'agent' => $agent, 'ingest_batch_id' => $batchId,
             ]);
             $mentioned = Mentions::find($item->project, $body, $mentions);
-            $others = $this->watcherIds($item);
+            // trả lời: người viết comment cha cũng nhận thông báo dù không theo dõi ticket
+            $others = array_values(array_unique([...$this->watcherIds($item), ...($parent?->user_id !== null ? [$parent->user_id] : [])]));
 
             $this->log($item, $user, 'comment_added', ['comment' => $body]);
             $this->watch($item, [$user->id, ...$mentioned]);

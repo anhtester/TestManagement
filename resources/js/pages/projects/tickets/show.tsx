@@ -64,7 +64,7 @@ import { PRIORITIES } from '@/types/ticket';
 import type {
     EpicRef,
     Testing,
-    TicketComment,
+    TicketComments as TicketCommentList,
     TicketContext,
     TicketDetail,
     TicketLink,
@@ -900,7 +900,7 @@ export default function TicketShow({
     can: ProjectAbilities;
     ticket: TicketDetail;
     links: TicketLink[];
-    comments: TicketComment[];
+    comments: TicketCommentList;
     testing: Testing;
     bug: BugInfo | null;
     parentOptions: EpicRef[];
@@ -1023,7 +1023,7 @@ export default function TicketShow({
                                         [
                                             'comments',
                                             t('tickets.comments_count', {
-                                                count: comments.length,
+                                                count: comments.total,
                                             }),
                                         ],
                                         ['history', t('audit.history')],

@@ -980,6 +980,13 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .comment { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); scroll-margin-top: 96px; }
 .comment:target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
 .comment__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+/* Luồng comment: chỉ hai cấp; trả lời thụt vào, có vạch dọc nối với comment cha */
+.thread { display: grid; gap: var(--space-3); }
+.thread__replies { display: grid; gap: var(--space-3); margin-left: var(--space-8); padding-left: var(--space-4); border-left: 2px solid var(--border); }
+/* Nút Trả lời chỉ hiện khi rê chuột / dùng bàn phím vào comment; màn cảm ứng thì luôn hiện */
+.comment__reply { opacity: 0; transition: opacity var(--ease); }
+.comment:hover .comment__reply, .comment:focus-within .comment__reply { opacity: 1; }
+@media (hover: none) { .comment__reply { opacity: 1; } }
 .mention { padding: 0 6px; border-radius: 6px; background: var(--accent-bg); color: var(--accent); font-weight: var(--fw-semibold); }
 
 /* Chi tiết ticket: nội dung bên trái, thuộc tính bên phải */

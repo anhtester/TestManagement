@@ -146,7 +146,8 @@ class TicketController extends Controller
                 ],
             ],
             'links' => fn () => $this->links($item),
-            'comments' => fn () => $this->comments($item, $access),
+            // nhiều comment: chỉ gửi các luồng mới nhất, bấm Xem thêm mới tải hết (?comments=all)
+            'comments' => fn () => $this->comments($item, $access, $request->query('comments') === 'all'),
             'testing' => fn () => $this->testing($item, $access),
             'bug' => fn () => $item->type === WorkItemType::Bug ? $this->bug($item, $access) : null,
             // Epic chọn được cho Story, Task, Bug; ticket cha chọn được cho Subtask thì tìm qua candidates
@@ -504,12 +505,22 @@ class TicketController extends Controller
             })->all());
     }
 
-    /** @return list<array<string, mixed>> */
-    private function comments(WorkItem $item, WorkItemAccess $access): array
+    /** Số luồng comment (comment cha kèm trả lời) hiện sẵn; nhiều hơn thì có nút Xem thêm */
+    public const COMMENT_THREADS = 10;
+
+    /** @return array{items: list<array<string, mixed>>, total: int, hidden: int} */
+    private function comments(WorkItem $item, WorkItemAccess $access, bool $all): array
     {
         $viewer = $access->user;
+        $rows = $item->comments()->with(['user', 'attachments'])->orderBy('id')->get();
+        // comment cha đã xoá: các trả lời đứng thành luồng riêng
+        $ids = $rows->pluck('id')->all();
+        $root = fn (WorkItemComment $c) => $c->parent_id !== null && in_array($c->parent_id, $ids, true) ? $c->parent_id : $c->id;
+        $threads = $rows->map($root)->unique()->values();
+        $shown = $all ? $threads : $threads->slice(-self::COMMENT_THREADS)->values();
+        $rows = $rows->filter(fn (WorkItemComment $c) => $shown->contains($root($c)));
 
-        return array_values($item->comments()->with(['user', 'attachments'])->orderBy('id')->get()->map(function (WorkItemComment $c) use ($access, $viewer): array {
+        $items = array_values($rows->map(function (WorkItemComment $c) use ($access, $viewer, $root): array {
             // ảnh dán trong nội dung hiện ngay chỗ đó, không lặp lại ở danh sách đính kèm
             [$body, $inline] = InlineImages::render($c->body, $c->attachments, $access->project);
 
@@ -520,8 +531,11 @@ class TicketController extends Controller
                 'can_delete' => ($c->user_id === $viewer->id && $access->comment()) || $access->has('comment.moderate'),
                 'attachments' => $c->attachments->reject(fn (Attachment $a) => in_array($a->id, $inline, true))
                     ->map(fn (Attachment $a) => $a->present($access->project, $viewer, false))->values()->all(),
+                'parent_id' => $root($c) === $c->id ? null : $root($c),
             ];
         })->all());
+
+        return ['items' => $items, 'total' => count($ids), 'hidden' => $threads->count() - $shown->count()];
     }
 
     /**

@@ -37,7 +37,7 @@ class CommentImageTest extends TestCase
     /** @return list<array<string, mixed>> */
     private function comments(): array
     {
-        return $this->get("/projects/CRM/ticket/CRM-{$this->ticket->number}")->assertOk()->viewData('page')['props']['comments'];
+        return $this->get("/projects/CRM/ticket/CRM-{$this->ticket->number}")->assertOk()->viewData('page')['props']['comments']['items'];
     }
 
     public function test_pasted_image_sits_in_the_comment_and_keeps_working_after_edit()
@@ -69,5 +69,39 @@ class CommentImageTest extends TestCase
         $other = Attachment::sole();
         $this->post("/projects/CRM/ticket/CRM-{$this->ticket->number}/comments", ['body' => "![x](attachment:{$other->id})"])->assertSessionHasNoErrors();
         $this->assertSame('![x](#)', $this->comments()[0]['body']);
+    }
+
+    public function test_replies_stay_two_levels_and_old_threads_load_on_demand()
+    {
+        $this->actingAs($this->qa);
+        $url = "/projects/CRM/ticket/CRM-{$this->ticket->number}/comments";
+        $this->post($url, ['body' => 'Cha'])->assertSessionHasNoErrors();
+        $root = WorkItemComment::sole();
+        $this->post($url, ['body' => 'Con', 'parent_id' => $root->id])->assertSessionHasNoErrors();
+        $child = WorkItemComment::query()->latest('id')->firstOrFail();
+        // trả lời một trả lời: vẫn vào luồng của comment cha
+        $this->post($url, ['body' => 'Cháu', 'parent_id' => $child->id])->assertSessionHasNoErrors();
+        $this->assertSame([null, $root->id, $root->id], WorkItemComment::query()->orderBy('id')->pluck('parent_id')->all());
+
+        // comment của ticket khác không làm cha được
+        $other = app(WorkItemService::class)->create($this->project, $this->qa, ['type' => 'task', 'title' => 'Khác']);
+        $this->post("/projects/CRM/ticket/CRM-{$other->number}/comments", ['body' => 'x', 'parent_id' => $root->id])->assertNotFound();
+
+        // người viết comment cha nhận thông báo khi có trả lời
+        $pm = $this->member($this->project, ['project_manager']);
+        $this->actingAs($pm)->post($url, ['body' => 'Cha 2'])->assertSessionHasNoErrors();
+        $pmRoot = WorkItemComment::query()->latest('id')->firstOrFail();
+        $this->actingAs($this->qa)->post($url, ['body' => 'Trả lời PM', 'parent_id' => $pmRoot->id]);
+        $this->assertSame(1, $pm->notifications()->count());
+
+        // nhiều luồng: chỉ gửi 10 luồng mới nhất, ?comments=all mới gửi hết
+        foreach (range(1, 10) as $i) {
+            $this->post($url, ['body' => "Luồng {$i}"]);
+        }
+        $page = $this->get("/projects/CRM/ticket/CRM-{$this->ticket->number}")->viewData('page')['props']['comments'];
+        $this->assertSame([15, 2], [$page['total'], $page['hidden']]);
+        $this->assertNotContains('Cha', array_column($page['items'], 'body'));
+        $all = $this->get("/projects/CRM/ticket/CRM-{$this->ticket->number}?comments=all")->viewData('page')['props']['comments'];
+        $this->assertSame([15, 0], [count($all['items']), $all['hidden']]);
     }
 }

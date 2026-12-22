@@ -2233,5 +2233,8 @@
     "runs.config_name": "Tên",
     "runs.toast.created_many": "Đã tạo :count lần chạy: :keys",
     "runs.create_many": "Tạo :count lần chạy",
-    "runs.config_exists": "Danh sách đã có `:name`. Tích mục đó ở trên, hoặc đặt tên khác, ví dụ `:name 2`."
+    "runs.config_exists": "Danh sách đã có `:name`. Tích mục đó ở trên, hoặc đặt tên khác, ví dụ `:name 2`.",
+    "tickets.reply": "Trả lời",
+    "tickets.reply_to": "Trả lời :name",
+    "tickets.more_comments": "Xem thêm :count luồng comment cũ hơn"
 }

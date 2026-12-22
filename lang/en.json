@@ -2233,5 +2233,8 @@
     "runs.config_name": "Name",
     "runs.toast.created_many": "Created :count runs: :keys",
     "runs.create_many": "Create :count runs",
-    "runs.config_exists": "The list already has `:name`. Tick it above, or use another name, e.g. `:name 2`."
+    "runs.config_exists": "The list already has `:name`. Tick it above, or use another name, e.g. `:name 2`.",
+    "tickets.reply": "Reply",
+    "tickets.reply_to": "Reply to :name",
+    "tickets.more_comments": "Show :count older comment threads"
 }
