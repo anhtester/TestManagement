@@ -44,7 +44,7 @@ function testFiles(dir = join(ROOT, 'tests')) {
 }
 
 const run = (bin, args, env = {}, cwd = ROOT) => new Promise((done) => {
-  const child = spawn(bin, args, { cwd, env: { ...process.env, ...env }, shell: /\.cmd$/.test(bin) });
+  const child = spawn(bin, args, { cwd, env: { ...process.env, ...env } });
   let out = '';
   child.stdout.on('data', (d) => (out += d));
   child.stderr.on('data', (d) => (out += d));
@@ -189,9 +189,10 @@ async function ui(bin, tmp) {
 
 /** Các bước kiểm mã của GitHub Actions, chạy cùng lúc */
 async function code(bin) {
-  const node = (tool, args) => run(process.platform === 'win32' ? 'npx.cmd' : 'npx', [tool, ...args]);
+  // npx trên Windows là file .cmd, phải gọi qua cmd
+  const node = (tool, args) => (process.platform === 'win32' ? run('cmd', ['/c', 'npx', tool, ...args]) : run('npx', [tool, ...args]));
   const checks = {
-    'Định dạng PHP (pint)': run(bin, ['vendor/bin/pint', '--test']),
+    'Định dạng PHP (pint)': run(bin, ['vendor/bin/pint', '--parallel', '--test']),
     'PHPStan': run(bin, ['vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=1G'], { XDEBUG_MODE: 'off' }),
     'TypeScript': node('tsc', ['--noEmit']),
     'Định dạng, lint giao diện (vp)': node('vp', ['check']),

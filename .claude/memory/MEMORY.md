@@ -20,3 +20,4 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Thông báo ngoài app](thong-bao-ngoai-app.md) — email / Telegram / Slack có bật tắt hai tầng (Admin, từng người); Telegram đã chạy thật; Slack, email thật chưa thử
 - [Tour đi kèm](tour-di-kem.md) — thêm chức năng / trang mới thì làm luôn tour hướng dẫn, không đợi nhắc
 - [Đăng nhập SSO](sso.md) — Google / GitHub bật tắt riêng, menu "Đăng nhập SSO"; GitHub đã chạy thật, Google chưa
+- [Rà tính năng 23-12](ra-tinh-nang-23-12.md) — quyết định chờ góp ý (report, đọc file linh động, kho Tài liệu), phần chưa chạy thật, việc chờ người dùng ở repo automation
