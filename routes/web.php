@@ -3,8 +3,10 @@
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\NotificationChannelController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SsoSettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InstallController;
@@ -55,6 +57,14 @@ Route::middleware(['guest', 'throttle:10,1'])->group(function () {
     Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
     Route::post('invitation/{token}', [InvitationController::class, 'store'])->name('invitation.store');
 });
+
+// Đăng nhập bằng Google / GitHub (Admin bật ở Quản trị → Đăng nhập Google / GitHub). Người đã đăng nhập đi cùng đường
+// này để nối thêm tài khoản (Cài đặt → Bảo mật)
+Route::middleware('throttle:20,1')->whereIn('provider', ['google', 'github'])->group(function () {
+    Route::get('auth/{provider}/redirect', [SsoController::class, 'redirect'])->name('sso.redirect');
+    Route::get('auth/{provider}/callback', [SsoController::class, 'callback'])->name('sso.callback');
+});
+Route::delete('settings/sso/{provider}', [SsoController::class, 'unlink'])->middleware(['auth', 'throttle:20,1'])->whereIn('provider', ['google', 'github'])->name('sso.unlink');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -311,6 +321,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('backups', [BackupController::class, 'store'])->middleware('throttle:6,1')->name('backups.store');
         Route::get('backups/{name}', [BackupController::class, 'download'])->name('backups.download');
         Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
+        Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
+        Route::put('sso', [SsoSettingsController::class, 'update'])->middleware('throttle:20,1')->name('sso.update');
+        Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', ['google', 'github'])->name('sso.forget');
         Route::get('notifications', [NotificationChannelController::class, 'index'])->name('notifications.index');
         Route::put('notifications', [NotificationChannelController::class, 'update'])->middleware('throttle:20,1')->name('notifications.update');
         Route::delete('notifications/telegram', [NotificationChannelController::class, 'removeTelegram'])->name('notifications.telegram.remove');

@@ -181,6 +181,15 @@ return [
     */
 
     'custom' => [
+        'google.client_id' => [
+            'regex' => 'A Client ID may only contain letters, digits and `.` `_` `-`, e.g. `123456-abc.apps.googleusercontent.com` or `Ov23liAbCd12`.',
+        ],
+        'github.client_id' => [
+            'regex' => 'A Client ID may only contain letters, digits and `.` `_` `-`, e.g. `123456-abc.apps.googleusercontent.com` or `Ov23liAbCd12`.',
+        ],
+        'domains' => [
+            'regex' => 'Domains may only contain letters, digits, `.` and `-`, separated by commas, e.g. `tpone.group, example.com`.',
+        ],
         'webhook' => [
             'regex' => 'The webhook must be a Slack address starting with `https://hooks.slack.com/`, e.g. `https://hooks.slack.com/services/T000/B000/XXXX`.',
         ],
@@ -289,6 +298,9 @@ return [
     */
 
     'attributes' => [
+        'google.client_id' => 'Client ID',
+        'github.client_id' => 'Client ID',
+        'domains' => 'auto sign-up domains',
         'webhook' => 'Slack webhook',
         'telegram_token' => 'Telegram bot token',
         'repo' => 'GitHub repo',

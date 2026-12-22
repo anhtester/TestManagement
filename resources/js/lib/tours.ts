@@ -167,6 +167,7 @@ export const PAGES = [
     'admin/roles',
     'admin/backups',
     'admin/notifications',
+    'admin/sso',
     'settings/profile',
     'settings/security',
     'settings/appearance',
@@ -270,6 +271,28 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="chat-composer"]',
             title: 'tour.chat.composer_title',
             text: 'tour.chat.composer_text',
+        },
+        // Quản trị → Đăng nhập Google / GitHub
+        {
+            el: '[data-tour="sso-google"]',
+            title: 'tour.sso.google_title',
+            text: 'tour.sso.google_text',
+        },
+        {
+            el: '[data-tour="sso-github"]',
+            title: 'tour.sso.github_title',
+            text: 'tour.sso.github_text',
+        },
+        {
+            el: '[data-tour="sso-domains"]',
+            title: 'tour.sso.domains_title',
+            text: 'tour.sso.domains_text',
+        },
+        // Cài đặt → Bảo mật: tài khoản Google / GitHub đã nối
+        {
+            el: '[data-tour="sso-accounts"]',
+            title: 'tour.sso.accounts_title',
+            text: 'tour.sso.accounts_text',
         },
         // Cài đặt → Thông báo
         {

@@ -24,6 +24,7 @@ import {
     RotateCcw,
     ShieldAlert,
     Trash2,
+    Unlink,
     UserCheck,
     UserMinus,
 } from 'lucide-react';
@@ -126,6 +127,11 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     backup_deleted: ['danger', Trash2],
     notify_settings_updated: ['warn', BellRing],
     notify_telegram_removed: ['danger', BellOff],
+    sso_linked: ['good', Link2],
+    sso_unlinked: ['danger', Unlink],
+    sso_signup: ['good', UserCheck],
+    sso_settings_updated: ['warn', KeyRound],
+    sso_keys_removed: ['danger', KeyRound],
     label_created: ['good', CirclePlus],
     label_deleted: ['danger', Trash2],
     status_created: ['good', CirclePlus],
@@ -156,6 +162,7 @@ const GROUP: Record<string, string> = {
     ai_chat: 'pill-purple',
     backup: 'pill-pink',
     notify: 'pill-orange',
+    sso: 'pill-purple',
     trash: 'pill-red',
 };
 

@@ -208,6 +208,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(UserChannel::class);
     }
 
+    /**
+     * Tài khoản Google / GitHub đã nối để đăng nhập
+     *
+     * @return HasMany<SocialAccount, $this>
+     */
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
     /** Người này có nhận loại thông báo đó không (Cài đặt → Thông báo) */
     public function wantsNotification(string $kind): bool
     {

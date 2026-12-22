@@ -39,8 +39,9 @@ class AuditTrail
         'auth' => [
             'login', 'logout', 'login_failed', 'registered', 'email_verified', 'password_changed', 'password_reset',
             'two_factor_enabled', 'two_factor_disabled', 'two_factor_failed', 'recovery_codes_generated', 'recovery_code_used',
+            'sso_linked', 'sso_unlinked',
         ],
-        'user' => ['created', 'updated', 'deleted', 'invited', 'invitation_accepted'],
+        'user' => ['created', 'updated', 'deleted', 'invited', 'invitation_accepted', 'sso_signup'],
         'project' => ['created', 'updated', 'deleted', 'restored', 'label_created', 'label_updated', 'label_deleted', 'status_created', 'status_updated', 'status_deleted'],
         'module' => ['created', 'updated', 'deleted', 'restored'],
         'member' => ['member_added', 'member_removed', 'member_roles_changed', 'permission_changed', 'permissions_reset'],
@@ -72,6 +73,7 @@ class AuditTrail
         'ai_chat' => ['chat_connected', 'chat_settings_updated', 'chat_disconnected', 'chat_started', 'chat_message_sent', 'chat_closed'],
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted'],
         'notify' => ['notify_settings_updated', 'notify_telegram_removed'],
+        'sso' => ['sso_settings_updated', 'sso_keys_removed'],
         'audit' => ['exported'],
     ];
 

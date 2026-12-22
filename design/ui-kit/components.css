@@ -156,6 +156,12 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .btn-block { display: flex; width: 100%; }
 .btn-icon { padding: 0; width: var(--control-md); }
 .btn-icon.btn-sm { width: var(--control-sm); }
+/* Màn hẹp (chữ to tới 24px trên 320px): chữ trong nút xuống dòng thay vì tràn khỏi thẻ; nút chỉ có icon giữ nguyên */
+@media (max-width: 480px) {
+  .btn:not(.btn-icon) { max-width: 100%; height: auto; min-height: var(--control-md); padding-block: var(--space-2); white-space: normal; line-height: var(--lh-body); text-align: center; }
+  .btn-sm:not(.btn-icon) { min-height: var(--control-sm); padding-block: 4px; }
+  .btn-lg:not(.btn-icon) { min-height: var(--control-lg); }
+}
 
 /* ---------- Ô nhập ---------- */
 .field { display: grid; gap: var(--space-2); align-content: start; }   /* thẻ bị kéo cao thì nội dung vẫn dồn lên, nhãn sát ô */
@@ -1045,6 +1051,12 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .chat-suggest { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chat-steps { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-2); }
 .chat-steps li { padding-left: var(--space-1); }
+
+/* Đăng nhập bằng Google / GitHub: logo trong nút, dòng tài khoản đã nối */
+.sso-logo { width: var(--icon-md); height: var(--icon-md); flex: none; }
+.sso-account { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.sso-account > .grid { flex: 1 1 12rem; }
+.sso-provider { display: grid; gap: var(--space-4); align-content: start; }
 
 /* Kênh thông báo (Cài đặt → Thông báo, Quản trị → Kênh thông báo) */
 .notify-channels { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: stretch; }

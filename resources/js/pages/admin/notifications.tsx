@@ -176,13 +176,6 @@ export default function NotificationChannels({
                                 autoComplete="off"
                                 spellCheck={false}
                                 value={form.data.telegram_token}
-                                placeholder={
-                                    telegram.token_hint
-                                        ? t('notify.admin.token_keep', {
-                                              hint: telegram.token_hint,
-                                          })
-                                        : '123456789:AA…'
-                                }
                                 data-test="telegram-token"
                                 onChange={(e) =>
                                     form.setData(
@@ -191,6 +184,13 @@ export default function NotificationChannels({
                                     )
                                 }
                             />
+                            {telegram.token_hint && (
+                                <span className="help">
+                                    {t('notify.admin.token_keep', {
+                                        hint: telegram.token_hint,
+                                    })}
+                                </span>
+                            )}
                             <span className="help">
                                 <CodeText
                                     text={t('notify.admin.telegram_help')}

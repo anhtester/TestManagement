@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Auth\Sso;
+use App\Http\Controllers\Controller;
+use App\Models\SocialAccount;
+use App\Models\SystemSetting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Quản trị → Đăng nhập Google / GitHub: bật / tắt riêng từng nhà cung cấp, nhập Client ID / Secret của OAuth app,
+ * tên miền được tự tạo tài khoản. Mặc định tắt cả hai. Secret mã hoá, chỉ hiện đuôi để nhận ra.
+ */
+class SsoSettingsController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $this->adminOnly($request);
+        $linked = SocialAccount::query()->selectRaw('provider, count(*) as n')->groupBy('provider')->pluck('n', 'provider');
+        $providers = [];
+
+        foreach (Sso::PROVIDERS as $p) {
+            $providers[$p] = [
+                'on' => SystemSetting::flag("sso.{$p}.on"),
+                'client_id' => SystemSetting::get("sso.{$p}.client_id"),
+                'secret_hint' => SystemSetting::get("sso.{$p}.secret_hint"),
+                'callback' => Sso::callbackUrl($p),
+                'linked' => (int) ($linked[$p] ?? 0),
+            ];
+        }
+
+        return Inertia::render('admin/sso', ['providers' => $providers, 'domains' => (string) SystemSetting::get('sso.domains', '')]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $this->adminOnly($request);
+        $rules = ['domains' => ['nullable', 'string', 'max:500', 'regex:/^[A-Za-z0-9.\-,;\s@]*$/']];
+
+        foreach (Sso::PROVIDERS as $p) {
+            $rules["{$p}.on"] = ['required', 'boolean'];
+            $rules["{$p}.client_id"] = ['nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9._\-]+$/'];
+            $rules["{$p}.secret"] = ['nullable', 'string', 'max:200'];
+        }
+
+        $data = $request->validate($rules);
+        $changed = [];
+
+        foreach (Sso::PROVIDERS as $p) {
+            $values = $data[$p];
+            $clientId = trim((string) ($values['client_id'] ?? '')) ?: null;
+            $secret = trim((string) ($values['secret'] ?? ''));
+            $hasSecret = $secret !== '' || SystemSetting::get("sso.{$p}.secret") !== null;
+
+            if ($values['on'] && ($clientId === null || ! $hasSecret)) {
+                throw ValidationException::withMessages(["{$p}.client_id" => __('sso.admin.need_keys', ['provider' => __("sso.provider.{$p}")])]);
+            }
+
+            if ($clientId !== SystemSetting::get("sso.{$p}.client_id")) {
+                $changed[] = "{$p}.client_id";
+                SystemSetting::put("sso.{$p}.client_id", $clientId);
+            }
+
+            if ($secret !== '') {
+                $changed[] = "{$p}.secret";
+                SystemSetting::putSecret("sso.{$p}.secret", $secret);
+                SystemSetting::put("sso.{$p}.secret_hint", '…'.substr($secret, -4));
+            }
+
+            if (SystemSetting::flag("sso.{$p}.on") !== (bool) $values['on']) {
+                $changed[] = "{$p}.".($values['on'] ? 'on' : 'off');
+            }
+
+            SystemSetting::put("sso.{$p}.on", $values['on'] ? '1' : '0');
+        }
+
+        $domains = implode(', ', Sso::normalizeDomains((string) ($data['domains'] ?? '')));
+
+        if ($domains !== (string) SystemSetting::get('sso.domains', '')) {
+            $changed[] = 'domains';
+            SystemSetting::put('sso.domains', $domains === '' ? null : $domains);
+        }
+
+        if ($changed !== []) {
+            activity('sso')->causedBy($request->user())->event('sso_settings_updated')->withProperties(['changed' => $changed])->log('sso_settings_updated');
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('sso.admin.saved')]);
+
+        return back();
+    }
+
+    /** Xoá Client ID / Secret của một nhà cung cấp và tắt nó; tài khoản đã nối vẫn giữ, bật lại là dùng được */
+    public function forget(Request $request, string $provider): RedirectResponse
+    {
+        $this->adminOnly($request);
+        abort_unless(in_array($provider, Sso::PROVIDERS, true), 404);
+
+        foreach (['on', 'client_id', 'secret', 'secret_hint'] as $key) {
+            SystemSetting::put("sso.{$provider}.{$key}", null);
+        }
+
+        activity('sso')->causedBy($request->user())->event('sso_keys_removed')->withProperties(['provider' => $provider])->log('sso_keys_removed');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('sso.admin.removed', ['provider' => __("sso.provider.{$provider}")])]);
+
+        return back();
+    }
+
+    private function adminOnly(Request $request): void
+    {
+        abort_unless($request->user()->is_admin, 403);
+    }
+}

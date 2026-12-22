@@ -56,7 +56,8 @@ class AuditServiceProvider extends ServiceProvider
             $entry->log($event);
         };
 
-        Event::listen(Login::class, fn (Login $e) => $log('login', $e->user, ['remember' => $e->remember]));
+        // vào bằng Google / GitHub thì ghi kèm nhà cung cấp (App\Http\Controllers\Auth\SsoController)
+        Event::listen(Login::class, fn (Login $e) => $log('login', $e->user, ['remember' => $e->remember] + array_filter(['via' => request()->attributes->get('login_via')])));
         Event::listen(Logout::class, fn (Logout $e) => $log('logout', $e->user));
         // đăng nhập sai: chỉ ghi email đã nhập, không bao giờ ghi mật khẩu
         Event::listen(Failed::class, fn (Failed $e) => $log('login_failed', $e->user, ['email' => mb_substr((string) ($e->credentials['email'] ?? ''), 0, 255)]));

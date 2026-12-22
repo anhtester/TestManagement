@@ -157,6 +157,17 @@ Ba điểm then chốt:
 | Thùng rác | Xoá ticket = vào thùng rác 30 ngày; người xoá, Project Manager của project, Admin phục hồi được (mục 9.3) |
 | Để sau | Sprint, story point, time tracking, workflow tuỳ biến |
 
+**Đăng nhập bằng Google / GitHub** (người dùng chốt 22-12-2026):
+
+| Điểm | Cách làm |
+|---|---|
+| Bật tắt | Quản trị → **Đăng nhập Google / GitHub**: bật / tắt **riêng từng nhà cung cấp**, mặc định tắt cả hai. Trang đăng nhập chỉ hiện nút của nhà cung cấp đang bật và đã có đủ Client ID / Secret |
+| Khoá | Client ID / Secret của OAuth app do Admin nhập trên web; Secret mã hoá, chỉ hiện đuôi. Trang hiện sẵn địa chỉ callback để dán vào Google Cloud / GitHub |
+| Ai vào được | Người đã có tài khoản: khớp **email đã xác minh** hoặc tài khoản đã nối trước. Email thuộc tên miền Admin cho phép thì tự tạo tài khoản (không quyền Admin, chưa vào dự án). Tài khoản bị khoá không vào được |
+| 2FA | Người bật 2FA vẫn phải nhập mã sau khi qua Google / GitHub |
+| Mỗi người | Cài đặt → Bảo mật: nối, gỡ tài khoản Google / GitHub. Mỗi tài khoản Google / GitHub chỉ nối với một người |
+| Nhật ký | Đăng nhập ghi kèm nhà cung cấp; nối, gỡ, tự tạo tài khoản, đổi cấu hình đều có dòng audit |
+
 **Thông báo ngoài app** (người dùng giao 22-12-2026, thêm Slack):
 
 | Điểm | Cách làm |
@@ -449,6 +460,7 @@ Yêu cầu chạy được trên cPanel quyết định phần lớn lựa chọ
 |---|---|
 | Framework | Laravel |
 | Đăng nhập, 2FA | Laravel Fortify |
+| Đăng nhập bằng Google / GitHub | Laravel Socialite (giai đoạn 7, người dùng chốt 22-12-2026) |
 | Token cho API, CLI, runner | Laravel Sanctum |
 | Vai trò và quyền theo project | spatie/laravel-permission |
 | Audit log | spatie/laravel-activitylog |
@@ -678,7 +690,7 @@ Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**.
 | 4. Thực thi và bug | Test run, chạy tay, evidence, **FAIL → ticket Bug** đi chung Kanban, retest, nhập `execution_report.md` và `BUG_*.md`, cổng AI ghi kết quả chạy và mở bug, dashboard tiến độ |
 | 5. Runner và agent | Runner + hàng đợi job (giao việc từ web), `AGENTS.md` và `.agents/skills/` ở repo skills, nhật ký hoạt động của agent |
 | 6. Automation và báo cáo | Nhận kết quả CI, mốc release / test plan / checklist, RTM trực tiếp từ Epic tới Bug, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |
-| 7. Mở rộng | Sprint, trạng thái tuỳ biến theo project, story point / time tracking (nếu chốt), thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, SSO, sửa TC trên web kèm `tm sync pull`. **Jira / Xray: bỏ khỏi lộ trình**, chỉ làm lại nếu người dùng yêu cầu |
+| 7. Mở rộng | Sprint, trạng thái tuỳ biến theo project, story point / time tracking (nếu chốt), thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, đăng nhập Google / GitHub (SSO), sửa TC trên web kèm `tm sync pull`. **Jira / Xray: bỏ khỏi lộ trình**, chỉ làm lại nếu người dùng yêu cầu |
 
 Lý do của thứ tự:
 

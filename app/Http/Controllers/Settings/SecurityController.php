@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Auth\Sso;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Models\SocialAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -39,6 +41,14 @@ class SecurityController extends Controller
                     ->all()
                 : [],
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            // đăng nhập bằng Google / GitHub: nhà cung cấp Admin đang bật, và tài khoản đã nối (kể cả của nhà cung cấp đã tắt)
+            'sso' => [
+                'enabled' => Sso::enabled(),
+                'linked' => $request->user()->socialAccounts()->get()->map(fn (SocialAccount $a) => [
+                    'provider' => $a->provider, 'email' => $a->email, 'nickname' => $a->nickname,
+                    'created_at' => $a->created_at?->toIso8601String(), 'last_login_at' => $a->last_login_at?->toIso8601String(),
+                ])->values()->all(),
+            ],
         ];
 
         if (Features::canManageTwoFactorAuthentication()) {

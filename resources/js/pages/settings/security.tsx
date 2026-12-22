@@ -4,6 +4,8 @@ import SecurityController from '@/actions/App/Http/Controllers/Settings/Security
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
+import ManageSso from '@/components/manage-sso';
+import type { SsoProps } from '@/components/manage-sso';
 import ManagePasskeys from '@/components/manage-passkeys';
 import type { Props as ManageTwoFactorProps } from '@/components/manage-two-factor';
 import ManageTwoFactor from '@/components/manage-two-factor';
@@ -21,7 +23,8 @@ import { edit } from '@/routes/security';
 type Props = {
     passwordRules: string;
 } & ManagePasskeysProps &
-    ManageTwoFactorProps;
+    ManageTwoFactorProps &
+    SsoProps;
 
 export default function Security(props: Props) {
     const t = useT();
@@ -176,6 +179,8 @@ export default function Security(props: Props) {
                 canManagePasskeys={props.canManagePasskeys}
                 passkeys={props.passkeys}
             />
+
+            <ManageSso sso={props.sso} />
         </>
     );
 }

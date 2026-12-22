@@ -2,6 +2,8 @@ import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
+import SsoButtons from '@/components/sso-buttons';
+import type { SsoProvider } from '@/components/sso-buttons';
 import TextLink from '@/components/text-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -16,9 +18,10 @@ import { request } from '@/routes/password';
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    sso?: SsoProvider[];
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({ status, canResetPassword, sso = [] }: Props) {
     const t = useT();
 
     return (
@@ -30,6 +33,8 @@ export default function Login({ status, canResetPassword }: Props) {
                     <AlertDescription>{status}</AlertDescription>
                 </Alert>
             )}
+
+            <SsoButtons providers={sso} />
 
             <PasskeyVerify />
 

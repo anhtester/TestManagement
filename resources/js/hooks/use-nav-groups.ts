@@ -5,6 +5,7 @@ import {
     DatabaseBackup,
     FolderKanban,
     History,
+    KeyRound,
     LayoutGrid,
     Palette,
     Settings,
@@ -54,6 +55,7 @@ const adminGroup: NavGroup = {
             href: '/admin/notifications',
             icon: BellRing,
         },
+        { title: 'nav.sso', href: '/admin/sso', icon: KeyRound },
     ],
 };
 
