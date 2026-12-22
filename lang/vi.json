@@ -2119,5 +2119,18 @@
     "assets.no_modules": "Dự án chưa có module. Thêm module ở trang Tổng quan của dự án trước, mỗi module một prefix như `LOGIN`.",
     "ingest.kept_web": "Đã sửa trên web, file không đổi so với lần nhập trước: giữ bản trên web.",
     "ingest.web_conflict": "Mục này đã sửa trên web và trong file cũng đổi. Xem hai bản ở tab Phiên bản; muốn lấy bản trong file thì tick \"Lấy bản trong file\" rồi nhập lại, muốn giữ bản web thì Xuất Markdown chép về repo.",
-    "imports.overwrite_web": "Lấy bản trong file cho :count mục đã sửa trên web (bản web vẫn còn trong tab Phiên bản)"
+    "imports.overwrite_web": "Lấy bản trong file cho :count mục đã sửa trên web (bản web vẫn còn trong tab Phiên bản)",
+    "assets.id": "Mã",
+    "assets.id_never": "Mã không bao giờ đổi.",
+    "assets.status_note_help": "Ví dụ `22-12-2026` hoặc ghi chú ngắn, như cột Trạng thái của file.",
+    "notes.question": "Câu hỏi",
+    "assets.new.requirement": "Tạo requirement",
+    "assets.new.ambiguity": "Thêm điểm chưa rõ",
+    "assets.new.risk": "Thêm rủi ro",
+    "assets.new_help.requirement": "Đúng các cột của file requirement trong repo skills. Gắn User Story sau khi tạo, ở phần chi tiết.",
+    "assets.new_help.ambiguity": "Câu hỏi chờ PO / BA trả lời. Mã AMB đánh số riêng từng module.",
+    "assets.new_help.risk": "Rủi ro cần chú ý khi test. Mã RISK đánh số riêng từng module.",
+    "assets.delete_help.requirement": "Requirement vào thùng rác 30 ngày, phục hồi được. Test case đang gắn vẫn giữ nguyên; phục hồi thì liên kết tự nối lại.",
+    "assets.delete_help.ambiguity": "Mục vào thùng rác 30 ngày, phục hồi được.",
+    "assets.delete_help.risk": "Mục vào thùng rác 30 ngày, phục hồi được."
 }

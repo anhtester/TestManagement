@@ -2119,5 +2119,18 @@
     "assets.no_modules": "The project has no modules yet. Add one on the project overview first, each with a prefix such as `LOGIN`.",
     "ingest.kept_web": "Edited on the web and the file has not changed since the last import: kept the web version.",
     "ingest.web_conflict": "This item was edited on the web and changed in the file too. Compare them on the Versions tab; to take the file version tick \"Use the file version\" and import again, to keep the web version export Markdown back to the repo.",
-    "imports.overwrite_web": "Use the file version for :count items edited on the web (the web version stays on the Versions tab)"
+    "imports.overwrite_web": "Use the file version for :count items edited on the web (the web version stays on the Versions tab)",
+    "assets.id": "ID",
+    "assets.id_never": "The ID never changes.",
+    "assets.status_note_help": "For example `12-22-2026` or a short note, like the Status column of the file.",
+    "notes.question": "Question",
+    "assets.new.requirement": "New requirement",
+    "assets.new.ambiguity": "Add an open question",
+    "assets.new.risk": "Add a risk",
+    "assets.new_help.requirement": "The columns of a requirement file in the skills repo. Link a user story after creating it, in the details.",
+    "assets.new_help.ambiguity": "A question waiting for the PO or BA. AMB IDs are numbered per module.",
+    "assets.new_help.risk": "A risk to watch when testing. RISK IDs are numbered per module.",
+    "assets.delete_help.requirement": "The requirement goes to the trash for 30 days and can be restored. Linked test cases stay; restoring relinks them.",
+    "assets.delete_help.ambiguity": "The item goes to the trash for 30 days and can be restored.",
+    "assets.delete_help.risk": "The item goes to the trash for 30 days and can be restored."
 }

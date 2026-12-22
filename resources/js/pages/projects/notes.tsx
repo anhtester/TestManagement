@@ -8,6 +8,11 @@ import AssetBrowser, {
 import { NoteLevelDot, NoteStatusPill } from '@/components/asset-pills';
 import FilterSelect from '@/components/filter-select';
 import type { Paginated } from '@/components/pager';
+import {
+    AssetActions,
+    assetFields,
+    CreateAssetButton,
+} from '@/components/assets/asset-form-dialog';
 import RequirementTabs from '@/components/requirement-tabs';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
@@ -52,11 +57,15 @@ function Detail({
     kind,
     item,
     closeUrl,
+    can,
+    modules,
 }: {
     project: string;
     kind: NoteKind;
     item: Item;
     closeUrl: string;
+    can: ProjectAbilities;
+    modules: { prefix: string; name: string }[];
 }) {
     const t = useT();
     const locale = useLocale();
@@ -67,6 +76,23 @@ function Detail({
             type="module_note"
             item={item}
             closeUrl={closeUrl}
+            actions={
+                (can.editRequirements || can.deleteRequirements) && (
+                    <AssetActions
+                        project={project}
+                        kind={kind}
+                        fields={assetFields(kind, t)}
+                        modules={modules}
+                        module={item.module.prefix}
+                        canEdit={can.editRequirements}
+                        canDelete={can.deleteRequirements}
+                        item={{
+                            key: item.key,
+                            values: { ...item, question: item.title },
+                        }}
+                    />
+                )
+            }
             badges={
                 kind === 'ambiguity' && (
                     <>
@@ -146,6 +172,17 @@ export default function Notes({
                     project={project.code}
                     template="requirements"
                     canImport={can.import}
+                    create={
+                        can.editRequirements && (
+                            <CreateAssetButton
+                                project={project.code}
+                                kind={kind}
+                                fields={assetFields(kind, t)}
+                                modules={tree}
+                                module={filters.module}
+                            />
+                        )
+                    }
                     labels={{
                         item: t(`notes.${kind}`),
                         tree: t('notes.tree'),
@@ -221,6 +258,8 @@ export default function Notes({
                                 project={project.code}
                                 kind={kind}
                                 item={item}
+                                can={can}
+                                modules={tree}
                                 closeUrl={assetUrl(project.code, PAGES[kind], {
                                     ...filters,
                                     open: '',

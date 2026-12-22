@@ -19,7 +19,7 @@ final class AssetEditor
     private const LISTS = ['requirement' => 'requirements', 'test_case' => 'test_cases', 'ambiguity' => 'ambiguities', 'risk' => 'risks'];
 
     /** Cột mã theo loại */
-    private const KEYS = ['requirement' => 'req_id', 'test_case' => 'tc_id', 'ambiguity' => 'code', 'risk' => 'code'];
+    private const KEYS = ['requirement' => 'req_id', 'test_case' => 'tc_id', 'ambiguity' => 'amb_id', 'risk' => 'risk_id'];
 
     public function __construct(private readonly IngestService $ingest, private readonly TrashService $trash) {}
 

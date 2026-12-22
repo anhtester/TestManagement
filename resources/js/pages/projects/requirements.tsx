@@ -15,6 +15,11 @@ import {
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
+import {
+    AssetActions,
+    assetFields,
+    CreateAssetButton,
+} from '@/components/assets/asset-form-dialog';
 import RequirementTabs from '@/components/requirement-tabs';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
@@ -129,15 +134,20 @@ function Detail({
     item,
     stories,
     closeUrl,
+    can,
+    modules,
 }: {
     project: string;
     item: Item;
     /** null: không được sửa */
     stories: StoryRef[] | null;
     closeUrl: string;
+    can: ProjectAbilities;
+    modules: { prefix: string; name: string }[];
 }) {
     const t = useT();
     const locale = useLocale();
+    const editable = can.editRequirements || can.deleteRequirements;
 
     return (
         <AssetDetail
@@ -146,6 +156,20 @@ function Detail({
             item={item}
             closeUrl={closeUrl}
             badges={<RequirementStatusPill status={item.status} />}
+            actions={
+                editable && (
+                    <AssetActions
+                        project={project}
+                        kind="requirement"
+                        fields={assetFields('requirement', t)}
+                        modules={modules}
+                        module={item.module.prefix}
+                        canEdit={can.editRequirements}
+                        canDelete={can.deleteRequirements}
+                        item={{ key: item.key, values: item }}
+                    />
+                )
+            }
         >
             {stories && (
                 <StorySelect project={project} item={item} stories={stories} />
@@ -270,6 +294,17 @@ export default function Requirements({
                     template="requirements"
                     exportable
                     canImport={can.import}
+                    create={
+                        can.editRequirements && (
+                            <CreateAssetButton
+                                project={project.code}
+                                kind="requirement"
+                                fields={assetFields('requirement', t)}
+                                modules={tree}
+                                module={filters.module}
+                            />
+                        )
+                    }
                     labels={{
                         item: 'Requirement',
                         tree: t('assets.tree_stories'),
@@ -368,6 +403,8 @@ export default function Requirements({
                                 project={project.code}
                                 item={item}
                                 stories={stories}
+                                can={can}
+                                modules={tree}
                                 closeUrl={assetUrl(
                                     project.code,
                                     'requirements',

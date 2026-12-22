@@ -22,6 +22,7 @@ use App\Http\Controllers\Projects\NoteController;
 use App\Http\Controllers\Projects\ProjectController;
 use App\Http\Controllers\Projects\ReportController;
 use App\Http\Controllers\Projects\RequirementController;
+use App\Http\Controllers\Projects\RequirementEditController;
 use App\Http\Controllers\Projects\RunController;
 use App\Http\Controllers\Projects\RunnerController;
 use App\Http\Controllers\Projects\SuiteController;
@@ -211,6 +212,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('projects/{project}/test-cases', [TestCaseController::class, 'index'])->name('projects.test-cases.index');
     Route::patch('projects/{project}/requirements/{reqId}/story', [RequirementController::class, 'story'])->name('projects.requirements.story');
+    Route::post('projects/{project}/assets/{kind}', [RequirementEditController::class, 'store'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.store');
+    Route::patch('projects/{project}/assets/{kind}/{key}', [RequirementEditController::class, 'update'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.update');
+    Route::delete('projects/{project}/assets/{kind}/{key}', [RequirementEditController::class, 'destroy'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.destroy');
     Route::patch('projects/{project}/test-cases/{tcId}/review', [TestCaseController::class, 'review'])->name('projects.test-cases.review');
     Route::post('projects/{project}/test-cases', [TestCaseController::class, 'store'])->name('projects.test-cases.store');
     Route::patch('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'update'])->name('projects.test-cases.update');
