@@ -150,7 +150,7 @@ class AiChatTest extends TestCase
             self::API.'/repos/acme/skills/issues/7' => Http::response(['state' => 'open']),
             self::API.'/repos/acme/skills/issues/7/comments*' => Http::sequence()
                 ->push([['id' => 501, 'user' => ['login' => 'tester-bot', 'type' => 'User'], 'body' => '@claude Thêm iOS\n\n---\n<sub>…</sub>', 'created_at' => now()->toIso8601String()], $working])
-                ->push([$comment('**Claude finished @tester-bot\'s task in 1m 2s** —— [View job](https://github.com/acme/skills/actions/runs/1) • [`claude/issue-7`](https://github.com/acme/skills/tree/claude/issue-7) • [Create PR ➔](https://github.com/acme/skills/compare/main...claude/issue-7?quick_pull=1) [lạ](https://github.com/other/repo/pull/3)', now()->toIso8601String())]),
+                ->push([$comment('**Claude finished @tester-bot\'s task in 1m 2s** —— [View job](https://github.com/acme/skills/actions/runs/1) • [`claude/issue-7`](https://github.com/acme/skills/tree/claude/issue-7) • [Create PR ➔](https://github.com/acme/skills/compare/main...claude/issue-7?quick_pull=1&title='.str_repeat('a', 300).') [lạ](https://github.com/other/repo/pull/3)', now()->toIso8601String())]),
         ]);
 
         $this->actingAs($this->pm)->getJson("/projects/CRM/chat/{$chat->id}/feed")->assertOk()
@@ -164,7 +164,7 @@ class AiChatTest extends TestCase
         $this->getJson("/projects/CRM/chat/{$chat->id}/feed")->assertOk()
             ->assertJsonPath('status', 'done')
             ->assertJsonPath('branch_url', 'https://github.com/acme/skills/tree/claude/issue-7')
-            ->assertJsonPath('pr_url', 'https://github.com/acme/skills/compare/main...claude/issue-7?quick_pull=1');
+            ->assertJsonPath('pr_url', 'https://github.com/acme/skills/compare/main...claude/issue-7?quick_pull=1&title='.str_repeat('a', 300));
         $this->assertSame(3, AiChatMessage::count());
 
         // người không thuộc dự án không xem được
@@ -194,5 +194,12 @@ class AiChatTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && $r['state'] === 'closed');
         $this->assertSame('closed', $chat->refresh()->state);
         $this->post("/projects/CRM/chat/{$chat->id}/messages", ['body' => 'Tiếp'])->assertSessionHasErrors('body');
+    }
+
+    public function test_agent_comments_drop_github_decoration_html()
+    {
+        $body = "Claude Code is working… <img src=\"https://github.com/user-attachments/assets/x\" width=\"14px\" />\n\n<details><summary>Chi tiết</summary>\n\nĐã sửa `auth.md`<br>xong\n</details>";
+
+        $this->assertSame("Claude Code is working…\n\n**Chi tiết**\n\nĐã sửa `auth.md`\nxong", ChatService::readable($body));
     }
 }

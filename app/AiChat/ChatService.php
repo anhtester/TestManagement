@@ -237,6 +237,22 @@ class ChatService
     }
 
     /**
+     * Comment của agent có HTML GitHub dùng để trang trí (icon xoay `<img>`, `<details>` thu gọn, `<br>`). Trang
+     * không hiện HTML thô, nên đổi về Markdown: bỏ ảnh, tiêu đề `<summary>` thành chữ đậm, bỏ thẻ bọc.
+     */
+    public static function readable(string $body): string
+    {
+        $body = preg_replace('/<img\b[^>]*>/i', '', $body) ?? $body;
+        $body = preg_replace('/<summary\b[^>]*>\s*(.*?)\s*<\/summary>/is', "**$1**\n\n", $body) ?? $body;
+        $body = preg_replace('/<br\s*\/?>/i', "\n", $body) ?? $body;
+        $body = preg_replace('/<\/?(details|sub|sup|div|span|p|picture|source)\b[^>]*>/i', '', $body) ?? $body;
+
+        $body = preg_replace('/[ \t]+\n/', "\n", $body) ?? $body;
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", $body) ?? $body);
+    }
+
+    /**
      * Trạng thái để hiện cho người dùng, tính từ tin cuối của agent so với tin cuối của người.
      * queued: đã gửi, agent chưa nhận · working · done · failed · no_reply: quá lâu không thấy agent · closed
      *

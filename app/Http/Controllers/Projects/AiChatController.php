@@ -165,7 +165,7 @@ class AiChatController extends Controller
                 'is_bot' => $m->is_bot,
                 'mine' => $m->user_id === $user->id,
                 'from_web' => $m->user_id !== null,
-                'body' => $m->body,
+                'body' => $m->is_bot ? ChatService::readable($m->body) : $m->body,
                 'posted_at' => $m->posted_at->toIso8601String(),
                 'edited_at' => $m->edited_at?->toIso8601String(),
             ])->values(),

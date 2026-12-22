@@ -1030,6 +1030,7 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .chat-msg { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); min-width: 0; }
 .chat-msg--mine { background: var(--accent-bg); border-color: var(--accent-line); }
 .chat-msg--bot { background: var(--sunken); }
+.chat-msg--bot .md :is(code, pre) { background: var(--surface); }
 .chat-msg__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .chat-msg__avatar { width: var(--control-sm); height: var(--control-sm); flex: none; display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--accent-bg); color: var(--accent); font-weight: var(--fw-bold); }
 .chat-msg__avatar svg { width: var(--icon-sm); height: var(--icon-sm); }
