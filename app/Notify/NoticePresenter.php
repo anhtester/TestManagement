@@ -79,4 +79,37 @@ final class NoticePresenter
 
         return ['text' => $text, 'key' => $row['key'], 'title' => $row['title'], 'url' => url($row['url']), 'kind' => $row['kind']];
     }
+
+    /**
+     * Số thông báo chưa đọc trên chuông. Thông báo của mục đã xoá hoặc dự án đã rời không hiện được nữa, nên được đánh
+     * dấu đã đọc luôn: chuông không báo số mà mở ra trống.
+     */
+    public static function unreadCount(User $user): int
+    {
+        $unread = $user->unreadNotifications()->limit(200)->get();
+
+        if ($unread->isEmpty()) {
+            return 0;
+        }
+
+        $shown = array_column(self::rows($user, $unread), 'id');
+        $stale = $unread->pluck('id')->diff($shown);
+
+        if ($stale->isNotEmpty()) {
+            $user->unreadNotifications()->whereKey($stale->all())->update(['read_at' => now()]);
+        }
+
+        return count($shown);
+    }
+
+    /**
+     * Người dùng đã mở trang của mục (ticket, lần chạy, job): thông báo chưa đọc về mục đó thành đã đọc, dù vào bằng
+     * chuông, link trong email / Telegram / Slack hay gõ địa chỉ.
+     *
+     * @param  'work_item_id'|'test_run_id'|'agent_job_id'  $field
+     */
+    public static function markSeen(?User $user, string $field, int $id): void
+    {
+        $user?->unreadNotifications()->where("data->{$field}", $id)->update(['read_at' => now()]);
+    }
 }

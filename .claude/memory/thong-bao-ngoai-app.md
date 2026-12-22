@@ -1,6 +1,6 @@
 ---
 name: thong-bao-ngoai-app
-description: Thông báo email / Telegram / Slack (22-12-2026): người dùng muốn có chỗ bật tắt, tự thêm Slack; Telegram nối bằng getUpdates, chưa thử bot thật
+description: Thông báo email / Telegram / Slack (22-12-2026): bật tắt hai tầng, Telegram nối bằng getUpdates và đã chạy thật với bot của người dùng; Slack, email thật chưa thử
 metadata:
   type: project
 ---
@@ -9,7 +9,8 @@ Người dùng giao 22-12-2026 "Làm cái Thông báo qua email, Telegram. Nhớ
 
 - Bật tắt hai tầng: Admin bật kênh cho hệ thống (Quản trị → Kênh thông báo), mỗi người bật từng kênh và chọn loại theo kênh (Cài đặt → Thông báo). Mặc định mọi kênh của hệ thống đều tắt.
 - Telegram nối bằng `getUpdates` (không webhook) để chạy được cả localhost lẫn shared hosting. Slack dùng Incoming Webhook riêng của từng người.
-- **Chưa thử với bot Telegram / Slack thật**: cần người dùng tự tạo bot ở @BotFather và tự dán token (Claude không nhập token thật). Máy này mail đang là `log`, email chỉ ghi vào `storage/logs`.
+- **Telegram đã chạy thật 22-12-2026** với bot `@anhtester_tm_bot` (người dùng tự tạo, tự dán token), nối vào tài khoản Admin: tin chào, Gửi thử, và ticket thử giao qua hàng đợi đều tới. Trên máy này hàng đợi chỉ chạy khi bật `php artisan queue:work` (hoặc `schedule:work`). Slack và email thật chưa thử; mail máy này là `log`.
+- Người dùng thấy chuông còn số dù đã xem tin Telegram: từ đó mở trang ticket / lần chạy / job thì thông báo của mục đó tự thành đã đọc, và thông báo của mục đã xoá không còn tính vào số.
 
 **Why:** người dùng muốn tự quyết nhận gì ở đâu; hệ thống phải chạy trên cPanel chỉ có cron.
 

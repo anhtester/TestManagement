@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Notify\NoticePresenter;
 use App\Services\RolePermissionService;
 use App\Support\Preferences;
 use App\Support\Translations;
@@ -45,7 +46,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             // số thông báo chưa đọc trên chuông
-            'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
+            'unread' => fn () => $request->user() ? NoticePresenter::unreadCount($request->user()) : 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'preferences' => $request->attributes->get('preferences') ?? Preferences::resolve($request),
             'locale' => app()->getLocale(),

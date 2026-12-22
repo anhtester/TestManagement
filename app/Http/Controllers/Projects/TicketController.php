@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
 use App\Models\WorkItemLink;
+use App\Notify\NoticePresenter;
 use App\Queries\LatestResults;
 use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
@@ -119,6 +120,7 @@ class TicketController extends Controller
     {
         $access = $this->access($request, $project);
         $item = $this->find($project, $number);
+        NoticePresenter::markSeen($request->user(), 'work_item_id', $item->id);
         $item->load(['parent', 'module', 'assignee', 'reporter', 'labels', 'watchers', 'attachments', 'batch', 'children.assignee']);
         $canEdit = $access->edit($item);
 

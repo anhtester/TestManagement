@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\Runner;
 use App\Models\TestRun;
 use App\Models\User;
+use App\Notify\NoticePresenter;
 use App\Queries\AgentActivity;
 use App\Runners\JobService;
 use App\TestRuns\TestRunService;
@@ -59,6 +60,7 @@ class JobController extends Controller
         $this->authorize('viewRuns', $project);
         $this->jobs->sweep();
         $job = $this->find($project, $number);
+        NoticePresenter::markSeen($request->user(), 'agent_job_id', $job->id);
 
         return Inertia::render('projects/agents/job', [
             'project' => ProjectController::projectProps($project),

@@ -36,4 +36,25 @@ class NotificationPageTest extends TestCase
         // người khác không thấy thông báo của QA
         $this->actingAs(User::factory()->create())->get('/notifications/all')->assertInertia(fn ($p) => $p->has('notices.data', 0));
     }
+
+    public function test_opening_the_ticket_marks_its_notices_read_and_deleted_items_do_not_count()
+    {
+        $project = $this->project();
+        $pm = $this->member($project, ['project_manager']);
+        $qa = $this->member($project, ['qa']);
+        $tickets = app(WorkItemService::class);
+        $one = $tickets->create($project, $pm, ['type' => 'task', 'title' => 'Một', 'assignee_id' => $qa->id]);
+        $two = $tickets->create($project, $pm, ['type' => 'task', 'title' => 'Hai', 'assignee_id' => $qa->id]);
+
+        $this->actingAs($qa)->getJson('/notifications')->assertJsonPath('data.unread', 2);
+
+        // mở thẳng trang ticket (từ link trong Telegram / email): thông báo của ticket đó thành đã đọc
+        $this->get("/projects/CRM/ticket/CRM-{$one->number}")->assertOk()->assertInertia(fn ($p) => $p->where('unread', 1));
+
+        // ticket còn lại bị xoá: chuông không báo số mà mở ra trống
+        $two->trashWithSubtasks($pm);
+        $this->getJson('/notifications')->assertJsonPath('data.unread', 0)->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.key', "CRM-{$one->number}")->assertJsonPath('data.items.0.read', true);
+        $this->assertSame(0, $qa->unreadNotifications()->count());
+    }
 }

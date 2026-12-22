@@ -20,6 +20,7 @@ use App\Models\TestRun;
 use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Notify\NoticePresenter;
 use App\Queries\LatestResults;
 use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
@@ -162,6 +163,7 @@ class RunController extends Controller
     {
         $this->authorize('viewRuns', $project);
         $run = $this->find($project, $number)->load(['module', 'milestone', 'creator', 'batch', 'retestOf']);
+        NoticePresenter::markSeen($request->user(), 'test_run_id', $run->id);
         $open = (string) ($request->validate(['open' => ['nullable', 'string', 'max:60']])['open'] ?? '');
 
         return Inertia::render('projects/runs/show', [

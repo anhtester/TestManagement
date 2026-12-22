@@ -23,7 +23,7 @@ class NotificationController extends Controller
         $user = $request->user();
 
         return response()->json(['data' => [
-            'unread' => $user->unreadNotifications()->count(),
+            'unread' => NoticePresenter::unreadCount($user),
             'items' => NoticePresenter::rows($user, $user->notifications()->limit(self::LIMIT)->get()),
         ]]);
     }
@@ -38,7 +38,7 @@ class NotificationController extends Controller
 
         return Inertia::render('notifications', [
             'filter' => $filter,
-            'unreadCount' => $user->unreadNotifications()->count(),
+            'unreadCount' => NoticePresenter::unreadCount($user),
             'notices' => [...$page->toArray(), 'data' => NoticePresenter::rows($user, collect($page->items()))],
         ]);
     }
@@ -49,6 +49,6 @@ class NotificationController extends Controller
         $data = $request->validate(['id' => ['nullable', 'uuid']]);
         $request->user()->unreadNotifications()->when($data['id'] ?? null, fn ($q, $id) => $q->whereKey($id))->update(['read_at' => now()]);
 
-        return response()->json(['data' => ['unread' => $request->user()->unreadNotifications()->count()]]);
+        return response()->json(['data' => ['unread' => NoticePresenter::unreadCount($request->user())]]);
     }
 }
