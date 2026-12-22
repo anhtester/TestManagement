@@ -65,7 +65,7 @@ export function RequirementStatusPill({
 const REVIEW: Record<ReviewStatus, [string, LucideIcon]> = {
     draft: ['', PencilLine],
     in_review: ['pill-blue', Eye],
-    approved: ['pill-teal', CheckCircle2],
+    approved: ['pill-green', CheckCircle2],
 };
 
 export function ReviewPill({ status }: { status: ReviewStatus }) {
@@ -81,7 +81,7 @@ export function ReviewPill({ status }: { status: ReviewStatus }) {
 
 const NOTE: Record<NoteStatus, [string, LucideIcon]> = {
     open: ['pill-amber', Clock],
-    answered: ['pill-teal', CheckCircle2],
+    answered: ['pill-green', CheckCircle2],
     skipped: ['', SkipForward],
 };
 

@@ -37,7 +37,7 @@ function Pill({
 const STATUS: Record<MilestoneStatus, [string, LucideIcon]> = {
     planned: ['', CalendarClock],
     active: ['pill-blue', Flag],
-    done: ['pill-teal', CheckCircle2],
+    done: ['pill-green', CheckCircle2],
 };
 
 export function MilestoneStatusPill({ status }: { status: MilestoneStatus }) {

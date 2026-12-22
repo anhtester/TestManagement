@@ -264,7 +264,7 @@ export default function Profile({
                             <span
                                 className={
                                     user.email_verified_at
-                                        ? 'pill pill-teal'
+                                        ? 'pill pill-green'
                                         : 'pill pill-amber'
                                 }
                             >
@@ -284,7 +284,7 @@ export default function Profile({
                             <span
                                 className={
                                     twoFactorEnabled
-                                        ? 'pill pill-teal'
+                                        ? 'pill pill-green'
                                         : 'pill pill-no-dot'
                                 }
                             >

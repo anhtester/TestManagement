@@ -33,7 +33,7 @@ export type EventTone = 'danger' | 'warn' | 'good' | 'info' | 'plain';
 const PILL: Record<EventTone, string> = {
     danger: 'pill-red',
     warn: 'pill-amber',
-    good: 'pill-teal',
+    good: 'pill-green',
     info: 'pill-blue',
     plain: '', // .pill gốc đã là xám
 };

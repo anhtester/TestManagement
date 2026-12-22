@@ -265,7 +265,7 @@ export default function ChangeRequestShow({
                                         <CaseStatusPill status={c.status} />
                                         {c.deprecated && <DeprecatedPill />}
                                         {c.updated && c.status === 'open' && (
-                                            <span className="pill pill-no-dot pill-teal">
+                                            <span className="pill pill-no-dot pill-green">
                                                 {t(
                                                     `changes.updated.${c.action}`,
                                                 )}

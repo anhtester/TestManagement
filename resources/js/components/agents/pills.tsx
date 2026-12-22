@@ -20,7 +20,7 @@ export const agentName = (id: string): string =>
 const JOB: Record<JobStatus, [pill: string, icon: LucideIcon]> = {
     queued: ['pill-amber', Clock],
     running: ['pill-blue', LoaderCircle],
-    done: ['pill-teal', CircleCheck],
+    done: ['pill-green', CircleCheck],
     failed: ['pill-red', CircleX],
     cancelled: ['', Ban],
 };
@@ -48,7 +48,7 @@ export function JobStatusPill({
 
 const RUNNER: Record<RunnerState, [pill: string, icon: LucideIcon]> = {
     new: ['pill-amber', Plug],
-    online: ['pill-teal', PlugZap],
+    online: ['pill-green', PlugZap],
     offline: ['', Unplug],
     revoked: ['pill-red', Ban],
 };

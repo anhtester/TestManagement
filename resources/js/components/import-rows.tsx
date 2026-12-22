@@ -17,7 +17,7 @@ import type { ImportResult, ImportStats } from '@/types/import';
 
 /** Màu + icon của kết quả từng dòng (rule giao-dien: đỏ = bị chặn, vàng cam = nội dung đổi, xanh lá = mới) */
 const RESULT: Record<ImportResult, [pill: string, icon: LucideIcon | null]> = {
-    created: ['pill-teal', Plus],
+    created: ['pill-green', Plus],
     updated: ['pill-amber', Pencil],
     unchanged: ['', null],
     blocked: ['pill-red', CircleSlash],

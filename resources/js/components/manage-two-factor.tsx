@@ -56,7 +56,7 @@ export default function ManageTwoFactor(props: Props) {
 
             {twoFactorEnabled ? (
                 <div className="grid justify-items-start gap-4">
-                    <span className="pill pill-teal">
+                    <span className="pill pill-green">
                         {t('settings.two_factor.enabled_badge')}
                     </span>
                     <p className="muted">

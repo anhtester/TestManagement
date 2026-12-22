@@ -76,7 +76,7 @@ export function CaseActionPill({ action }: { action: CaseAction }) {
 
 const STATUS: Record<ChangeCase['status'], [string, LucideIcon]> = {
     open: ['pill-blue', Clock],
-    done: ['pill-teal', CheckCircle2],
+    done: ['pill-green', CheckCircle2],
     skipped: ['', SkipForward],
 };
 

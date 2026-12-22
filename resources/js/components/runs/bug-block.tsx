@@ -23,7 +23,7 @@ import type { BugInfo, RetestResult } from '@/types/run';
 import type { TicketDetail } from '@/types/ticket';
 
 const RETEST_TONE: Record<RetestResult, string> = {
-    fixed: 'pill-teal',
+    fixed: 'pill-green',
     not_fixed: 'pill-red',
     partial: 'pill-amber',
     cannot_verify: '',

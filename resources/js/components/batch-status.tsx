@@ -2,7 +2,7 @@ import { useT } from '@/lib/i18n';
 import type { ImportBatch } from '@/types/import';
 
 const PILL: Record<string, string> = {
-    applied: 'pill-teal',
+    applied: 'pill-green',
     reverted: '',
     blocked: 'pill-red',
     rejected: 'pill-red',

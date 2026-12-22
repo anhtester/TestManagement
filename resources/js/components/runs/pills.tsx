@@ -57,7 +57,7 @@ export function RunStatusPill({ status }: { status: 'open' | 'done' }) {
 
     return (
         <span
-            className={`pill pill-no-dot ${status === 'open' ? 'pill-blue' : 'pill-teal'}`}
+            className={`pill pill-no-dot ${status === 'open' ? 'pill-blue' : 'pill-green'}`}
         >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
             {t(`runs.status.${status}`)}
