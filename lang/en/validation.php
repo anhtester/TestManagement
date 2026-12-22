@@ -181,6 +181,12 @@ return [
     */
 
     'custom' => [
+        'webhook' => [
+            'regex' => 'The webhook must be a Slack address starting with `https://hooks.slack.com/`, e.g. `https://hooks.slack.com/services/T000/B000/XXXX`.',
+        ],
+        'telegram_token' => [
+            'regex' => 'A bot token looks like `<digits>:<text>`, e.g. `123456789:AAH…` (get it from @BotFather).',
+        ],
         'branch' => [
             'regex' => 'A branch name may only contain letters, digits and `-` `_` `.` `/`, e.g. `main` or `release/1.0`.',
         ],
@@ -283,6 +289,8 @@ return [
     */
 
     'attributes' => [
+        'webhook' => 'Slack webhook',
+        'telegram_token' => 'Telegram bot token',
         'repo' => 'GitHub repo',
         'admin_email' => 'Admin email',
         'admin_name' => 'Admin full name',

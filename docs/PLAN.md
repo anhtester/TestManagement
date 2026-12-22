@@ -133,7 +133,7 @@ Ba điểm then chốt:
 | 9 | Automation | Nhận kết quả từ CI, trạng thái automate của từng TC, phát hiện flaky qua nhiều lần chạy |
 | 10 | Truy vết & báo cáo | Chuỗi `Epic → Story → REQ → TC → run → Bug`, RTM tính trực tiếp (6 mức của repo skills: 🔴 chưa có TC · 🟠 chỉ checklist · 🟡 thủ công · 🟣 automate một phần · ✅ đã automate · ⏭️ loại trừ), dashboard tiến độ, báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi |
 | 11 | Cổng AI | **Thành phần lõi.** REST API và MCP server nhận dữ liệu AI đẩy **tự động, liên tục**: ghi theo lô, idempotent theo TC ID / REQ ID, kết quả từng dòng, giới hạn tần suất, quét bí mật. Token theo phạm vi, token "tin cậy". **Ghi thẳng + hoàn tác theo lô**; thao tác nguy hiểm vào hàng chờ duyệt. Màn danh sách lô, nhật ký hoạt động của agent |
-| 12 | Vận hành | Trình cài đặt web cho cPanel, sao lưu, cấu hình lưu trữ, thông báo email / Telegram |
+| 12 | Vận hành | Trình cài đặt web cho cPanel, sao lưu, cấu hình lưu trữ, thông báo email / Telegram / Slack |
 | 13 | Quản lý công việc | Ticket Epic / User Story / Task / Subtask / Bug, comment, backlog, Kanban. Chi tiết ở mục 4.1 |
 
 ### 4.1. Quản lý công việc
@@ -148,14 +148,26 @@ Ba điểm then chốt:
 | Comment | Markdown, `@mention` thành viên của project, sửa / xoá comment của mình (có dấu "đã sửa"), đính kèm file |
 | Đính kèm | Theo đúng luật tải lên hiện có (mục 9): 10 MB / file, chặn file chạy được, URL ký có hạn |
 | Liên kết ticket | `blocks` / `is blocked by`, `relates to`, `duplicates` |
-| Theo dõi | Người theo dõi (watcher); thông báo **trong app** khi được giao, bị `@mention`, ticket đang theo dõi đổi trạng thái hoặc có comment mới |
+| Theo dõi | Người theo dõi (watcher); thông báo **trong app** khi được giao, bị `@mention`, ticket đang theo dõi đổi trạng thái hoặc có comment mới; từ giai đoạn 7 thêm **email, Telegram, Slack** (xem dưới) |
 | Lịch sử thay đổi | Mọi thay đổi trường, hiện ngay trong ticket; đọc từ audit log, không lưu bản thứ hai |
 | Backlog | Danh sách ticket chưa xong, sắp thứ tự bằng kéo thả, gom theo Epic, tạo nhanh một dòng |
 | Kanban | Mỗi trạng thái một cột, kéo thả bằng **dnd-kit** (đã có trong stack) để đổi trạng thái và thứ tự; dùng được bằng bàn phím; lọc theo người phụ trách, loại, priority, nhãn, Epic, module |
 | Tìm | Theo mã, tiêu đề, mô tả; có trong Ctrl+K |
 | Liên kết kiểm thử | Trong Story: danh sách REQ, TC, độ phủ và kết quả chạy gần nhất. Trong Bug: TC, run, evidence gốc |
 | Thùng rác | Xoá ticket = vào thùng rác 30 ngày; người xoá, Project Manager của project, Admin phục hồi được (mục 9.3) |
-| Để sau | Sprint, story point, time tracking, workflow tuỳ biến, thông báo email |
+| Để sau | Sprint, story point, time tracking, workflow tuỳ biến |
+
+**Thông báo ngoài app** (người dùng giao 22-12-2026, thêm Slack):
+
+| Điểm | Cách làm |
+|---|---|
+| Kênh | Email, Telegram, Slack, cùng một nguồn với chuông trong app: thông báo vào chuông thì đưa tiếp ra các kênh người nhận đã bật |
+| Admin | Quản trị → **Kênh thông báo**: bật / tắt từng kênh cho cả hệ thống, nhập token Telegram bot (kiểm bằng `getMe`, mã hoá), gửi email thử. Máy chủ mail lấy từ `.env` |
+| Mỗi người | Cài đặt → **Thông báo**: bật / tắt từng kênh và chọn loại thông báo cho từng kênh (bảng loại × kênh). Email mặc định chỉ gửi việc giao cho mình, bị nhắc tên, job xong |
+| Nối Telegram | Không cần webhook: mở `t.me/<bot>?start=<mã>`, bấm Start; hệ thống đọc `getUpdates` khi trang hỏi lại hoặc cron mỗi phút. Mã dùng một lần, hết hạn 15 phút |
+| Nối Slack | Mỗi người dán Incoming Webhook của mình (`https://hooks.slack.com/…`); hệ thống gửi thử trước khi lưu |
+| Gửi | Hàng đợi `database`, cron mỗi phút chạy `queue:work --stop-when-empty` (shared hosting không có worker). Kênh lỗi chỉ ghi log, không chặn kênh khác |
+| Bảo mật | Token bot, chat id, webhook mã hoá bằng `APP_KEY`, không trả ra trình duyệt; chỉ gửi tới `api.telegram.org` và `hooks.slack.com` |
 
 ## 5. Mô hình dữ liệu chính
 
@@ -183,6 +195,7 @@ Ba điểm then chốt:
 | — | `api_tokens`, `activity_log` | Bảo mật và audit log (spatie/laravel-activitylog) |
 | — | `roles`, `permissions`, `model_has_roles`, `model_has_permissions` (spatie, team = project), `member_permission_denials` | Vai trò theo project là bộ quyền mặc định; quyền bật thêm và tắt bớt theo từng người (mục 9.1) |
 | — | `notifications` | Thông báo trong app (bảng chuẩn của Laravel) |
+| — | `system_settings`, `user_channels` | Kênh thông báo Admin bật cho hệ thống, token Telegram bot (mã hoá); chat Telegram, Slack webhook của từng người (mã hoá) |
 
 ### 5.1. Bảng của mảng quản lý công việc
 
@@ -665,7 +678,7 @@ Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**.
 | 4. Thực thi và bug | Test run, chạy tay, evidence, **FAIL → ticket Bug** đi chung Kanban, retest, nhập `execution_report.md` và `BUG_*.md`, cổng AI ghi kết quả chạy và mở bug, dashboard tiến độ |
 | 5. Runner và agent | Runner + hàng đợi job (giao việc từ web), `AGENTS.md` và `.agents/skills/` ở repo skills, nhật ký hoạt động của agent |
 | 6. Automation và báo cáo | Nhận kết quả CI, mốc release / test plan / checklist, RTM trực tiếp từ Epic tới Bug, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |
-| 7. Mở rộng | Sprint, trạng thái tuỳ biến theo project, story point / time tracking (nếu chốt), thông báo email / Telegram, S3 / Redis / tìm kiếm trên VPS, SSO, sửa TC trên web kèm `tm sync pull`. **Jira / Xray: bỏ khỏi lộ trình**, chỉ làm lại nếu người dùng yêu cầu |
+| 7. Mở rộng | Sprint, trạng thái tuỳ biến theo project, story point / time tracking (nếu chốt), thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, SSO, sửa TC trên web kèm `tm sync pull`. **Jira / Xray: bỏ khỏi lộ trình**, chỉ làm lại nếu người dùng yêu cầu |
 
 Lý do của thứ tự:
 

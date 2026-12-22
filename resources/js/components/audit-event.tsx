@@ -1,4 +1,6 @@
 import {
+    BellOff,
+    BellRing,
     Bot,
     CircleAlert,
     CircleCheck,
@@ -122,6 +124,8 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     backup_created: ['good', DatabaseBackup],
     backup_downloaded: ['warn', Download],
     backup_deleted: ['danger', Trash2],
+    notify_settings_updated: ['warn', BellRing],
+    notify_telegram_removed: ['danger', BellOff],
     label_created: ['good', CirclePlus],
     label_deleted: ['danger', Trash2],
     status_created: ['good', CirclePlus],
@@ -151,6 +155,7 @@ const GROUP: Record<string, string> = {
     runner: 'pill-indigo',
     ai_chat: 'pill-purple',
     backup: 'pill-pink',
+    notify: 'pill-orange',
     trash: 'pill-red',
 };
 

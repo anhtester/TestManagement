@@ -169,6 +169,12 @@ return [
     'uuid' => 'Trường :attribute phải là UUID hợp lệ.',
 
     'custom' => [
+        'webhook' => [
+            'regex' => 'Webhook phải là địa chỉ Slack bắt đầu bằng `https://hooks.slack.com/`, VD `https://hooks.slack.com/services/T000/B000/XXXX`.',
+        ],
+        'telegram_token' => [
+            'regex' => 'Token bot có dạng `<số>:<chuỗi>`, VD `123456789:AAH…` (lấy ở @BotFather).',
+        ],
         'branch' => [
             'regex' => 'Tên nhánh chỉ gồm chữ không dấu, số và các dấu `-` `_` `.` `/`, VD `main` hoặc `release/1.0`.',
         ],
@@ -260,6 +266,8 @@ return [
     ],
 
     'attributes' => [
+        'webhook' => 'Slack webhook',
+        'telegram_token' => 'token Telegram bot',
         'repo' => 'repo trên GitHub',
         'admin_email' => 'email Admin',
         'admin_name' => 'họ tên Admin',

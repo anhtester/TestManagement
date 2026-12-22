@@ -1,5 +1,6 @@
 <?php
 
+use App\Notify\TelegramLink;
 use App\Support\Installer;
 use Illuminate\Support\Facades\Schedule;
 
@@ -16,3 +17,10 @@ Schedule::command('trash:purge')->dailyAt('03:15')->withoutOverlapping();
 
 // kết thúc job của agent đã mất kết nối hoặc quá hạn, xoá nhật ký chạy cũ
 Schedule::command('jobs:sweep')->everyFiveMinutes()->withoutOverlapping();
+
+// thông báo ra email / Telegram / Slack nằm trong hàng đợi database: cron mỗi phút xử lý hết rồi thoát (shared hosting
+// không có worker chạy nền; VPS chạy queue:work riêng thì dòng này chỉ thấy hàng đợi trống)
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=1')->everyMinute()->withoutOverlapping()->name('queue');
+
+// nối Telegram: đọc lệnh /start <mã> của người vừa bấm Start trong bot, chỉ khi có người đang chờ nối
+Schedule::call(fn () => TelegramLink::pending() && rescue(fn () => TelegramLink::poll(), 0))->everyMinute()->name('telegram-link');

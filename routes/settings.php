@@ -30,6 +30,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/notifications', [NotificationSettingsController::class, 'edit'])->name('notification-settings.edit');
     Route::put('settings/notifications', [NotificationSettingsController::class, 'update'])->middleware('throttle:60,1')->name('notification-settings.update');
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::post('settings/notifications/telegram', [NotificationSettingsController::class, 'telegramLink'])->name('notification-settings.telegram.link');
+        Route::delete('settings/notifications/telegram', [NotificationSettingsController::class, 'telegramUnlink'])->name('notification-settings.telegram.unlink');
+        Route::put('settings/notifications/slack', [NotificationSettingsController::class, 'slackSave'])->name('notification-settings.slack.save');
+        Route::delete('settings/notifications/slack', [NotificationSettingsController::class, 'slackUnlink'])->name('notification-settings.slack.unlink');
+        Route::post('settings/notifications/test', [NotificationSettingsController::class, 'test'])->name('notification-settings.test');
+    });
+    // trang hỏi vài giây một lần trong lúc chờ người dùng bấm Start trong Telegram
+    Route::post('settings/notifications/telegram/check', [NotificationSettingsController::class, 'telegramCheck'])->middleware('throttle:60,1')->name('notification-settings.telegram.check');
 
     Route::get('settings/appearance', [PreferencesController::class, 'edit'])->name('appearance.edit');
 });

@@ -4,13 +4,18 @@ namespace App\Providers;
 
 use App\Models\ApiToken;
 use App\Models\User;
+use App\Notify\Channels;
+use App\Notify\DeliverNotice;
 use App\Support\ItemKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +41,24 @@ class AppServiceProvider extends ServiceProvider
         Route::bind('number', fn (string $value, RoutingRoute $route): int => ItemKey::number($value, $route) ?? abort(404));
         $this->configureDefaults();
         $this->configureApi();
+        $this->configureNotifications();
+    }
+
+    /**
+     * Thông báo vừa vào chuông thì đưa tiếp ra email / Telegram / Slack nếu người nhận đã bật. Một chỗ cho mọi loại
+     * thông báo, chạy trong hàng đợi sau khi giao dịch ghi xong.
+     */
+    protected function configureNotifications(): void
+    {
+        Event::listen(NotificationSent::class, function (NotificationSent $event): void {
+            if ($event->channel !== 'database' || ! $event->notifiable instanceof User || ! $event->response instanceof DatabaseNotification) {
+                return;
+            }
+
+            if (Channels::targets($event->notifiable, (string) ($event->response->data['kind'] ?? '')) !== []) {
+                DeliverNotice::dispatch($event->response->id)->afterCommit();
+            }
+        });
     }
 
     /** Token của REST API / MCP: model riêng gắn với project; bị thu hồi hoặc chủ bị khoá thì hết tác dụng. */

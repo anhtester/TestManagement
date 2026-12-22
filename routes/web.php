@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\NotificationChannelController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
@@ -307,6 +308,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('backups', [BackupController::class, 'store'])->middleware('throttle:6,1')->name('backups.store');
         Route::get('backups/{name}', [BackupController::class, 'download'])->name('backups.download');
         Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
+        Route::get('notifications', [NotificationChannelController::class, 'index'])->name('notifications.index');
+        Route::put('notifications', [NotificationChannelController::class, 'update'])->middleware('throttle:20,1')->name('notifications.update');
+        Route::delete('notifications/telegram', [NotificationChannelController::class, 'removeTelegram'])->name('notifications.telegram.remove');
+        Route::post('notifications/test-email', [NotificationChannelController::class, 'testEmail'])->middleware('throttle:6,1')->name('notifications.test-email');
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('audit/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit.export');
     });

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -189,11 +190,22 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'preferences' => 'array',
             'onboarding' => 'array',
             'muted_notifications' => 'array',
+            'channel_prefs' => 'array',
             'is_admin' => 'boolean',
             'disabled_at' => 'datetime',
             'invited_at' => 'datetime',
             'invitation_accepted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Nơi nhận thông báo ngoài app: chat Telegram, Slack webhook
+     *
+     * @return HasMany<UserChannel, $this>
+     */
+    public function channels(): HasMany
+    {
+        return $this->hasMany(UserChannel::class);
     }
 
     /** Người này có nhận loại thông báo đó không (Cài đặt → Thông báo) */

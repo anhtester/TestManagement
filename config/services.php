@@ -24,6 +24,11 @@ return [
         'web' => env('GITHUB_WEB_URL', 'https://github.com'),
     ],
 
+    // Thông báo qua Telegram: token bot do Admin nhập trên web (Quản trị → Kênh thông báo), không nằm ở đây
+    'telegram' => [
+        'api' => env('TELEGRAM_API_URL', 'https://api.telegram.org'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

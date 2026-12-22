@@ -303,7 +303,7 @@ const ITEMS=[
 {p:7,g:13,s:'todo',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
 {p:7,g:13,s:'done',d:'22-12-2026',t:'Trạng thái và cột Kanban tuỳ biến theo project: thêm, đổi tên, màu, nhóm, kéo sắp xếp, xoá cột'},
 {p:7,g:13,s:'todo',n:'Chờ người dùng chốt có làm không',t:'Story point, time tracking'},
-{p:7,g:12,s:'doing',n:'Người dùng giao 22-12-2026, thêm Slack. Mỗi người bật / tắt từng kênh và từng loại thông báo; Admin bật / tắt kênh cho cả hệ thống',t:'Thông báo email, Telegram, Slack'},
+{p:7,g:12,s:'done',d:'22-12-2026',n:'Người dùng giao 22-12-2026, thêm Slack. Quản trị → Kênh thông báo: Admin bật / tắt từng kênh, nhập token Telegram bot. Cài đặt → Thông báo: mỗi người nối Telegram (bấm Start trong bot, không cần webhook), dán Slack webhook, bật / tắt từng kênh và chọn loại thông báo theo kênh. Gửi nền qua hàng đợi + cron mỗi phút; token, chat id, webhook mã hoá',t:'Thông báo email, Telegram, Slack'},
 {p:7,g:12,s:'todo',t:'Trên VPS: S3, Redis, Meilisearch, Docker Compose'},
 {p:7,g:1,s:'todo',t:'SSO'},
 {p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026: data đi đúng đường tích hợp. Lệnh php artisan tm:demo-data setup / plans',t:'Dữ liệu thử CRM và BK từ repo skills qua tm sync push và REST API; tm sync push đẩy thêm lần chạy và bug; mục đã xác nhận mật khẩu giả không bị chặn lại'},
@@ -384,6 +384,7 @@ const LOG=[
 {d:'22-12-2026',t:'Xong gói cài đặt cPanel: php artisan tm:package ra file zip kèm vendor/ và giao diện; trang /install kiểm máy chủ, nối MySQL, tạo Admin rồi về trang đăng nhập; Tổng quan nhắc Admin thêm cron tới khi cron chạy. Xong tour hướng dẫn cho 52 trang, nút (i) mở lại. Cỡ chữ mặc định đổi từ 16px xuống 15px theo yêu cầu.'},
 {d:'22-12-2026',t:'Xong trang Chat AI: ra lệnh trên web, Claude Code chạy trên GitHub Actions của repo skills, kết quả về hệ thống bằng tm sync push. Repo skills có thêm workflow claude.yml và tm-sync.yml. Từ nay chỉ chạy test của phần vừa sửa và phần liên quan, không chạy cả bộ mỗi lần.'},
 {d:'22-12-2026',t:'Chạy thật Chat AI trên GitHub: issue #1 (chỉ đọc) trả lời khớp số liệu hệ thống; issue #2 thêm BK_AUTH_TC_211, tm sync push qua tunnel đưa về dự án BK. Sửa hai lỗi lộ ra: comment của agent hiện HTML thô, link Create PR dài làm trang lỗi 500 (e296255).'},
+{d:'22-12-2026',t:'Xong thông báo email, Telegram, Slack: Admin bật kênh cho hệ thống, mỗi người bật / tắt từng kênh và từng loại. Sửa CodeText: mã ngắn xuống dòng cả cụm thay vì tràn khi chữ 24px.'},
 {d:'22-12-2026',t:'MCP đủ cho các quy trình của repo skills: thêm 8 công cụ cho bộ test, mốc release, checklist, change request, báo cáo (xu hướng lỗi, tổng hợp bug, so sánh lần chạy, chọn test hồi quy), lịch sử một mục và gửi file Markdown; lần chạy tạo từ bộ test, gắn mốc release. Tài liệu MCP, API song ngữ đã cập nhật. 45 test liên quan đạt (commit 093cd56, 43a3493).'},
 {d:'22-12-2026',t:'Sửa cột chi tiết test case, requirement không cuộn tới cuối: chiều cao cột dính tính theo chỗ cột đang đứng, không theo mức lúc đã dính; áp cả cột cây, danh sách Chat AI, mục lục trang Hướng dẫn (da60626).'}
 ];

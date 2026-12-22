@@ -71,6 +71,7 @@ class AuditTrail
         ],
         'ai_chat' => ['chat_connected', 'chat_settings_updated', 'chat_disconnected', 'chat_started', 'chat_message_sent', 'chat_closed'],
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted'],
+        'notify' => ['notify_settings_updated', 'notify_telegram_removed'],
         'audit' => ['exported'],
     ];
 

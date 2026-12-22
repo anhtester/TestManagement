@@ -166,6 +166,7 @@ export const PAGES = [
     'admin/users',
     'admin/roles',
     'admin/backups',
+    'admin/notifications',
     'settings/profile',
     'settings/security',
     'settings/appearance',
@@ -269,6 +270,17 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="chat-composer"]',
             title: 'tour.chat.composer_title',
             text: 'tour.chat.composer_text',
+        },
+        // Cài đặt → Thông báo
+        {
+            el: '[data-tour="notify-channels"]',
+            title: 'tour.notify.channels_title',
+            text: 'tour.notify.channels_text',
+        },
+        {
+            el: '[data-tour="notify-kinds"]',
+            title: 'tour.notify.kinds_title',
+            text: 'tour.notify.kinds_text',
         },
     ];
 }

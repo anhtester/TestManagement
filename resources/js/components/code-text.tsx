@@ -1,6 +1,9 @@
 import { cn } from '@/lib/utils';
 
-/** Mã ngắn tới mức này thì giữ trên một dòng, không gãy ở dấu gạch nối (book-api) */
+/**
+ * Mã ngắn tới mức này thì giữ cả cụm trên một dòng, không gãy ở dấu gạch nối (book-api). Khung hẹp hoặc chữ to (24px)
+ * mà cụm vẫn dài hơn dòng thì mới gãy bên trong, không tràn ra ngoài (.code-inline--keep).
+ */
 const SHORT = 24;
 
 /**
@@ -14,7 +17,7 @@ export default function CodeText({ text }: { text: string }) {
                 key={i}
                 className={cn(
                     'code-inline',
-                    part.length <= SHORT && 'whitespace-nowrap',
+                    part.length <= SHORT && 'code-inline--keep',
                 )}
             >
                 {part}
