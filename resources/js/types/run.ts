@@ -55,6 +55,8 @@ export type Run = {
 export type RunDetail = Run & {
     note: string | null;
     executor: string | null;
+    /** tổng thời gian đã đo, số test case có đo */
+    duration: { seconds: number; measured: number };
     retest_of: RunRef | null;
 };
 
@@ -114,6 +116,8 @@ export type RunItem = {
     source: string;
     executed_by: string | null;
     executed_at: string | null;
+    /** giây của lần chấm này; null là chưa đo */
+    duration: number | null;
     assignee: Member | null;
     attachments: TicketAttachment[];
     bugs: RunBug[];

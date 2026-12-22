@@ -104,7 +104,7 @@ class SearchController extends Controller
         foreach ($rows as $row) {
             $code = $projects[$row->project_id]->code;
             $key = "{$code}-{$row->number}";
-            $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => mb_substr((string) $row->title, 0, 300), 'project' => $code, 'url' => "/projects/{$code}/tickets/{$row->number}"];
+            $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => mb_substr((string) $row->title, 0, 300), 'project' => $code, 'url' => "/projects/{$code}/tickets/{$key}"];
 
             // gõ đúng mã thì mục đó đứng đầu; khớp ở tên đứng trước khớp ở mô tả
             if (in_array($exact, [$key, $row->external_code], true)) {
@@ -139,7 +139,7 @@ class SearchController extends Controller
             $key = "{$code}-{$letter}{$row->number}";
 
             if (Search::matches($words, $key, $row->external_code, $row->name)) {
-                $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => $row->name, 'project' => $code, 'url' => "/projects/{$code}/{$page}/{$row->number}"];
+                $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => $row->name, 'project' => $code, 'url' => "/projects/{$code}/{$page}/{$key}"];
                 $exact === $key ? array_unshift($found, $item) : $found[] = $item;
             }
         }

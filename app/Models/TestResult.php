@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property int|null $assignee_id
  * @property int|null $executed_by
  * @property CarbonInterface|null $executed_at
+ * @property int|null $duration_seconds
  * @property string $source
  * @property string|null $agent
  */

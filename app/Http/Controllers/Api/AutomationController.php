@@ -38,7 +38,7 @@ class AutomationController extends Controller
         }
 
         return response()->json(['data' => [
-            'run' => $run->key(), 'url' => url("/projects/{$project->code}/automation/{$run->number}"), 'batch' => $done['batch']?->code, 'format' => $run->format,
+            'run' => $run->key(), 'url' => url("/projects/{$project->code}/automation/{$run->key()}"), 'batch' => $done['batch']?->code, 'format' => $run->format,
             'stats' => array_diff_key(AutomationStatus::stats([$run->id])[$run->id], self::NO_STATS),
         ], 'meta' => ['replayed' => $done['replayed']]]);
     }

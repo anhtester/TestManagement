@@ -208,7 +208,7 @@ export default function Progress({
                                         </span>
                                         <Link
                                             className="text-link"
-                                            href={`${base}/runs/${r.number}`}
+                                            href={`${base}/runs/${r.key}`}
                                         >
                                             {r.name}
                                         </Link>

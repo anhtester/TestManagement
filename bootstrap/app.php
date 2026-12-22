@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthorizeApiToken;
+use App\Http\Middleware\CanonicalItemKey;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePreferences;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['token' => AuthorizeApiToken::class]);
 
         $middleware->web(append: [
+            CanonicalItemKey::class,
             EnsureUserIsActive::class,
             HandlePreferences::class,
             HandleInertiaRequests::class,

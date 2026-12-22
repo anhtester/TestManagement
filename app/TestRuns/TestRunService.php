@@ -25,6 +25,9 @@ class TestRunService
     /** Trường của một kết quả sửa được */
     public const RESULT_FIELDS = ['result', 'failed_step', 'actual', 'note', 'step_results'];
 
+    /** Một test case chạy quá 8 giờ là đồng hồ quên tắt: không tính */
+    public const MAX_DURATION = 28800;
+
     /** Số test case tối đa của một lần chạy */
     public const MAX_CASES = 2000;
 
@@ -174,6 +177,9 @@ class TestRunService
             }
 
             $ran = $result->result !== null;
+            // thời gian của lần chấm này (giây), đo trên web hoặc agent gửi; chấm lại thì thay, không cộng dồn
+            $result->duration_seconds = $ran && isset($data['duration']) && (int) $data['duration'] > 0 ? min((int) $data['duration'], self::MAX_DURATION)
+                : ($ran ? $result->duration_seconds : null);
             $result->fill([
                 'executed_by' => $ran ? $user->id : null, 'executed_at' => $ran ? ($origin['executed_at'] ?? now()) : null,
                 'source' => $origin['source'], 'agent' => $origin['agent'] ?? null,

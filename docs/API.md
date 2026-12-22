@@ -214,7 +214,7 @@ Mã lần chạy là `CRM-R12`; mã `run_…` của repo skills cũng nhận. C�
 | Gọi | Việc |
 |---|---|
 | `POST /projects/{mã}/runs` | Tạo: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Thay `tc_ids` bằng `filter` (`module`, `priority`, `tag`, `round`, `automation`) để lấy theo bộ lọc |
-| `POST /projects/{mã}/runs/{CRM-R12}/results` | Ghi tối đa 200 kết quả: `{"results": [{"tc_id": "CRM_LOGIN_TC_001", "result": "fail", "failed_step": "4", "actual": "Trang trắng"}], "finish": true}` |
+| `POST /projects/{mã}/runs/{CRM-R12}/results` | Ghi tối đa 200 kết quả: `{"results": [{"tc_id": "CRM_LOGIN_TC_001", "result": "fail", "failed_step": "4", "actual": "Trang trắng", "duration": 95}], "finish": true}`. `duration` (giây, tuỳ chọn) là thời gian chạy test case đó |
 | `POST /projects/{mã}/uploads` | Xin link tải file: `{"run": "CRM-R12", "tc_id": "CRM_LOGIN_TC_001", "name": "loi.png", "size": 48213}`. Đính vào ticket thì gửi `key` thay cho `run`, `tc_id` |
 
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Ghi lại cùng test case là thay kết quả; kết quả cũ còn trong lịch sử lần chạy.

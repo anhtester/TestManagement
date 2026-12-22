@@ -41,7 +41,7 @@ class TrashExtrasTest extends TestCase
 
     private function upload(): Attachment
     {
-        $this->actingAs($this->qa)->post("/projects/CRM/tickets/{$this->ticket->number}/attachments", ['files' => [UploadedFile::fake()->createWithContent('log.txt', 'dòng 1')]])->assertSessionHasNoErrors();
+        $this->actingAs($this->qa)->post("/projects/CRM/tickets/CRM-{$this->ticket->number}/attachments", ['files' => [UploadedFile::fake()->createWithContent('log.txt', 'dòng 1')]])->assertSessionHasNoErrors();
 
         return Attachment::query()->latest('id')->firstOrFail();
     }
@@ -95,7 +95,7 @@ class TrashExtrasTest extends TestCase
         $this->post('/projects/CRM/labels', ['name' => 'Gấp', 'color' => 'blue'])->assertSessionHasNoErrors();
         $this->assertSame(0, Label::onlyTrashed()->count()); // tạo lại cùng tên: bỏ hẳn bản cũ
 
-        $this->actingAs($this->qa)->post("/projects/CRM/tickets/{$this->ticket->number}/comments", ['body' => 'Đã xem'])->assertSessionHasNoErrors();
+        $this->actingAs($this->qa)->post("/projects/CRM/tickets/CRM-{$this->ticket->number}/comments", ['body' => 'Đã xem'])->assertSessionHasNoErrors();
         $comment = WorkItemComment::sole();
         $this->delete("/projects/CRM/comments/{$comment->id}")->assertSessionHasNoErrors();
         $this->ticket->trashWithSubtasks($this->qa);

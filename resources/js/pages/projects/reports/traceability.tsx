@@ -107,7 +107,7 @@ function Row({ root, row }: { root: string; row: MatrixRow }) {
                         >
                             <Link
                                 className="text-link"
-                                href={`${root}/tickets/${b.number}`}
+                                href={`${root}/tickets/${b.key}`}
                             >
                                 {b.key}
                             </Link>
@@ -373,7 +373,7 @@ export default function TraceabilityPage({
                                         {epic && (
                                             <Link
                                                 className="text-link justify-self-start text-[var(--muted)]"
-                                                href={`${root}/tickets/${epic.number}`}
+                                                href={`${root}/tickets/${epic.key}`}
                                             >
                                                 Epic · {epic.title}
                                             </Link>
@@ -382,7 +382,7 @@ export default function TraceabilityPage({
                                             {story ? (
                                                 <Link
                                                     className="text-link"
-                                                    href={`${root}/tickets/${story.number}`}
+                                                    href={`${root}/tickets/${story.key}`}
                                                 >
                                                     {story.code ?? story.key} ·{' '}
                                                     {story.title}

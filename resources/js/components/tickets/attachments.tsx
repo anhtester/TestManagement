@@ -214,7 +214,7 @@ export default function TicketAttachments({
         }
 
         router.post(
-            `/projects/${project}/tickets/${number}/attachments`,
+            `/projects/${project}/tickets/${project}-${number}/attachments`,
             { files },
             {
                 preserveScroll: true,

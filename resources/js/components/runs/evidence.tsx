@@ -21,7 +21,7 @@ import type { TicketAttachment } from '@/types/ticket';
 type Upload = { name: string; ratio: number; error?: string };
 
 const evidenceUrl = (project: string, run: number, result: number) =>
-    `/projects/${project}/runs/${run}/results/${result}/evidence`;
+    `/projects/${project}/runs/${project}-R${run}/results/${result}/evidence`;
 
 function UploadProgress({ items }: { items: Upload[] }) {
     return items.length === 0 ? null : (

@@ -23,6 +23,7 @@ class ReportResult extends TmRunTool
                 'tc_id' => $schema->string()->required(),
                 'result' => $schema->string()->enum(TestOutcome::class)->required(),
                 'failed_step' => $schema->string()->description('Step number, with the variant code if there is one: "4 · b".'),
+                'duration' => $schema->integer()->description('Seconds spent running this test case, if you measured it.'),
                 'actual' => $schema->string()->description('For fail: what happened instead of the expected result.'),
                 'note' => $schema->string()->description('For blocked or skipped: why, and what is needed to run it.'),
             ]))->min(1)->max(RunPushService::MAX_RESULTS)->required(),

@@ -78,9 +78,9 @@ class TicketStatusTest extends TestCase
         // ticket mới vào cột Chưa làm đầu tiên, kéo vào cột mới được
         $task = $this->ticket();
         $this->assertSame('todo', $task->status);
-        $this->post("/projects/CRM/tickets/{$task->number}/move", ['status' => 'cho_deploy'])->assertSessionHasNoErrors();
+        $this->post("/projects/CRM/tickets/CRM-{$task->number}/move", ['status' => 'cho_deploy'])->assertSessionHasNoErrors();
         $this->assertSame('cho_deploy', $task->refresh()->status);
-        $this->post("/projects/CRM/tickets/{$task->number}/move", ['status' => 'khong_co'])->assertSessionHasErrors('status');
+        $this->post("/projects/CRM/tickets/CRM-{$task->number}/move", ['status' => 'khong_co'])->assertSessionHasErrors('status');
         $this->get('/projects/CRM/tickets')->assertInertia(fn ($page) => $page->where('columns.0.status', 'cho_deploy')->where('columns.0.total', 1));
     }
 
@@ -120,8 +120,8 @@ class TicketStatusTest extends TestCase
         $bug = $this->ticket('bug', ['assignee_id' => $dev->id]);
 
         // đóng bug ở bất kỳ cột nhóm Xong nào cũng cần quyền đóng bug
-        $this->actingAs($dev)->post("/projects/CRM/tickets/{$bug->number}/move", ['status' => 'da_phat_hanh'])->assertForbidden();
-        $this->actingAs($this->pm)->post("/projects/CRM/tickets/{$bug->number}/move", ['status' => 'da_phat_hanh'])->assertSessionHasNoErrors();
+        $this->actingAs($dev)->post("/projects/CRM/tickets/CRM-{$bug->number}/move", ['status' => 'da_phat_hanh'])->assertForbidden();
+        $this->actingAs($this->pm)->post("/projects/CRM/tickets/CRM-{$bug->number}/move", ['status' => 'da_phat_hanh'])->assertSessionHasNoErrors();
         $resolved = $bug->refresh()->resolved_at;
         $this->assertTrue($bug->isClosed());
         $this->assertNotNull($resolved);
@@ -130,9 +130,9 @@ class TicketStatusTest extends TestCase
 
         // chuyển giữa hai cột Xong giữ ngày xong; mở lại thì xoá kết luận
         $this->travel(1)->days();
-        $this->actingAs($this->pm)->patch("/projects/CRM/tickets/{$bug->number}", ['status' => 'done', 'resolution' => 'fixed']);
+        $this->actingAs($this->pm)->patch("/projects/CRM/tickets/CRM-{$bug->number}", ['status' => 'done', 'resolution' => 'fixed']);
         $this->assertEquals($resolved, $bug->refresh()->resolved_at);
-        $this->actingAs($this->pm)->patch("/projects/CRM/tickets/{$bug->number}", ['status' => 'in_progress']);
+        $this->actingAs($this->pm)->patch("/projects/CRM/tickets/CRM-{$bug->number}", ['status' => 'in_progress']);
         $this->assertSame([null, null], [$bug->refresh()->resolved_at, $bug->bug->resolution]);
 
         // đổi nhóm của cột đang có ticket: ngày xong đi theo nhóm mới

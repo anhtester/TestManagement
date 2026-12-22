@@ -25,7 +25,7 @@ class RunPushService extends BatchWriter
 
     public const RUN_FIELDS = ['name', 'platform', 'module', 'environment', 'build', 'device', 'note', 'tc_ids', 'filter'];
 
-    public const RESULT_FIELDS = ['tc_id', 'result', 'failed_step', 'actual', 'note'];
+    public const RESULT_FIELDS = ['tc_id', 'result', 'failed_step', 'actual', 'note', 'duration'];
 
     public function __construct(private TestRunService $runs) {}
 
@@ -72,6 +72,7 @@ class RunPushService extends BatchWriter
                 $data = Validator::make($this->object($row, self::RESULT_FIELDS), [
                     'tc_id' => ['required', 'string', 'max:60'], 'result' => ['required', Rule::enum(TestOutcome::class)],
                     'failed_step' => ['nullable', 'string', 'max:255'], 'actual' => ['nullable', 'string', 'max:20000'], 'note' => ['nullable', 'string', 'max:20000'],
+                    'duration' => ['nullable', 'integer', 'min:0', 'max:86400'],   // giây
                 ])->validate();
                 $this->clean(array_intersect_key($data, array_flip(['failed_step', 'actual', 'note'])));
 

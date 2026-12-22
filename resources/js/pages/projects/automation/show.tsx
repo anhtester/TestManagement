@@ -49,7 +49,7 @@ export default function AutomationShow({
     const locale = useLocale();
     const root = `/projects/${project.code}`;
     const [deleting, setDeleting] = useState(false);
-    const f = useFilters(`${root}/automation/${run.number}`, filters);
+    const f = useFilters(`${root}/automation/${run.key}`, filters);
     const count = {
         '': stats.total,
         fail: stats.fail,
@@ -264,7 +264,7 @@ export default function AutomationShow({
                     confirm={t('common.delete')}
                     onClose={() => setDeleting(false)}
                     onConfirm={() =>
-                        router.delete(`${root}/automation/${run.number}`)
+                        router.delete(`${root}/automation/${run.key}`)
                     }
                 />
             )}

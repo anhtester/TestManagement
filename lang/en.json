@@ -2209,5 +2209,14 @@
     "runs.export": "Export report",
     "runs.export_help": "Download execution_report.md in the skills repo format; importing it back changes nothing",
     "checklists.export": "Export Markdown",
-    "checklists.export_help": "Download checklist_*.md in the skills repo format; importing it back changes nothing"
+    "checklists.export_help": "Download checklist_*.md in the skills repo format; importing it back changes nothing",
+    "time.h": ":h h",
+    "time.h_m": ":h h :m min",
+    "time.m": ":m min",
+    "time.m_s": ":m min :s s",
+    "time.s": ":s s",
+    "runs.took": "· took :time",
+    "runs.duration": "Run time",
+    "runs.duration_measured": "sum of :count timed test cases",
+    "runs.approved_only": "Approved only"
 }

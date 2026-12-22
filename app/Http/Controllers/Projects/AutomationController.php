@@ -96,7 +96,7 @@ class AutomationController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('automation.toast.received', ['key' => $done['run']->key(), 'count' => count($report->tests)])]);
 
-        return redirect("/projects/{$project->code}/automation/{$done['run']->number}");
+        return redirect("/projects/{$project->code}/automation/{$done['run']->key()}");
     }
 
     public function destroy(Request $request, Project $project, int $number): RedirectResponse

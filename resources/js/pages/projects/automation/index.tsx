@@ -55,7 +55,7 @@ export default function AutomationIndex({
                     </span>
                     <Link
                         className="text-link mt-1 block [overflow-wrap:anywhere]"
-                        href={`${base}/${run.number}`}
+                        href={`${base}/${run.key}`}
                     >
                         {run.name}
                     </Link>

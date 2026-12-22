@@ -63,6 +63,7 @@ import type {
 } from '@/types/run';
 import type { MilestoneRef } from '@/types/plan';
 import type { Member, ModuleRef } from '@/types/ticket';
+import { formatDuration } from '@/lib/duration';
 
 type Props = {
     project: ProjectSummary;
@@ -487,7 +488,7 @@ export default function RunShow({
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/runs`;
-    const url = `${base}/${run.number}`;
+    const url = `${base}/${run.key}`;
     const [filter, setFilter] = useState<Filter>('');
     const [q, setQ] = useState('');
     /** Mục đang tải: ẩn mục cũ đi để không chấm nhầm vào nó khi bấm phím nhanh */
@@ -606,7 +607,7 @@ export default function RunShow({
                             <JobStatusPill status={job.status} />
                             <Link
                                 className="text-link"
-                                href={`/projects/${project.code}/jobs/${job.number}`}
+                                href={`/projects/${project.code}/jobs/${project.code}-J${job.number}`}
                             >
                                 {t('jobs.active_open', { key: job.key })}
                             </Link>
@@ -653,11 +654,30 @@ export default function RunShow({
                                 {formatDateTime(run.finished_at, locale)}
                             </Fact>
                         )}
+                        {run.duration.measured > 0 && (
+                            <Fact label={t('runs.duration')}>
+                                <span data-test="run-duration">
+                                    {formatDuration(
+                                        run.duration.seconds,
+                                        t,
+                                        locale,
+                                    )}
+                                </span>
+                                <span className="block text-[var(--muted)]">
+                                    {t('runs.duration_measured', {
+                                        count: formatNumber(
+                                            run.duration.measured,
+                                            locale,
+                                        ),
+                                    })}
+                                </span>
+                            </Fact>
+                        )}
                         {run.retest_of && (
                             <Fact label={t('runs.retest_of')}>
                                 <Link
                                     className="text-link font-mono"
-                                    href={`${base}/${run.retest_of.number}`}
+                                    href={`${base}/${run.retest_of.key}`}
                                 >
                                     {run.retest_of.key}
                                 </Link>

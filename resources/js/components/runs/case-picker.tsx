@@ -1,3 +1,4 @@
+import { BadgeCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { LevelDot } from '@/components/asset-pills';
 import FilterBar from '@/components/filter-bar';
@@ -5,6 +6,7 @@ import FilterSelect from '@/components/filter-select';
 import LoadState from '@/components/load-state';
 import Markdown from '@/components/markdown';
 import { OutcomeBadge } from '@/components/runs/pills';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useJson } from '@/hooks/use-json';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -23,7 +25,16 @@ type CaseOption = {
     last: Outcome | null;
 };
 
-const EMPTY = { module: '', priority: '', round: '', tag: '', last: '', q: '' };
+/** review: 'approved' là chỉ lấy test case đã duyệt (như TestRail), mặc định lấy cả */
+const EMPTY = {
+    module: '',
+    priority: '',
+    round: '',
+    tag: '',
+    last: '',
+    review: '',
+    q: '',
+};
 
 /** Số dòng vẽ mỗi lượt: chọn được cả nghìn test case mà trang vẫn nhẹ */
 const PAGE = 100;
@@ -157,7 +168,7 @@ export default function CasePicker({
         setFilters((f) => ({ ...f, ...next }));
 
     const active = Object.entries(filters).filter(
-        ([key, value]) => key !== 'q' && value !== '',
+        ([key, value]) => key !== 'q' && key !== 'review' && value !== '',
     ).length;
 
     // tìm sau khi ngừng gõ
@@ -188,6 +199,20 @@ export default function CasePicker({
                     onChange: setQ,
                     onSubmit: () => set({ q }),
                 }}
+                quick={
+                    <Button
+                        type="button"
+                        variant={filters.review ? 'soft' : 'neutral'}
+                        aria-pressed={filters.review !== ''}
+                        data-test="approved-only"
+                        onClick={() =>
+                            set({ review: filters.review ? '' : 'approved' })
+                        }
+                    >
+                        <BadgeCheck />
+                        {t('runs.approved_only')}
+                    </Button>
+                }
                 active={active}
                 onClear={
                     active > 0 || q !== ''

@@ -18,8 +18,9 @@ import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Card } from '@/types/ticket';
 
+/** Địa chỉ ticket theo mã: /projects/CRM/tickets/CRM-29 */
 export function ticketUrl(project: string, number: number): string {
-    return `/projects/${project}/tickets/${number}`;
+    return `/projects/${project}/tickets/${project}-${number}`;
 }
 
 /** Mức ảnh hưởng của bug, và dấu "chưa xác nhận" khi bug do AI mở */

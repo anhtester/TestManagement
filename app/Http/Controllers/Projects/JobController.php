@@ -173,7 +173,7 @@ class JobController extends Controller
     {
         Inertia::flash('toast', ['type' => 'success', 'message' => __('jobs.toast.created', ['key' => $job->key()])]);
 
-        return redirect("/projects/{$project->code}/jobs/{$job->number}");
+        return redirect("/projects/{$project->code}/jobs/{$job->key()}");
     }
 
     /** @return array<string, mixed> */

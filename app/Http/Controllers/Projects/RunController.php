@@ -90,6 +90,7 @@ class RunController extends Controller
             'tag' => ['nullable', 'string', 'max:100'],
             'last' => ['nullable', Rule::in(['never', ...array_column(TestOutcome::cases(), 'value')])],
             'q' => ['nullable', 'string', 'max:100'],
+            'review' => ['nullable', Rule::in(['approved'])],   // chỉ lấy test case đã duyệt
             'exclude' => ['nullable', 'integer'],
         ]);
         $filters = array_map(strval(...), array_filter($data, fn ($v) => $v !== null));
@@ -125,7 +126,7 @@ class RunController extends Controller
         $run = $this->runs->create($project, $request->user(), $data, array_values(array_map(intval(...), $data['test_cases'])));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
 
-        return redirect("/projects/{$project->code}/runs/{$run->number}");
+        return redirect("/projects/{$project->code}/runs/{$run->key()}");
     }
 
     public function show(Request $request, Project $project, int $number): Response
@@ -139,6 +140,8 @@ class RunController extends Controller
             'open' => $open,
             'run' => fn () => [
                 ...$this->runProps($run), 'note' => $run->note, 'executor' => $run->executor,
+                // tổng thời gian đã đo của các test case, và số test case có đo
+                'duration' => ['seconds' => (int) $run->results()->sum('duration_seconds'), 'measured' => $run->results()->whereNotNull('duration_seconds')->count()],
                 'retest_of' => $run->retestOf === null ? null : ['number' => $run->retestOf->number, 'key' => "{$project->code}-R{$run->retestOf->number}"],
             ],
             'milestones' => fn () => PlanController::openMilestones($project, $run->milestone_id),
@@ -201,7 +204,7 @@ class RunController extends Controller
         $run = $this->runs->retest($this->find($project, $number), $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
 
-        return redirect("/projects/{$project->code}/runs/{$run->number}");
+        return redirect("/projects/{$project->code}/runs/{$run->key()}");
     }
 
     public function addCases(Request $request, Project $project, int $number): RedirectResponse
@@ -237,6 +240,7 @@ class RunController extends Controller
             'note' => ['nullable', 'string', 'max:20000'],
             'step_results' => ['nullable', 'array', 'max:200'],
             'step_results.*' => [Rule::in(['pass', 'fail'])],
+            'duration' => ['nullable', 'integer', 'min:0', 'max:86400'],
         ]);
         $this->checkText($request, $data);
         $this->runs->record($item, $request->user(), $data);
@@ -249,7 +253,7 @@ class RunController extends Controller
         $this->authorize('manageRuns', $project);
         $this->runs->removeCase($this->result($this->openRun($project, $number), $result), $request->user());
 
-        return redirect("/projects/{$project->code}/runs/{$number}");
+        return redirect("/projects/{$project->code}/runs/{$project->code}-R{$number}");
     }
 
     /** Xin chỗ tải evidence; trình duyệt gửi từng khúc tới URL trả về (UploadService). */
@@ -350,7 +354,7 @@ class RunController extends Controller
             // nội dung test case đã đổi sau lúc chấm: kết quả có thể không còn đúng
             'changed_since' => $r->result !== null && $r->test_case_version !== null && $r->test_case_version !== $case->version,
             ...$this->runs->snapshot($r),
-            'agent' => $r->agent, 'source' => $r->source, 'executed_by' => $r->executor?->name, 'executed_at' => $r->executed_at?->toIso8601String(),
+            'agent' => $r->agent, 'source' => $r->source, 'executed_by' => $r->executor?->name, 'executed_at' => $r->executed_at?->toIso8601String(), 'duration' => $r->duration_seconds,
             'assignee' => $r->assignee === null ? null : ['id' => $r->assignee->id, 'name' => $r->assignee->name],
             'attachments' => $r->attachments->map(fn (Attachment $a) => $a->present($project, $user, $manage)),
             'bugs' => $bugs->map(fn (WorkItem $b) => [

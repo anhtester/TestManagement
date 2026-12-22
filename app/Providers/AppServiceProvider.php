@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Models\ApiToken;
 use App\Models\User;
+use App\Support\ItemKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
@@ -29,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // {number} của ticket, lần chạy, automation, job: nhận cả mã (CRM-29, CRM-R4) lẫn số
+        Route::bind('number', fn (string $value, RoutingRoute $route): int => ItemKey::number($value, $route) ?? abort(404));
         $this->configureDefaults();
         $this->configureApi();
     }

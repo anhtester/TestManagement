@@ -201,7 +201,8 @@ class TestSelection
     }
 
     /**
-     * Phút / test case trung bình của các lần chạy trước, theo module × nền tảng (lần chạy có giờ bắt đầu và kết thúc).
+     * Phút / test case trung bình của các lần chạy trước, theo module × nền tảng: thời gian đo của từng test case nếu có,
+     * không thì giờ bắt đầu và kết thúc của lần chạy chia số test case.
      *
      * @return array<string, float>
      */
@@ -224,6 +225,16 @@ class TestSelection
             }
         }
 
-        return array_map(fn (array $v) => round(array_sum($v) / count($v), 1), $rates);
+        $minutes = array_map(fn (array $v) => round(array_sum($v) / count($v), 1), $rates);
+
+        // thời gian đo được của từng test case (đồng hồ khi chấm trên web, hoặc agent gửi) đáng tin hơn giờ đầu - cuối của cả lần chạy
+        foreach (DB::table('test_results')->join('test_runs', 'test_runs.id', '=', 'test_results.test_run_id')->join('test_cases', 'test_cases.id', '=', 'test_results.test_case_id')
+            ->join('modules', 'modules.id', '=', 'test_cases.module_id')->where('test_runs.project_id', $project->id)->whereNull('test_runs.deleted_at')
+            ->whereNotNull('test_results.duration_seconds')->groupBy('modules.prefix', 'test_cases.platform')
+            ->selectRaw('modules.prefix, test_cases.platform, avg(test_results.duration_seconds) as seconds')->get() as $row) {
+            $minutes[$row->prefix.'|'.$row->platform] = round((float) $row->seconds / 60, 1);
+        }
+
+        return $minutes;
     }
 }

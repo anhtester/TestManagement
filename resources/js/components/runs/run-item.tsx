@@ -38,6 +38,7 @@ import { pairSteps } from '@/lib/steps';
 import { OUTCOMES } from '@/types/run';
 import type { Outcome, RunDetail, RunItem } from '@/types/run';
 import type { Member } from '@/types/ticket';
+import { formatDuration } from '@/lib/duration';
 
 /** Phím chấm nhanh (docs/PLAN.md mục 7.3) */
 const KEYS: Record<Outcome, string> = {
@@ -184,7 +185,7 @@ export default function RunItemPanel({
     const t = useT();
     const locale = useLocale();
     const editable = canManage && run.status === 'open';
-    const url = `/projects/${project}/runs/${run.number}/results/${item.id}`;
+    const url = `/projects/${project}/runs/${project}-R${run.number}/results/${item.id}`;
     const [outcome, setOutcome] = useState<Outcome | null>(item.result);
     const [draft, setDraft] = useState({
         failed_step: item.failed_step ?? '',
@@ -197,6 +198,8 @@ export default function RunItemPanel({
     /** Vừa bấm Fail, Blocked, Skipped: đưa con trỏ vào ô ghi lý do. Mở lại mục cũ thì không, để phím J / K còn chạy. */
     const [picked, setPicked] = useState(false);
     const top = useRef<HTMLElement>(null);
+    // đồng hồ: tính từ lúc mở mục này tới lúc bấm kết quả
+    const opened = useRef(Date.now());
 
     // màn hẹp: chi tiết nằm dưới danh sách, đưa mắt về đầu mục
     useEffect(() => {
@@ -217,6 +220,13 @@ export default function RunItemPanel({
                 actual: draft.actual || null,
                 note: draft.note || null,
                 step_results: Object.keys(steps).length ? steps : null,
+                ...(result
+                    ? {
+                          duration: Math.round(
+                              (Date.now() - opened.current) / 1000,
+                          ),
+                      }
+                    : {}),
                 ...(options.accept ? { accept_secret: true } : {}),
             },
             {
@@ -605,6 +615,17 @@ export default function RunItemPanel({
                             name: item.executed_by ?? '—',
                             time: formatDateTime(item.executed_at, locale),
                         })}
+                        {item.duration !== null && (
+                            <span data-test="duration">
+                                {t('runs.took', {
+                                    time: formatDuration(
+                                        item.duration,
+                                        t,
+                                        locale,
+                                    ),
+                                })}
+                            </span>
+                        )}
                         {item.source === 'ai' && (
                             <AgentPill agent={item.agent} />
                         )}
@@ -731,7 +752,7 @@ export default function RunItemPanel({
                         ]}
                         onChange={(id) =>
                             router.post(
-                                `/projects/${project}/runs/${run.number}/assign`,
+                                `/projects/${project}/runs/${project}-R${run.number}/assign`,
                                 {
                                     results: [item.id],
                                     assignee_id: id ? Number(id) : null,
@@ -768,7 +789,7 @@ export function CaseHistory({
                         <OutcomeBadge result={h.result} />
                         <Link
                             className="text-link font-mono"
-                            href={`/projects/${project}/runs/${h.run}`}
+                            href={`/projects/${project}/runs/${project}-R${h.run}`}
                         >
                             {h.key}
                         </Link>

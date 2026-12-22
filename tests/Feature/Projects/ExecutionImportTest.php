@@ -152,7 +152,7 @@ class ExecutionImportTest extends TestCase
     {
         $path = 'docs/bugs/login/web/BUG_login_1787226513_TC002.md';
         $this->actingAs($this->qa)->post('/projects/CRM/imports', $this->files([$path => self::BUG]));
-        $this->patch('/projects/CRM/tickets/1', ['status' => 'testing', 'priority' => 'low']);
+        $this->patch('/projects/CRM/tickets/CRM-1', ['status' => 'testing', 'priority' => 'low']);
 
         // nhập lại khi file không đổi: trạng thái, priority người đã đặt vẫn còn
         $this->post('/projects/CRM/imports', $this->files([$path => self::BUG]));
@@ -184,7 +184,7 @@ class ExecutionImportTest extends TestCase
         $this->assertSame([1, 3], [TestRun::count(), TestResult::count()]);
 
         // người xoá có chủ ý thì nhập lại không tự sống lại
-        $this->delete('/projects/CRM/runs/1');
+        $this->delete('/projects/CRM/runs/CRM-R1');
         $this->post('/projects/CRM/imports', $files);
         $this->assertSame(0, TestRun::count());
     }
@@ -283,7 +283,7 @@ class ExecutionImportTest extends TestCase
         app(TestRunService::class)->record($results[1], $this->qa, ['result' => 'fail', 'failed_step' => '2', 'actual' => "Trắng trang\nkhông có lỗi"]);
 
         foreach ([$imported, $web] as $run) {
-            $file = $this->actingAs($this->qa)->get("/projects/CRM/runs/{$run->number}/report.md")->assertOk();
+            $file = $this->actingAs($this->qa)->get("/projects/CRM/runs/CRM-R{$run->number}/report.md")->assertOk();
             $content = $file->getContent();
             $this->assertStringContainsString('| Lần chạy | CRM-R'.$run->number.' |', $content);
             $preview = $this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', ['files' => [['path' => 'execution_report.md', 'content' => $content]]])->assertOk()->json('files.0');
@@ -291,7 +291,7 @@ class ExecutionImportTest extends TestCase
             $this->assertSame(['unchanged'], array_values(array_unique(array_column($preview['rows'], 'result'))), $run->key());
         }
 
-        $this->actingAs($this->qa)->post('/projects/CRM/imports', ['files' => [['path' => 'execution_report.md', 'content' => $this->get("/projects/CRM/runs/{$web->number}/report.md")->getContent()]]]);
+        $this->actingAs($this->qa)->post('/projects/CRM/imports', ['files' => [['path' => 'execution_report.md', 'content' => $this->get("/projects/CRM/runs/CRM-R{$web->number}/report.md")->getContent()]]]);
         $this->assertSame(2, TestRun::count());
     }
 }

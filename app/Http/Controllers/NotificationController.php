@@ -36,7 +36,7 @@ class NotificationController extends Controller
                     return [
                         'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => null,
                         'key' => "{$code}-J{$job->number}", 'title' => $job->testRun?->name, 'read' => $n->read_at !== null,
-                        'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/jobs/{$job->number}",
+                        'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/jobs/{$code}-J{$job->number}",
                     ];
                 }
 
@@ -46,7 +46,7 @@ class NotificationController extends Controller
                     return [
                         'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => null, 'count' => $n->data['count'],
                         'key' => "{$code}-R{$run->number}", 'title' => $run->name, 'read' => $n->read_at !== null,
-                        'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/runs/{$run->number}",
+                        'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/runs/{$code}-R{$run->number}",
                     ];
                 }
 
@@ -58,7 +58,7 @@ class NotificationController extends Controller
                     'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => $n->data['status'], 'status_name' => $n->data['status_name'] ?? null,
                     'key' => "{$code}-{$item->number}", 'title' => $item->title, 'read' => $n->read_at !== null,
                     'created_at' => $n->created_at?->toIso8601String(),
-                    'url' => "/projects/{$code}/tickets/{$item->number}".(isset($n->data['comment_id']) ? "#comment-{$n->data['comment_id']}" : ''),
+                    'url' => "/projects/{$code}/tickets/{$code}-{$item->number}".(isset($n->data['comment_id']) ? "#comment-{$n->data['comment_id']}" : ''),
                 ];
             })->values(),
         ]]);

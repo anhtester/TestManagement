@@ -35,6 +35,7 @@ use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
 use App\Http\Controllers\SearchController;
 use App\Support\Guide;
+use App\Support\ItemKey;
 use Illuminate\Support\Facades\Route;
 
 // Ứng dụng nội bộ: trang gốc vào thẳng Tổng quan (chưa đăng nhập thì middleware auth đưa sang trang đăng nhập)
@@ -85,45 +86,45 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::middleware('throttle:120,1')->group(function () {
             Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
-            Route::patch('tickets/{number}', [TicketController::class, 'update'])->whereNumber('number')->name('tickets.update');
-            Route::post('tickets/{number}/move', [TicketController::class, 'move'])->whereNumber('number')->name('tickets.move');
-            Route::delete('tickets/{number}', [TicketController::class, 'destroy'])->whereNumber('number')->name('tickets.destroy');
-            Route::post('tickets/{number}/watch', [TicketController::class, 'watch'])->whereNumber('number')->name('tickets.watch');
-            Route::post('tickets/{number}/links', [TicketController::class, 'link'])->whereNumber('number')->name('tickets.link');
-            Route::delete('tickets/{number}/links/{link}', [TicketController::class, 'unlink'])->whereNumber('number')->withoutScopedBindings()->name('tickets.unlink');
-            Route::post('tickets/{number}/confirm', [TicketController::class, 'confirm'])->whereNumber('number')->name('tickets.confirm');
-            Route::post('tickets/{number}/retests', [TicketController::class, 'retest'])->whereNumber('number')->name('tickets.retests');
-            Route::post('tickets/{number}/test-cases', [TicketController::class, 'testCase'])->whereNumber('number')->name('tickets.test-cases');
+            Route::patch('tickets/{number}', [TicketController::class, 'update'])->where('number', ItemKey::PATTERN)->name('tickets.update');
+            Route::post('tickets/{number}/move', [TicketController::class, 'move'])->where('number', ItemKey::PATTERN)->name('tickets.move');
+            Route::delete('tickets/{number}', [TicketController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('tickets.destroy');
+            Route::post('tickets/{number}/watch', [TicketController::class, 'watch'])->where('number', ItemKey::PATTERN)->name('tickets.watch');
+            Route::post('tickets/{number}/links', [TicketController::class, 'link'])->where('number', ItemKey::PATTERN)->name('tickets.link');
+            Route::delete('tickets/{number}/links/{link}', [TicketController::class, 'unlink'])->where('number', ItemKey::PATTERN)->withoutScopedBindings()->name('tickets.unlink');
+            Route::post('tickets/{number}/confirm', [TicketController::class, 'confirm'])->where('number', ItemKey::PATTERN)->name('tickets.confirm');
+            Route::post('tickets/{number}/retests', [TicketController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('tickets.retests');
+            Route::post('tickets/{number}/test-cases', [TicketController::class, 'testCase'])->where('number', ItemKey::PATTERN)->name('tickets.test-cases');
         });
 
         Route::middleware('throttle:30,1')->group(function () {
-            Route::post('tickets/{number}/comments', [TicketCommentController::class, 'store'])->whereNumber('number')->name('tickets.comments.store');
+            Route::post('tickets/{number}/comments', [TicketCommentController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.comments.store');
             Route::patch('comments/{comment}', [TicketCommentController::class, 'update'])->withoutScopedBindings()->name('comments.update');
             Route::delete('comments/{comment}', [TicketCommentController::class, 'destroy'])->withoutScopedBindings()->name('comments.destroy');
-            Route::post('tickets/{number}/attachments', [AttachmentController::class, 'store'])->whereNumber('number')->name('tickets.attachments.store');
+            Route::post('tickets/{number}/attachments', [AttachmentController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.attachments.store');
             Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->withoutScopedBindings()->name('attachments.destroy');
         });
 
         Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->middleware('signed:relative')->withoutScopedBindings()->name('attachments.show');
-        Route::get('tickets/{number}', [TicketController::class, 'show'])->whereNumber('number')->name('tickets.show');
+        Route::get('tickets/{number}', [TicketController::class, 'show'])->where('number', ItemKey::PATTERN)->name('tickets.show');
 
         // Lần chạy test: {number} là số trong mã CRM-R12
         Route::get('runs', [RunController::class, 'index'])->name('runs.index');
         Route::get('runs/new', [RunController::class, 'create'])->name('runs.create');
         Route::get('runs/cases', [RunController::class, 'cases'])->middleware('throttle:120,1')->name('runs.cases');
-        Route::get('runs/{number}/report.md', [RunController::class, 'export'])->whereNumber('number')->middleware('throttle:20,1')->name('runs.export');
-        Route::get('runs/{number}', [RunController::class, 'show'])->whereNumber('number')->name('runs.show');
+        Route::get('runs/{number}/report.md', [RunController::class, 'export'])->where('number', ItemKey::PATTERN)->middleware('throttle:20,1')->name('runs.export');
+        Route::get('runs/{number}', [RunController::class, 'show'])->where('number', ItemKey::PATTERN)->name('runs.show');
         Route::middleware('throttle:240,1')->group(function () {
             Route::post('runs', [RunController::class, 'store'])->name('runs.store');
-            Route::patch('runs/{number}', [RunController::class, 'update'])->whereNumber('number')->name('runs.update');
-            Route::delete('runs/{number}', [RunController::class, 'destroy'])->whereNumber('number')->name('runs.destroy');
-            Route::post('runs/{number}/status', [RunController::class, 'status'])->whereNumber('number')->name('runs.status');
-            Route::post('runs/{number}/retest', [RunController::class, 'retest'])->whereNumber('number')->name('runs.retest');
-            Route::post('runs/{number}/cases', [RunController::class, 'addCases'])->whereNumber('number')->name('runs.add-cases');
-            Route::post('runs/{number}/assign', [RunController::class, 'assign'])->whereNumber('number')->name('runs.assign');
-            Route::patch('runs/{number}/results/{result}', [RunController::class, 'record'])->whereNumber(['number', 'result'])->name('runs.record');
-            Route::delete('runs/{number}/results/{result}', [RunController::class, 'removeCase'])->whereNumber(['number', 'result'])->name('runs.remove-case');
-            Route::post('runs/{number}/results/{result}/evidence', [RunController::class, 'evidence'])->whereNumber(['number', 'result'])->name('runs.evidence');
+            Route::patch('runs/{number}', [RunController::class, 'update'])->where('number', ItemKey::PATTERN)->name('runs.update');
+            Route::delete('runs/{number}', [RunController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('runs.destroy');
+            Route::post('runs/{number}/status', [RunController::class, 'status'])->where('number', ItemKey::PATTERN)->name('runs.status');
+            Route::post('runs/{number}/retest', [RunController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('runs.retest');
+            Route::post('runs/{number}/cases', [RunController::class, 'addCases'])->where('number', ItemKey::PATTERN)->name('runs.add-cases');
+            Route::post('runs/{number}/assign', [RunController::class, 'assign'])->where('number', ItemKey::PATTERN)->name('runs.assign');
+            Route::patch('runs/{number}/results/{result}', [RunController::class, 'record'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.record');
+            Route::delete('runs/{number}/results/{result}', [RunController::class, 'removeCase'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.remove-case');
+            Route::post('runs/{number}/results/{result}/evidence', [RunController::class, 'evidence'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.evidence');
         });
 
         // Kế hoạch: bộ test, checklist, rồi mốc release ({slug} là mã mốc, đứng sau cùng vì nhận mọi chữ)
@@ -167,21 +168,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Automation: kết quả CI, trạng thái automate từng test case. {number} là số trong mã CRM-A12
         Route::get('automation', [AutomationController::class, 'index'])->name('automation.index');
         Route::get('automation/cases', [AutomationController::class, 'cases'])->name('automation.cases');
-        Route::get('automation/{number}', [AutomationController::class, 'show'])->whereNumber('number')->name('automation.show');
+        Route::get('automation/{number}', [AutomationController::class, 'show'])->where('number', ItemKey::PATTERN)->name('automation.show');
         Route::post('automation', [AutomationController::class, 'store'])->middleware('throttle:30,1')->name('automation.store');
-        Route::delete('automation/{number}', [AutomationController::class, 'destroy'])->whereNumber('number')->name('automation.destroy');
+        Route::delete('automation/{number}', [AutomationController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('automation.destroy');
 
         // Agent: job giao từ web, runner trên máy tester, nhật ký hoạt động. {number} là số trong mã CRM-J5
         Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
         Route::get('jobs/options', [JobController::class, 'options'])->name('jobs.options');
         Route::get('jobs/activity', [JobController::class, 'activity'])->name('jobs.activity');
         Route::get('jobs/runners', [RunnerController::class, 'index'])->name('runners.index');
-        Route::get('jobs/{number}', [JobController::class, 'show'])->whereNumber('number')->name('jobs.show');
-        Route::get('jobs/{number}/feed', [JobController::class, 'feed'])->whereNumber('number')->middleware('throttle:120,1')->name('jobs.feed');
+        Route::get('jobs/{number}', [JobController::class, 'show'])->where('number', ItemKey::PATTERN)->name('jobs.show');
+        Route::get('jobs/{number}/feed', [JobController::class, 'feed'])->where('number', ItemKey::PATTERN)->middleware('throttle:120,1')->name('jobs.feed');
         Route::middleware('throttle:60,1')->group(function () {
             Route::post('jobs', [JobController::class, 'store'])->name('jobs.store');
-            Route::post('jobs/{number}/cancel', [JobController::class, 'cancel'])->whereNumber('number')->name('jobs.cancel');
-            Route::post('jobs/{number}/again', [JobController::class, 'again'])->whereNumber('number')->name('jobs.again');
+            Route::post('jobs/{number}/cancel', [JobController::class, 'cancel'])->where('number', ItemKey::PATTERN)->name('jobs.cancel');
+            Route::post('jobs/{number}/again', [JobController::class, 'again'])->where('number', ItemKey::PATTERN)->name('jobs.again');
             Route::post('jobs/runners', [RunnerController::class, 'store'])->name('runners.store');
             Route::patch('jobs/runners/{runner}', [RunnerController::class, 'update'])->withoutScopedBindings()->name('runners.update');
             Route::post('jobs/runners/{runner}/token', [RunnerController::class, 'token'])->withoutScopedBindings()->name('runners.token');

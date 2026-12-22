@@ -2209,5 +2209,14 @@
     "runs.export": "Xuất báo cáo",
     "runs.export_help": "Tải execution_report.md đúng mẫu repo skills; nhập lại vào lần chạy này không đổi gì",
     "checklists.export": "Xuất Markdown",
-    "checklists.export_help": "Tải checklist_*.md đúng mẫu repo skills; nhập lại không đổi gì"
+    "checklists.export_help": "Tải checklist_*.md đúng mẫu repo skills; nhập lại không đổi gì",
+    "time.h": ":h giờ",
+    "time.h_m": ":h giờ :m phút",
+    "time.m": ":m phút",
+    "time.m_s": ":m phút :s giây",
+    "time.s": ":s giây",
+    "runs.took": "· chạy mất :time",
+    "runs.duration": "Thời gian chạy",
+    "runs.duration_measured": "cộng :count test case có đo",
+    "runs.approved_only": "Chỉ đã duyệt"
 }

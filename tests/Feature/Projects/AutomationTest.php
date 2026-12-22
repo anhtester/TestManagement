@@ -61,7 +61,7 @@ class AutomationTest extends TestCase
     public function test_junit_file_becomes_a_run_linked_by_tc_id()
     {
         $this->send('results.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass', 'CRM_LOGIN_TC_002' => 'fail', 'Không có mã' => 'pass', 'CRM_LOGIN_TC_099' => 'skipped']))
-            ->assertSessionHasNoErrors()->assertRedirect('/projects/CRM/automation/1');
+            ->assertSessionHasNoErrors()->assertRedirect('/projects/CRM/automation/CRM-A1');
 
         $run = AutomationRun::sole();
         $this->assertSame(['junit', 'web', 6000, 'CRM-A1'], [$run->format, $run->platform?->value, $run->duration_ms, $run->key()]);
@@ -70,7 +70,7 @@ class AutomationTest extends TestCase
         $this->assertStringContainsString('Expected 200', $error);
         $this->assertStringNotContainsString('Zx9!kLm27q', $error); // mật khẩu trong log của CI bị che
 
-        $this->get('/projects/CRM/automation/1?show=unlinked')->assertInertia(fn ($p) => $p->where('results.total', 1)->where('stats.unlinked', 1)->where('stats.fail', 1));
+        $this->get('/projects/CRM/automation/CRM-A1?show=unlinked')->assertInertia(fn ($p) => $p->where('results.total', 1)->where('stats.unlinked', 1)->where('stats.fail', 1));
         $this->get('/projects/CRM/automation/cases')->assertInertia(fn ($p) => $p
             ->where('summary', ['total' => 4, 'automated' => 2, 'planned' => 1, 'manual' => 1, 'flaky' => 0, 'failing' => 1, 'deprecated' => 0])
             ->where('cases.data.0.state.last', 'pass')->where('cases.data.2.state', null));
@@ -88,7 +88,7 @@ class AutomationTest extends TestCase
                 ['title' => 'sai mật khẩu', 'file' => 'login.spec.ts', 'tests' => [$test('flaky', [$result('failed', 'Timeout'), $result('passed', null, [['name' => 'm', 'contentType' => 'application/vnd.allure.message+json', 'body' => $label]])])]],
             ],
         ]]]]];
-        $this->send('results.json', (string) json_encode($json), ['run_id' => 'gh-1', 'branch' => 'main'])->assertRedirect('/projects/CRM/automation/1');
+        $this->send('results.json', (string) json_encode($json), ['run_id' => 'gh-1', 'branch' => 'main'])->assertRedirect('/projects/CRM/automation/CRM-A1');
 
         [$first, $second] = AutomationResult::orderBy('id')->get()->all();
         $this->assertSame(['CRM_LOGIN_TC_001', 'Đăng nhập › đúng mật khẩu', 'chromium', 'pass', false], [$first->tc_key, $first->title, $first->variant, $first->result, $first->is_flaky]);
@@ -130,7 +130,7 @@ class AutomationTest extends TestCase
 
         // gửi lại sau khi hoàn tác thì được; người dùng đã xoá thì không tự sống lại
         $this->send('1.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass']), ['run_id' => 'gh-7'])->assertSessionHasNoErrors();
-        $this->delete('/projects/CRM/automation/1')->assertRedirect('/projects/CRM/automation');
+        $this->delete('/projects/CRM/automation/CRM-A1')->assertRedirect('/projects/CRM/automation');
         $this->send('1.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass']), ['run_id' => 'gh-7'])->assertSessionHasErrors('file');
         $this->get('/projects/CRM/trash')->assertInertia(fn ($p) => $p->where('items.0.key', 'CRM-A1'));
         $this->post('/projects/CRM/trash/automation_run/'.AutomationRun::onlyTrashed()->sole()->id.'/restore');

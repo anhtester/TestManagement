@@ -139,7 +139,7 @@ export default function Dashboard({
                                                         />
                                                         <Link
                                                             className="text-link font-mono"
-                                                            href={`/projects/${r.project}/runs/${r.number}`}
+                                                            href={`/projects/${r.project}/runs/${r.project}-R${r.number}`}
                                                         >
                                                             {r.key}
                                                         </Link>

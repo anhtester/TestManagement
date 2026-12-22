@@ -508,7 +508,7 @@ export default function ReleaseReport({
                                     </span>
                                     <Link
                                         className="text-link"
-                                        href={`${root}/tickets/${b.number}`}
+                                        href={`${root}/tickets/${b.key}`}
                                     >
                                         {b.title}
                                     </Link>
