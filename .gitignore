@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.install
 /auth.json
 
 # Phụ thuộc và bản build (Laravel + Vite)
@@ -44,3 +45,6 @@ npm-debug.log
 yarn-error.log
 .DS_Store
 Thumbs.db
+
+# Gói cài đặt cPanel (php artisan tm:package)
+/dist/

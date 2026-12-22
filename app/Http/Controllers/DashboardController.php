@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Queries\ProgressQuery;
+use App\Support\Installer;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +30,8 @@ class DashboardController extends Controller
                 ];
             }),
             'work' => fn () => ProgressQuery::workOf($user, array_values(array_map(intval(...), $projects->modelKeys()))),
+            // chưa thêm cron sau khi cài trên cPanel: nhắc Admin, kèm đúng dòng cần dán
+            'cron' => $user->is_admin && Installer::cronMissing() ? Installer::cron() : null,
         ]);
     }
 }

@@ -50,6 +50,8 @@ class AppServiceProvider extends ServiceProvider
         // theo token và theo dự án; vượt thì trả 429 kèm Retry-After
         $token = fn (Request $request): string => (string) ($request->user()?->currentAccessToken()->id ?? $request->ip());
         // tải evidence từng khúc: cả nhóm test có thể chung một IP
+        // trình cài đặt: bộ đếm riêng, không dùng chung với lần mở trang hay đổi ngôn ngữ
+        RateLimiter::for('install', fn (Request $request) => Limit::perMinute(10)->by('install:'.$request->ip()));
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(1200)->by('upload:'.$request->ip()));
         RateLimiter::for('api-read', fn (Request $request) => Limit::perMinute(config('ingest.api.read_per_minute'))->by('read:'.$token($request)));
         RateLimiter::for('api-write', fn (Request $request) => [

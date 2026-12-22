@@ -15,6 +15,7 @@ use App\Models\TestSuite;
 use App\Models\User;
 use App\Planning\ExitCriteria;
 use App\Services\MembershipService;
+use App\Support\EnvFile;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -103,7 +104,7 @@ class DemoData extends Command
             $this->line("<info>{$code}</info> · {$name} · thư mục ".($namespace ?? 'gốc docs/'));
         }
 
-        $this->writeEnv("{$root}/.env", $env);
+        EnvFile::set("{$root}/.env", $env, 'TestManagement — tm sync, tm-runner (tạo bởi php artisan tm:demo-data)');
         $this->info("Đã ghi TM_URL và token vào {$root}/.env (token của {$owner->email}, tin cậy, 90 ngày).");
         $this->line('Tiếp theo, ở repo skills: node scripts/test-management/tm.mjs sync push');
 
@@ -146,37 +147,6 @@ class DemoData extends Command
 
             return $token->id.'|'.$plain;
         });
-    }
-
-    /**
-     * Thay đúng các biến TM_ đã có, thêm biến chưa có vào cuối; các dòng khác của .env giữ nguyên.
-     *
-     * @param  array<string, string>  $values
-     */
-    private function writeEnv(string $path, array $values): void
-    {
-        $lines = is_file($path) ? (preg_split('/\R/', (string) file_get_contents($path)) ?: []) : [];
-
-        foreach ($lines as $i => $line) {
-            if (preg_match('/^\s*([A-Z][A-Z0-9_]*)\s*=/', $line, $m) && array_key_exists($m[1], $values)) {
-                $lines[$i] = "{$m[1]}={$values[$m[1]]}";
-                unset($values[$m[1]]);
-            }
-        }
-
-        if ($values !== []) {
-            while ($lines !== [] && trim((string) end($lines)) === '') {
-                array_pop($lines);
-            }
-
-            array_push($lines, '', '# TestManagement — tm sync, tm-runner (tạo bởi php artisan tm:demo-data)');
-
-            foreach ($values as $key => $value) {
-                $lines[] = "{$key}={$value}";
-            }
-        }
-
-        file_put_contents($path, implode("\n", $lines)."\n");
     }
 
     /** Mốc Release 1.0 cho mỗi dự án: phạm vi là mọi module, nền tảng đã có test case; các lần chạy đã đẩy lên gắn vào mốc. */

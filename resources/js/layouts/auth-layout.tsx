@@ -10,11 +10,13 @@ export default function AuthLayout({
     title = '',
     description = '',
     back,
+    wide,
     children,
 }: {
     title?: string;
     description?: string;
     back?: AuthLayoutProps['back'];
+    wide?: boolean;
     children: React.ReactNode;
 }) {
     const t = useT();
@@ -24,6 +26,7 @@ export default function AuthLayout({
             title={title ? t(title) : ''}
             description={description ? t(description) : ''}
             back={back}
+            wide={wide}
         >
             {children}
         </AuthLayoutTemplate>

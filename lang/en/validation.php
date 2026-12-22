@@ -181,6 +181,12 @@ return [
     */
 
     'custom' => [
+        'key' => [
+            'regex' => 'The tour key may only use lowercase letters, numbers, dashes and `/`, e.g. `projects/test-cases`.',
+        ],
+        'db_database' => [
+            'regex' => 'The database name may only use letters without accents, numbers and underscores, e.g. `cpaneluser_tm`.',
+        ],
         'amb_id' => [
             'regex' => '`amb_id` must look like `AMB-<MODULE>-<number>`, e.g. `AMB-LOGIN-01`.',
         ],
@@ -271,6 +277,20 @@ return [
     */
 
     'attributes' => [
+        'admin_email' => 'Admin email',
+        'admin_name' => 'Admin full name',
+        'admin_password' => 'Admin password',
+        'app_url' => 'site address',
+        'db_database' => 'database name',
+        'db_host' => 'database host',
+        'db_password' => 'database password',
+        'db_port' => 'database port',
+        'db_username' => 'database user',
+        'mail_from' => 'from address',
+        'mail_host' => 'SMTP host',
+        'mail_password' => 'email password',
+        'mail_port' => 'SMTP port',
+        'mail_username' => 'email account',
         'accent' => 'highlight color',
         'actual' => 'actual result',
         'agent' => 'AI agent',

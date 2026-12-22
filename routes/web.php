@@ -6,8 +6,10 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuideController;
+use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\Projects\AttachmentController;
 use App\Http\Controllers\Projects\AutomationController;
 use App\Http\Controllers\Projects\ChangeRequestController;
@@ -42,6 +44,10 @@ use Illuminate\Support\Facades\Route;
 // Ứng dụng nội bộ: trang gốc vào thẳng Tổng quan (chưa đăng nhập thì middleware auth đưa sang trang đăng nhập)
 Route::redirect('/', '/dashboard')->name('home');
 
+// Trình cài đặt web cho cPanel (docs/INSTALL.md): chỉ mở khi .env có APP_INSTALLER=true (RedirectToInstaller)
+Route::get('install', [InstallController::class, 'show'])->name('install.show');
+Route::post('install', [InstallController::class, 'store'])->middleware('throttle:install')->name('install.store');
+
 // Nhận lời mời: Admin tạo tài khoản, người được mời tự đặt mật khẩu (không có đăng ký công khai)
 Route::middleware(['guest', 'throttle:10,1'])->group(function () {
     Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
@@ -50,6 +56,9 @@ Route::middleware(['guest', 'throttle:10,1'])->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    // tour hướng dẫn: đã xem / xem lại từ đầu
+    Route::post('onboarding', [OnboardingController::class, 'update'])->middleware('throttle:60,1')->name('onboarding.update');
 
     // Ctrl+K
     Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');

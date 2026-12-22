@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Concerns\PasswordValidationRules;
+use App\Support\Installer;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** Trình cài đặt web (docs/INSTALL.md). Middleware RedirectToInstaller chỉ mở trang này khi chưa cài. */
+class InstallController extends Controller
+{
+    use PasswordValidationRules;
+
+    public function __construct(private readonly Installer $installer) {}
+
+    public function show(Request $request): Response
+    {
+        return Inertia::render('auth/install', [
+            'checks' => $this->installer->checks(),
+            'ready' => $this->installer->ready(),
+            'defaults' => ['app_url' => $request->root(), 'db_host' => 'localhost', 'db_port' => 3306, 'mail_port' => 587],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        abort_unless($this->installer->ready(), 422);
+
+        $data = $request->validate([
+            'app_url' => ['required', 'url:http,https', 'max:255'],
+            'db_host' => ['required', 'string', 'max:255'],
+            'db_port' => ['required', 'integer', 'between:1,65535'],
+            'db_database' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_$-]+$/'],
+            'db_username' => ['required', 'string', 'max:255'],
+            'db_password' => ['nullable', 'string', 'max:255'],
+            'mail_host' => ['nullable', 'string', 'max:255'],
+            'mail_port' => ['nullable', 'required_with:mail_host', 'integer', 'between:1,65535'],
+            'mail_username' => ['nullable', 'string', 'max:255'],
+            'mail_password' => ['nullable', 'string', 'max:255'],
+            'mail_from' => ['nullable', 'email', 'max:255'],
+            'admin_name' => ['required', 'string', 'max:255'],
+            'admin_email' => ['required', 'email', 'max:255'],
+            'admin_password' => $this->passwordRules(),
+        ]);
+
+        $error = $this->installer->connect([
+            'host' => $data['db_host'], 'port' => $data['db_port'], 'database' => $data['db_database'],
+            'username' => $data['db_username'], 'password' => $data['db_password'] ?? null,
+        ]);
+
+        if ($error !== null) {
+            throw ValidationException::withMessages(['db_host' => __('install.db_failed', ['error' => $error])]);
+        }
+
+        if ($this->installer->databaseInUse()) {
+            throw ValidationException::withMessages(['db_database' => __('install.db_in_use')]);
+        }
+
+        $admin = $this->installer->install($data);
+
+        // về trang đăng nhập (người dùng chốt 22-12-2026); dòng cron hiện ở Tổng quan cho Admin tới khi cron chạy
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('install.toast_done', ['email' => $admin->email])]);
+
+        return redirect('/login');
+    }
+}

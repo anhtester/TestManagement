@@ -1,0 +1,12 @@
+# Gói cài đặt cPanel (docs/INSTALL.md): dùng khi giải nén cả thư mục vào public_html mà không trỏ được document root vào
+# public/. Mọi yêu cầu chuyển vào public/, nên .env, vendor/, storage/ không bao giờ tải được từ trình duyệt.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Phòng khi mod_rewrite tắt: chặn file ẩn (.env) và file cấu hình
+<FilesMatch "^\.|\.(env|ini|log|sh|sql|lock|json|md|xml|yml|yaml)$">
+    Require all denied
+</FilesMatch>
+Options -Indexes

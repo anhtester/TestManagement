@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Support\Installer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+/** Trình cài đặt web cho cPanel (docs/INSTALL.md) */
+class InstallerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $dir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->dir = sys_get_temp_dir().'/tm-install-'.uniqid();
+        File::ensureDirectoryExists($this->dir);
+        File::put("{$this->dir}/.env", (string) preg_replace('/^APP_KEY=.*$/m', 'APP_KEY=base64:'.base64_encode(random_bytes(32)), (string) file_get_contents(base_path('.env.install'))));
+        $this->app->useEnvironmentPath($this->dir);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->dir);
+        parent::tearDown();
+    }
+
+    /**
+     * MySQL thật không có trong test: kết nối luôn được (hoặc trả câu lỗi cho trước), giữ nguyên CSDL của test.
+     * Router giữ controller giữa các lần gọi nên đổi câu lỗi trên chính đối tượng này.
+     */
+    private function fakeDatabase(?string $error = null): object
+    {
+        $fake = new class extends Installer
+        {
+            public ?string $error = null;
+
+            public function connect(array $db): ?string
+            {
+                return $this->error;
+            }
+        };
+        $fake->error = $error;
+        $this->app->instance(Installer::class, $fake);
+
+        return $fake;
+    }
+
+    /** @return array<string, mixed> */
+    private function form(array $extra = []): array
+    {
+        return [
+            'app_url' => 'https://tm.congty.vn/', 'db_host' => 'localhost', 'db_port' => 3306, 'db_database' => 'cpuser_tm',
+            'db_username' => 'cpuser_tm', 'db_password' => 'mat khau #1 "la"', 'admin_name' => 'Quản trị',
+            'admin_email' => 'Admin@CongTy.vn', 'admin_password' => 'Rat-kho-doan-2026!', 'admin_password_confirmation' => 'Rat-kho-doan-2026!', ...$extra,
+        ];
+    }
+
+    public function test_installer_is_closed_on_an_installed_system()
+    {
+        $this->get('/install')->assertNotFound();
+        $this->post('/install', $this->form())->assertNotFound();
+    }
+
+    public function test_every_page_goes_to_the_installer_until_installed()
+    {
+        config(['app.installer' => true]);
+
+        $this->get('/dashboard')->assertRedirect('/install');
+        $this->get('/login')->assertRedirect('/install');
+        // nút VI / EN, sáng tối của trang cài đặt vẫn dùng được
+        $prefs = $this->patch('/preferences', ['lang' => 'en', 'theme' => 'dark'])->assertRedirect()->getCookie('tm_prefs', true);
+        $this->assertSame('en', json_decode((string) $prefs?->getValue(), true)['lang'] ?? null);
+        $this->get('/install')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('auth/install')
+            ->where('defaults.app_url', url('/'))
+            ->has('checks', fn (Assert $checks) => $checks->each(fn (Assert $c) => $c->hasAll(['key', 'ok', 'value', 'required']))));
+    }
+
+    public function test_install_writes_env_creates_the_admin_and_turns_itself_off()
+    {
+        config(['app.installer' => true]);
+        $this->fakeDatabase();
+
+        $this->post('/install', $this->form(['mail_host' => 'mail.congty.vn', 'mail_port' => 465, 'mail_from' => 'no-reply@congty.vn']))
+            ->assertSessionHasNoErrors()->assertRedirect('/login');
+        $this->assertSame('success', session('inertia.flash_data.toast.type'));
+        $this->assertStringContainsString('admin@congty.vn', (string) session('inertia.flash_data.toast.message'));
+
+        $env = (string) file_get_contents("{$this->dir}/.env");
+        $this->assertStringContainsString("APP_URL=https://tm.congty.vn\n", $env);
+        $this->assertStringContainsString("DB_DATABASE=cpuser_tm\n", $env);
+        $this->assertStringContainsString('DB_PASSWORD="mat khau #1 \\"la\\""', $env); // ký tự lạ được bọc nháy, dotenv đọc đúng
+        foreach (["MAIL_MAILER=smtp\n", "MAIL_HOST=mail.congty.vn\n", "MAIL_PORT=465\n", "MAIL_FROM_ADDRESS=no-reply@congty.vn\n"] as $line) {
+            $this->assertStringContainsString($line, $env);
+        }
+        $this->assertStringContainsString("APP_INSTALLER=false\n", $env);
+        $this->assertMatchesRegularExpression('/^APP_KEY=base64:.{40,}$/m', $env);
+
+        $admin = User::query()->sole();
+        $this->assertSame(['admin@congty.vn', true], [$admin->email, $admin->is_admin]);
+        $this->assertGuest(); // cài xong về trang đăng nhập, người cài tự đăng nhập bằng Admin vừa tạo
+
+        // trình cài đặt không còn; trang đăng nhập mở được
+        $this->get('/install')->assertNotFound();
+        $this->get('/login')->assertOk();
+    }
+
+    public function test_wrong_database_or_database_in_use_is_refused()
+    {
+        config(['app.installer' => true]);
+        $fake = $this->fakeDatabase("SQLSTATE[HY000] [1045] Access denied for user 'cpuser_tm'@'localhost'");
+
+        $this->post('/install', $this->form())->assertSessionHasErrors('db_host');
+        $this->assertSame(0, User::count());
+        $this->assertStringContainsString('APP_INSTALLER=true', (string) file_get_contents("{$this->dir}/.env"));
+
+        // database đã có người dùng: không cài đè
+        $fake->error = null;
+        User::factory()->create();
+        $this->post('/install', $this->form())->assertSessionHasErrors('db_database');
+
+        // mật khẩu yếu, không khớp
+        $this->post('/install', $this->form(['admin_password' => '123', 'admin_password_confirmation' => '456']))->assertSessionHasErrors('admin_password');
+    }
+
+    public function test_dashboard_reminds_admins_to_add_cron_until_it_runs()
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $member = User::factory()->create();
+        $this->app['env'] = 'production';
+
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->where('cron', fn (?string $cron) => str_starts_with((string) $cron, '* * * * * ') && str_contains((string) $cron, 'artisan schedule:run')));
+        $this->actingAs($member)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', null));
+
+        // lịch nền chạy (cron đã thêm): khung nhắc tự ẩn
+        Installer::beat();
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', null));
+
+        // máy dev không chạy cron: không nhắc
+        $this->app['env'] = 'local';
+        Cache::forget(Installer::HEARTBEAT);
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', null));
+    }
+}

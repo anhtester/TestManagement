@@ -169,6 +169,12 @@ return [
     'uuid' => 'Trường :attribute phải là UUID hợp lệ.',
 
     'custom' => [
+        'key' => [
+            'regex' => 'Mã hướng dẫn chỉ gồm chữ thường không dấu, số, dấu gạch và dấu `/`, VD `projects/test-cases`.',
+        ],
+        'db_database' => [
+            'regex' => 'Tên database chỉ gồm chữ không dấu, số, dấu gạch dưới, VD `cpaneluser_tm`.',
+        ],
         'amb_id' => [
             'regex' => '`amb_id` phải có dạng `AMB-<MODULE>-<số>`, VD `AMB-LOGIN-01`.',
         ],
@@ -248,6 +254,20 @@ return [
     ],
 
     'attributes' => [
+        'admin_email' => 'email Admin',
+        'admin_name' => 'họ tên Admin',
+        'admin_password' => 'mật khẩu Admin',
+        'app_url' => 'địa chỉ trang web',
+        'db_database' => 'tên database',
+        'db_host' => 'máy chủ cơ sở dữ liệu',
+        'db_password' => 'mật khẩu cơ sở dữ liệu',
+        'db_port' => 'cổng cơ sở dữ liệu',
+        'db_username' => 'user cơ sở dữ liệu',
+        'mail_from' => 'địa chỉ gửi',
+        'mail_host' => 'máy chủ SMTP',
+        'mail_password' => 'mật khẩu email',
+        'mail_port' => 'cổng SMTP',
+        'mail_username' => 'tài khoản email',
         'accent' => 'màu đang chọn',
         'actual' => 'kết quả thực tế',
         'agent' => 'AI agent',

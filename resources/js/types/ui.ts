@@ -23,4 +23,6 @@ export type AuthLayoutProps = {
     description?: string;
     /** Trang cha cho nút Quay lại (bỏ trống ở trang gốc như Đăng nhập) */
     back?: NonNullable<InertiaLinkProps['href']>;
+    /** Thẻ rộng cho form nhiều phần (trình cài đặt) */
+    wide?: boolean;
 };

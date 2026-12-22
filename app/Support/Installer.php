@@ -1,0 +1,177 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Trình cài đặt web cho cPanel (docs/INSTALL.md): gói zip có sẵn vendor/ và asset, người cài chỉ trỏ tên miền vào public/
+ * rồi mở trang /install. Chỉ chạy khi .env có APP_INSTALLER=true (gói cài đặt tạo sẵn); cài xong thì tự tắt.
+ *
+ * @phpstan-type Check array{key: string, ok: bool, value: string, required: bool}
+ */
+class Installer
+{
+    public const PHP_MIN = '8.4.0';
+
+    /** Extension bắt buộc => để làm gì (khoá dịch install.ext.*) */
+    public const EXTENSIONS = ['pdo_mysql', 'mbstring', 'openssl', 'fileinfo', 'zip', 'gd', 'dom', 'simplexml', 'ctype', 'tokenizer'];
+
+    public static function active(): bool
+    {
+        return (bool) config('app.installer');
+    }
+
+    /** @return list<Check> */
+    public function checks(): array
+    {
+        $checks = [['key' => 'php', 'ok' => version_compare(PHP_VERSION, self::PHP_MIN, '>='), 'value' => PHP_VERSION, 'required' => true]];
+
+        foreach (self::EXTENSIONS as $ext) {
+            $checks[] = ['key' => "ext:{$ext}", 'ok' => extension_loaded($ext), 'value' => $ext, 'required' => true];
+        }
+
+        // mật khẩu băm Argon2id (docs/PLAN.md mục 9): PHP phải được build kèm libargon2
+        $checks[] = ['key' => 'argon2id', 'ok' => defined('PASSWORD_ARGON2ID'), 'value' => 'PASSWORD_ARGON2ID', 'required' => true];
+
+        foreach (['storage', 'bootstrap/cache'] as $dir) {
+            $checks[] = ['key' => "writable:{$dir}", 'ok' => is_writable(base_path($dir)), 'value' => $dir, 'required' => true];
+        }
+
+        $env = app()->environmentFilePath();
+        $checks[] = ['key' => 'writable:.env', 'ok' => is_file($env) ? is_writable($env) : is_writable(dirname($env)), 'value' => '.env', 'required' => true];
+        $checks[] = ['key' => 'upload', 'ok' => self::bytes((string) ini_get('upload_max_filesize')) >= 10 * 1024 * 1024, 'value' => (string) ini_get('upload_max_filesize'), 'required' => false];
+
+        return $checks;
+    }
+
+    public function ready(): bool
+    {
+        return array_filter($this->checks(), fn (array $c) => $c['required'] && ! $c['ok']) === [];
+    }
+
+    /**
+     * Dùng CSDL này cho phần còn lại của lần gọi và thử kết nối. Trả câu lỗi của MySQL, null nếu được.
+     *
+     * @param  array{host: string, port: int|string, database: string, username: string, password: string|null}  $db
+     */
+    public function connect(array $db): ?string
+    {
+        config([
+            'database.default' => 'mysql',
+            'database.connections.mysql.host' => $db['host'],
+            'database.connections.mysql.port' => (string) $db['port'],
+            'database.connections.mysql.database' => $db['database'],
+            'database.connections.mysql.username' => $db['username'],
+            'database.connections.mysql.password' => (string) $db['password'],
+        ]);
+        DB::purge('mysql');
+
+        try {
+            DB::connection('mysql')->getPdo();
+
+            return null;
+        } catch (Throwable $e) {
+            // câu của PDO có thể kèm tên người dùng, không bao giờ kèm mật khẩu
+            return Str::limit(trim((string) preg_replace('/\s*\(Connection: .*$/s', '', $e->getMessage())), 300);
+        }
+    }
+
+    /** Bảng của hệ thống đã có trong CSDL này: không cài đè lên dữ liệu cũ */
+    public function databaseInUse(): bool
+    {
+        return DB::connection()->getSchemaBuilder()->hasTable('users') && DB::table('users')->exists();
+    }
+
+    /**
+     * Ghi .env, tạo bảng, tạo Admin, tắt trình cài đặt.
+     *
+     * @param  array<string, mixed>  $data  app_url, db_*, mail_*, admin_*
+     */
+    public function install(array $data): User
+    {
+        set_time_limit(300);
+        $mail = ($data['mail_host'] ?? null) !== null;
+
+        EnvFile::set(app()->environmentFilePath(), [
+            'APP_URL' => rtrim((string) $data['app_url'], '/'),
+            'DB_CONNECTION' => 'mysql',
+            'DB_HOST' => (string) $data['db_host'],
+            'DB_PORT' => (string) $data['db_port'],
+            'DB_DATABASE' => (string) $data['db_database'],
+            'DB_USERNAME' => (string) $data['db_username'],
+            'DB_PASSWORD' => (string) ($data['db_password'] ?? ''),
+            ...($mail ? [
+                'MAIL_MAILER' => 'smtp',
+                'MAIL_HOST' => (string) $data['mail_host'],
+                'MAIL_PORT' => (string) ($data['mail_port'] ?? 587),
+                'MAIL_USERNAME' => (string) ($data['mail_username'] ?? ''),
+                'MAIL_PASSWORD' => (string) ($data['mail_password'] ?? ''),
+                'MAIL_FROM_ADDRESS' => (string) ($data['mail_from'] ?? $data['admin_email']),
+            ] : []),
+        ]);
+
+        Artisan::call('migrate', ['--force' => true]);
+
+        $admin = User::query()->firstOrNew(['email' => Str::lower((string) $data['admin_email'])]);
+        $admin->forceFill([
+            'name' => (string) $data['admin_name'], 'password' => (string) $data['admin_password'],
+            'is_admin' => true, 'email_verified_at' => now(),
+        ])->save();
+
+        // cuối cùng mới tắt: lỗi giữa chừng thì mở lại /install làm tiếp được
+        EnvFile::set(app()->environmentFilePath(), ['APP_INSTALLER' => 'false']);
+        config(['app.installer' => false]);
+
+        return $admin;
+    }
+
+    /** Dòng cron cho cPanel: chạy lịch nền mỗi phút. Hiện ở Tổng quan cho Admin tới khi cron chạy lần đầu (DashboardController) */
+    public static function cron(): string
+    {
+        return '* * * * * '.self::phpBinary().' '.base_path('artisan').' schedule:run >> /dev/null 2>&1';
+    }
+
+    public const HEARTBEAT = 'schedule:heartbeat';
+
+    /** Lịch nền vừa chạy (routes/console.php, mỗi phút) */
+    public static function beat(): void
+    {
+        Cache::forever(self::HEARTBEAT, now()->getTimestamp());
+    }
+
+    /**
+     * Cron chưa chạy hoặc đã ngừng quá 15 phút: Tổng quan hiện dòng cron cho Admin. Chỉ ở production: máy dev không chạy cron.
+     */
+    public static function cronMissing(): bool
+    {
+        $last = Cache::get(self::HEARTBEAT);
+
+        return app()->isProduction() && (! is_int($last) || $last < now()->subMinutes(15)->getTimestamp());
+    }
+
+    private static function phpBinary(): string
+    {
+        $binary = PHP_BINARY;
+
+        // PHP chạy dạng FPM / LiteSpeed thì PHP_BINARY là trình chạy web, không gọi được từ cron
+        return $binary === '' || preg_match('/(fpm|lsphp|httpd|apache)/i', basename($binary)) ? 'php' : $binary;
+    }
+
+    private static function bytes(string $size): int
+    {
+        $number = (int) $size;
+
+        return match (strtolower(substr(trim($size), -1))) {
+            'g' => $number * 1024 ** 3,
+            'm' => $number * 1024 ** 2,
+            'k' => $number * 1024,
+            default => $number,
+        };
+    }
+}

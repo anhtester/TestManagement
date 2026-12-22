@@ -15,6 +15,7 @@ export default function AuthSimpleLayout({
     title,
     description,
     back,
+    wide,
 }: AuthLayoutProps) {
     return (
         <div className="relative flex min-h-svh flex-col bg-[var(--bg)]">
@@ -35,7 +36,9 @@ export default function AuthSimpleLayout({
             </header>
 
             <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-12 sm:pt-12">
-                <div className="card w-full max-w-[460px] p-6 sm:p-8">
+                <div
+                    className={`card w-full p-6 sm:p-8 ${wide ? 'max-w-[760px]' : 'max-w-[460px]'}`}
+                >
                     <div className="mb-6 flex items-start gap-3">
                         {back && <BackButton href={back} />}
                         <div className="grid min-w-0 gap-2">

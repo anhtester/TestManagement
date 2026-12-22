@@ -5,6 +5,7 @@ use App\Http\Middleware\CanonicalItemKey;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePreferences;
+use App\Http\Middleware\RedirectToInstaller;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -30,6 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
 
         $middleware->alias(['token' => AuthorizeApiToken::class]);
+
+        // chưa cài: mọi trang về /install (gói cài đặt cPanel); đã cài: /install không còn
+        $middleware->web(prepend: [RedirectToInstaller::class]);
 
         $middleware->web(append: [
             CanonicalItemKey::class,

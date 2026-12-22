@@ -91,6 +91,10 @@ Chạy được trên cPanel shared hosting (chỉ cần PHP, MySQL, cron) lẫn
    Lệnh in mật khẩu tạm một lần; đăng nhập rồi đổi ở Cài đặt → Bảo mật, sau đó vào Quản trị → Người dùng để mời người khác. Chạy lại với email đã có thì tài khoản đó được nâng lên Admin.
 6. Sau mỗi lần cập nhật mã: `composer install --no-dev`, `php artisan migrate --force`, `php artisan optimize`.
 
+### Cài trên cPanel (shared hosting)
+
+Không cần SSH, Composer hay Node trên server: đóng gói ở máy dev bằng `php artisan tm:package`, tải file zip lên, trỏ tên miền vào `public/`, mở trang web và làm theo trình cài đặt. Hướng dẫn từng bước: [docs/INSTALL.md](docs/INSTALL.md).
+
 ### Kiểm tra
 
 ```bash

@@ -16,6 +16,11 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+     * Trình cài đặt web cho cPanel (/install): gói cài đặt tạo .env với APP_INSTALLER=true, cài xong tự đặt false.
+     */
+    'installer' => (bool) env('APP_INSTALLER', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
