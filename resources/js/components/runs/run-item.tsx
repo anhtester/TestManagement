@@ -505,7 +505,7 @@ export default function RunItemPanel({
                                     key={outcome}
                                     id="i-note"
                                     label={t('runs.note')}
-                                    compact
+                                    rows={2}
                                     maxLength={20000}
                                     autoFocus={picked && outcome !== 'fail'}
                                     value={draft.note}

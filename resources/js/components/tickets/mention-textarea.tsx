@@ -113,8 +113,8 @@ export default function MentionTextarea({
             />
             {shown.length > 0 && (
                 <div
-                    className="popover"
-                    style={{ top: 'calc(100% + 6px)', width: 320 }}
+                    className="popover editor__mention"
+                    style={{ top: 'calc(100% + 6px)' }}
                 >
                     <ul
                         id={listId}
@@ -137,6 +137,7 @@ export default function MentionTextarea({
                                 onClick={() => pick(m)}
                             >
                                 <PersonRow
+                                    inline
                                     name={m.name}
                                     note={personNote(m, t)}
                                     avatar={m.avatar}

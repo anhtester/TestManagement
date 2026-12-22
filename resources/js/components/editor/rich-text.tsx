@@ -23,11 +23,6 @@ export type RichTextProps = {
      * khối mã trong một ô bảng sẽ làm file xuất ra không nhập lại nguyên vẹn được.
      */
     basic?: boolean;
-    /**
-     * Ô ngắn (comment, ghi chú): thanh công cụ gọn, ô cao một dòng khi trống rồi tự cao dần theo nội dung
-     * (người dùng yêu cầu 22-12-2026: khung comment "thấp lại, có thể dài ra chứ đừng có cao như hiện tại").
-     */
-    compact?: boolean;
 };
 
 // thư viện soạn thảo khá nặng: chỉ tải khi có ô cần tới
@@ -56,15 +51,9 @@ export default function RichText({
             <Suspense
                 fallback={
                     <div
-                        className={
-                            props.compact ? 'editor editor--compact' : 'editor'
-                        }
+                        className="editor"
                         aria-busy="true"
-                        style={{
-                            minHeight: props.compact
-                                ? 'calc(var(--control-md) * 2)'
-                                : (props.rows ?? 4) * 24 + 76,
-                        }}
+                        style={{ minHeight: (props.rows ?? 4) * 24 + 76 }}
                     />
                 }
             >

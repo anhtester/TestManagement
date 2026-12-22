@@ -510,6 +510,7 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 /* Một người trong ô chọn: ảnh, tên, dòng phụ vai trò · email */
 .person { display: inline-flex; align-items: center; gap: var(--space-3); }
 .person__note { display: block; color: var(--muted); font-weight: var(--fw-regular); }
+.person__note--inline { display: inline; margin-left: var(--space-2); }   /* gợi ý @: cùng dòng với tên */
 .dropdown__value .person { gap: var(--space-2); }
 
 /* ---------- Chọn ngày — kit.js: input[data-tm-date] ---------- */
@@ -1149,16 +1150,12 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 .editor__content.ProseMirror-focused .ProseMirror-gapcursor { display: block; width: 20px; border-top: 1px solid var(--text); }
 .editor__raw.textarea { border: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); font-family: var(--font-mono); max-height: 60vh; }
 .editor__raw.textarea:focus { box-shadow: none; }
-.editor__mention { width: min(340px, 100%); min-width: 0; }
+/* Gợi ý khi gõ @: mỗi người một dòng thấp (ảnh nhỏ, tên, vai trò · email ngay sau tên), đủ rộng để không xuống dòng */
+.editor__mention { width: min(520px, calc(100vw - 16px)); min-width: 0; }
+.editor__mention .dropdown__opt { min-height: 0; padding: 4px 10px; }
+.editor__mention .person { gap: var(--space-2); }
 .editor__link { width: min(360px, calc(100vw - 16px)); min-width: 0; display: grid; gap: var(--space-2); padding: var(--space-3); }
 .editor__limit { margin: 0; padding: 8px 14px; border-top: 1px solid var(--border); color: var(--fail); }
-/* Ô ngắn (comment, ghi chú): thanh công cụ gọn, ô soạn cao một dòng khi trống, tự cao theo nội dung */
-.editor--compact .editor__bar { padding: 2px 4px; }
-.editor--compact .editor__tool { min-width: 28px; height: calc(var(--control-sm) - 8px); }
-.editor--compact .editor__tool--text { padding: 0 8px; }
-.editor--compact .editor__tool svg { width: var(--icon-sm); height: var(--icon-sm); }
-.editor--compact .editor__sep { height: 16px; }
-.editor--compact .editor__content { padding: 8px 12px; min-height: var(--lh-body); box-sizing: content-box; }
 
 /* Hộp thoại rộng: nội dung dài bên trái, các ô chọn bên phải; hàng nút luôn thấy ở đáy */
 .form-split { display: grid; gap: var(--space-5); }
