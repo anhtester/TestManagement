@@ -15,3 +15,4 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Runner và job](runner-va-job.md) — giai đoạn 5: quyết định chờ góp ý, cách thử thật với agent, Codex / Antigravity chưa chạy thật
 - [Giai đoạn 6](giai-doan-6.md) — automation, mốc release, checklist, change request, báo cáo: quyết định chờ góp ý, cách dựng app thử với dữ liệu thật
 - [Quản lý công việc](quan-ly-cong-viec.md) — không dùng Jira; ticket Epic/Story/Task/Subtask/Bug + Kanban; Story là gốc; vai trò Admin / PM / QA / Dev / BA; thùng rác 30 ngày; lập kế hoạch bằng model Fable
+- [Tích hợp repo skills](tich-hop-repo-skills.md) — dữ liệu và tính năng đi qua token, tm sync push / pull, REST, MCP; không ghi thẳng database; trang Chat AI chờ chốt
