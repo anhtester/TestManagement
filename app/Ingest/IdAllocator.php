@@ -62,7 +62,7 @@ final class IdAllocator
     /**
      * Số lớn nhất, số chữ số của nó, và vị trí (thứ tự trong danh sách) của mã cuối cùng khớp mẫu.
      *
-     * @param  list<string>  $ids
+     * @param  array<mixed>  $ids  cột mã đọc từ database
      * @return array{0: int, 1: int, 2: int}
      */
     private static function highest(array $ids, string $pattern): array
@@ -70,7 +70,7 @@ final class IdAllocator
         [$max, $width, $last] = [0, 0, -1];
 
         foreach (array_values($ids) as $i => $id) {
-            if (preg_match($pattern, $id, $m)) {
+            if (is_string($id) && preg_match($pattern, $id, $m)) {
                 $last = $i;
 
                 if ((int) $m[1] >= $max) {
