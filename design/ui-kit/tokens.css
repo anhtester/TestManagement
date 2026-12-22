@@ -21,10 +21,10 @@
   --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
 
   /* Chữ: một cỡ gốc, mọi cỡ khác cộng thêm từ đó (người dùng yêu cầu 22-12-2026).
-     Mặc định 16px; người dùng đổi 12–24px trong Cài đặt giao diện, app ghi --fs-base lên <html>.
+     Mặc định 15px (người dùng chốt 22-12-2026, trước đó 16px); người dùng đổi 12–24px trong Cài đặt giao diện, app ghi --fs-base lên <html>.
      Không viết font-size bằng px ở nơi khác, nếu không chỗ đó sẽ không đổi theo. */
-  --fs-base: 16px;
-  --fs-delta: calc(var(--fs-base) - 16px);      /* chênh so với mặc định: ô nhập, nút, dòng bảng cao thấp theo */
+  --fs-base: 15px;
+  --fs-delta: calc(var(--fs-base) - 16px);      /* chênh so với cỡ 16px các khung đã canh: ô nhập, nút, dòng bảng cao thấp theo */
   --fs-grow: max(0px, var(--fs-delta));         /* chỉ khi chữ to hơn mặc định */
   --fs-body: var(--fs-base);                --lh-body: calc(var(--fs-base) + 8px);      /* chữ thường, nhãn, badge, ô nhập */
   --fs-lead: calc(var(--fs-base) + 2px);    --lh-lead: calc(var(--fs-base) + 12px);     /* tiêu đề khối, nội dung cần nhấn */

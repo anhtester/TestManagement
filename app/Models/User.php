@@ -187,6 +187,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'preferences' => 'array',
+            'onboarding' => 'array',
             'muted_notifications' => 'array',
             'is_admin' => 'boolean',
             'disabled_at' => 'datetime',

@@ -31,7 +31,11 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
     return (
         <>
             {groups.map((group) => (
-                <SidebarGroup key={group.title} className="py-1">
+                <SidebarGroup
+                    key={group.title}
+                    className="py-1"
+                    data-tour={group.title}
+                >
                     <SidebarGroupLabel>{t(group.title)}</SidebarGroupLabel>
                     <SidebarMenu className="gap-0.5">
                         {group.items.map((item) => {
@@ -39,7 +43,10 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                             const label = t(item.title);
 
                             return (
-                                <SidebarMenuItem key={toUrl(item.href)}>
+                                <SidebarMenuItem
+                                    key={toUrl(item.href)}
+                                    data-tour={item.title}
+                                >
                                     <SidebarMenuButton
                                         asChild
                                         isActive={active}

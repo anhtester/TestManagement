@@ -247,7 +247,10 @@ export default function ProjectShow({
                     bugs={bugs}
                 />
                 {can.update && (
-                    <section className="card grid gap-5">
+                    <section
+                        className="card grid gap-5"
+                        data-tour="project-info"
+                    >
                         <Heading
                             variant="small"
                             title={t('projects.info_title')}
@@ -350,7 +353,10 @@ export default function ProjectShow({
                     </section>
                 )}
 
-                <section className="card grid gap-5">
+                <section
+                    className="card grid gap-5"
+                    data-tour="project-modules"
+                >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 flex-[1_1_300px]">
                             <Heading

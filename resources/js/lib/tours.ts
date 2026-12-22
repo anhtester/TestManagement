@@ -1,0 +1,275 @@
+/**
+ * Các bước của từng tour (components/tour/tour.tsx). title / text là khoá dịch (lang/*.json, tour.*).
+ * el: selector phần tử cần khoanh (mảng = khoanh hợp các khung); bỏ trống = bước giữa màn hình. alt: phần tử thay thế khi
+ * el đang ẩn (menu bên trên điện thoại nằm sau nút mở menu).
+ * Thứ tự (người dùng chốt 22-12-2026): cài đặt, cấu hình trước, rồi mới tới dự án và việc hằng ngày.
+ * Trang có tour: dashboard, Tổng quan dự án (tour riêng ở dưới) và mọi trang trong PAGES (tour chung: tiêu đề + các
+ * thành phần có trên trang). Thêm trang mới: thêm tên trang vào PAGES và chữ tour.page.<tên>.
+ */
+/** Khoá lưu ở users.onboarding: tên trang Inertia (projects/test-cases), riêng Tổng quan dự án là 'project' */
+export type TourKey = string;
+
+export type TourStep = {
+    el?: string | string[];
+    alt?: string;
+    title: string;
+    text: string;
+};
+
+/** Nút mở menu bên (điện thoại, hoặc khi menu đang ẩn) */
+const MENU = '[data-sidebar="trigger"]';
+
+const nav = (key: string) => `[data-tour="${key}"]`;
+
+/** Tổng quan, ngay sau lần đăng nhập đầu tiên */
+export function dashboardTour(isAdmin: boolean): TourStep[] {
+    return [
+        {
+            title: 'tour.dashboard.welcome_title',
+            text: 'tour.dashboard.welcome_text',
+        },
+        {
+            el: nav('nav.group.account'),
+            alt: MENU,
+            title: 'tour.dashboard.settings_title',
+            text: 'tour.dashboard.settings_text',
+        },
+        {
+            el: nav('prefs'),
+            title: 'tour.dashboard.prefs_title',
+            text: 'tour.dashboard.prefs_text',
+        },
+        ...(isAdmin
+            ? [
+                  {
+                      el: nav('nav.group.admin'),
+                      alt: MENU,
+                      title: 'tour.dashboard.admin_title',
+                      text: 'tour.dashboard.admin_text',
+                  },
+              ]
+            : []),
+        {
+            el: nav('nav.projects'),
+            alt: MENU,
+            title: 'tour.dashboard.projects_title',
+            text: isAdmin
+                ? 'tour.dashboard.projects_text_admin'
+                : 'tour.dashboard.projects_text',
+        },
+        {
+            el: nav('nav.guide'),
+            alt: MENU,
+            title: 'tour.dashboard.guide_title',
+            text: 'tour.dashboard.guide_text',
+        },
+        {
+            el: nav('search'),
+            title: 'tour.dashboard.search_title',
+            text: 'tour.dashboard.search_text',
+        },
+        {
+            el: nav('notifications'),
+            title: 'tour.dashboard.bell_title',
+            text: 'tour.dashboard.bell_text',
+        },
+        {
+            el: nav('dashboard-stats'),
+            title: 'tour.dashboard.stats_title',
+            text: 'tour.dashboard.stats_text',
+        },
+        {
+            el: '[data-test="sidebar-menu-button"]',
+            alt: MENU,
+            title: 'tour.dashboard.replay_title',
+            text: 'tour.dashboard.replay_text',
+        },
+    ];
+}
+
+/** Tổng quan của một dự án, lần đầu vào dự án */
+export function projectTour(): TourStep[] {
+    const tab = (key: string) => nav(`projects.tab.${key}`);
+
+    return [
+        {
+            // khối cao hơn màn hình: chỉ khoanh phần đầu, để hộp gợi ý không phải đè lên (LMS đã gặp)
+            el: `${nav('project-info')} header`,
+            title: 'tour.project.info_title',
+            text: 'tour.project.info_text',
+        },
+        {
+            el: `${nav('project-modules')} header`,
+            title: 'tour.project.modules_title',
+            text: 'tour.project.modules_text',
+        },
+        {
+            el: tab('members'),
+            alt: MENU,
+            title: 'tour.project.members_title',
+            text: 'tour.project.members_text',
+        },
+        {
+            el: tab('tokens'),
+            alt: MENU,
+            title: 'tour.project.tokens_title',
+            text: 'tour.project.tokens_text',
+        },
+        {
+            el: tab('imports'),
+            alt: MENU,
+            title: 'tour.project.imports_title',
+            text: 'tour.project.imports_text',
+        },
+        {
+            el: [tab('requirements'), tab('test_cases')],
+            alt: MENU,
+            title: 'tour.project.assets_title',
+            text: 'tour.project.assets_text',
+        },
+        {
+            el: tab('tickets'),
+            alt: MENU,
+            title: 'tour.project.tickets_title',
+            text: 'tour.project.tickets_text',
+        },
+        {
+            el: [tab('plans'), tab('runs')],
+            alt: MENU,
+            title: 'tour.project.runs_title',
+            text: 'tour.project.runs_text',
+        },
+        {
+            el: [tab('automation'), tab('agents')],
+            alt: MENU,
+            title: 'tour.project.agents_title',
+            text: 'tour.project.agents_text',
+        },
+        {
+            el: tab('reports'),
+            alt: MENU,
+            title: 'tour.project.reports_title',
+            text: 'tour.project.reports_text',
+        },
+    ];
+}
+
+/**
+ * Trang có tour chung. Bước 1 khoanh tiêu đề, nói trang dùng làm gì (tour.page.<tên trang, / đổi thành .>); các bước sau
+ * chỉ có khi trang có thành phần đó (bước không có phần tử tự bỏ qua).
+ */
+export const PAGES = [
+    'projects/index',
+    'guide',
+    'notifications',
+    'audit/index',
+    'admin/users',
+    'admin/roles',
+    'admin/backups',
+    'settings/profile',
+    'settings/security',
+    'settings/appearance',
+    'settings/notifications',
+    'projects/tickets/board',
+    'projects/tickets/backlog',
+    'projects/tickets/list',
+    'projects/tickets/show',
+    'projects/requirements',
+    'projects/notes',
+    'projects/changes',
+    'projects/change-requests/index',
+    'projects/change-requests/show',
+    'projects/change-requests/edit',
+    'projects/test-cases',
+    'projects/plans/index',
+    'projects/plans/show',
+    'projects/plans/edit',
+    'projects/plans/suites',
+    'projects/plans/suite',
+    'projects/plans/checklists',
+    'projects/plans/checklist',
+    'projects/plans/checklist-new',
+    'projects/runs/index',
+    'projects/runs/create',
+    'projects/runs/show',
+    'projects/automation/index',
+    'projects/automation/cases',
+    'projects/automation/show',
+    'projects/reports/traceability',
+    'projects/reports/risk',
+    'projects/reports/trends',
+    'projects/reports/select',
+    'projects/reports/compare',
+    'projects/reports/bugs',
+    'projects/agents/jobs',
+    'projects/agents/job',
+    'projects/agents/runners',
+    'projects/agents/activity',
+    'projects/members',
+    'projects/imports/index',
+    'projects/imports/create',
+    'projects/imports/show',
+    'projects/tokens',
+    'projects/trash',
+] as const;
+
+/** Tour chung của một trang: tiêu đề → nút chính → tìm, lọc → cây module → tuỳ chỉnh cột → bảng → xuất file */
+function pageTour(component: string): TourStep[] {
+    const name = component.replaceAll('/', '.').replaceAll('-', '_');
+
+    return [
+        {
+            el: nav('page-title'),
+            title: `tour.page.${name}.title`,
+            text: `tour.page.${name}.text`,
+        },
+        {
+            el: nav('page-action'),
+            title: 'tour.common.action_title',
+            text: 'tour.common.action_text',
+        },
+        {
+            el: '.filterbar',
+            title: 'tour.common.filters_title',
+            text: 'tour.common.filters_text',
+        },
+        {
+            el: '[data-test="tree"]',
+            title: 'tour.common.tree_title',
+            text: 'tour.common.tree_text',
+        },
+        {
+            el: '[data-test="column-menu"]',
+            title: 'tour.common.columns_title',
+            text: 'tour.common.columns_text',
+        },
+        {
+            el: '.table-wrap thead',
+            title: 'tour.common.table_title',
+            text: 'tour.common.table_text',
+        },
+        {
+            el: '[data-test="export"]',
+            title: 'tour.common.export_title',
+            text: 'tour.common.export_text',
+        },
+    ];
+}
+
+/** Tour của trang đang mở (theo tên trang Inertia); null = trang không có tour */
+export function tourFor(
+    component: string,
+    isAdmin: boolean,
+): { key: TourKey; steps: TourStep[] } | null {
+    if (component === 'dashboard') {
+        return { key: 'dashboard', steps: dashboardTour(isAdmin) };
+    }
+
+    if (component === 'projects/show') {
+        return { key: 'project', steps: projectTour() };
+    }
+
+    return (PAGES as readonly string[]).includes(component)
+        ? { key: component, steps: pageTour(component) }
+        : null;
+}

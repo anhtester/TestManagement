@@ -130,7 +130,7 @@ class PreferencesTest extends TestCase
                 ->where('preferences.lang', 'vi')
                 ->where('preferences.sidebar', 'default')
                 ->where('preferences.accent', 'teal')
-                ->where('preferences.text_size', 16));
+                ->where('preferences.text_size', 15));
     }
 
     public function test_english_translations_fall_back_to_vietnamese()

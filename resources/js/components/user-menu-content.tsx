@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOut, Palette, Settings } from 'lucide-react';
+import { CircleHelp, LogOut, Palette, Settings } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -57,6 +57,18 @@ export function UserMenuContent({ user }: Props) {
                         <Palette />
                         {t('nav.appearance')}
                     </Link>
+                </DropdownMenuItem>
+                {/* xoá trạng thái đã xem: tour hiện lại từ đầu ở từng trang */}
+                <DropdownMenuItem
+                    className="cursor-pointer"
+                    data-test="menu-tour-replay"
+                    onSelect={() => {
+                        cleanup();
+                        router.post('/onboarding', { action: 'reset' });
+                    }}
+                >
+                    <CircleHelp />
+                    {t('tour.replay')}
                 </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

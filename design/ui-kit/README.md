@@ -31,7 +31,7 @@ python -m http.server 8765 --bind 127.0.0.1
 | Nút khác | Xanh dương, đỏ đạt 4.5:1 với chữ trắng. Xuất file, tải file dùng màu nút chính; **không có nút đen** (người dùng chốt 21-12-2026) |
 | Rê chuột | **Mọi nút chỉ đậm lại, không đổi màu** |
 | Tone phụ | 12 tone của LMS cho ô icon thẻ số liệu, nhãn, biểu đồ (theo ảnh dashboard người dùng thích): xanh dương, teal, xanh lá logo, tím, mint, hồng, chàm, cam, xanh trời, vàng, đỏ, slate |
-| Cỡ chữ | Nền 16px, **không có chữ nào dưới 16px** (ô nhập dưới 16px bị điện thoại tự phóng to) |
+| Cỡ chữ | Nền 15px, **không có chữ nào nhỏ hơn cỡ nền**; ô nhập trên màn cảm ứng từ 16px (dưới 16px điện thoại tự phóng to) |
 | Control | **Không dùng control của hệ điều hành**: dropdown, chọn ngày, chọn file, ô tick, radio, tooltip đều tự vẽ theo kit |
 | Ngôn ngữ | Tiếng Việt (mặc định) và English. Chữ giao diện lấy từ từ điển; ngày, số, tên tháng theo ngôn ngữ |
 
@@ -43,7 +43,7 @@ python -m http.server 8765 --bind 127.0.0.1
 | Khoảng cách | bước 4px: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 |
 | Bo góc | 8 (kbd) · 11 (nút, ô nhập) · 14 (ô icon thẻ số liệu) · 16 (thẻ, bảng) · tròn (pill, chip) |
 | Control | 36 · 42 · 48px |
-| Cỡ chữ gốc | 12–24px, mặc định 16 (`--fs-base`); mọi cỡ chữ, dòng, chiều cao nút / ô nhập / dòng bảng tính từ đó |
+| Cỡ chữ gốc | 12–24px, mặc định 15 (`--fs-base`); mọi cỡ chữ, dòng, chiều cao nút / ô nhập / dòng bảng tính từ đó |
 | Mật độ bảng | Gọn 40 · Vừa 48 · Thoáng 56px chiều cao dòng |
 
 ## Đối chiếu với AT UI kit
@@ -97,7 +97,7 @@ Rà soát 20-12-2026 trên toàn bộ class `at-*` của `at-ui.css`.
 
 ## Kiểm tra trước khi giao
 
-Mọi thay đổi UI Kit hoặc màn hình phải qua bộ dò `tools/ui-scan.js` (xem rule `giao-dien`): không control thuần, không chữ dưới 16px, không chữ dính, tương phản ≥ 4.5:1 (trừ chữ trên nút gradient, đo riêng), không phần tử bị cắt, không tràn ngang. Chạy ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ 5 màu đang chọn và 10 màu sidebar. Kết quả 20-12-2026: sạch ở mọi tổ hợp.
+Mọi thay đổi UI Kit hoặc màn hình phải qua bộ dò `tools/ui-scan.js` (xem rule `giao-dien`): không control thuần, không chữ nhỏ hơn cỡ gốc, không chữ dính, tương phản ≥ 4.5:1 (trừ chữ trên nút gradient, đo riêng), không phần tử bị cắt, không tràn ngang. Chạy ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ 5 màu đang chọn và 10 màu sidebar. Kết quả 20-12-2026: sạch ở mọi tổ hợp.
 
 ## Đưa vào mã ở giai đoạn 1
 

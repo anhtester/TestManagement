@@ -1231,3 +1231,43 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 /* Toàn màn hình (Shift+Z): không có thanh trên cùng, nút thoát nổi ở góc phải */
 .fullscreen-exit { position: fixed; top: var(--space-2); right: var(--space-2); z-index: 40; background: var(--surface); }
 [data-fullscreen] { padding-top: var(--space-6); }
+
+/* ---------- Tour hướng dẫn (theo atTour của AnhTester LMS, ảnh mẫu người dùng gửi 22-12-2026; app: components/tour/tour.tsx) ----------
+   Lớp phủ tối KHÔNG dùng box-shadow 200vmax (Chrome không vẽ, LMS đã gặp): .tour-dim phủ cả màn hình và khoét lỗ bằng
+   clip-path path(evenodd, …) do JS tính. Phủ và viền không nhận chuột, chỉ hộp gợi ý nhận; trên hộp thoại (50), dưới
+   tooltip (80) và toast. Chỉ mờ dần, không trượt vị trí. */
+.tour-dim  { position: fixed; inset: 0; z-index: 65; background: color-mix(in srgb, #0B1220 55%, transparent); pointer-events: none; animation: tm-tour-in .2s ease; }
+.tour-spot { position: fixed; z-index: 66; border: 3px solid var(--accent); border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+.tour-pop  {
+  --tour-arrow: 50%;
+  position: fixed; z-index: 67; display: grid; gap: var(--space-2); width: min(400px, calc(100vw - 24px)); padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg);
+  animation: tm-tour-in .2s ease;
+}
+/* mũi nhọn chỉ vào phần tử: hình vuông xoay 45°, cùng nền và viền với hộp */
+.tour-pop[data-side="bottom"]::before, .tour-pop[data-side="top"]::before, .tour-pop[data-side="right"]::before {
+  content: ""; position: absolute; width: 14px; height: 14px; background: var(--surface); border: 1px solid var(--border); transform: rotate(45deg);
+}
+.tour-pop[data-side="bottom"]::before { top: -8px; left: calc(var(--tour-arrow) - 7px); border-right: 0; border-bottom: 0; }
+.tour-pop[data-side="top"]::before    { bottom: -8px; left: calc(var(--tour-arrow) - 7px); border-left: 0; border-top: 0; }
+.tour-pop[data-side="right"]::before  { left: -8px; top: calc(var(--tour-arrow) - 7px); border-right: 0; border-top: 0; }
+.tour-pop__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.tour-pop__kicker { color: var(--accent); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: .04em; }
+.tour-pop__close { display: inline-flex; flex: none; margin: -4px -6px -4px 0; padding: 4px; border-radius: var(--radius-full); color: var(--muted); }
+.tour-pop__close svg { width: var(--icon-md); height: var(--icon-md); }
+.tour-pop__close:hover { color: var(--text); background: var(--sunken); }
+.tour-pop h2 { font-size: var(--fs-h3); line-height: var(--lh-h3); }
+.tour-pop__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); }
+.tour-pop__progress { display: inline-flex; align-items: center; gap: var(--space-3); }
+.tour-pop__count { color: var(--muted); font-weight: var(--fw-semibold); }
+.tour-pop__nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+.tour-dots { display: inline-flex; align-items: center; gap: 5px; }
+.tour-dots__dot { width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--border-strong, var(--border)); }
+.tour-dots__dot[data-on] { width: 20px; background: var(--accent); }
+@keyframes tm-tour-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tour-dim, .tour-pop { animation: none; } }
+
+/* nút (i) mở lại tour, đứng ngay sau tiêu đề trang: icon nhạt, không viền (mẫu LMS) */
+.tour-help { display: inline-flex; align-self: center; padding: 3px; border-radius: var(--radius-full); color: var(--muted); }
+.tour-help svg { width: var(--icon-md); height: var(--icon-md); }
+.tour-help:hover, .tour-help:focus-visible { color: var(--accent); background: var(--accent-bg); }

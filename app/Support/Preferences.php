@@ -28,7 +28,7 @@ class Preferences
     public const DENSITIES = ['compact', 'default', 'comfortable'];
 
     /** Cỡ chữ gốc (px); tiêu đề, số lớn cộng thêm từ số này (tokens.css, --fs-base). */
-    public const TEXT_SIZE = 16;
+    public const TEXT_SIZE = 15;
 
     public const TEXT_SIZE_MIN = 12;
 

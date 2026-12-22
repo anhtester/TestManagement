@@ -16,7 +16,7 @@ Ngày 20-12-2026, theo thứ tự:
 7. "Bất kỳ button nào khi rê chuột thì sẫm lại chứ không đổi màu".
 8. Phát hiện dropdown còn là HTML thuần ("Dropdown sao dùng html thuần kìa"), gửi ảnh dropdown của LMS làm mẫu; nhắc thêm Datepicker và Upload file; yêu cầu **"rà soát hết lại để không bị sót ngay từ đầu"** và "chú ý mấy text bị dính".
 9. Phần mềm phải có tiếng Việt (mặc định) và English (xem rule `song-ngu`).
-10. Tour hướng dẫn: "nếu cần thì design luôn, còn không thì sau này" → Claude để sau, vì cần màn hình thật để trỏ vào.
+10. Tour hướng dẫn: "nếu cần thì design luôn, còn không thì sau này" → Claude để sau, vì cần màn hình thật để trỏ vào. Đã làm 22-12-2026 (xem cuối file).
 
 **Why:** Người dùng muốn TestManagement và AnhTester LMS cùng một hệ nhận diện, và rất để ý chi tiết (control thuần, chữ dính, màu khi rê chuột). Họ phát hiện lỗi qua ảnh chụp, nên Claude phải tự rà toàn bộ trước khi báo xong.
 
@@ -39,3 +39,10 @@ Ngày 20-12-2026, theo thứ tự:
 **Nhãn "Đang dùng" màu xanh lam (22-12-2026):** gửi ảnh trang Người dùng, nhãn trạng thái đang cùng màu xanh ngọc với vai trò QA: "cho màu khác, xanh lam" → `pill-blue` ở mọi nơi có nhãn này (người dùng, token, requirement).
 
 **Nhãn vai trò QA (Tester) màu xanh lá (22-12-2026):** gửi ảnh trang Vai trò và quyền, chỉ vào nhãn xanh ngọc: "Chỗ màu này cho xanh lá đi" → `pill-green` trong `role-pill.tsx`, áp cho mọi nơi hiện vai trò.
+
+**Tour hướng dẫn (22-12-2026):** người dùng: "Sau khi login xong thì hiện Tour từng bước luôn", "Ưu tiên nếu có Cài đặt hoặc Cấu hình thì tour trước mới đến tạo Project", "Gắn các icon thông tin ở các trang khi end tour còn click bật lại được", gửi ảnh tour và nút (i) của LMS: "Dạng như này. Các button cũng nhỏ gọn". Làm theo atTour của LMS (`.claude/plans/23-onboarding-tour.md` repo LMS): `components/tour/tour.tsx`, bước ở `lib/tours.ts` (tour riêng cho Tổng quan và Tổng quan dự án; mọi trang khác dùng tour chung: tiêu đề → nút chính → lọc → cây module → cột → bảng → xuất), tự bật một lần mỗi trang, lưu ở `users.onboarding`. Thêm trang mới thì thêm tên trang vào `PAGES` và chữ `tour.page.<tên>`.
+
+**Cỡ chữ 15px (22-12-2026):** "Bạn chỉnh text size mặc định về 15px đi thay vì hiện tại 16px". Xem [[co-chu-trang-html]].
+
+**Cài xong về trang Đăng nhập (22-12-2026):** "Cài đặt xong là phải đá về trang Login", kèm toast thành công; dòng cron chuyển sang khung nhắc ở Tổng quan cho Admin tới khi cron chạy.
+

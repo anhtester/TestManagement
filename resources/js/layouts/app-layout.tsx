@@ -1,4 +1,8 @@
+import { usePage } from '@inertiajs/react';
+import { useMemo } from 'react';
+import { TourContext, useTour } from '@/components/tour/tour';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
+import { tourFor } from '@/lib/tours';
 import type { BreadcrumbItem } from '@/types';
 
 export default function AppLayout({
@@ -8,9 +12,19 @@ export default function AppLayout({
     breadcrumbs?: BreadcrumbItem[];
     children: React.ReactNode;
 }) {
+    // tour của trang đang mở (lib/tours.ts): tự chạy lần đầu, nút (i) ở tiêu đề mở lại
+    const { component, props } = usePage();
+    const isAdmin = Boolean(props.auth.user?.is_admin);
+    const tour = useTour(
+        useMemo(() => tourFor(component, isAdmin), [component, isAdmin]),
+    );
+
     return (
-        <AppLayoutTemplate breadcrumbs={breadcrumbs}>
-            {children}
-        </AppLayoutTemplate>
+        <TourContext.Provider value={tour.start}>
+            <AppLayoutTemplate breadcrumbs={breadcrumbs}>
+                {children}
+            </AppLayoutTemplate>
+            {tour.overlay}
+        </TourContext.Provider>
     );
 }

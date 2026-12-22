@@ -16,7 +16,7 @@
 */
 (function () {
   var KEY = 'tm-ui-prefs';
-  var DEFAULTS = { theme: 'system', primary: 'blue', accent: 'blue', sidebar: 'default', density: 'default', textSize: 16, lang: 'vi' };
+  var DEFAULTS = { theme: 'system', primary: 'blue', accent: 'blue', sidebar: 'default', density: 'default', textSize: 15, lang: 'vi' };
   /* Màu nút chính (tokens.css, [data-primary]) */
   var PRIMARIES = [
     { id: 'blue', name: 'Xanh da trời', swatch: '#008AEE' },

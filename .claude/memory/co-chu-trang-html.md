@@ -1,6 +1,6 @@
 ---
 name: co-chu-trang-html
-description: Mọi giao diện (trang đọc và cả phần mềm) dùng chữ từ 16px trở lên; trang đọc có nội dung chính 18px
+description: Cỡ chữ: phần mềm mặc định 15px (đổi từ 16px ngày 22-12-2026), ô nhập cảm ứng từ 16px; trang đọc nội dung chính 18px
 metadata:
   type: feedback
 ---
@@ -15,3 +15,5 @@ Chữ từ 16px trở lên ở mọi nơi:
 **How to apply:** Ô nhập, select, textarea luôn 16px. Sau khi sửa giao diện, cho trình duyệt đếm để chắc không còn phần tử chữ nào dưới 16px. Ba mockup cũ dùng 13px nên phải đưa về UI Kit. Xem [[kiem-tra-giao-dien]], [[huong-giao-dien]].
 
 Từ 22-12-2026 người dùng tự chọn cỡ chữ gốc trong Cài đặt giao diện (12–24px, mặc định 16): "Chỗ nào to nhỏ thì cứ ngầm cộng trừ từ số nhập". Mức 16px ở trên là mặc định khi chưa đổi; ô nhập trên màn cảm ứng vẫn không bao giờ dưới 16px.
+
+**Đổi 22-12-2026:** người dùng: "Bạn chỉnh text size mặc định về 15px đi thay vì hiện tại 16px" → cỡ gốc mặc định của phần mềm là **15px** (`Preferences::TEXT_SIZE`, `--fs-base`, `theme.js`). Ô nhập trên màn cảm ứng vẫn tối thiểu 16px. Trang HTML để đọc (lộ trình) giữ như trên.

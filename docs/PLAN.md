@@ -467,7 +467,7 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - Phản hồi tức thì: khung chờ thay vì vòng xoay, sửa tại chỗ thay vì mở form.
 - Trạng thái Pass / Fail / Blocked / Skip luôn đi kèm icon và chữ, không chỉ dựa vào màu.
 
-- **Chữ từ 16px trở lên ở mọi nơi**, kể cả badge, nhãn cột, ô nhập: ô nhập dưới 16px bị điện thoại tự phóng to khi bấm vào.
+- **Chữ nền 15px** (người dùng đổi từ 16 xuống 15 ngày 22-12-2026), không chữ nào nhỏ hơn, kể cả badge, nhãn cột. Ô nhập trên màn cảm ứng vẫn từ 16px: dưới 16px điện thoại tự phóng to khi bấm vào.
 
 Mockup 3 màn hình chính (kho test case, chạy test, tổng quan): xem [design/mockup/](../design/mockup/README.md). Người dùng đã duyệt hướng giao diện này ngày 20-12-2026.
 
@@ -478,7 +478,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 | Môi trường | Cách triển khai | Giới hạn |
 |---|---|---|
 | Local (Windows) | Laragon / XAMPP hoặc Docker; SQLite cho demo | — |
-| cPanel shared | Tải gói zip đã kèm `vendor/` và asset, trỏ document root vào `public/`, chạy trình cài đặt web, một cron mỗi phút | Giới hạn kích thước tải lên, không realtime (web hỏi định kỳ), job dài phải chia nhỏ |
+| cPanel shared | Tải gói zip đã kèm `vendor/` và asset (`php artisan tm:package`), trỏ document root vào `public/`, chạy trình cài đặt web `/install`, một cron mỗi phút. Hướng dẫn: [INSTALL.md](INSTALL.md) | Giới hạn kích thước tải lên, không realtime (web hỏi định kỳ), job dài phải chia nhỏ |
 | VPS | Docker Compose: Caddy (HTTPS tự động) + PHP + MySQL + Redis + worker | Đầy đủ tính năng; nên dùng khi team trên 10 người hoặc nhiều video |
 | Runner | Máy tester (Windows / macOS / Linux) hoặc VPS riêng có trình duyệt | Cần Node, agent CLI đã đăng nhập, repo skills |
 

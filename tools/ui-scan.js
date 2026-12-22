@@ -4,7 +4,7 @@
     await page.addScriptTag({ path: '<repo>/tools/ui-scan.js' });
     await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' }); // đo khi màu đang chuyển sẽ sai
     const r = await page.evaluate(() => window.__scan());
-  Trả về: native (control HTML thuần còn hiện), small (chữ < 16px), stuck (hai đoạn chữ khác phần tử cách nhau < 2px trên cùng dòng; trừ trong khung mã, dấu câu của mã vốn đứng sát, và hai lớp nổi khác nhau), overlap (hai đoạn chữ đè lên nhau),
+  Trả về: native (control HTML thuần còn hiện), small (chữ nhỏ hơn cỡ gốc --fs-base, mặc định 15px), stuck (hai đoạn chữ khác phần tử cách nhau < 2px trên cùng dòng; trừ trong khung mã, dấu câu của mã vốn đứng sát, và hai lớp nổi khác nhau), overlap (hai đoạn chữ đè lên nhau),
   contrast (< 4.5:1; bỏ qua chữ trên nền gradient — đo riêng), cut (bị cắt / ellipsis, placeholder dài hơn ô), tight (dòng chữ chồng nhau), overflowX (trang rộng hơn màn hình),
   spacing (nhãn – ô – gợi ý cách nhau > 16px), offCenter (nút mắt, icon tìm, mũi tên, icon lịch lệch tâm ô > 2px),
   font (chữ cái không có trong font web đã khai: trình duyệt lấy font hệ điều hành thay, nhìn lẫn hai kiểu chữ).

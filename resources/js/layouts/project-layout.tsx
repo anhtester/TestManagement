@@ -12,11 +12,14 @@ export default function ProjectLayout({
     can,
     action,
     back,
+    help,
     children,
 }: PropsWithChildren<{
     project: ProjectSummary;
     can: ProjectAbilities;
     action?: React.ReactNode;
+    /** Nút (i) mở lại tour của trang */
+    help?: React.ReactNode;
     /** Trang cha: mặc định là Tổng quan của dự án (trang Tổng quan thì là danh sách dự án); trang con của một mục thì là mục đó */
     back?: string;
 }>) {
@@ -51,6 +54,7 @@ export default function ProjectLayout({
                 }
                 back={parent}
                 action={action}
+                help={help}
             />
             <div className="grid gap-6">{children}</div>
         </div>

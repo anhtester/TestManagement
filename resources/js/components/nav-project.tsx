@@ -40,7 +40,7 @@ export function NavProject() {
                     const label = t(page.label);
 
                     return (
-                        <SidebarMenuItem key={page.href}>
+                        <SidebarMenuItem key={page.href} data-tour={page.label}>
                             <SidebarMenuButton
                                 asChild
                                 size="sm"

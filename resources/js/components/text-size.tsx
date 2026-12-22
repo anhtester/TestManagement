@@ -6,7 +6,7 @@ import { applyPreferences, usePreferences } from '@/hooks/use-preferences';
 import { useT } from '@/lib/i18n';
 
 /** Khớp Preferences::TEXT_SIZE, TEXT_SIZE_MIN, TEXT_SIZE_MAX. */
-const DEFAULT = 16;
+const DEFAULT = 15;
 const MIN = 12;
 const MAX = 24;
 

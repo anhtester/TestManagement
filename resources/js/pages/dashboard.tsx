@@ -1,5 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Bug, FolderKanban, ListChecks, Play } from 'lucide-react';
+import CodeText from '@/components/code-text';
+import CopyBox from '@/components/copy-box';
 import Heading from '@/components/heading';
 import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
 import { Stat } from '@/components/runs/progress';
@@ -48,9 +50,12 @@ type Work = {
 export default function Dashboard({
     projects,
     work,
+    cron,
 }: {
     projects: ProjectRow[];
     work: Work;
+    /** Chỉ Admin, khi cron chưa chạy trên server (cài trên cPanel): dòng cần dán ở Cron Jobs */
+    cron: string | null;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -70,7 +75,22 @@ export default function Dashboard({
                     description={t('dashboard.description')}
                 />
                 <div className="grid gap-6">
-                    <div className="stats">
+                    {cron && (
+                        <div
+                            className="callout callout-amber grid gap-3"
+                            role="status"
+                            data-test="cron-reminder"
+                        >
+                            <strong>{t('dashboard.cron_title')}</strong>
+                            <p>
+                                <CodeText
+                                    text={t('dashboard.cron_description')}
+                                />
+                            </p>
+                            <CopyBox text={cron} language="bash" />
+                        </div>
+                    )}
+                    <div className="stats" data-tour="dashboard-stats">
                         <Stat
                             icon={FolderKanban}
                             tone="tone-blue"
@@ -117,6 +137,7 @@ export default function Dashboard({
                             <section
                                 className="card grid gap-5"
                                 data-test="my-work"
+                                data-tour="dashboard-work"
                             >
                                 <h3>{t('dashboard.my_work')}</h3>
                                 {work.runs.length === 0 &&

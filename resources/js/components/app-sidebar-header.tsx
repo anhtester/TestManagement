@@ -27,10 +27,16 @@ export function AppSidebarHeader({
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
             <div className="flex flex-none items-center gap-2">
-                <CommandPalette />
-                <NotificationBell />
-                <LanguageSwitch />
-                <ThemeToggle />
+                <div data-tour="search" className="flex">
+                    <CommandPalette />
+                </div>
+                <div data-tour="notifications" className="flex">
+                    <NotificationBell />
+                </div>
+                <div data-tour="prefs" className="flex items-center gap-2">
+                    <LanguageSwitch />
+                    <ThemeToggle />
+                </div>
                 {onFullscreen && (
                     <Button
                         variant="ghost"
