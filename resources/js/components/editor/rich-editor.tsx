@@ -1,3 +1,4 @@
+import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
@@ -18,6 +19,9 @@ import { cellToMarkdown } from '@/lib/markdown';
 import { personNote } from '@/lib/people';
 import { cn } from '@/lib/utils';
 
+/** Ảnh hiện được trong nội dung (cùng danh sách xem ngay của file đính kèm) */
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
 /** Chữ dán vào trông như viết bằng Markdown: chuyển thành định dạng luôn */
 const LOOKS_LIKE_MARKDOWN =
     /^(#{1,6} |[-*+] |\d+[.)] |> |```|\|.+\|)|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:/m;
@@ -37,6 +41,7 @@ export default function RichEditor({
     members = [],
     onMention,
     onFiles,
+    onImage,
     invalid,
     autoFocus,
     basic = false,
@@ -48,10 +53,39 @@ export default function RichEditor({
     const emitted = useRef(value);
     const current = useRef<Editor | null>(null);
     // trình soạn thảo chỉ tạo một lần nên phải gọi qua đây để luôn dùng hàm mới nhất
-    const latest = useRef({ onChange, onMention, onFiles, members });
+    const latest = useRef({ onChange, onMention, onFiles, onImage, members });
     useEffect(() => {
-        latest.current = { onChange, onMention, onFiles, members };
+        latest.current = { onChange, onMention, onFiles, onImage, members };
     });
+
+    /** Ảnh vào nội dung (khi ô cho phép), file khác vào danh sách đính kèm. Trả về false nếu không có gì để nhận. */
+    const takeFiles = (files: File[], at?: number): boolean => {
+        const { onFiles: attach, onImage: embed } = latest.current;
+        const images = embed
+            ? files.filter((f) => IMAGE_TYPES.includes(f.type))
+            : [];
+        const others = files.filter((f) => !images.includes(f));
+
+        if (images.length > 0 && embed) {
+            const chain = current.current?.chain().focus();
+            images.forEach((file) => {
+                const node = {
+                    type: 'image',
+                    attrs: { src: embed(file), alt: file.name },
+                };
+                at === undefined
+                    ? chain?.insertContent(node)
+                    : chain?.insertContentAt(at, node);
+            });
+            chain?.run();
+        }
+
+        if (others.length > 0 && attach) {
+            attach(others);
+        }
+
+        return images.length > 0 || (others.length > 0 && !!attach);
+    };
 
     const [extensions] = useState(() => [
         StarterKit.configure({
@@ -63,6 +97,8 @@ export default function RichEditor({
         TaskList,
         TaskItem.configure({ nested: true }),
         Placeholder.configure({ placeholder: placeholder ?? '' }),
+        // ảnh trong nội dung: comment có ảnh dán vào
+        Image.configure({ HTMLAttributes: { class: 'md__img' } }),
         Markdown,
         mentionSuggestion({
             members: () => latest.current.members,
@@ -86,6 +122,24 @@ export default function RichEditor({
                 class: 'md editor__content',
                 style: `min-height: ${rows * 24 + 24}px`,
             },
+            // kéo file thả vào ô: ảnh nằm đúng chỗ thả
+            handleDrop: (view, event) => {
+                const files = [
+                    ...((event as DragEvent).dataTransfer?.files ?? []),
+                ];
+                const at = view.posAtCoords({
+                    left: (event as DragEvent).clientX,
+                    top: (event as DragEvent).clientY,
+                })?.pos;
+
+                if (files.length > 0 && takeFiles(files, at)) {
+                    event.preventDefault();
+
+                    return true;
+                }
+
+                return false;
+            },
             // Ctrl+Enter là để form gửi, không chèn xuống dòng
             handleKeyDown: (_, event) =>
                 event.key === 'Enter' && (event.ctrlKey || event.metaKey),
@@ -93,9 +147,7 @@ export default function RichEditor({
                 const data = event.clipboardData;
                 const files = [...(data?.files ?? [])];
 
-                if (files.length > 0 && latest.current.onFiles) {
-                    latest.current.onFiles(files);
-
+                if (files.length > 0 && takeFiles(files)) {
                     return true;
                 }
 

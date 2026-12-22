@@ -13,6 +13,9 @@ const GFM: PluggableList = [[remarkGfm, { singleTilde: false }]];
 
 const EXTERNAL = /^(https?:|mailto:)/i;
 
+/** Ảnh dán vào comment: file đính kèm của hệ thống, mở qua URL ký (InlineImages) */
+const OWN_IMAGE = /^\/projects\/[^/]+\/attachments\/\d+\?/;
+
 /** Tiêu đề trong dữ liệu không được chen vào dàn ý của trang; ảnh trong repo skills không có trên hệ thống nên chỉ hiện tên */
 const BASE: Components = {
     h1: 'p',
@@ -21,7 +24,24 @@ const BASE: Components = {
     h4: 'p',
     h5: 'p',
     h6: 'p',
-    img: ({ alt }) => <span>{alt}</span>,
+    img: ({ alt, src }) =>
+        typeof src === 'string' && OWN_IMAGE.test(src) ? (
+            <a
+                href={src}
+                target="_blank"
+                rel="noreferrer"
+                className="md__img-link"
+            >
+                <img
+                    src={src}
+                    alt={alt ?? ''}
+                    className="md__img"
+                    loading="lazy"
+                />
+            </a>
+        ) : (
+            <span>{alt}</span>
+        ),
 };
 
 /** Tên thành viên trong comment, mô tả ticket: đổi thành link nội bộ để tô đậm */

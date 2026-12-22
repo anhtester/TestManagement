@@ -27,6 +27,7 @@ use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
 use App\Support\Search;
 use App\Support\Undo;
+use App\WorkItems\InlineImages;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
 use App\WorkItems\TicketText;
@@ -508,13 +509,19 @@ class TicketController extends Controller
     {
         $viewer = $access->user;
 
-        return array_values($item->comments()->with(['user', 'attachments'])->orderBy('id')->get()->map(fn (WorkItemComment $c) => [
-            'id' => $c->id, 'body' => $c->body, 'author' => $this->person($c->user), 'agent' => $c->agent, 'source' => $c->source,
-            'created_at' => $c->created_at?->toIso8601String(), 'edited_at' => $c->edited_at?->toIso8601String(),
-            'can_edit' => $c->user_id === $viewer->id && $access->comment(),
-            'can_delete' => ($c->user_id === $viewer->id && $access->comment()) || $access->has('comment.moderate'),
-            'attachments' => $c->attachments->map(fn (Attachment $a) => $a->present($access->project, $viewer, false))->all(),
-        ])->all());
+        return array_values($item->comments()->with(['user', 'attachments'])->orderBy('id')->get()->map(function (WorkItemComment $c) use ($access, $viewer): array {
+            // ảnh dán trong nội dung hiện ngay chỗ đó, không lặp lại ở danh sách đính kèm
+            [$body, $inline] = InlineImages::render($c->body, $c->attachments, $access->project);
+
+            return [
+                'id' => $c->id, 'body' => $body, 'author' => $this->person($c->user), 'agent' => $c->agent, 'source' => $c->source,
+                'created_at' => $c->created_at?->toIso8601String(), 'edited_at' => $c->edited_at?->toIso8601String(),
+                'can_edit' => $c->user_id === $viewer->id && $access->comment(),
+                'can_delete' => ($c->user_id === $viewer->id && $access->comment()) || $access->has('comment.moderate'),
+                'attachments' => $c->attachments->reject(fn (Attachment $a) => in_array($a->id, $inline, true))
+                    ->map(fn (Attachment $a) => $a->present($access->project, $viewer, false))->values()->all(),
+            ];
+        })->all());
     }
 
     /**

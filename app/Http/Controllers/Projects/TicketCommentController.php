@@ -8,6 +8,7 @@ use App\Models\WorkItem;
 use App\Models\WorkItemComment;
 use App\Support\Undo;
 use App\WorkItems\AttachmentService;
+use App\WorkItems\InlineImages;
 use App\WorkItems\TicketText;
 use App\WorkItems\WorkItemAccess;
 use App\WorkItems\WorkItemService;
@@ -35,7 +36,12 @@ class TicketCommentController extends Controller
 
         DB::transaction(function () use ($request, $item, $data): void {
             $comment = $this->tickets->comment($item, $request->user(), $data['body'] ?? null, $this->mentions($data));
-            $this->attachments->store($item, $request->user(), $request->file('files') ?? [], $comment);
+            $stored = $this->attachments->store($item, $request->user(), $request->file('files') ?? [], $comment);
+
+            // ảnh dán vào nội dung: trỏ tới file vừa lưu
+            if (str_contains((string) $comment->body, '](attachment-file:')) {
+                $comment->forceFill(['body' => InlineImages::link((string) $comment->body, $stored)])->saveQuietly();
+            }
         });
 
         return back();
@@ -46,6 +52,7 @@ class TicketCommentController extends Controller
         $this->own($request, $project, $comment);
         $access = new WorkItemAccess($request->user(), $project);
         abort_unless($comment->user_id === $request->user()->id && $access->comment(), 403);
+        $request->merge(['body' => InlineImages::normalize((string) $request->input('body'), $project->code)]);
         $data = $request->validate([
             'body' => ['required', 'string', 'max:20000'],
             'mentions' => ['array', 'max:50'],

@@ -24,13 +24,16 @@ class AttachmentService
         return ['files' => ['array', 'max:'.config('uploads.attachments_per_request')], 'files.*' => ['file', new SafeFile]];
     }
 
-    /** @param  array<int, UploadedFile>  $files  đã qua rules() */
-    public function store(WorkItem $item, User $user, array $files, ?WorkItemComment $comment = null): void
+    /**
+     * @param  array<int, UploadedFile>  $files  đã qua rules()
+     * @return list<Attachment> theo đúng thứ tự file gửi lên
+     */
+    public function store(WorkItem $item, User $user, array $files, ?WorkItemComment $comment = null): array
     {
-        $paths = [];
+        $paths = $stored = [];
 
         try {
-            DB::transaction(function () use ($item, $user, $files, $comment, &$paths): void {
+            DB::transaction(function () use ($item, $user, $files, $comment, &$paths, &$stored): void {
                 foreach ($files as $i => $file) {
                     $path = SecureUpload::storeClean($file, "attachments/{$item->project_id}");
 
@@ -40,7 +43,7 @@ class AttachmentService
 
                     $paths[] = $path;
                     $name = mb_substr($file->getClientOriginalName(), -255);
-                    ($comment ?? $item)->attachments()->create([
+                    $stored[] = ($comment ?? $item)->attachments()->create([
                         'project_id' => $item->project_id, 'path' => $path, 'original_name' => $name,
                         'mime' => mb_substr((string) $file->getMimeType(), 0, 100), 'size' => $file->getSize(), 'uploaded_by' => $user->id,
                     ]);
@@ -53,6 +56,8 @@ class AttachmentService
 
             throw $e;
         }
+
+        return $stored;
     }
 
     public function delete(Attachment $attachment, WorkItem $item, User $user): void

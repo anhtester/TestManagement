@@ -18,7 +18,13 @@ import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
 import type { Member, TicketComment } from '@/types/ticket';
 
-type Draft = { body: string; mentions: number[]; files: File[] };
+/** images: ảnh dán ngay trong nội dung, src là địa chỉ xem tạm (blob:) tới khi gửi */
+type Draft = {
+    body: string;
+    mentions: number[];
+    files: File[];
+    images: { file: File; src: string }[];
+};
 
 /** Ô viết hoặc sửa comment. Ctrl+Enter gửi. */
 function CommentForm({
@@ -35,7 +41,12 @@ function CommentForm({
     onDone?: () => void;
 }) {
     const t = useT();
-    const form = useForm<Draft>({ body: initial, mentions: [], files: [] });
+    const form = useForm<Draft>({
+        body: initial,
+        mentions: [],
+        files: [],
+        images: [],
+    });
     const errors = form.errors as Record<string, string | undefined>;
     const editing = method === 'patch';
     const id = editing
@@ -48,14 +59,31 @@ function CommentForm({
             return;
         }
 
-        form.transform(({ files, ...data }) => ({
-            ...data,
-            ...(files.length ? { files } : {}),
-            ...(accept ? { accept_secret: true } : {}),
-        }));
+        form.transform(({ files, images, body, ...data }) => {
+            // ảnh còn trong nội dung gửi kèm như file; Markdown trỏ tới file theo thứ tự (InlineImages ở máy chủ)
+            const used = images.filter((image) => body.includes(image.src));
+            const all = [...files, ...used.map((image) => image.file)];
+            const linked = used.reduce(
+                (text, image, i) =>
+                    text
+                        .split(`(${image.src})`)
+                        .join(`(attachment-file:${files.length + i})`),
+                body,
+            );
+
+            return {
+                ...data,
+                body: linked,
+                ...(all.length ? { files: all } : {}),
+                ...(accept ? { accept_secret: true } : {}),
+            };
+        });
         form[method](url, {
             preserveScroll: true,
             onSuccess: () => {
+                form.data.images.forEach((image) =>
+                    URL.revokeObjectURL(image.src),
+                );
                 form.reset();
                 onDone?.();
             },
@@ -95,7 +123,20 @@ function CommentForm({
                         mentions: [...data.mentions, member],
                     }))
                 }
-                // dán ảnh chụp màn hình là đính kèm luôn
+                // dán ảnh chụp màn hình: ảnh nằm ngay trong nội dung; file khác thành đính kèm
+                onImage={
+                    editing
+                        ? undefined
+                        : (file) => {
+                              const src = URL.createObjectURL(file);
+                              form.setData((data) => ({
+                                  ...data,
+                                  images: [...data.images, { file, src }],
+                              }));
+
+                              return src;
+                          }
+                }
                 onFiles={
                     editing
                         ? undefined

@@ -16,6 +16,8 @@ export type RichTextProps = {
     onMention?: (id: number) => void;
     /** Có thì dán ảnh, file vào ô là đính kèm */
     onFiles?: (files: File[]) => void;
+    /** Có thì ảnh dán / kéo vào nằm ngay trong nội dung: trả về địa chỉ xem tạm (blob:) của ảnh */
+    onImage?: (file: File) => string;
     invalid?: boolean;
     autoFocus?: boolean;
     /**
