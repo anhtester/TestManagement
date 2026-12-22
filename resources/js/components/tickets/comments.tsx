@@ -82,7 +82,7 @@ function CommentForm({
                 label={t(
                     editing ? 'tickets.edit_comment' : 'tickets.write_comment',
                 )}
-                rows={3}
+                compact
                 maxLength={20000}
                 members={members}
                 value={form.data.body}

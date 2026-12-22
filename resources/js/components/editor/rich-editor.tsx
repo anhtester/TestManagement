@@ -40,6 +40,7 @@ export default function RichEditor({
     invalid,
     autoFocus,
     basic = false,
+    compact = false,
 }: RichTextProps & { labelId: string }) {
     const t = useT();
     const [raw, setRaw] = useState(false);
@@ -84,7 +85,10 @@ export default function RichEditor({
                 'aria-multiline': 'true',
                 'aria-labelledby': labelId,
                 class: 'md editor__content',
-                style: `min-height: ${rows * 24 + 24}px`,
+                // ô gọn: cao đúng một dòng, nội dung dài thì tự cao lên (tới 60vh rồi cuộn)
+                ...(compact
+                    ? {}
+                    : { style: `min-height: ${rows * 24 + 24}px` }),
             },
             // Ctrl+Enter là để form gửi, không chèn xuống dòng
             handleKeyDown: (_, event) =>
@@ -141,7 +145,11 @@ export default function RichEditor({
 
     return (
         <div
-            className={cn('editor', (invalid || over) && 'is-invalid')}
+            className={cn(
+                'editor',
+                compact && 'editor--compact',
+                (invalid || over) && 'is-invalid',
+            )}
             data-test={`editor-${id}`}
         >
             <EditorToolbar

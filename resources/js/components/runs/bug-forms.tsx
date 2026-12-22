@@ -328,7 +328,7 @@ function RetestForm({
             <RichText
                 id="r-note"
                 label={t('runs.note')}
-                rows={3}
+                compact
                 maxLength={20000}
                 value={form.data.note}
                 error={errors.note}
