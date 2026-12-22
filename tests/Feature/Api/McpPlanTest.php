@@ -101,6 +101,8 @@ class McpPlanTest extends TestCase
         $changed = $this->use('tm_save_suite', ['name' => 'Web smoke', 'add' => ['CRM_LOGIN_TC_003'], 'remove' => ['CRM_LOGIN_TC_001']], $token);
         $this->assertSame('updated', $changed['results'][0]['result']);
         $this->assertSame(['CRM_LOGIN_TC_002', 'CRM_LOGIN_TC_003'], $this->suiteCases());
+        $changes = $this->use('tm_get_history', ['type' => 'suite', 'key' => 'Web smoke'], $token)['events'][0]['changes']['attributes'];
+        $this->assertSame([['CRM_LOGIN_TC_003'], ['CRM_LOGIN_TC_001']], [$changes['added_cases'], $changes['removed_cases']]);
         $this->assertSame('unchanged', $this->use('tm_save_suite', ['name' => 'Web smoke', 'tc_ids' => ['CRM_LOGIN_TC_003', 'CRM_LOGIN_TC_002']], $token)['status']);
         // test case mobile không vào bộ test web; mã lạ bị chặn
         $this->assertSame('blocked', $this->use('tm_save_suite', ['name' => 'Web smoke', 'add' => ['CRM_LOGIN_TC_004']], $token)['status']);

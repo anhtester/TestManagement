@@ -29,6 +29,12 @@ class AuditLogController extends Controller
     /** Số dòng mới nhất hiện trong hộp Lịch sử */
     private const HISTORY_LIMIT = 100;
 
+    /** Quyền xem lịch sử của loại không có quyền xem riêng; requirement, test case dùng quyền xem của chính chúng */
+    private const HISTORY_PERMISSION = [
+        'work_item' => 'project.view', 'module_note' => 'requirement.view', 'change_request' => 'requirement.view',
+        'test_run' => 'test_case.view', 'automation_run' => 'test_case.view', 'milestone' => 'test_case.view', 'test_suite' => 'test_case.view', 'checklist' => 'test_case.view',
+    ];
+
     public function index(Request $request): Response
     {
         abort_unless($request->user()->is_admin, 403);
@@ -64,7 +70,7 @@ class AuditLogController extends Controller
         abort_unless(isset(AuditTrail::PROJECT_ITEMS[$type]), 404);
 
         // vai trò bị tắt quyền xem requirement / test case thì cũng không xem được lịch sử của chúng
-        abort_unless($request->user()->canInProject($project, ['work_item' => 'project.view', 'module_note' => 'requirement.view', 'test_run' => 'test_case.view'][$type] ?? $type.'.view'), 403);
+        abort_unless($request->user()->canInProject($project, self::HISTORY_PERMISSION[$type] ?? $type.'.view'), 403);
 
         $model = AuditTrail::PROJECT_ITEMS[$type];
         $item = $model::withTrashed()->where('project_id', $project->id)->findOrFail($id);

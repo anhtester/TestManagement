@@ -168,6 +168,9 @@ class PlanTest extends TestCase
         $this->get("/projects/CRM/runs/new?suite={$suite->id}")->assertInertia(fn ($p) => $p->where('preset.name', 'Regression web')->has('preset.test_cases', 2));
         $this->patch("/projects/CRM/plans/suites/{$suite->id}", [...$data, 'test_cases' => [$this->ids[1]]])->assertSessionHasNoErrors();
         $this->assertSame(1, $suite->testCases()->count());
+        // Lịch sử ghi được bỏ test case nào, không chỉ số lượng
+        $this->get("/projects/CRM/history/test_suite/{$suite->id}")->assertJsonPath('data.0.event', 'suite_cases_changed')
+            ->assertJsonPath('data.0.changes.attributes.removed_cases', ['CRM_LOGIN_TC_002'])->assertJsonPath('data.0.changes.attributes.removed', 1);
 
         $this->delete("/projects/CRM/plans/suites/{$suite->id}");
         $this->get('/projects/CRM/trash')->assertInertia(fn ($p) => $p->where('items.0.type', 'test_suite')->where('items.0.key', 'Regression web'));

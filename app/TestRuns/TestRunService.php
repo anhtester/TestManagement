@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestResult;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Notifications\TestRunNotification;
 use App\WorkItems\Mentions;
@@ -85,7 +86,7 @@ class TestRunService
         }
 
         $this->checkAssignee($run->project, $assigneeId);
-        $cases = TestCase::query()->where('project_id', $run->project_id)->whereIn('id', array_unique($caseIds))->get(['id', 'platform', 'version']);
+        $cases = TestCase::query()->where('project_id', $run->project_id)->whereIn('id', array_unique($caseIds))->get(['id', 'tc_id', 'platform', 'version']);
 
         if ($cases->count() !== count(array_unique($caseIds)) || $cases->contains(fn (TestCase $c) => $c->platform !== $run->platform)) {
             throw ValidationException::withMessages(['test_cases' => __('runs.error.cases')]);
@@ -107,7 +108,9 @@ class TestRunService
             }
 
             if ($new->isNotEmpty()) {
-                $log && $this->log($run, $user, 'run_cases_added', ['count' => $new->count()]);
+                $log && $this->log($run, $user, 'run_cases_added', array_filter([
+                    'count' => $new->count(), 'test_cases' => $new->count() <= TestSuite::LOGGED_CASES ? $new->pluck('tc_id')->sort()->values()->all() : null,
+                ], fn ($value) => $value !== null));
                 $this->notifyAssigned($run, $user, $assigneeId, $new->count());
             }
 

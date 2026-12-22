@@ -106,8 +106,7 @@ class SuiteController extends PlanController
 
             if (! $suite->wasRecentlyCreated && ($changes['attached'] !== [] || $changes['detached'] !== [])) {
                 $suite->touch();
-                activity('test_suite')->causedBy($request->user())->performedOn($suite)->event('suite_cases_changed')
-                    ->withChanges(['attributes' => ['added' => count($changes['attached']), 'removed' => count($changes['detached'])]])->log('suite_cases_changed');
+                $suite->logCasesChanged($request->user(), $changes);
             }
         });
         $this->toast('suites.toast.saved', ['name' => $suite->name, 'count' => count($ids)]);

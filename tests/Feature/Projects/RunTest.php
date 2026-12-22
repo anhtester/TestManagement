@@ -74,6 +74,9 @@ class RunTest extends TestCase
 
         $this->post('/projects/CRM/run/CRM-R2/cases', ['test_cases' => [$this->cases[2]->id, $ids[0]]])->assertSessionHasNoErrors();
         $this->assertSame(3, TestRun::where('number', 2)->sole()->results()->count()); // có rồi thì không thêm trùng
+        $run = TestRun::where('number', 2)->sole();
+        $this->getJson("/projects/CRM/history/test_run/{$run->id}")->assertJsonPath('data.0.event', 'run_cases_added')
+            ->assertJsonPath('data.0.changes.attributes.test_cases', [$this->cases[2]->tc_id]); // Lịch sử ghi test case nào được thêm
         $this->getJson('/projects/CRM/runs/cases?platform=web&exclude='.TestRun::where('number', 1)->value('id'))->assertJsonPath('data.0.key', 'CRM_LOGIN_TC_003')->assertJsonCount(1, 'data');
     }
 

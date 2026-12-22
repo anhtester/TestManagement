@@ -88,8 +88,7 @@ class PlanPushService extends BatchWriter
 
                 if ($old !== null && ($changes['attached'] !== [] || $changes['detached'] !== [])) {
                     $suite->touch();
-                    activity('test_suite')->causedBy($owner)->performedOn($suite)->event('suite_cases_changed')
-                        ->withChanges(['attributes' => ['added' => count($changes['attached']), 'removed' => count($changes['detached'])]])->log('suite_cases_changed');
+                    $suite->logCasesChanged($owner, $changes);
                 }
 
                 return ['result' => $old === null ? 'created' : 'updated', 'id' => $suite->id, 'before' => ['old' => $old, 'new' => $this->suiteSnapshot($suite)]];

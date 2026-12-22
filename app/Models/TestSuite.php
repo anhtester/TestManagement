@@ -58,6 +58,34 @@ class TestSuite extends Model
         return $this->name;
     }
 
+    /** Số test case trong nhật ký đổi danh sách; quá thì chỉ ghi số lượng */
+    public const LOGGED_CASES = 50;
+
+    /**
+     * Ghi nhật ký đổi danh sách test case, kèm TC ID để Lịch sử đọc được đã thêm, bỏ những gì.
+     *
+     * @param  array{attached: list<int|string>, detached: list<int|string>}  $changes  kết quả sync()
+     */
+    public function logCasesChanged(User $user, array $changes): void
+    {
+        if ($changes['attached'] === [] && $changes['detached'] === []) {
+            return;
+        }
+
+        $ids = TestCase::withTrashed()->whereIn('id', [...$changes['attached'], ...$changes['detached']])->pluck('tc_id', 'id');
+        $keys = function (array $list) use ($ids): array {
+            $out = array_values(array_filter(array_map(fn ($id) => $ids[$id] ?? null, $list)));
+            sort($out);
+
+            return array_slice($out, 0, self::LOGGED_CASES);
+        };
+
+        activity('test_suite')->causedBy($user)->performedOn($this)->event('suite_cases_changed')->withChanges(['attributes' => array_filter([
+            'added' => count($changes['attached']), 'removed' => count($changes['detached']),
+            'added_cases' => $keys($changes['attached']), 'removed_cases' => $keys($changes['detached']),
+        ], fn ($value) => $value !== [])])->log('suite_cases_changed');
+    }
+
     public function displayName(): ?string
     {
         return $this->description;
