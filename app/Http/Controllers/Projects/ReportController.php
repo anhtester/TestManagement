@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Models\ChangeRequest;
 use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
+use App\Models\Requirement;
 use App\Reports\DefectTrends;
 use App\Reports\ReleaseRisk;
+use App\Reports\TestSelection;
 use App\Reports\Traceability;
 use App\Support\Csv;
 use App\Support\Search;
@@ -83,6 +86,35 @@ class ReportController extends PlanController
         return Inertia::render('projects/reports/trends', [
             ...$this->shared($request, $project), 'report' => DefectTrends::build($project),
             'limits' => ['bugs' => DefectTrends::MIN_BUGS, 'months' => DefectTrends::MIN_MONTHS, 'old' => DefectTrends::OLD_DAYS],
+        ]);
+    }
+
+    /** Chọn test theo thay đổi và quỹ thời gian (thang điểm của repo skills); kết quả tạo thẳng thành lần chạy được */
+    public function select(Request $request, Project $project): Response
+    {
+        $this->authorizeReports($project);
+        $data = $request->validate([
+            'change' => ['nullable', 'array', 'max:20'], 'change.*' => ['integer'],
+            'req' => ['nullable', 'array', 'max:100'], 'req.*' => ['string', 'max:60'],
+            'module' => ['nullable', 'array', 'max:50'], 'module.*' => ['string', 'max:30'],
+            'platform' => ['nullable', Rule::in(['web', 'mobile', 'api'])],
+            'budget' => ['nullable', 'numeric', 'min:1', 'max:100000'],
+        ], [], ['budget' => __('reports.select_budget')]);
+        $input = [
+            'change' => array_values(array_map(intval(...), $data['change'] ?? [])), 'req' => array_values($data['req'] ?? []),
+            'module' => array_values($data['module'] ?? []), 'platform' => $data['platform'] ?? '', 'budget' => isset($data['budget']) ? (float) $data['budget'] : null,
+        ];
+        $asked = $input['change'] !== [] || $input['req'] !== [] || $input['module'] !== [];
+
+        return Inertia::render('projects/reports/select', [
+            ...$this->shared($request, $project), 'input' => $input,
+            'result' => $asked ? TestSelection::build($project, $input['change'], $input['req'], $input['module'], $input['platform'] ?: null, $input['budget']) : null,
+            'changes' => fn () => ChangeRequest::query()->where('project_id', $project->id)->orderByDesc('id')->limit(200)->get(['id', 'code', 'title'])
+                ->map(fn (ChangeRequest $c) => ['id' => $c->id, 'code' => $c->code, 'title' => $c->title])->all(),
+            'modules' => fn () => $project->modules()->get(['prefix', 'name'])->map(fn (Module $m) => ['prefix' => $m->prefix, 'name' => $m->name])->all(),
+            'requirements' => fn () => Requirement::query()->where('project_id', $project->id)->orderByRaw('length(req_id)')->orderBy('req_id')->get(['req_id', 'title'])
+                ->map(fn (Requirement $r) => ['key' => $r->req_id, 'title' => $r->title])->all(),
+            'defaultMinutes' => TestSelection::DEFAULT_MINUTES,
         ]);
     }
 

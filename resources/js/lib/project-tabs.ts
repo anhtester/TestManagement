@@ -147,7 +147,7 @@ export function automationPages(code: string): ProjectPage[] {
     ];
 }
 
-/** Ba mục của tab Báo cáo */
+/** Các mục của tab Báo cáo */
 export function reportPages(code: string): ProjectPage[] {
     const base = `/projects/${code}/reports`;
 
@@ -155,6 +155,7 @@ export function reportPages(code: string): ProjectPage[] {
         { href: base, label: 'reports.traceability', icon: Waypoints },
         { href: `${base}/risk`, label: 'reports.risk', icon: Flame },
         { href: `${base}/trends`, label: 'reports.trends', icon: TrendingUp },
+        { href: `${base}/select`, label: 'reports.select', icon: ListChecks },
     ];
 }
 
