@@ -61,6 +61,11 @@ h1{font-size:clamp(34px,4.2vw,48px);line-height:1.08}
 .ghead h3{font-size:21px}
 .ghead p{flex:1 1 100%;margin:0;color:var(--muted);font-size:16px}
 .ghead .cnt{margin-left:auto;color:var(--muted);font-size:16px}
+/* nhãn trạng thái giai đoạn / hạng mục: xong hết thì xanh lá, còn việc thì vàng cam (người dùng yêu cầu 23-12-2026) */
+.pb{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:16px;font-weight:600;line-height:1.5;white-space:nowrap}
+.pb.ok{background:var(--pass-bg);color:var(--pass)}
+.pb.left{background:light-dark(#FEF3C7,#3A2A0B);color:var(--doing)}
+.ph .pb{align-self:flex-start}
 .ghead .bar{flex:0 0 140px}
 .group>summary{list-style:none;cursor:pointer}
 .group>summary::-webkit-details-marker{display:none}
@@ -411,6 +416,7 @@ const $=id=>document.getElementById(id);
 const count=list=>({n:list.filter(i=>i.s!=='drop').length,done:list.filter(i=>i.s==='done').length,doing:list.filter(i=>i.s==='doing').length});
 const bar=c=>{const d=c.n?c.done/c.n*100:0,g=c.n?c.doing/c.n*100:0;
 return `<div class="bar" role="img" aria-label="${c.done} xong, ${c.doing} đang làm, trên ${c.n} việc"><i class="d" style="width:${d}%"></i><i class="g" style="width:${g}%"></i></div>`};
+const badge=c=>c.done>=c.n?'<span class="pb ok">✓ Xong</span>':`<span class="pb left">Còn ${c.n-c.done} việc</span>`;
 
 const all=count(ITEMS);
 const cur=PHASES.find(p=>p.id===CURRENT);
@@ -420,7 +426,7 @@ $('figs').innerHTML=[
 ].map(([k,b,s])=>`<div class="fig ${k}"><b>${b}</b><span>${s}</span></div>`).join('');
 
 $('phases').innerHTML=PHASES.map(p=>{const c=count(ITEMS.filter(i=>i.p===p.id));
-return `<a class="ph${p.id===cur.id?' cur':''}" href="#phase-${p.id}"><small>Giai đoạn ${p.id}</small><strong>${esc(p.name)}</strong>${bar(c)}<small>${c.done} / ${c.n} việc</small>${p.id===cur.id?'<span class="now">Đang ở đây</span>':''}</a>`}).join('');
+return `<a class="ph${p.id===cur.id?' cur':''}" href="#phase-${p.id}"><small>Giai đoạn ${p.id}</small><strong>${esc(p.name)}</strong>${bar(c)}<small>${c.done} / ${c.n} việc</small>${badge(c)}${p.id===cur.id?'<span class="now">Đang ở đây</span>':''}</a>`}).join('');
 
 $('doing').innerHTML=ITEMS.filter(i=>i.s==='doing').map(i=>`<li>${esc(i.t)}</li>`).join('')||'<li>Không có</li>';
 $('next').innerHTML=ITEMS.filter(i=>i.s==='todo'&&i.p>=CURRENT).slice(0,4).map(i=>`<li>${esc(i.t)}</li>`).join('');
@@ -445,7 +451,7 @@ ids=sets.map(s=>s.id);
 $('list').innerHTML=sets.map(s=>{const shown=s.items.filter(match),c=count(s.items);
 if(!shown.length&&(filter!=='all'||q))return '';
 const open=auto()?shown.length>0:opened.has(s.id);
-return `<details class="group" id="${s.id}"${open?' open':''}><summary class="ghead"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><h3>${esc(s.title)}</h3><span class="cnt">${c.done} / ${c.n} xong</span>${bar(c)}${s.desc?`<p>${esc(s.desc)}</p>`:''}</summary><ul class="items">${shown.map(i=>row(i,view==='group')).join('')||'<li class="empty">Không có việc khớp bộ lọc</li>'}</ul></details>`}).join('')||'<p class="note">Không có việc nào khớp.</p>';
+return `<details class="group" id="${s.id}"${open?' open':''}><summary class="ghead"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><h3>${esc(s.title)}</h3>${badge(c)}<span class="cnt">${c.done} / ${c.n} xong</span>${bar(c)}${s.desc?`<p>${esc(s.desc)}</p>`:''}</summary><ul class="items">${shown.map(i=>row(i,view==='group')).join('')||'<li class="empty">Không có việc khớp bộ lọc</li>'}</ul></details>`}).join('')||'<p class="note">Không có việc nào khớp.</p>';
 $('list').querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(auto())return;d.open?opened.add(d.id):opened.delete(d.id);save()}));
 }
 const press=(ids,on)=>ids.forEach(id=>$(id).setAttribute('aria-pressed',String(id===on)));
