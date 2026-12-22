@@ -5,7 +5,6 @@ import PlatformCards from '@/components/platform-cards';
 import CasePicker from '@/components/runs/case-picker';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
@@ -98,7 +97,9 @@ export default function SuiteEdit({
                             <Label htmlFor="suite-name">
                                 {t('suites.name')}
                             </Label>
-                            <Input
+                            <Textarea
+                                rows={1}
+                                autosize
                                 id="suite-name"
                                 required
                                 maxLength={255}
@@ -106,7 +107,10 @@ export default function SuiteEdit({
                                 placeholder={t('suites.name_placeholder')}
                                 aria-invalid={errors.name ? true : undefined}
                                 onChange={(e) =>
-                                    setData('name', e.target.value)
+                                    setData(
+                                        'name',
+                                        e.target.value.replace(/\n+/g, ' '),
+                                    )
                                 }
                             />
                             <InputError message={errors.name} />

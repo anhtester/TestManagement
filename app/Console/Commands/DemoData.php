@@ -9,7 +9,9 @@ use App\Models\Label;
 use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\RunEnvironment;
+use App\Models\TestCase;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Planning\ExitCriteria;
 use App\Services\MembershipService;
@@ -25,7 +27,7 @@ use Illuminate\Support\Facades\DB;
  *    cậy cho từng dự án và ghi TM_URL, TM_TOKEN, TM_TOKEN_BOOK_API vào .env của repo skills (file này không commit).
  * 2. Ở repo skills: `node scripts/test-management/tm.mjs sync push` đẩy requirement, test case, change request, checklist,
  *    lần chạy, bug lên qua REST API như máy tester thật.
- * 3. `tm:demo-data plans`: mốc release cho phần chưa có API (test plan), gắn các lần chạy đã đẩy vào mốc.
+ * 3. `tm:demo-data plans`: phần chưa có API: mốc release (test plan) gắn các lần chạy đã đẩy, bộ test, nhãn ticket, môi trường.
  *
  * Không bao giờ chạy ở production.
  */
@@ -215,7 +217,29 @@ class DemoData extends Command
                 }
             }
 
-            $this->line("<info>{$code}</info> · Release 1.0: ".count($scope).' phần phạm vi, gắn '.$runs->count().' lần chạy; '.count(self::LABELS).' nhãn ticket');
+            // bộ test: Smoke và Regression High của từng module, nền tảng
+            $suites = 0;
+
+            foreach ($scope as $part) {
+                $module = $project->modules()->findOrFail($part['module_id']);
+                $cases = fn () => TestCase::query()->where('project_id', $project->id)->where('module_id', $module->id)->where('platform', $part['platform'])->where('is_deprecated', false);
+
+                foreach (['Smoke' => $cases()->where('tags', 'like', '%@Smoke%'), 'Regression High' => $cases()->whereIn('priority', ['critical', 'high'])] as $kind => $query) {
+                    $ids = $query->pluck('id')->all();
+
+                    if ($ids === []) {
+                        continue;
+                    }
+
+                    $suite = TestSuite::query()->firstOrNew(['project_id' => $project->id, 'name' => "{$kind} · {$module->name} · ".strtoupper($part['platform'])]);
+                    $suite->fill(['platform' => $part['platform'], 'description' => "Bộ {$kind} của module {$module->name}, dùng khi tạo lần chạy cho Release 1.0."]);
+                    $suite->forceFill(['created_by' => $suite->created_by ?? $admin->id, 'updated_by' => $admin->id])->save();
+                    $suite->testCases()->sync($ids);
+                    $suites++;
+                }
+            }
+
+            $this->line("<info>{$code}</info> · Release 1.0: ".count($scope).' phần phạm vi, gắn '.$runs->count().' lần chạy; '.count(self::LABELS).' nhãn ticket; '.$suites.' bộ test');
         }
 
         return self::SUCCESS;

@@ -121,7 +121,8 @@ window.__scan = function () {
     const family = clean(getComputedStyle(el).fontFamily.split(',')[0]);
     if (/^(ui-|system-ui|-apple|sans-serif|serif|monospace)/.test(family)) return; // chủ ý dùng font hệ điều hành (vd trang lỗi mặc định)
     const own = [...el.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join('');
-    for (const ch of own.match(/\p{L}/gu) || []) if (!(ranges[family] || []).some(([a, b]) => ch.codePointAt(0) >= a && ch.codePointAt(0) <= b)) (missing[family] ||= new Set()).add(ch);
+    // chữ Latin và tiếng Việt: bộ font phải có; ký hiệu lạ trong dữ liệu (ᴾ, ℹ) thì trình duyệt mượn font khác là đúng
+    for (const ch of (own.match(/\p{L}/gu) || []).filter(c => /[\u0000-\u024F\u1E00-\u1EFF]/u.test(c))) if (!(ranges[family] || []).some(([a, b]) => ch.codePointAt(0) >= a && ch.codePointAt(0) <= b)) (missing[family] ||= new Set()).add(ch);
   });
   out.font = Object.entries(missing).map(([f, set]) => f + ' thiếu: ' + [...set].join(''));
   return out;

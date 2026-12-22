@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { tableWidth } from '@/lib/utils';
 import { Boxes, Download, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -24,6 +25,14 @@ import { Textarea } from '@/components/ui/textarea';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+
+/** Ô tên dài xuống dòng thay vì bị cắt, nhưng tên vẫn là một dòng: Enter gửi form như ô một dòng */
+const oneLine = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        e.currentTarget.form?.requestSubmit();
+    }
+};
 
 type ModuleRow = {
     id: number;
@@ -124,12 +133,15 @@ function ModuleDialog({
                                 <Label htmlFor="module-name">
                                     {t('projects.module_name')}
                                 </Label>
-                                <Input
+                                <Textarea
+                                    rows={1}
+                                    autosize
                                     id="module-name"
                                     name="name"
                                     required
                                     maxLength={255}
                                     defaultValue={module?.name}
+                                    onKeyDown={oneLine}
                                     aria-invalid={
                                         errors.name ? true : undefined
                                     }
@@ -255,12 +267,15 @@ export default function ProjectShow({
                                             <Label htmlFor="p-name">
                                                 {t('projects.name')}
                                             </Label>
-                                            <Input
+                                            <Textarea
+                                                rows={1}
+                                                autosize
                                                 id="p-name"
                                                 name="name"
                                                 required
                                                 maxLength={255}
                                                 defaultValue={project.name}
+                                                onKeyDown={oneLine}
                                                 aria-invalid={
                                                     errors.name
                                                         ? true

@@ -9,15 +9,17 @@ const PILL: Record<string, string> = {
     failed: 'pill-red',
 };
 
-/** Tên lô: tên file, hoặc "Lô API · agent" nếu không đến từ file */
+/** Tên lô: tên file, "Sửa trên web", hoặc "Lô API · agent" nếu đến từ API / MCP */
 export function useBatchName() {
     const t = useT();
 
     return (batch: ImportBatch) =>
         batch.file?.split('/').pop() ??
-        [t('imports.api_batch'), batch.agent ?? batch.token]
-            .filter(Boolean)
-            .join(' · ');
+        (batch.source === 'web'
+            ? t('imports.web_batch')
+            : [t('imports.api_batch'), batch.agent ?? batch.token]
+                  .filter(Boolean)
+                  .join(' · '));
 }
 
 /** Trạng thái một lô nhập (docs/PLAN.md mục 5.4) */
