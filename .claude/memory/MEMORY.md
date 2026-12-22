@@ -15,7 +15,7 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Tự bật môi trường](tu-bat-moi-truong.md) — Claude tự bật MySQL, chạy app, mở giao diện full maximize; không nhờ người dùng bật WAMP
 - [Runner và job](runner-va-job.md) — giai đoạn 5: quyết định chờ góp ý, cách thử thật với agent, Codex / Antigravity chưa chạy thật
 - [Giai đoạn 6](giai-doan-6.md) — automation, mốc release, checklist, change request, báo cáo: quyết định chờ góp ý, cách dựng app thử với dữ liệu thật
-- [Quản lý công việc](quan-ly-cong-viec.md) — không dùng Jira; ticket Epic/Story/Task/Subtask/Bug + Kanban; Story là gốc; vai trò Admin / PM / QA / Dev / BA; thùng rác 30 ngày; lập kế hoạch bằng model Fable
+- [Quản lý công việc](quan-ly-cong-viec.md) — không dùng Jira, muốn đơn giản hơn Jira (bỏ Sprint, story point, time tracking 23-12-2026); ticket Epic/Story/Task/Subtask/Bug + Kanban; Story là gốc; vai trò Admin / PM / QA / Dev / BA; thùng rác 30 ngày
 - [Tích hợp repo skills](tich-hop-repo-skills.md) — dữ liệu và tính năng đi qua token, tm sync push / pull, REST, MCP; không ghi thẳng database; trang Chat AI chờ chốt
 - [Thông báo ngoài app](thong-bao-ngoai-app.md) — email / Telegram / Slack có bật tắt hai tầng (Admin, từng người); Telegram đã chạy thật; Slack, email thật chưa thử
 - [Tour đi kèm](tour-di-kem.md) — thêm chức năng / trang mới thì làm luôn tour hướng dẫn, không đợi nhắc

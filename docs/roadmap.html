@@ -154,7 +154,7 @@ const PHASES=[
 {id:4,name:'Thực thi và bug',goal:'Test run, chạy tay, evidence, FAIL thành ticket Bug, retest, dashboard tiến độ.'},
 {id:5,name:'Runner và agent',goal:'Runner và hàng đợi job giao việc từ web, chuẩn bị repo skills, nhật ký agent.'},
 {id:6,name:'Automation và báo cáo',goal:'Kết quả CI, mốc release, test plan, checklist, RTM, báo cáo, flaky.'},
-{id:7,name:'Mở rộng',goal:'Sprint, thông báo email, S3, Redis, tìm kiếm, SSO, sửa test case trên web. Jira bỏ khỏi lộ trình.'}
+{id:7,name:'Mở rộng',goal:'Thông báo email / Telegram / Slack, SSO, sửa test case trên web, S3 / Redis / tìm kiếm trên VPS. Jira, Sprint, story point, time tracking bỏ khỏi lộ trình.'}
 ];
 
 const GROUPS=['Chuẩn bị','Nền tảng','Requirements','Test case','Import / Export','Kế hoạch','Thực thi','Bug','Runner và job','Automation','Truy vết và báo cáo','Cổng AI','Vận hành','Quản lý công việc'];
@@ -300,9 +300,9 @@ const ITEMS=[
 {p:7,g:4,s:'done',d:'22-12-2026',n:'Sót lại từ đợt 2. Nút Xuất ở trang AMB, RISK theo bộ lọc; mức độ, trạng thái ghi bằng chữ; nhập lại không đổi gì',t:'Xuất AMB và RISK ra Excel / CSV'},
 {p:7,g:4,s:'done',d:'22-12-2026',n:'Sót lại từ đợt 2. Nút Xuất cả dự án ở Tổng quan dự án; cây docs/ của repo skills (requirement kèm AMB, RISK, nhật ký thay đổi; test case; execution_report; checklist; BUG_*.md) và Excel ticket; phần Markdown nhập lại không đổi',t:'Xuất cả dự án thành một file zip'},
 {p:7,g:13,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026',t:'Comment: dán ảnh nằm ngay trong nội dung; trả lời theo luồng hai cấp, nút Trả lời khi rê chuột; nhiều thì Xem thêm'},
-{p:7,g:13,s:'todo',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
+{p:7,g:13,s:'drop',n:'Người dùng bỏ 23-12-2026: muốn hệ thống đơn giản hơn Jira; lên kế hoạch theo đợt đã có mốc release + Kanban + backlog',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
 {p:7,g:13,s:'done',d:'22-12-2026',t:'Trạng thái và cột Kanban tuỳ biến theo project: thêm, đổi tên, màu, nhóm, kéo sắp xếp, xoá cột'},
-{p:7,g:13,s:'todo',n:'Chờ người dùng chốt có làm không',t:'Story point, time tracking'},
+{p:7,g:13,s:'drop',n:'Người dùng bỏ 23-12-2026: việc chủ yếu do AI làm nên ước lượng điểm và ghi giờ tay ít giá trị; thời gian thật đã tự ghi ở lần chạy, job, Chat AI',t:'Story point, time tracking'},
 {p:7,g:12,s:'done',d:'22-12-2026',n:'Người dùng giao 22-12-2026, thêm Slack. Quản trị → Kênh thông báo: Admin bật / tắt từng kênh, nhập token Telegram bot. Cài đặt → Thông báo: mỗi người nối Telegram (bấm Start trong bot, không cần webhook), dán Slack webhook, bật / tắt từng kênh và chọn loại thông báo theo kênh. Gửi nền qua hàng đợi + cron mỗi phút; token, chat id, webhook mã hoá',t:'Thông báo email, Telegram, Slack'},
 {p:7,g:12,s:'todo',t:'Trên VPS: S3, Redis, Meilisearch, Docker Compose'},
 {p:7,g:1,s:'done',d:'22-12-2026',n:'Người dùng chốt làm Google và GitHub. Quản trị → Đăng nhập SSO: bật / tắt riêng từng nhà cung cấp (mặc định tắt), Client ID / Secret mã hoá, tên miền tự tạo tài khoản. Chỉ người đã có tài khoản (email đã xác minh) vào được; 2FA vẫn hỏi mã. Cài đặt → Bảo mật: nối / gỡ tài khoản. Có tour. Đã chạy thật với OAuth App GitHub của người dùng 23-12-2026; Google chưa thử thật',t:'SSO: đăng nhập bằng Google, GitHub'},
@@ -390,6 +390,7 @@ const LOG=[
 {d:'22-12-2026',t:'Xong đăng nhập bằng Google, GitHub (bật tắt riêng từng nhà cung cấp, có tour). Sửa chung: nút xuống dòng trên màn hẹp thay vì tràn; gợi ý "đang dùng khoá …" chuyển xuống dòng dưới ô.'},
 {d:'23-12-2026',t:'Sửa nút Đăng nhập bằng GitHub dính nút passkey; bộ dò giao diện thêm phép đo hai nút / ô dính nhau, đã rà 51 trang.'},
 {d:'23-12-2026',t:'Chạy thật đăng nhập GitHub: bị từ chối khi email GitHub chưa khớp (giờ báo lý do ngay trên trang và ghi nhật ký), nối trong Cài đặt → Bảo mật rồi vào được. Đổi tên menu thành Đăng nhập SSO.'},
+{d:'23-12-2026',t:'Bỏ Sprint, story point, time tracking khỏi lộ trình (người dùng chốt: đơn giản hơn Jira, việc chủ yếu do AI làm). Giai đoạn 7 chỉ còn bản chạy trên VPS, làm khi cần.'},
 {d:'22-12-2026',t:'MCP đủ cho các quy trình của repo skills: thêm 8 công cụ cho bộ test, mốc release, checklist, change request, báo cáo (xu hướng lỗi, tổng hợp bug, so sánh lần chạy, chọn test hồi quy), lịch sử một mục và gửi file Markdown; lần chạy tạo từ bộ test, gắn mốc release. Tài liệu MCP, API song ngữ đã cập nhật. 45 test liên quan đạt (commit 093cd56, 43a3493).'},
 {d:'22-12-2026',t:'Sửa cột chi tiết test case, requirement không cuộn tới cuối: chiều cao cột dính tính theo chỗ cột đang đứng, không theo mức lúc đã dính; áp cả cột cây, danh sách Chat AI, mục lục trang Hướng dẫn (da60626).'},
 {d:'22-12-2026',t:'Thử thật các công cụ MCP mới bằng Claude Code (haiku, khoảng 1 phút): tạo và sửa bộ test, mốc release, hai lần chạy từ bộ test gắn mốc, so sánh lần chạy, gửi checklist kèm execution report và impact report qua tm_push_files, chọn test hồi quy, lịch sử, báo cáo release. Dữ liệu trên hệ thống khớp, mọi lô mang nguồn mcp. Sửa ba mô tả công cụ agent phải đoán: module của lần chạy chỉ là nhãn, cách tính tỉ lệ pass của mốc, dry_run với file phụ thuộc nhau.'},

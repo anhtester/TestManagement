@@ -29,7 +29,7 @@ Hai mảng có **đường vào dữ liệu khác nhau** (người dùng chốt 
 
 **Song ngữ ngay từ đầu**: giao diện có tiếng Việt (mặc định) và English, mỗi người tự chọn. Mọi chữ trên giao diện, thông báo, email lấy từ file ngôn ngữ, không viết cứng (người dùng chốt 20-12-2026).
 
-Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quản lý design review và user guide (chỉ lưu dạng đính kèm), sprint, luật chuyển trạng thái (workflow), time tracking. Cột Kanban riêng từng dự án đã làm 22-12-2026. **Tích hợp Jira / Xray không nằm trong lộ trình** (mục 10, giai đoạn 7 ghi rõ).
+Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quản lý design review và user guide (chỉ lưu dạng đính kèm), luật chuyển trạng thái (workflow). **Sprint, story point, time tracking không làm** (người dùng chốt 23-12-2026). Cột Kanban riêng từng dự án đã làm 22-12-2026. **Tích hợp Jira / Xray không nằm trong lộ trình** (mục 10, giai đoạn 7 ghi rõ).
 
 ## 2. Nguyên tắc kế thừa từ repo skills
 
@@ -155,7 +155,7 @@ Ba điểm then chốt:
 | Tìm | Theo mã, tiêu đề, mô tả; có trong Ctrl+K |
 | Liên kết kiểm thử | Trong Story: danh sách REQ, TC, độ phủ và kết quả chạy gần nhất. Trong Bug: TC, run, evidence gốc |
 | Thùng rác | Xoá ticket = vào thùng rác 30 ngày; người xoá, Project Manager của project, Admin phục hồi được (mục 9.3) |
-| Để sau | Sprint, story point, time tracking, workflow tuỳ biến |
+| Không làm | Sprint, story point, time tracking (người dùng bỏ 23-12-2026: muốn đơn giản hơn Jira; lên kế hoạch theo đợt dùng mốc release + Kanban + backlog). Luật chuyển trạng thái (workflow) để sau |
 
 **Đăng nhập bằng Google / GitHub** (người dùng chốt 22-12-2026):
 
@@ -690,7 +690,7 @@ Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**.
 | 4. Thực thi và bug | Test run, chạy tay, evidence, **FAIL → ticket Bug** đi chung Kanban, retest, nhập `execution_report.md` và `BUG_*.md`, cổng AI ghi kết quả chạy và mở bug, dashboard tiến độ |
 | 5. Runner và agent | Runner + hàng đợi job (giao việc từ web), `AGENTS.md` và `.agents/skills/` ở repo skills, nhật ký hoạt động của agent |
 | 6. Automation và báo cáo | Nhận kết quả CI, mốc release / test plan / checklist, RTM trực tiếp từ Epic tới Bug, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |
-| 7. Mở rộng | Sprint, trạng thái tuỳ biến theo project, story point / time tracking (nếu chốt), thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, đăng nhập Google / GitHub (SSO), sửa TC trên web kèm `tm sync pull`. **Jira / Xray: bỏ khỏi lộ trình**, chỉ làm lại nếu người dùng yêu cầu |
+| 7. Mở rộng | Trạng thái tuỳ biến theo project, thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, đăng nhập Google / GitHub (SSO), sửa TC trên web kèm `tm sync pull`. **Jira / Xray, Sprint, story point, time tracking: bỏ khỏi lộ trình** (người dùng chốt), chỉ làm lại nếu người dùng yêu cầu |
 
 Lý do của thứ tự:
 
@@ -733,7 +733,7 @@ Lý do của thứ tự:
 | 5 | Một người có được giữ **nhiều vai trò** trong một project không (ví dụ QA kiêm BA) | **Có**, quyền cộng dồn; hợp team nhỏ, spatie/laravel-permission hỗ trợ sẵn |
 | 6 | Admin có tự động là thành viên mọi project không (hiện trong danh sách giao việc, `@mention`) | **Không.** Admin vào được mọi project nhưng chỉ hiện trong danh sách giao việc khi được thêm làm thành viên |
 | 7 | Thông báo khi được giao, bị `@mention`: trong app hay cả email | **Trong app trước** (giai đoạn 3). Email ở giai đoạn 7, mỗi người tự bật / tắt |
-| 8 | Story point, time tracking | **Chưa làm**. Xét lại cùng sprint ở giai đoạn 7 |
+| 8 | Story point, time tracking, Sprint | **Không làm** (người dùng chốt 23-12-2026). Việc chủ yếu do AI làm: ước lượng điểm, velocity, ghi giờ tay ít giá trị; thời gian thật đã tự ghi ở lần chạy test, job của agent, Chat AI. Kế hoạch theo đợt dùng mốc release |
 | 9 | Bug có bộ trạng thái riêng (New, Reopened, Won't fix…) hay dùng chung | **Dùng chung** bộ 6 trạng thái; kết luận xử lý ghi ở `bug_details.resolution` (fixed, won't fix, duplicate, cannot reproduce). Ánh xạ khi nhập: 🔴 Đang mở → To Do, 🟡 Chờ retest → Testing, đã đóng → Done |
 | 10 | Epic khi nhập từ repo skills (repo không có mã Epic) | Không tự tạo. Story nhập vào chưa thuộc Epic nào; người dùng gom Epic trên web |
 | 11 | Thư viện đọc / ghi Excel (thêm công nghệ mới vào stack) | **Đã dùng** (21-12-2026) `openspout/openspout`: nhẹ, đọc theo dòng, hợp shared hosting. Phương án khác: `phpoffice/phpspreadsheet` (nặng hơn, nhiều tính năng hơn) |
