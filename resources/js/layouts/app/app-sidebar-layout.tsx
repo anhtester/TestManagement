@@ -59,16 +59,18 @@ export default function AppSidebarLayout({
                 data-fullscreen={full ? '' : undefined}
             >
                 {full ? (
+                    // chỉ một nút icon nhỏ ở góc, không chiếm chỗ nội dung (người dùng yêu cầu 22-12-2026)
                     <Button
                         variant="outline"
-                        size="sm"
+                        size="icon-sm"
                         className="fullscreen-exit"
-                        data-tip="Shift+Z · Esc"
+                        aria-label={t('nav.fullscreen_exit')}
+                        data-tip={`${t('nav.fullscreen_exit')} · Shift+Z · Esc`}
+                        aria-keyshortcuts="Shift+Z Escape"
                         data-test="fullscreen-exit"
                         onClick={toggle}
                     >
                         <Minimize2 />
-                        {t('nav.fullscreen_exit')}
                     </Button>
                 ) : (
                     <AppSidebarHeader

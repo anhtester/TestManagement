@@ -1160,6 +1160,10 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 .editor__sep { width: 1px; height: 20px; margin: 0 3px; background: var(--border); }
 .editor__table { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--border); }
 .editor__body { max-height: 60vh; overflow-y: auto; }
+/* Khung có thanh cuộn riêng: cuộn tới cuối thì dừng ở đó, không đẩy trang hay cột bên cạnh cuộn theo
+   (người dùng báo 22-12-2026: cuộn hết cột chi tiết thì cột danh sách bị cuộn theo). Rê chuột vào đâu chỉ chỗ đó cuộn. */
+.split__tree, .split__detail, .doc-toc, .token__list, .dropdown__list, .palette__list, .colmenu, .notices, .run__list, .pick-list, .runlog,
+.editor__body, .editor__raw, [class*="overflow-y-auto"], [class*="overflow-auto"] { overscroll-behavior: contain; }
 .editor__content { padding: 12px 14px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor__content:focus-visible { box-shadow: none; }
 .editor__content .is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--muted); pointer-events: none; }
@@ -1219,5 +1223,5 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 .bulk-bar { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--accent-line); border-radius: var(--radius-md); background: var(--accent-bg); }
 
 /* Toàn màn hình (Shift+Z): không có thanh trên cùng, nút thoát nổi ở góc phải */
-.fullscreen-exit { position: fixed; top: var(--space-3); right: var(--space-4); z-index: 40; background: var(--surface); }
-[data-fullscreen] { padding-top: var(--space-12); }
+.fullscreen-exit { position: fixed; top: var(--space-2); right: var(--space-2); z-index: 40; background: var(--surface); }
+[data-fullscreen] { padding-top: var(--space-6); }
