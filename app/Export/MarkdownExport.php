@@ -19,10 +19,6 @@ class MarkdownExport
 {
     private const PLATFORM = ['web' => 'Web', 'mobile' => 'Mobile', 'api' => 'API'];
 
-    private const LEVEL = ['high' => '🔴', 'elevated' => '🟠', 'medium' => '🟡', 'low' => '🟢'];
-
-    private const NOTE_STATUS = ['open' => '❓', 'answered' => '✅', 'skipped' => '⏭️'];
-
     public function __construct(private readonly Project $project) {}
 
     /**
@@ -170,20 +166,14 @@ class MarkdownExport
     private function notes(Module $module): array
     {
         $notes = ModuleNote::query()->where('module_id', $module->id)->orderByRaw('length(code)')->orderBy('code')->get()->groupBy('kind');
-        $dash = fn (?string $text): string => $text ?? '—';
         $lines = [];
 
         if ($ambiguities = $notes->get('ambiguity')) {
-            array_push($lines, '## Ambiguities', '', ...$this->table(TableDocument::AMBIGUITY_ALL_COLUMNS, $ambiguities->map(fn (ModuleNote $n) => [
-                $n->code, $dash($n->title), $dash($n->impact), self::LEVEL[$n->level->value ?? ''] ?? '—', $dash($n->assumption),
-                trim((self::NOTE_STATUS[$n->status->value ?? ''] ?? '❓').' '.$n->status_note), $dash($n->conclusion),
-            ])->all()), ...['']);
+            array_push($lines, '## Ambiguities', '', ...$this->table(TableDocument::AMBIGUITY_ALL_COLUMNS, $ambiguities->map(fn (ModuleNote $n) => Cells::ambiguity($n))->all()), ...['']);
         }
 
         if ($risks = $notes->get('risk')) {
-            array_push($lines, '## Risks', '', ...$this->table(TableDocument::RISK_COLUMNS, $risks->map(fn (ModuleNote $n) => [
-                $n->code, $dash($n->title), $dash($n->description), $dash($n->mitigation),
-            ])->all()), ...['']);
+            array_push($lines, '## Risks', '', ...$this->table(TableDocument::RISK_COLUMNS, $risks->map(Cells::risk(...))->all()), ...['']);
         }
 
         return $lines;

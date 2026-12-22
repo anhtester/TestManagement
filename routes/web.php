@@ -214,6 +214,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects/{project}/requirements/export', [RequirementController::class, 'export'])->middleware('throttle:20,1')->name('projects.requirements.export');
     Route::get('projects/{project}/test-cases/export', [TestCaseController::class, 'export'])->middleware('throttle:20,1')->name('projects.test-cases.export');
     Route::get('projects/{project}/requirements/ambiguities', [NoteController::class, 'ambiguities'])->name('projects.ambiguities.index');
+    Route::get('projects/{project}/requirements/ambiguities/export', [NoteController::class, 'export'])->defaults('kind', 'ambiguity')->middleware('throttle:20,1')->name('projects.ambiguities.export');
+    Route::get('projects/{project}/requirements/risks/export', [NoteController::class, 'export'])->defaults('kind', 'risk')->middleware('throttle:20,1')->name('projects.risks.export');
     Route::get('projects/{project}/requirements/risks', [NoteController::class, 'risks'])->name('projects.risks.index');
     Route::get('projects/{project}/requirements/changes', [NoteController::class, 'changes'])->name('projects.changes.index');
     Route::prefix('projects/{project}/requirements/change-requests')->name('projects.change-requests.')->group(function () {

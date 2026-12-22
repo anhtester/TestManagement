@@ -136,6 +136,22 @@ class ExportTest extends TestCase
         $this->get('/projects/CRM/audit?event=exported')->assertOk()->assertInertia(fn ($p) => $p->has('logs.data', 6)); // thêm hai lượt xuất CSV, Markdown để kiểm cột trạng thái
     }
 
+    /** AMB, RISK ra Excel, CSV: mức độ, trạng thái ghi bằng chữ, nhập lại không đổi gì */
+    public function test_ambiguities_and_risks_export_to_excel_and_come_back_unchanged()
+    {
+        $excel = $this->files($this->get('/projects/CRM/requirements/ambiguities/export?format=xlsx'));
+        $this->assertSame(['ambiguities_crm.xlsx'], array_keys($excel));
+        $this->assertSame(['created' => 0, 'updated' => 0, 'unchanged' => 1, 'blocked' => 0], $this->totals($excel));
+
+        $risks = $this->files($this->get('/projects/CRM/requirements/risks/export?format=xlsx'));
+        $this->assertSame(1, $this->totals($risks)['unchanged']);
+
+        $csv = $this->get('/projects/CRM/requirements/ambiguities/export?format=csv')->streamedContent();
+        $this->assertStringContainsString('AMB-LOGIN-01,"Khoá sau mấy lần?",—,Elevated,—,"Answered Đã trả lời 19-09-2026","5 | 10"', $csv);
+        $this->assertStringContainsString('RISK-LOGIN-01', $this->get('/projects/CRM/requirements/risks/export?format=csv')->streamedContent());
+        $this->get('/projects/CRM/requirements/risks/export?format=md')->assertSessionHasErrors('format');
+    }
+
     public function test_export_follows_filters_and_permission()
     {
         $csv = $this->files($this->get('/projects/CRM/test-cases/export?format=csv&platform=web&q=TC_002'))['test_cases_crm.csv'];

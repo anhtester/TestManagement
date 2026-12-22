@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Enums\NoteLevel;
 use App\Enums\NoteStatus;
+use App\Export\AssetExporter;
 use App\Http\Controllers\Controller;
 use App\Ingest\Payload;
 use App\Models\Module;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * Ba mục đi kèm requirement (docs/PLAN.md mục 4, hạng mục 2): điểm chưa rõ (AMB), rủi ro (RISK), nhật ký thay đổi.
@@ -31,6 +33,19 @@ class NoteController extends Controller
     public function risks(Request $request, Project $project): Response
     {
         return $this->notes($request, $project, 'risk');
+    }
+
+    /** Xuất AMB hoặc RISK đang lọc ra Excel, CSV */
+    public function export(Request $request, Project $project, string $kind): HttpResponse
+    {
+        $this->authorize('viewRequirements', $project);
+        $format = $request->validate(['format' => ['required', Rule::in(['xlsx', 'csv'])]])['format'];
+        $filters = $this->filters($request, [
+            'status' => ['nullable', Rule::enum(NoteStatus::class)],
+            'level' => ['nullable', Rule::enum(NoteLevel::class)],
+        ]);
+
+        return (new AssetExporter($project))->notes($kind, $filters, $format);
     }
 
     public function changes(Request $request, Project $project): Response

@@ -45,7 +45,8 @@ class ExcelDocument extends TableDocument
     }
 
     /**
-     * Dòng đầu có chữ là tên cột. Sheet không có cột TC ID hay REQ ID (ví dụ sheet hướng dẫn) thì bỏ qua.
+     * Dòng đầu có chữ là tên cột. Sheet không phải bảng test case, requirement, AMB, RISK (ví dụ sheet hướng dẫn) thì bỏ qua.
+     * Bỏ qua vẫn đọc hết sheet: dừng giữa chừng thì thư viện còn giữ file, Windows không xoá được file tạm (lỗi 500).
      *
      * @param  iterable<int, Row>  $rows
      * @return array{line: int, headers: list<string>, headings: array<int, string>, rows: list<array{line: int, cells: array<string, string>, error: string|null, repaired: bool}>}|null
@@ -53,8 +54,13 @@ class ExcelDocument extends TableDocument
     private function table(iterable $rows, string $sheet): ?array
     {
         $table = null;
+        $skip = false;
 
         foreach ($rows as $number => $row) {
+            if ($skip) {
+                continue;
+            }
+
             $cells = [];
 
             foreach ($row->cells as $i => $cell) {
@@ -72,8 +78,13 @@ class ExcelDocument extends TableDocument
             if ($table === null) {
                 $headers = array_map(MarkdownTables::plain(...), array_values(array_filter($values, fn ($v) => $v !== '')));
 
-                if (array_intersect(['TC ID', 'REQ ID'], $headers) === []) {
-                    return null;
+                // AMB, RISK xuất từ hệ thống: cột Mã kèm Câu hỏi hoặc Rủi ro
+                $notes = in_array('Mã', $headers, true) && array_intersect(['Câu hỏi', 'Rủi ro'], $headers) !== [];
+
+                if (array_intersect(['TC ID', 'REQ ID'], $headers) === [] && ! $notes) {
+                    $skip = true;
+
+                    continue;
                 }
 
                 $table = ['line' => (int) $number, 'headers' => $headers, 'headings' => [], 'rows' => []];
@@ -97,7 +108,7 @@ class ExcelDocument extends TableDocument
             ];
         }
 
-        return $table;
+        return $skip ? null : $table;
     }
 
     private static function text(Cell $cell): string

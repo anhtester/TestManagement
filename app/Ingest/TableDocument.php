@@ -293,7 +293,8 @@ abstract class TableDocument extends Document
     private function ambiguity(array $c, ?string &$error): array
     {
         $level = self::text($c['Mức độ']);
-        $status = trim((string) preg_replace('/[❓✅⏭]\x{FE0F}?/u', '', MarkdownTables::plain($c['Trạng thái'] ?? '')));
+        // ô Trạng thái = ký hiệu (Markdown) hoặc chữ (Excel) + ghi chú; ghi chú là phần còn lại
+        $status = trim((string) preg_replace(['/[❓✅⏭]\x{FE0F}?/u', '/^\s*(open|answered|skipped)\b/iu'], '', MarkdownTables::plain($c['Trạng thái'] ?? '')));
 
         return [
             'impact' => self::text($c['Nguy cơ']),

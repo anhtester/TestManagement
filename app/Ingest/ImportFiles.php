@@ -97,7 +97,10 @@ class ImportFiles
 
             return new ExcelDocument(str_replace('\\', '/', $file['path']), $path, isset($file['platform']) ? Platform::from($file['platform']) : null);
         } finally {
-            unlink($path);
+            // Windows: file còn bị giữ thì xoá sau khi xử lý xong yêu cầu, không làm hỏng cả lần nhập
+            if (! @unlink($path)) {
+                register_shutdown_function(fn () => @unlink($path));
+            }
         }
     }
 

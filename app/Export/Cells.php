@@ -2,6 +2,8 @@
 
 namespace App\Export;
 
+use App\Enums\NoteStatus;
+use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use BackedEnum;
@@ -9,6 +11,11 @@ use BackedEnum;
 /** Nội dung từng ô theo đúng thứ tự cột của file repo skills (TableDocument::*_COLUMNS), dùng chung cho Markdown, Excel, CSV. */
 class Cells
 {
+    /** Ký hiệu trong file Markdown của repo skills */
+    public const LEVEL = ['high' => '🔴', 'elevated' => '🟠', 'medium' => '🟡', 'low' => '🟢'];
+
+    public const NOTE_STATUS = ['open' => '❓', 'answered' => '✅', 'skipped' => '⏭️'];
+
     /** @return list<string> */
     public static function testCase(TestCase $t): array
     {
@@ -31,6 +38,32 @@ class Cells
             $r->req_id, (string) $r->title, (string) $r->description, (string) $r->acceptance_criteria,
             $text ? ucfirst($r->status->value) : $r->status->emoji(), $r->status_note ?? '—', (string) $r->source,
         ];
+    }
+
+    /**
+     * Một dòng AMB theo cột TableDocument::AMBIGUITY_ALL_COLUMNS. text: Excel, CSV ghi mức độ, trạng thái bằng chữ.
+     *
+     * @return list<string>
+     */
+    public static function ambiguity(ModuleNote $n, bool $text = false): array
+    {
+        $dash = fn (?string $value): string => $value ?? '—';
+        $level = $n->level === null ? '—' : ($text ? ucfirst($n->level->value) : self::LEVEL[$n->level->value]);
+        $status = $text ? ucfirst(($n->status ?? NoteStatus::Open)->value) : self::NOTE_STATUS[($n->status ?? NoteStatus::Open)->value];
+
+        return [$n->code, $dash($n->title), $dash($n->impact), $level, $dash($n->assumption), trim($status.' '.$n->status_note), $dash($n->conclusion)];
+    }
+
+    /**
+     * Một dòng RISK theo cột TableDocument::RISK_COLUMNS
+     *
+     * @return list<string>
+     */
+    public static function risk(ModuleNote $n): array
+    {
+        $dash = fn (?string $value): string => $value ?? '—';
+
+        return [$n->code, $dash($n->title), $dash($n->description), $dash($n->mitigation)];
     }
 
     /** high → High */

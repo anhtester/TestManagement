@@ -172,6 +172,8 @@ export default function Notes({
                     project={project.code}
                     template="requirements"
                     canImport={can.import}
+                    exportable
+                    exportFormats={['xlsx', 'csv']}
                     create={
                         can.editRequirements && (
                             <CreateAssetButton

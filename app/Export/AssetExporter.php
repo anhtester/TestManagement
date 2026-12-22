@@ -3,9 +3,11 @@
 namespace App\Export;
 
 use App\Ingest\TableDocument;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
+use App\Queries\NoteQuery;
 use App\Queries\RequirementQuery;
 use App\Queries\TestCaseQuery;
 use App\Support\Csv;
@@ -73,6 +75,35 @@ class AssetExporter
         $whole = array_filter($filters, fn ($value, $key) => $value !== '' && $key !== 'module', ARRAY_FILTER_USE_BOTH) === [];
 
         return $this->download((new MarkdownExport($this->project))->requirements($requirements, $whole, $module === '' ? null : $module), "requirements_{$code}");
+    }
+
+    /**
+     * AMB, RISK đang lọc ra Excel hoặc CSV (đợt 2). Mức độ, trạng thái ghi bằng chữ; nhập lại hiểu cả chữ lẫn ký hiệu.
+     * Markdown của AMB, RISK đi cùng file requirement của module (nút Xuất ở trang Requirement).
+     *
+     * @param  array<string, string>  $filters
+     */
+    public function notes(string $kind, array $filters, string $format): Response
+    {
+        $ids = NoteQuery::page(new Request, $this->project, $kind, $filters, PHP_INT_MAX)->items();
+        $notes = [];
+
+        foreach (array_chunk($ids, 500) as $chunk) {
+            foreach (ModuleNote::query()->whereIn('id', $chunk)->get() as $note) {
+                $notes[$note->id] = $note;
+            }
+        }
+
+        // giữ đúng thứ tự của danh sách
+        $rows = collect($ids)->map(fn (int $id) => $notes[$id] ?? null)->filter()->values();
+        $code = strtolower($this->project->code);
+        [$name, $sheet, $columns] = $kind === 'risk' ? ['risks', 'Risks', TableDocument::RISK_COLUMNS] : ['ambiguities', 'Ambiguities', TableDocument::AMBIGUITY_ALL_COLUMNS];
+        $cells = fn (ModuleNote $n): array => $kind === 'risk' ? Cells::risk($n) : Cells::ambiguity($n, text: true);
+        $this->log('requirement', $format, $rows->count(), [...$filters, 'kind' => $kind]);
+
+        return $format === 'csv'
+            ? Csv::download("{$name}_{$code}.csv", $columns, $rows->map(fn (ModuleNote $n) => ExcelFile::lines($cells($n))))
+            : $this->download(["{$name}_{$code}.xlsx" => ExcelFile::content($sheet, $columns, $rows->map($cells))], '');
     }
 
     /**

@@ -83,6 +83,7 @@ export default function AssetBrowser<T extends Row>({
     template,
     canImport,
     exportable = false,
+    exportFormats,
     create,
     bulk,
 }: {
@@ -111,8 +112,10 @@ export default function AssetBrowser<T extends Row>({
     project: string;
     template: TemplateKind;
     canImport: boolean;
-    /** Có nút Xuất (requirement, test case) */
+    /** Có nút Xuất (requirement, test case, AMB, RISK) */
     exportable?: boolean;
+    /** Định dạng có thể xuất; mặc định Markdown, Excel, CSV */
+    exportFormats?: ('md' | 'xlsx' | 'csv')[];
     /** Nút tạo mục mới ngay trên web: cạnh nút Xuất, và trong khung trống */
     create?: ReactNode;
     /**
@@ -395,6 +398,7 @@ export default function AssetBrowser<T extends Row>({
                                         url={url}
                                         filters={filters}
                                         secondary={!!create}
+                                        formats={exportFormats}
                                     />
                                 )}
                                 {create}
