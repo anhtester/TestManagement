@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import TipLayer from '@/components/tip-layer';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { installPreferencesSync } from '@/hooks/use-preferences';
@@ -26,6 +27,7 @@ void createInertiaApp({
             <TooltipProvider delayDuration={0}>
                 {app}
                 <Toaster />
+                <TipLayer />
             </TooltipProvider>
         );
     },

@@ -634,6 +634,9 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 [data-tip][data-tip-end]:is(:hover, :focus-visible)::after { left: auto; right: 0; transform: none; animation: none; } /* nút sát mép phải */
 [data-tip][data-tip-below]:is(:hover, :focus-visible)::after { bottom: auto; top: calc(100% + 8px); }       /* nút sát mép trên */
 @keyframes tm-tip { from { opacity: 0; } }
+/* App: tooltip vẽ nổi trên cùng bằng components/tip-layer.tsx để khung có overflow không cắt mất; tắt bản ::after */
+[data-tip-layer] [data-tip]::after { content: none !important; }
+.tip-layer { position: fixed; z-index: 80; width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 8px; background: var(--slate-2); color: #FFFFFF; font: var(--fw-medium) var(--fs-body)/1.4 var(--font-sans); text-align: center; white-space: normal; pointer-events: none; animation: tm-tip .12s ease; }
 
 /* ---------- Đang tải ---------- */
 .spinner { width: 18px; height: 18px; flex: none; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tm-spin .7s linear infinite; }
