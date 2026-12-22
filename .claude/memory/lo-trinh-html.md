@@ -14,3 +14,5 @@ Người dùng yêu cầu ngày 20-12-2026: có trang HTML liệt kê tiến đ�
 **Ngày 21-12-2026 người dùng dặn: xong giai đoạn nào thì mở lại `docs/roadmap.html` cho xem đúng chỗ giai đoạn đó**, và luôn cập nhật giai đoạn vào trang này.
 
 Hai việc là Claude tự xếp giai đoạn, plan chưa xếp (ghi "Tạm xếp" trên trang): gói cài đặt cPanel và sao lưu, đang đặt ở giai đoạn 1. Xem [[co-chu-trang-html]].
+
+**Kế hoạch mới phải vào lộ trình ngay** (người dùng hỏi 22-12-2026: "Các đợt này bạn có ghi vào roadmap không" — lúc đó kế hoạch đợt 1–5 lập bằng Fable chỉ nằm trong cuộc trò chuyện). Lập kế hoạch xong là thêm từng việc vào `ITEMS` (s:'todo', ghi số đợt trong `n`) trước khi bắt tay làm, để máy khác mở repo vẫn thấy việc còn lại.
