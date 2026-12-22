@@ -11,6 +11,7 @@ use App\Models\Module;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestRun;
+use App\Models\WorkItem;
 use App\Planning\ExitCriteria;
 use App\Reports\ReleaseReport;
 use App\TestRuns\TestRunService;
@@ -114,6 +115,7 @@ class MilestoneController extends PlanController
                 'date' => ($r->started_at ?? $r->created_at)?->toIso8601String(), 'stats' => $stats[$r->id],
             ]),
             'automation' => $this->automation($project, $m),
+            'tickets' => $this->tickets($project, $m),
             'decide' => $request->user()->can('decideRelease', $project),
         ]);
     }
@@ -128,6 +130,25 @@ class MilestoneController extends PlanController
             'key' => "{$project->code}-A{$r->number}", 'name' => $r->name, 'date' => $r->started_at->toIso8601String(),
             'has_report' => $r->report_path !== null, 'stats' => $stats[$r->id],
         ])->all());
+    }
+
+    /**
+     * Ticket gắn mốc này: việc còn mở lên trước, bug trước việc khác.
+     *
+     * @return array<string, mixed>
+     */
+    private function tickets(Project $project, Milestone $m): array
+    {
+        $all = WorkItem::query()->where('project_id', $project->id)->where('milestone_id', $m->id);
+
+        return [
+            'total' => (clone $all)->count(), 'open' => (clone $all)->open()->count(),
+            'items' => (clone $all)->open()->with(['project', 'bug', 'assignee'])->orderByRaw("case when type = 'bug' then 0 else 1 end")->orderBy('sort_order')->limit(20)->get()
+                ->map(fn (WorkItem $w) => [
+                    'number' => $w->number, 'key' => "{$project->code}-{$w->number}", 'type' => $w->type->value, 'title' => $w->title,
+                    'status' => $w->status, 'status_info' => $w->statuses()->info($w->status), 'severity' => $w->bug?->severity?->value, 'assignee' => $w->assignee?->name,
+                ])->all(),
+        ];
     }
 
     /** Duyệt ngoại lệ cho một tiêu chí chưa đạt, hoặc chấm tiêu chí riêng của dự án */

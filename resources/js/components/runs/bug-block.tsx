@@ -1,11 +1,18 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { BadgeCheck, FlaskConical, Pencil, TriangleAlert } from 'lucide-react';
+import {
+    BadgeCheck,
+    Ban,
+    FlaskConical,
+    Pencil,
+    TriangleAlert,
+} from 'lucide-react';
 import { useState } from 'react';
 import { assetUrl, Fact } from '@/components/asset-browser';
 import { PlatformLabel } from '@/components/asset-pills';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
+import ReasonDialog from '@/components/reason-dialog';
 import { RetestDialog } from '@/components/runs/bug-forms';
 import { SeverityDot } from '@/components/runs/pills';
 import { AttachmentList } from '@/components/tickets/attachments';
@@ -160,6 +167,7 @@ export default function BugBlock({
     const t = useT();
     const locale = useLocale();
     const [editing, setEditing] = useState(false);
+    const [rejecting, setRejecting] = useState(false);
     const url = ticketUrl(project, ticket.number);
     const edit = ticket.can.edit;
     const save = (data: Record<string, string | number | null>) =>
@@ -171,6 +179,18 @@ export default function BugBlock({
                 <div className="callout callout-amber">
                     <TriangleAlert className="i" aria-hidden="true" />
                     <span className="flex-1">{t('bugs.unconfirmed_help')}</span>
+                    {bug.can_reject && (
+                        <Button
+                            variant="neutral"
+                            size="sm"
+                            className="flex-none"
+                            data-test="reject-bug"
+                            onClick={() => setRejecting(true)}
+                        >
+                            <Ban />
+                            {t('bugs.reject')}
+                        </Button>
+                    )}
                     {edit && (
                         <Button
                             variant="success"
@@ -190,6 +210,18 @@ export default function BugBlock({
                         </Button>
                     )}
                 </div>
+            )}
+            {rejecting && (
+                <ReasonDialog
+                    title={t('bugs.reject_title')}
+                    description={t('bugs.reject_help')}
+                    label={t('bugs.reject_reason')}
+                    confirm={t('bugs.reject')}
+                    field="reason"
+                    required
+                    url={`${url}/reject`}
+                    onClose={() => setRejecting(false)}
+                />
             )}
             <section className="grid gap-5" data-test="bug">
                 <div className="flex flex-wrap items-center justify-between gap-3">

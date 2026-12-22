@@ -2,12 +2,14 @@
 
 namespace App\WorkItems;
 
+use App\Enums\Resolution;
 use App\Enums\RetestResult;
 use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\BugDetail;
 use App\Models\BugRetest;
 use App\Models\Label;
+use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestResult;
@@ -26,7 +28,7 @@ use Illuminate\Validation\ValidationException;
 class WorkItemService
 {
     /** Trường sửa được; labels là danh sách id nhãn */
-    public const FIELDS = ['title', 'description', 'status', 'priority', 'parent_id', 'module_id', 'assignee_id', 'due_date', 'labels'];
+    public const FIELDS = ['title', 'description', 'status', 'priority', 'parent_id', 'module_id', 'milestone_id', 'assignee_id', 'due_date', 'labels'];
 
     /** Trường thêm của ticket Bug, lưu ở bug_details. test_run_id suy ra từ test_result_id nên không gửi riêng. */
     public const BUG_FIELDS = ['severity', 'resolution', 'test_case_id', 'test_result_id', 'platform', 'environment', 'build', 'steps', 'expected', 'actual', 'found_on'];
@@ -61,11 +63,16 @@ class WorkItemService
             $moduleId = $data['module_id'] ?? $parent->module_id
                 ?? (isset($bug['test_case_id']) ? TestCase::query()->whereKey($bug['test_case_id'])->value('module_id') : null);
 
+            // bug tìm thấy trong lần chạy của một mốc release thì thuộc luôn mốc đó
+            if (isset($bug['test_result_id']) && ! array_key_exists('milestone_id', $data)) {
+                $data['milestone_id'] = TestResult::query()->with('run')->whereKey($bug['test_result_id'])->first()?->run->milestone_id;
+            }
+
             $number = self::nextNumber($project->id);
             $statuses = Statuses::for($project);
             $status = isset($data['status']) ? $this->status($statuses, (string) $data['status']) : $statuses->initial();
             $item = new WorkItem([
-                ...array_intersect_key($data, array_flip(['title', 'description', 'priority', 'assignee_id', 'due_date'])),
+                ...array_intersect_key($data, array_flip(['title', 'description', 'priority', 'assignee_id', 'due_date', 'milestone_id'])),
                 ...$origin,
                 'project_id' => $project->id, 'number' => $number, 'type' => $type, 'status' => $status,
                 'parent_id' => $parent?->id, 'module_id' => $moduleId,
@@ -312,7 +319,7 @@ class WorkItemService
         return [
             'title' => $item->title, 'description' => $item->description,
             'status' => $item->status, 'priority' => $item->priority?->value,
-            'parent_id' => $item->parent_id, 'module_id' => $item->module_id, 'assignee_id' => $item->assignee_id,
+            'parent_id' => $item->parent_id, 'module_id' => $item->module_id, 'milestone_id' => $item->milestone_id, 'assignee_id' => $item->assignee_id,
             'due_date' => $item->due_date?->format('Y-m-d'),
             'labels' => $item->labels()->pluck('labels.id')->map(fn ($id): int => (int) $id)->sort()->values()->all(),
             ...($item->type === WorkItemType::Bug ? self::bugValues($item->bug) : []),
@@ -337,6 +344,15 @@ class WorkItemService
         DB::transaction(function () use ($item, $user): void {
             BugDetail::query()->updateOrCreate(['work_item_id' => $item->id], ['confirmed_by' => $user->id, 'confirmed_at' => now()]);
             $this->log($item, $user, 'bug_confirmed', []);
+        });
+    }
+
+    /** Người đã xem bug và thấy không phải lỗi: đóng với kết luận "Không phải lỗi", lý do ghi thành comment để AI và người mở đọc được */
+    public function rejectBug(WorkItem $item, User $user, string $reason): void
+    {
+        DB::transaction(function () use ($item, $user, $reason): void {
+            $this->comment($item, $user, $reason);
+            $this->update($item, $user, ['status' => $item->statuses()->closed(), 'resolution' => Resolution::NotABug->value]);
         });
     }
 
@@ -484,6 +500,10 @@ class WorkItemService
 
         if (($data['module_id'] ?? null) !== null && ! $project->modules()->whereKey($data['module_id'])->exists()) {
             $errors['module_id'] = __('tickets.error.module');
+        }
+
+        if (($data['milestone_id'] ?? null) !== null && ! Milestone::query()->where('project_id', $project->id)->whereKey($data['milestone_id'])->exists()) {
+            $errors['milestone_id'] = __('tickets.error.milestone');
         }
 
         $labels = array_unique($data['labels'] ?? []);

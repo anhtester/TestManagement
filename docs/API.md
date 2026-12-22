@@ -30,7 +30,7 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | `GET /projects/{mã}/modules` | Module kèm số requirement, test case, và `next`: mã REQ, TC, AMB, RISK kế tiếp (tính cả mục đã xoá, không bao giờ cấp lại). Trước khi sinh mã mới trong repo, lấy số lớn hơn giữa `next` và danh mục `README.md` | |
 | `GET /projects/{mã}/stories` | User Story | |
 | `GET /projects/{mã}/ticket-options` | Cột Kanban, thành viên, nhãn dùng được cho ticket | |
-| `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, id thành viên), `epic` (số của Epic, `none`), `label` (id nhãn), `module`, `severity`, `confirm=waiting` (bug do AI mở, chưa ai xác nhận). Các id lấy ở `ticket-options` |
+| `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, id thành viên), `epic` (số của Epic, `none`), `label` (id nhãn), `module`, `severity`, `confirm=waiting` (bug do AI mở, chưa ai xác nhận), `milestone` (slug mốc release, `none`), `state` (`open`, `closed`), `tc_id` (bug của một test case). Các id lấy ở `ticket-options` |
 | `GET /projects/{mã}/work-items/{CRM-12}` | Một ticket kèm ticket con, liên kết, comment | |
 | `GET /projects/{mã}/runs` | Lần chạy, mới nhất trước, kèm số lượng từng kết quả | `q`, `platform`, `status` (`open`, `done`), `module` |
 | `GET /projects/{mã}/runs/{CRM-R12}` | Một lần chạy kèm kết quả từng test case | |
@@ -278,7 +278,7 @@ Kết quả từng test đọc từ `allure-results`; còn report đầy đủ (
 
 ## Bug
 
-Bug là ticket `type: "bug"`, tạo bằng `POST /projects/{mã}/work-items` với các trường thêm: `severity` (`critical`, `major`, `minor`, `trivial`), `tc_id`, `run`, `platform`, `environment`, `build`, `steps`, `expected`, `actual`, `found_on`. Sửa bằng `PATCH`, thêm được `resolution` (`fixed`, `wont_fix`, `duplicate`, `cannot_reproduce`).
+Bug là ticket `type: "bug"`, tạo bằng `POST /projects/{mã}/work-items` với các trường thêm: `severity` (`critical`, `major`, `minor`, `trivial`), `tc_id`, `run`, `platform`, `environment`, `build`, `steps`, `expected`, `actual`, `found_on`. Sửa bằng `PATCH`, thêm được `resolution` (`fixed`, `wont_fix`, `duplicate`, `cannot_reproduce`, `not_a_bug`).
 
 `POST /projects/{mã}/work-items/{CRM-12}/retests` ghi retest: `{"result": "fixed", "build": "1.2", "run": "CRM-R13"}`. `result`: `fixed` đóng bug, `not_fixed` và `partial` đưa về To Do, `cannot_verify` giữ nguyên.
 
@@ -400,6 +400,8 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
       "round": "V1",
       "is_deprecated": false,
       "review_status": "approved",
+      "review_note": null,
+      "approved_version": 3,
       "version": 3,
       "updated_at": "2026-12-21T09:30:00+00:00"
     }
@@ -408,7 +410,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
 }
 ```
 
-`GET …/test-cases/{TC ID}` trả một mục như trên trong `data`. `review_status`: `draft`, `in_review`, `approved`.
+`GET …/test-cases/{TC ID}` trả một mục như trên trong `data`. `review_status`: `draft`, `in_review`, `approved`. Nội dung của test case đã duyệt mà đổi thì tự về `in_review`; `approved_version` là phiên bản được duyệt gần nhất, `review_note` là lý do người duyệt trả về.
 
 ### `GET /projects/{mã}/ambiguities`
 
@@ -425,6 +427,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
       "status": "open",
       "status_note": null,
       "conclusion": null,
+      "assignee": "BA Demo",
       "version": 1,
       "updated_at": "2026-12-21T09:30:00+00:00"
     }
@@ -508,6 +511,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
       "module": "LOGIN",
       "assignee": "Dev Demo",
       "due_date": "2026-12-31",
+      "milestone": "release-1-0",
       "labels": ["Backend"],
       "updated_at": "2026-12-21T09:30:00+00:00"
     }
@@ -535,6 +539,7 @@ Danh sách ticket mặc định 100 mục mỗi trang, các danh sách khác 50.
     "module": "LOGIN",
     "assignee": "Dev Demo",
     "due_date": "2026-12-31",
+    "milestone": "release-1-0",
     "labels": ["Backend"],
     "updated_at": "2026-12-21T09:30:00+00:00",
     "description": "…",
@@ -555,6 +560,7 @@ Danh sách ticket mặc định 100 mục mỗi trang, các danh sách khác 50.
       "retests": [{ "date": "2026-12-21", "result": "not_fixed", "build": "1.2", "note": null, "agent": null }]
     },
     "reporter": "QA Demo",
+    "attachments": ["man-hinh-trang.png"],
     "children": [],
     "links": [{ "type": "relates", "key": "CRM-9" }],
     "comments": [{ "author": "QA Demo", "agent": "claude-code", "body": "…", "created_at": "2026-12-21T09:30:00+00:00" }],

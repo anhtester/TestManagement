@@ -14,6 +14,7 @@ export const RESOLUTIONS = [
     'wont_fix',
     'duplicate',
     'cannot_reproduce',
+    'not_a_bug',
 ] as const;
 export const RETEST_RESULTS = [
     'fixed',
@@ -147,6 +148,7 @@ export type BugInfo = {
     confirmed_by: string | null;
     confirmed_at: string | null;
     can_retest: boolean;
+    can_reject: boolean;
     can_resolve: boolean;
     retests: {
         id: number;

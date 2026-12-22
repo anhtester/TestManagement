@@ -56,6 +56,8 @@ export default function TicketToolbar({
         'epic',
         'label',
         'module',
+        'milestone',
+        ...(showStatus ? ['state'] : []),
         'severity',
         'confirm',
     ];
@@ -294,6 +296,34 @@ export default function TicketToolbar({
                     }))}
                     onChange={(module) => apply({ module })}
                 />
+                {context.milestones.length > 0 && (
+                    <FilterSelect
+                        id="f-milestone"
+                        searchable
+                        label={t('audit.field.milestone_id')}
+                        value={filters.milestone}
+                        options={[
+                            { value: 'none', label: t('tickets.no_milestone') },
+                            ...context.milestones.map((m) => ({
+                                value: m.slug,
+                                label: m.name,
+                            })),
+                        ]}
+                        onChange={(milestone) => apply({ milestone })}
+                    />
+                )}
+                {showStatus && (
+                    <FilterSelect
+                        id="f-state"
+                        label={t('tickets.state')}
+                        value={filters.state}
+                        options={['open', 'closed'].map((value) => ({
+                            value,
+                            label: t(`tickets.state.${value}`),
+                        }))}
+                        onChange={(state) => apply({ state })}
+                    />
+                )}
                 <FilterSelect
                     id="f-severity"
                     label="Severity"

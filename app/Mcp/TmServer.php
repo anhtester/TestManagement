@@ -38,6 +38,7 @@ use App\Mcp\Tools\SearchTestcases;
 use App\Mcp\Tools\SearchWorkItems;
 use App\Mcp\Tools\TrashItems;
 use App\Mcp\Tools\UpdateWorkItem;
+use App\Mcp\Tools\ViewAttachment;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
@@ -70,7 +71,7 @@ class TmServer extends Server
     public int $defaultPaginationLength = 50; // đủ cho mọi công cụ trong một trang
 
     protected array $tools = [
-        ListModules::class, ListStories::class, SearchWorkItems::class, GetWorkItem::class,
+        ListModules::class, ListStories::class, SearchWorkItems::class, GetWorkItem::class, ViewAttachment::class,
         SearchRequirements::class, GetRequirement::class,
         SearchTestcases::class, GetTestcase::class,
         GetTraceability::class, GetReleaseReport::class, GetReport::class, SearchAutomation::class, SearchNotes::class, GetBatch::class, GetHistory::class,

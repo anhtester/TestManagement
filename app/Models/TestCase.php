@@ -35,6 +35,10 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Automation|null $automation
  * @property list<string>|null $tags
  * @property ReviewStatus $review_status
+ * @property int|null $reviewed_by
+ * @property CarbonInterface|null $reviewed_at
+ * @property int|null $approved_version
+ * @property string|null $review_note
  * @property bool $is_deprecated
  * @property int $version
  * @property string|null $scenario
@@ -58,6 +62,9 @@ class TestCase extends Model
         'steps', 'test_data', 'expected_result', 'priority', 'automation', 'auto_type', 'tags', 'round', 'is_deprecated',
     ];
 
+    /** Đổi các trường này là đổi điều người duyệt đã đọc; đổi tag, priority, nhóm, vòng thì không phải duyệt lại */
+    public const REVIEWED_FIELDS = ['req_ids', 'scenario', 'pre_condition', 'steps', 'test_data', 'expected_result'];
+
     public const PURGE_KEEP = ['tc_id', 'platform', 'is_deprecated'];
 
     /** Có sẵn ngay khi tạo, để phiên bản đầu tiên ghi đủ giá trị và hoàn tác về được */
@@ -74,14 +81,54 @@ class TestCase extends Model
             'req_ids' => 'array',
             'tags' => 'array',
             'is_deprecated' => 'boolean',
+            'reviewed_at' => 'datetime',
             'purged_at' => 'datetime',
         ];
     }
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logOnly(['tc_id', 'version', 'review_status', 'is_deprecated', 'deleted_by', 'purged_at'])
+        return LogOptions::defaults()->logOnly(['tc_id', 'version', 'review_status', 'review_note', 'is_deprecated', 'deleted_by', 'purged_at'])
             ->logOnlyDirty()->dontLogEmptyChanges()->useLogName('test_case');
+    }
+
+    /**
+     * Test case đã duyệt mà AI, file hay người sửa nội dung thì phải duyệt lại; hoàn tác về đúng bản đã duyệt thì thôi.
+     *
+     * @param  list<string>  $changed
+     */
+    protected function contentChanged(array $changed): void
+    {
+        if (array_intersect(self::REVIEWED_FIELDS, $changed) === []) {
+            return;
+        }
+
+        if ($this->review_status === ReviewStatus::Approved) {
+            $this->review_status = ReviewStatus::InReview;
+            $this->approved_version ??= $this->version; // duyệt từ trước khi hệ thống ghi phiên bản được duyệt
+        } elseif ($this->review_status === ReviewStatus::InReview && $this->approved_version !== null) {
+            $approved = $this->versions()->where('version', $this->approved_version)->first();
+
+            if ($approved !== null && $this->matchesSnapshot($this->only(self::REVIEWED_FIELDS), $approved->snapshot)) {
+                $this->review_status = ReviewStatus::Approved;
+            }
+        }
+    }
+
+    /** Người duyệt đổi trạng thái; trả về nháp thì nên nói lý do để người viết hoặc AI biết sửa gì. */
+    public function review(ReviewStatus $status, User $user, ?string $note = null): void
+    {
+        $this->forceFill([
+            'review_status' => $status, 'review_note' => $status === ReviewStatus::Draft ? $note : null,
+            'reviewed_by' => $user->id, 'reviewed_at' => now(),
+            ...($status === ReviewStatus::Approved ? ['approved_version' => $this->version] : []),
+        ])->save();
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     /** @return BelongsTo<Project, $this> */

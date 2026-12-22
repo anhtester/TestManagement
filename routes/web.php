@@ -124,6 +124,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('ticket/{number}/watch', [TicketController::class, 'watch'])->where('number', ItemKey::PATTERN)->name('tickets.watch');
             Route::post('ticket/{number}/links', [TicketController::class, 'link'])->where('number', ItemKey::PATTERN)->name('tickets.link');
             Route::delete('ticket/{number}/links/{link}', [TicketController::class, 'unlink'])->where('number', ItemKey::PATTERN)->withoutScopedBindings()->name('tickets.unlink');
+            Route::post('ticket/{number}/reject', [TicketController::class, 'reject'])->where('number', ItemKey::PATTERN)->name('tickets.reject');
             Route::post('ticket/{number}/confirm', [TicketController::class, 'confirm'])->where('number', ItemKey::PATTERN)->name('tickets.confirm');
             Route::post('ticket/{number}/retests', [TicketController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('tickets.retests');
             Route::post('ticket/{number}/test-cases', [TicketController::class, 'testCase'])->where('number', ItemKey::PATTERN)->name('tickets.test-cases');
@@ -261,6 +262,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects/{project}/requirements/export', [RequirementController::class, 'export'])->middleware('throttle:20,1')->name('projects.requirements.export');
     Route::get('projects/{project}/test-cases/export', [TestCaseController::class, 'export'])->middleware('throttle:20,1')->name('projects.test-cases.export');
     Route::get('projects/{project}/requirements/ambiguities', [NoteController::class, 'ambiguities'])->name('projects.ambiguities.index');
+    Route::patch('projects/{project}/requirements/ambiguities/{code}/assignee', [NoteController::class, 'assign'])->name('projects.ambiguities.assign');
     Route::get('projects/{project}/requirements/ambiguities/export', [NoteController::class, 'export'])->defaults('kind', 'ambiguity')->middleware('throttle:20,1')->name('projects.ambiguities.export');
     Route::get('projects/{project}/requirements/risks/export', [NoteController::class, 'export'])->defaults('kind', 'risk')->middleware('throttle:20,1')->name('projects.risks.export');
     Route::get('projects/{project}/requirements/risks', [NoteController::class, 'risks'])->name('projects.risks.index');

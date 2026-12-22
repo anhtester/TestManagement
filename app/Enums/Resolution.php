@@ -9,4 +9,5 @@ enum Resolution: string
     case WontFix = 'wont_fix';
     case Duplicate = 'duplicate';
     case CannotReproduce = 'cannot_reproduce';
+    case NotABug = 'not_a_bug';
 }

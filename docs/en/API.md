@@ -30,7 +30,7 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | `GET /projects/{code}/modules` | Modules with their number of requirements and test cases, and `next`: the next REQ, TC, AMB, RISK IDs (deleted ones count, IDs are never reused). Before minting new IDs in the repo, take the larger of `next` and the `README.md` catalog | |
 | `GET /projects/{code}/stories` | User stories | |
 | `GET /projects/{code}/ticket-options` | Kanban columns, members, and labels to use in tickets | |
-| `GET /projects/{code}/work-items` | Tickets | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, a member id), `epic` (Epic number, `none`), `label` (label id), `module`, `severity`, `confirm=waiting` (bugs opened by AI that nobody has confirmed). Get the ids from `ticket-options` |
+| `GET /projects/{code}/work-items` | Tickets | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, a member id), `epic` (Epic number, `none`), `label` (label id), `module`, `severity`, `confirm=waiting` (bugs opened by AI that nobody has confirmed), `milestone` (release milestone slug, `none`), `state` (`open`, `closed`), `tc_id` (bugs of one test case). Get the ids from `ticket-options` |
 | `GET /projects/{code}/work-items/{CRM-12}` | One ticket with its child tickets, links, and comments | |
 | `GET /projects/{code}/runs` | Test runs, newest first, with a count of each result | `q`, `platform`, `status` (`open`, `done`), `module` |
 | `GET /projects/{code}/runs/{CRM-R12}` | One test run with the result of each test case | |
@@ -278,7 +278,7 @@ On a machine with the skills repo, one command does it all: `node scripts/test-m
 
 ## Bugs
 
-A bug is a ticket of `type: "bug"`, created with `POST /projects/{code}/work-items` and these extra fields: `severity` (`critical`, `major`, `minor`, `trivial`), `tc_id`, `run`, `platform`, `environment`, `build`, `steps`, `expected`, `actual`, `found_on`. Edit it with `PATCH`, which also takes `resolution` (`fixed`, `wont_fix`, `duplicate`, `cannot_reproduce`).
+A bug is a ticket of `type: "bug"`, created with `POST /projects/{code}/work-items` and these extra fields: `severity` (`critical`, `major`, `minor`, `trivial`), `tc_id`, `run`, `platform`, `environment`, `build`, `steps`, `expected`, `actual`, `found_on`. Edit it with `PATCH`, which also takes `resolution` (`fixed`, `wont_fix`, `duplicate`, `cannot_reproduce`, `not_a_bug`).
 
 `POST /projects/{code}/work-items/{CRM-12}/retests` records a retest: `{"result": "fixed", "build": "1.2", "run": "CRM-R13"}`. For `result`, `fixed` closes the bug, `not_fixed` and `partial` move it back to To Do, and `cannot_verify` leaves it as it is.
 
@@ -400,6 +400,8 @@ Each list shows a single sample item with made-up values. Fields without a value
       "round": "V1",
       "is_deprecated": false,
       "review_status": "approved",
+      "review_note": null,
+      "approved_version": 3,
       "version": 3,
       "updated_at": "2026-12-21T09:30:00+00:00"
     }
@@ -408,7 +410,7 @@ Each list shows a single sample item with made-up values. Fields without a value
 }
 ```
 
-`GET …/test-cases/{TC ID}` returns one such item in `data`. `review_status`: `draft`, `in_review`, `approved`.
+`GET …/test-cases/{TC ID}` returns one such item in `data`. `review_status`: `draft`, `in_review`, `approved`. When the content of an approved test case changes, it goes back to `in_review`; `approved_version` is the version approved last, and `review_note` is why the reviewer returned it.
 
 ### `GET /projects/{code}/ambiguities`
 
@@ -425,6 +427,7 @@ Each list shows a single sample item with made-up values. Fields without a value
       "status": "open",
       "status_note": null,
       "conclusion": null,
+      "assignee": "BA Demo",
       "version": 1,
       "updated_at": "2026-12-21T09:30:00+00:00"
     }
@@ -508,6 +511,7 @@ Each list shows a single sample item with made-up values. Fields without a value
       "module": "LOGIN",
       "assignee": "Dev Demo",
       "due_date": "2026-12-31",
+      "milestone": "release-1-0",
       "labels": ["Backend"],
       "updated_at": "2026-12-21T09:30:00+00:00"
     }
@@ -535,6 +539,7 @@ The ticket list returns 100 items per page by default, other lists 50. `code` is
     "module": "LOGIN",
     "assignee": "Dev Demo",
     "due_date": "2026-12-31",
+    "milestone": "release-1-0",
     "labels": ["Backend"],
     "updated_at": "2026-12-21T09:30:00+00:00",
     "description": "…",
@@ -555,6 +560,7 @@ The ticket list returns 100 items per page by default, other lists 50. `code` is
       "retests": [{ "date": "2026-12-21", "result": "not_fixed", "build": "1.2", "note": null, "agent": null }]
     },
     "reporter": "QA Demo",
+    "attachments": ["man-hinh-trang.png"],
     "children": [],
     "links": [{ "type": "relates", "key": "CRM-9" }],
     "comments": [{ "author": "QA Demo", "agent": "claude-code", "body": "…", "created_at": "2026-12-21T09:30:00+00:00" }],

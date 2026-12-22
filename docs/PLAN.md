@@ -194,6 +194,20 @@ Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi
 - **Bí mật**: `tm` dò giá trị trong `.env` ở cả phần base64 của report, thấy thì dừng trước khi gửi.
 - **Dọn dẹp dữ liệu** (Quản trị, chỉ Admin): dung lượng theo nhóm (report, ảnh, video, evidence khác, đính kèm của ticket đã đóng, thùng rác, file rác, nhật ký lỗi phần mềm), lọc theo dự án và tuổi file, hỏi lại rồi **xoá hẳn**. Chỉ xoá file; dữ liệu, lịch sử, nhật ký hoạt động còn nguyên. Luôn giữ evidence của bug đang mở và đính kèm của ticket chưa đóng. Mỗi lần dọn ghi một dòng nhật ký.
 
+### 4.3. Duyệt lại, phân loại bug, người trả lời
+
+Thêm ngày 23-12-2026 sau đợt rà tính năng, để người và AI làm cùng nhau mà không bỏ sót việc.
+
+| Việc | Cách làm |
+|---|---|
+| Duyệt test case | Lưu người duyệt, giờ duyệt, phiên bản được duyệt. Đổi requirement, kịch bản, pre-condition, bước, dữ liệu hay kết quả mong đợi của test case **đã duyệt** thì nó tự về **Đang review**; đổi tag, priority, nhóm, vòng thì không. Hoàn tác về đúng bản đã duyệt thì lại là Đã duyệt |
+| Trả về nháp | Kèm lý do; AI đọc được qua `review_note` |
+| Bug do AI mở | **Xác nhận** hoặc **Không phải lỗi** (đóng, kết luận `not_a_bug`, lý do ghi thành comment). Xu hướng lỗi không tính bug này |
+| Mốc release của ticket | Một ticket một mốc. Bug mở từ kết quả của lần chạy thuộc mốc nào thì vào luôn mốc đó |
+| Điểm chưa rõ (AMB) | Chọn **người trả lời**, người đó nhận thông báo. Không phải nội dung nên không tạo phiên bản |
+| Lô chờ duyệt | Báo cho người có quyền duyệt; mỗi dự án chỉ một thông báo chưa đọc, số lô đếm lúc xem |
+| Agent tránh mở bug trùng | `tm_search_work_items` lọc theo `tc_id`, `state`; `tm_view_attachment` xem ảnh và log |
+
 ## 5. Mô hình dữ liệu chính
 
 | Khái niệm trong repo skills | Thực thể | Ghi chú |
@@ -749,7 +763,7 @@ Lý do của thứ tự:
 | 6 | Admin có tự động là thành viên mọi project không (hiện trong danh sách giao việc, `@mention`) | **Không.** Admin vào được mọi project nhưng chỉ hiện trong danh sách giao việc khi được thêm làm thành viên |
 | 7 | Thông báo khi được giao, bị `@mention`: trong app hay cả email | **Trong app trước** (giai đoạn 3). Email ở giai đoạn 7, mỗi người tự bật / tắt |
 | 8 | Story point, time tracking, Sprint | **Không làm** (người dùng chốt 23-12-2026). Việc chủ yếu do AI làm: ước lượng điểm, velocity, ghi giờ tay ít giá trị; thời gian thật đã tự ghi ở lần chạy test, job của agent, Chat AI. Kế hoạch theo đợt dùng mốc release |
-| 9 | Bug có bộ trạng thái riêng (New, Reopened, Won't fix…) hay dùng chung | **Dùng chung** bộ 6 trạng thái; kết luận xử lý ghi ở `bug_details.resolution` (fixed, won't fix, duplicate, cannot reproduce). Ánh xạ khi nhập: 🔴 Đang mở → To Do, 🟡 Chờ retest → Testing, đã đóng → Done |
+| 9 | Bug có bộ trạng thái riêng (New, Reopened, Won't fix…) hay dùng chung | **Dùng chung** bộ 6 trạng thái; kết luận xử lý ghi ở `bug_details.resolution` (fixed, won't fix, duplicate, cannot reproduce, not a bug). Ánh xạ khi nhập: 🔴 Đang mở → To Do, 🟡 Chờ retest → Testing, đã đóng → Done |
 | 10 | Epic khi nhập từ repo skills (repo không có mã Epic) | Không tự tạo. Story nhập vào chưa thuộc Epic nào; người dùng gom Epic trên web |
 | 11 | Thư viện đọc / ghi Excel (thêm công nghệ mới vào stack) | **Đã dùng** (21-12-2026) `openspout/openspout`: nhẹ, đọc theo dòng, hợp shared hosting. Phương án khác: `phpoffice/phpspreadsheet` (nặng hơn, nhiều tính năng hơn) |
 | 12 | Ngưỡng "thay đổi lớn" khiến lô của token thường phải chờ duyệt | Lô sửa **trên 200 bản ghi đã có**, hoặc trên 30% và ít nhất 10 test case của một module. Tạo mới không tính. Project Manager chỉnh theo project ở tab API |

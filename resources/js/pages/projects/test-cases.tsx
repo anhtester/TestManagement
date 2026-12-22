@@ -8,6 +8,7 @@ import {
     PencilLine,
     Send,
     Trash2,
+    TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -34,6 +35,7 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
+import ReasonDialog from '@/components/reason-dialog';
 import { CaseHistory } from '@/components/runs/run-item';
 import { Button } from '@/components/ui/button';
 import ProjectLayout from '@/layouts/project-layout';
@@ -75,6 +77,12 @@ type Item = Row & {
     auto_type: string | null;
     round: string | null;
     version: number;
+    review: {
+        by: string | null;
+        at: string | null;
+        approved_version: number | null;
+        note: string | null;
+    } | null;
     source_file: string | null;
     updated_at: string | null;
     module: { prefix: string; name: string };
@@ -119,6 +127,8 @@ const NEXT_REVIEW: Record<ReviewStatus, ReviewStatus[]> = {
 
 function ReviewActions({ project, item }: { project: string; item: Item }) {
     const t = useT();
+    const [returning, setReturning] = useState(false);
+    const url = `/projects/${project}/test-cases/${item.key}/review`;
 
     return (
         <span className="flex flex-wrap gap-2">
@@ -129,11 +139,13 @@ function ReviewActions({ project, item }: { project: string; item: Item }) {
                     variant={next === 'approved' ? 'success' : 'neutral'}
                     data-test={`review-${next}`}
                     onClick={() =>
-                        router.patch(
-                            `/projects/${project}/test-cases/${item.key}/review`,
-                            { review_status: next },
-                            { preserveScroll: true, preserveState: true },
-                        )
+                        next === 'draft'
+                            ? setReturning(true)
+                            : router.patch(
+                                  url,
+                                  { review_status: next },
+                                  { preserveScroll: true, preserveState: true },
+                              )
                     }
                 >
                     {next === 'approved' ? (
@@ -143,11 +155,76 @@ function ReviewActions({ project, item }: { project: string; item: Item }) {
                     ) : (
                         <Send />
                     )}
-                    {t(`assets.review.${next}`)}
+                    {t(
+                        next === 'draft'
+                            ? 'assets.review.return'
+                            : `assets.review.${next}`,
+                    )}
                 </Button>
             ))}
+            {returning && (
+                <ReasonDialog
+                    title={t('assets.review.return')}
+                    description={t('assets.review.return_help')}
+                    label={t('assets.review.note')}
+                    confirm={t('assets.review.return')}
+                    field="note"
+                    data={{ review_status: 'draft' }}
+                    method="patch"
+                    maxLength={2000}
+                    url={url}
+                    onClose={() => setReturning(false)}
+                />
+            )}
         </span>
     );
+}
+
+/** Ai duyệt, duyệt bản nào; đã đổi từ khi duyệt; hay bị trả về vì sao */
+function ReviewNote({ item }: { item: Item }) {
+    const t = useT();
+    const locale = useLocale();
+    const { review: r, review_status: status } = item;
+
+    if (!r) {
+        return null;
+    }
+
+    const by = {
+        name: r.by ?? '—',
+        date: formatDateTime(r.at, locale),
+        version: r.approved_version ?? '',
+    };
+
+    if (status === 'approved' && r.at) {
+        return (
+            <p className="muted" data-test="review-note">
+                {t('assets.review.approved_by', by)}
+            </p>
+        );
+    }
+
+    const changed =
+        status === 'in_review' &&
+        r.approved_version !== null &&
+        r.approved_version !== item.version;
+
+    return changed || (status === 'draft' && r.note) ? (
+        <div className="callout callout-amber" data-test="review-note">
+            <TriangleAlert className="i" aria-hidden="true" />
+            <div className="grid gap-1">
+                <span>
+                    {t(
+                        changed
+                            ? 'assets.review.changed'
+                            : 'assets.review.returned',
+                        by,
+                    )}
+                </span>
+                {!changed && r.note && <Markdown inline text={r.note} />}
+            </div>
+        </div>
+    ) : null;
 }
 
 type EditContext = {
@@ -307,6 +384,7 @@ function Detail({
                 </>
             }
         >
+            <ReviewNote item={item} />
             {item.changes.map((c) => (
                 <div key={c.id} className="callout callout-amber">
                     <div className="grid gap-1">

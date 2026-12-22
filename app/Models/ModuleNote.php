@@ -52,10 +52,20 @@ class ModuleNote extends Model
         return ['level' => NoteLevel::class, 'status' => NoteStatus::class, 'purged_at' => 'datetime'];
     }
 
+    /**
+     * Người được nhờ trả lời (chỉ dùng cho AMB). Trường quản lý, không phải nội dung: không tạo phiên bản.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assignee_id');
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         // nội dung đầy đủ nằm ở module_note_versions; nhật ký chỉ ghi các trường nhận diện
-        return LogOptions::defaults()->logOnly(['code', 'status', 'version', 'deleted_by', 'purged_at'])
+        return LogOptions::defaults()->logOnly(['code', 'status', 'assignee_id', 'version', 'deleted_by', 'purged_at'])
             ->logOnlyDirty()->dontLogEmptyChanges()->useLogName('module_note');
     }
 

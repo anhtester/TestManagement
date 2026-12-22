@@ -25,6 +25,7 @@ abstract class TmTicketTool extends TmWriteTool
             'module' => $schema->string()->description('Module prefix, for example LOGIN.'),
             'assignee' => $schema->string()->description('Full name or email of a project member. tm_list_modules returns the names.'),
             'due_date' => $schema->string()->description('yyyy-mm-dd'),
+            'milestone' => $schema->string()->description('Release milestone slug, for example release-1-0.'),
             'labels' => $schema->array()->items($schema->string())->description('Names of labels that already exist. Replaces the current labels.'),
         ];
     }

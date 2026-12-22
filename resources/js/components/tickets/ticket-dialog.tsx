@@ -32,6 +32,7 @@ type Draft = {
     priority: string;
     parent_id: number | null;
     module_id: number | null;
+    milestone_id: number | null;
     assignee_id: number | null;
     due_date: string;
     labels: number[];
@@ -63,6 +64,7 @@ function TicketForm({
         priority: '',
         parent_id: parent?.id ?? null,
         module_id: null,
+        milestone_id: null,
         assignee_id: null,
         due_date: '',
         labels: [],
@@ -283,6 +285,33 @@ function TicketForm({
                             onChange={(id) => setData('module_id', toId(id))}
                         />
                     </div>
+                    {context.milestones.length > 0 && (
+                        <div className="field">
+                            <Label htmlFor="t-milestone">
+                                {t('audit.field.milestone_id')}
+                            </Label>
+                            <Combobox
+                                id="t-milestone"
+                                searchable
+                                value={String(data.milestone_id ?? '')}
+                                options={[
+                                    {
+                                        value: '',
+                                        label: t('tickets.no_milestone'),
+                                    },
+                                    ...context.milestones
+                                        .filter((m) => !m.done)
+                                        .map((m) => ({
+                                            value: String(m.id),
+                                            label: m.name,
+                                        })),
+                                ]}
+                                onChange={(id) =>
+                                    setData('milestone_id', toId(id))
+                                }
+                            />
+                        </div>
+                    )}
                     {context.labels.length > 0 && (
                         <div className="flex flex-wrap items-center gap-2">
                             {context.labels

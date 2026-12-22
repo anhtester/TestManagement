@@ -326,12 +326,12 @@ const ITEMS=[
 {p:7,g:9,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Lần chạy automation gắn mốc release; tạo bug từ test fail'},
 {p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026',t:'Trang Dọn dẹp dữ liệu cho Admin: report, hình ảnh, video, evidence, file rác'},
 {p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Lệnh tm allure push ở repo skills: gửi kết quả và report'},
-{p:7,g:3,s:'doing',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Test case đã duyệt mà đổi nội dung thì về Đang review; lưu người duyệt, ngày, phiên bản, lý do trả về'},
-{p:7,g:7,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Bug có mốc release, kết luận Không phải lỗi, nút từ chối bug do AI mở'},
-{p:7,g:2,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Điểm chưa rõ (AMB) có người trả lời, kèm thông báo'},
-{p:7,g:11,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Thông báo khi có lô chờ duyệt'},
-{p:7,g:11,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'MCP: tìm bug theo test case, xem ảnh lỗi và đính kèm'},
-{p:7,g:8,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Runner: thêm workflow retest bug và review test case'},
+{p:7,g:3,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Test case đã duyệt mà đổi nội dung thì về Đang review; lưu người duyệt, ngày, phiên bản, lý do trả về'},
+{p:7,g:7,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Bug có mốc release, kết luận Không phải lỗi, nút từ chối bug do AI mở'},
+{p:7,g:2,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Điểm chưa rõ (AMB) có người trả lời, kèm thông báo'},
+{p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Thông báo khi có lô chờ duyệt'},
+{p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'MCP: tìm bug theo test case, xem ảnh lỗi và đính kèm'},
+{p:7,g:8,s:'doing',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Runner: thêm workflow retest bug và review test case'},
 {p:7,g:4,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Bộ đọc linh động: tên cột trong cấu hình, giữ cột lạ, báo bảng không nhận ra, phiên bản định dạng'},
 {p:7,g:2,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Kho Tài liệu theo module, nhận mọi file Markdown'},
 {p:7,g:12,s:'todo',n:'Người dùng yêu cầu 23-12-2026',t:'Skill chạy test: nhóm smoke cho các luồng chính, nhóm phụ theo từng tính năng'}
@@ -461,7 +461,8 @@ let view='phase',filter='all',q='';
 const KEY='roadmap-open-v1';
 let opened=new Set(['phase-'+cur.id,'group-0']);
 try{const raw=localStorage.getItem(KEY);if(raw)opened=new Set(JSON.parse(raw))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...opened]))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...opened]))}catch(e){}},
+{d:'23-12-2026',t:'Test case đã duyệt mà đổi nội dung thì tự về Đang review, lưu người duyệt và phiên bản được duyệt, lý do trả về; ticket có mốc release; bug do AI mở có nút Không phải lỗi; AMB có người trả lời; báo khi có lô chờ duyệt. MCP tìm bug theo test case và xem được ảnh lỗi (tm_view_attachment).'};
 const auto=()=>filter!=='all'||!!q;
 let ids=[];
 const row=(i,showPhase)=>`<li><span class="no">#${i.no}</span><span class="st ${i.s}">${ICON[i.s]}${LABEL[i.s]}</span><span class="it">${i.l?`<a href="${esc(i.l)}">${esc(i.t)}</a>`:esc(i.t)}<small>${showPhase?'Giai đoạn '+i.p+' · '+esc(PHASES[i.p].name):esc(GROUPS[i.g])}${i.n?' · '+esc(i.n):''}</small></span><span class="meta">${i.d?esc(i.d):''}</span></li>`;

@@ -58,7 +58,7 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | Công cụ | Việc |
 |---|---|
 | `tm_list_modules` | Module, thành viên, cột Kanban (trạng thái ticket của dự án), nhãn, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
-| `tm_list_stories`, `tm_search_work_items` | User Story; tìm ticket theo chữ, loại, trạng thái, Epic, module, việc của tôi |
+| `tm_list_stories`, `tm_search_work_items` | User Story; tìm ticket theo chữ, loại, trạng thái, Epic, module, mốc release, việc của tôi, bug của một test case |
 | `tm_get_work_item` | Một ticket: mô tả, ticket con, liên kết, comment; Story kèm requirement và độ phủ |
 | `tm_create_work_item`, `tm_update_work_item` | Tạo (tối đa 50 ticket mỗi lô), sửa ticket |
 | `tm_add_comment` | Comment vào ticket; `@` + họ tên thì người đó nhận thông báo |
@@ -72,6 +72,7 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_get_checklist` | Checklist `CL-…`: trạng thái từng mục, các lần rà gần nhất |
 | `tm_get_change_request` | Change request: requirement đổi, việc với từng test case và đã xong chưa |
 | `tm_search_runs`, `tm_get_run` | Các lần chạy; một lần chạy kèm kết quả từng test case |
+| `tm_view_attachment` | Xem ảnh chụp màn hình, log của một kết quả chạy hoặc của ticket; ảnh lớn được thu nhỏ. Video thì mở trên web |
 | `tm_create_run` | Tạo lần chạy cho một nền tảng, chọn test case theo mã, theo bộ test hoặc theo bộ lọc; gắn vào mốc release |
 | `tm_report_result` | Ghi Pass, Fail, Blocked, Skipped (tối đa 200 mỗi lô); `finish` để kết thúc lần chạy |
 | `tm_request_upload` | Xin link tải một file evidence; trả về lệnh `curl` gửi thẳng file, không qua MCP |

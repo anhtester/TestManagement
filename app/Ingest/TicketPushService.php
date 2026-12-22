@@ -12,6 +12,7 @@ use App\Models\ApiToken;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\Label;
+use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestRun;
@@ -35,7 +36,7 @@ class TicketPushService extends BatchWriter
     public const MAX_ITEMS = 50;
 
     /** Trường bên gọi được gửi: tên và mã thay cho số nội bộ */
-    public const FIELDS = ['title', 'description', 'status', 'priority', 'parent', 'module', 'assignee', 'due_date', 'labels'];
+    public const FIELDS = ['title', 'description', 'status', 'priority', 'parent', 'module', 'assignee', 'due_date', 'milestone', 'labels'];
 
     /** Trường thêm của ticket Bug; tc_id và run nối bug tới test case và kết quả chạy */
     public const BUG_FIELDS = ['severity', 'resolution', 'platform', 'environment', 'build', 'steps', 'expected', 'actual', 'found_on', 'tc_id', 'run'];
@@ -214,6 +215,7 @@ class TicketPushService extends BatchWriter
             'module' => ['nullable', 'string', 'max:30'],
             'assignee' => ['nullable', 'string', 'max:255'],
             'due_date' => ['nullable', 'date_format:Y-m-d'],
+            'milestone' => ['nullable', 'string', 'max:120'],
             'labels' => ['nullable', 'array', 'max:20'],
             'labels.*' => ['string', 'max:50'],
         ];
@@ -238,7 +240,7 @@ class TicketPushService extends BatchWriter
         $names = array_combine(array_keys($rules), array_keys($rules));
         $data = Validator::make($row, $rules, [], $names)->validate();
         $this->clean(array_intersect_key($data, array_flip(['title', 'description', 'environment', 'build', 'steps', 'expected', 'actual'])));
-        $out = array_diff_key($data, array_flip(['parent', 'module', 'assignee', 'labels', 'tc_id', 'run']));
+        $out = array_diff_key($data, array_flip(['parent', 'module', 'assignee', 'milestone', 'labels', 'tc_id', 'run']));
 
         // khoá trạng thái của dự án, tên cột, hoặc khoá mặc định (todo, done…) đã bị dự án xoá
         if (isset($data['status'])) {
@@ -255,6 +257,11 @@ class TicketPushService extends BatchWriter
 
         if (array_key_exists('assignee', $data)) {
             $out['assignee_id'] = $data['assignee'] === null ? null : $this->memberId($project, $data['assignee']);
+        }
+
+        if (array_key_exists('milestone', $data)) {
+            $out['milestone_id'] = $data['milestone'] === null ? null
+                : (Milestone::query()->where('project_id', $project->id)->where('slug', $data['milestone'])->value('id') ?? $this->fail('tickets.error.milestone'));
         }
 
         if (array_key_exists('labels', $data)) {

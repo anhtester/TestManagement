@@ -39,6 +39,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int|null $assignee_id
  * @property int|null $reporter_id
  * @property CarbonInterface|null $due_date
+ * @property int|null $milestone_id
  * @property int $sort_order
  * @property string $source
  * @property int|null $ingest_batch_id
@@ -54,7 +55,7 @@ use Spatie\Activitylog\Support\LogOptions;
  */
 #[Fillable([
     'project_id', 'number', 'type', 'parent_id', 'module_id', 'external_code', 'title', 'description',
-    'status', 'priority', 'assignee_id', 'reporter_id', 'due_date', 'sort_order', 'source', 'ingest_batch_id',
+    'status', 'priority', 'assignee_id', 'reporter_id', 'due_date', 'milestone_id', 'sort_order', 'source', 'ingest_batch_id',
 ])]
 class WorkItem extends Model
 {
@@ -84,7 +85,7 @@ class WorkItem extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['type', 'title', 'status', 'priority', 'assignee_id', 'parent_id', 'module_id', 'due_date', 'deleted_by', 'purged_at'])
+            ->logOnly(['type', 'title', 'status', 'priority', 'assignee_id', 'parent_id', 'module_id', 'milestone_id', 'due_date', 'deleted_by', 'purged_at'])
             ->logOnlyDirty()->dontLogEmptyChanges()->useLogName('work_item');
     }
 
@@ -108,6 +109,12 @@ class WorkItem extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /** @return BelongsTo<Milestone, $this> */
+    public function milestone(): BelongsTo
+    {
+        return $this->belongsTo(Milestone::class);
     }
 
     /** @return BelongsTo<Module, $this> */

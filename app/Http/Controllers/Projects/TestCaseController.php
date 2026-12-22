@@ -20,6 +20,7 @@ use App\Queries\LatestResults;
 use App\Queries\TestCaseQuery;
 use App\Support\BulkResult;
 use App\Support\Undo;
+use App\WorkItems\TicketText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -147,10 +148,11 @@ class TestCaseController extends Controller
         if ($action === 'review') {
             // trường quản lý, không phải nội dung: đổi thẳng như từng mục, audit log ghi lại
             $changed = 0;
-            DB::transaction(function () use ($cases, $value, &$changed): void {
+            $user = $request->user();
+            DB::transaction(function () use ($cases, $value, $user, &$changed): void {
                 foreach (TestCase::query()->whereIn('id', $cases->pluck('id'))->get() as $case) {
                     if ($case->review_status->value !== $value) {
-                        $case->update(['review_status' => $value]);
+                        $case->review(ReviewStatus::from($value), $user);
                         $changed++;
                     }
                 }
@@ -192,9 +194,10 @@ class TestCaseController extends Controller
     {
         $this->authorize('reviewTestCases', $project);
         $case = TestCase::query()->where('project_id', $project->id)->where('tc_id', $tcId)->firstOrFail();
-        $data = $request->validate(['review_status' => ['required', Rule::enum(ReviewStatus::class)]]);
+        $data = $request->validate(['review_status' => ['required', Rule::enum(ReviewStatus::class)], 'note' => ['nullable', 'string', 'max:2000']]);
+        TicketText::check($request, ['note' => $data['note'] ?? null]);
 
-        $case->update(['review_status' => $data['review_status']]);
+        $case->review(ReviewStatus::from($data['review_status']), $request->user(), $data['note'] ?? null);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.review_saved', ['key' => $case->tc_id])]);
 
         return back();
@@ -345,7 +348,7 @@ class TestCaseController extends Controller
     private function item(Project $project, User $user, string $key): ?array
     {
         $t = $key === '' ? null : TestCase::query()->where('project_id', $project->id)->where('tc_id', $key)
-            ->with(['module', 'requirements.story'])->first();
+            ->with(['module', 'requirements.story', 'reviewer'])->first();
 
         if ($t === null) {
             return null;
@@ -370,6 +373,9 @@ class TestCaseController extends Controller
             'round' => $t->round,
             'tags' => $t->tags ?? [],
             'review_status' => $t->review_status->value,
+            'review' => $t->reviewed_at === null && $t->approved_version === null ? null : [
+                'by' => $t->reviewer?->name, 'at' => $t->reviewed_at?->toIso8601String(), 'approved_version' => $t->approved_version, 'note' => $t->review_note,
+            ],
             'deprecated' => $t->is_deprecated,
             'version' => $t->version,
             'source_file' => $t->source_file,

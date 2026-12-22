@@ -61,6 +61,45 @@ class RunApiTest extends TestCase
         return $result['isError'] ? ['error' => $result['content'][0]['text']] : json_decode($result['content'][0]['text'], true);
     }
 
+    /** @param  array<string, mixed>  $arguments */
+    private function attachment(array $arguments): array
+    {
+        $this->app['auth']->forgetGuards();
+        $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'tm_view_attachment', 'arguments' => $arguments]],
+            ['Accept' => 'application/json, text/event-stream', 'Authorization' => 'Bearer '.$this->token])->assertOk()->json('result');
+
+        return [$result['isError'], $result['content'][0]];
+    }
+
+    public function test_agent_looks_at_evidence_and_finds_the_bug_already_open()
+    {
+        $this->use('tm_create_run', ['name' => 'R', 'platform' => 'web', 'filter' => ['tag' => '@Smoke']]);
+        $this->use('tm_report_result', ['run' => 'CRM-R1', 'results' => [['tc_id' => 'CRM_LOGIN_TC_001', 'result' => 'fail', 'actual' => 'Trắng']]]);
+        $this->use('tm_create_bug', ['title' => 'Trang trắng', 'tc_id' => 'CRM_LOGIN_TC_001', 'run' => 'CRM-R1']);
+        $result = TestResult::query()->where('result', 'fail')->sole();
+        $file = function (string $name, string $mime, string $content, $owner): void {
+            Storage::disk('local')->put("x/{$name}", $content);
+            $owner->attachments()->create(['project_id' => $this->project->id, 'path' => "x/{$name}", 'original_name' => $name, 'mime' => $mime, 'size' => strlen($content)]);
+        };
+        $image = imagecreatetruecolor(3200, 1800);
+        ob_start();
+        imagepng($image);
+        $file('loi.png', 'image/png', (string) ob_get_clean(), $result);
+        $file('log.txt', 'text/plain', 'Lỗi 500', $result);
+        $file('quay.webm', 'video/webm', 'x', WorkItem::sole());
+
+        [$failed, $content] = $this->attachment(['run' => 'CRM-R1', 'tc_id' => 'CRM_LOGIN_TC_001', 'name' => 'loi.png']);
+        $this->assertSame([false, 'image', 'image/jpeg'], [$failed, $content['type'], $content['mimeType']]);
+        $this->assertSame([1568, 882], array_slice(getimagesizefromstring(base64_decode($content['data'])), 0, 2));
+        $this->assertSame('Lỗi 500', $this->attachment(['run' => 'CRM-R1', 'tc_id' => 'CRM_LOGIN_TC_001', 'name' => 'log.txt'])[1]['text']);
+        $this->assertSame(['quay.webm'], $this->use('tm_get_work_item', ['key' => 'CRM-1'])['attachments']);
+        $this->assertTrue($this->attachment(['key' => 'CRM-1', 'name' => 'quay.webm'])[0]);
+        $this->assertTrue($this->attachment(['key' => 'CRM-1', 'name' => 'loi.png'])[0]); // file của chỗ khác
+
+        $open = fn (array $filter): int => $this->use('tm_search_work_items', ['type' => 'bug', ...$filter])['total'];
+        $this->assertSame([1, 0, 0], [$open(['tc_id' => 'CRM_LOGIN_TC_001', 'state' => 'open']), $open(['tc_id' => 'CRM_LOGIN_TC_002']), $open(['tc_id' => 'CRM_LOGIN_TC_001', 'state' => 'closed'])]);
+    }
+
     private function revert(IngestBatch $batch): void
     {
         $this->actingAs($this->qa)->post("/projects/CRM/imports/{$batch->code}/revert")->assertRedirect();

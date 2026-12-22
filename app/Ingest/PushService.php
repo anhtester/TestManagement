@@ -8,6 +8,7 @@ use App\Models\IngestBatchItem;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\User;
+use App\Notifications\BatchWaitingNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -306,6 +307,7 @@ class PushService
 
             activity('ingest')->causedBy($owner)->performedOn($batch)->event('batch_pending')
                 ->withProperties(['reason' => $reason, ...$plan['stats']])->log('batch_pending');
+            BatchWaitingNotification::send($batch->setRelation('project', $project)->setRelation('user', $owner));
 
             return $batch;
         });

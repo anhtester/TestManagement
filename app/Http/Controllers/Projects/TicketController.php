@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\BugRetest;
 use App\Models\Label;
+use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -121,7 +122,7 @@ class TicketController extends Controller
         $access = $this->access($request, $project);
         $item = $this->find($project, $number);
         NoticePresenter::markSeen($request->user(), 'work_item_id', $item->id);
-        $item->load(['parent', 'module', 'assignee', 'reporter', 'labels', 'watchers', 'attachments', 'batch', 'children.assignee']);
+        $item->load(['parent', 'module', 'milestone', 'assignee', 'reporter', 'labels', 'watchers', 'attachments', 'batch', 'children.assignee']);
         $canEdit = $access->edit($item);
 
         return Inertia::render('projects/tickets/show', [
@@ -132,6 +133,7 @@ class TicketController extends Controller
                 'external_code' => $item->external_code,
                 'source' => $item->source,
                 'agent' => $item->batch?->agent,
+                'milestone' => $item->milestone ? ['id' => $item->milestone->id, 'slug' => $item->milestone->slug, 'name' => $item->milestone->name] : null,
                 'module' => $item->module ? ['id' => $item->module->id, 'prefix' => $item->module->prefix, 'name' => $item->module->name] : null,
                 'reporter' => $this->person($item->reporter),
                 'created_at' => $item->created_at?->toIso8601String(),
@@ -224,13 +226,14 @@ class TicketController extends Controller
         $data = $request->validate([
             'keys' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX],
             'keys.*' => ['integer'],
-            'action' => ['required', Rule::in(['status', 'assignee', 'priority', 'add_label', 'remove_label', 'delete'])],
+            'action' => ['required', Rule::in(['status', 'assignee', 'priority', 'milestone', 'add_label', 'remove_label', 'delete'])],
         ]);
         $action = $data['action'];
         $value = $request->validate(['value' => match ($action) {
             'status' => ['required', 'string', Rule::in(Statuses::for($project)->keys())],
             'assignee' => ['nullable', 'integer'],
             'priority' => ['nullable', Rule::enum(Priority::class)],
+            'milestone' => ['nullable', 'integer'],
             'add_label', 'remove_label' => ['required', 'integer', Rule::exists('labels', 'id')->where('project_id', $project->id)],
             default => ['nullable'],
         }])['value'] ?? null;
@@ -263,6 +266,7 @@ class TicketController extends Controller
                     'status' => ['status' => (string) $value],
                     'assignee' => ['assignee_id' => $value === null ? null : (int) $value],
                     'priority' => ['priority' => $value],
+                    'milestone' => ['milestone_id' => $value === null ? null : (int) $value],
                     'add_label' => ['labels' => array_values(array_unique([...$labels, (int) $value]))],
                     default => ['labels' => array_values(array_diff($labels, [(int) $value]))],
                 };
@@ -306,6 +310,20 @@ class TicketController extends Controller
         $item = $this->find($project, $number);
         abort_unless($item->type === WorkItemType::Bug && $access->edit($item), 403);
         $this->tickets->confirmBug($item, $request->user());
+
+        return back();
+    }
+
+    /** Bug không phải lỗi: đóng kèm lý do. Cùng quyền với đóng bug. */
+    public function reject(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $item = $this->find($project, $number);
+        abort_unless($item->type === WorkItemType::Bug && $access->transition($item, $item->statuses()->closed()), 403);
+        $reason = $request->validate(['reason' => ['required', 'string', 'max:5000']])['reason'];
+        TicketText::check($request, ['reason' => $reason]);
+        $this->tickets->rejectBug($item, $request->user(), $reason);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('bugs.rejected', ['key' => $item->key()])]);
 
         return back();
     }
@@ -463,6 +481,8 @@ class TicketController extends Controller
             'labels' => fn () => Label::query()->where('project_id', $project->id)->withCount('workItems')->orderBy('name')->get()
                 ->map(fn (Label $l) => ['id' => $l->id, 'name' => $l->name, 'color' => $l->color, 'count' => $l->work_items_count]),
             'epics' => fn () => $this->epics($project),
+            'milestones' => fn () => Milestone::query()->where('project_id', $project->id)->orderByRaw("case when status = 'done' then 1 else 0 end")->orderByDesc('id')->get()
+                ->map(fn (Milestone $m) => ['id' => $m->id, 'slug' => $m->slug, 'name' => $m->name, 'done' => $m->status === 'done']),
             'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
         ];
     }
@@ -511,7 +531,7 @@ class TicketController extends Controller
             'subtasks' => [(int) $item->getAttribute('subtasks_done'), (int) $item->getAttribute('subtasks_count')],
             'can_move' => $access->transition($item),
             'severity' => $item->type === WorkItemType::Bug ? $item->bug?->severity?->value : null,
-            'unconfirmed' => $item->type === WorkItemType::Bug && $item->source === 'ai' && $item->bug?->confirmed_at === null,
+            'unconfirmed' => $item->type === WorkItemType::Bug && $item->source === 'ai' && $item->bug?->confirmed_at === null && $item->bug?->resolution === null,
         ];
     }
 
@@ -537,6 +557,7 @@ class TicketController extends Controller
             'confirmed_by' => $bug?->confirmer?->name,
             'confirmed_at' => $bug?->confirmed_at?->toIso8601String(),
             'can_retest' => $access->has('bug.close'),
+            'can_reject' => $access->transition($item, $item->statuses()->closed()),
             'can_resolve' => $access->transition($item),
             'retests' => $item->retests()->with(['user', 'testResult.run'])->get()->map(fn (BugRetest $r) => [
                 'id' => $r->id, 'result' => $r->result->value, 'build' => $r->build, 'note' => $r->note, 'date' => $r->retested_on->format('Y-m-d'),
@@ -653,6 +674,7 @@ class TicketController extends Controller
             'module_id' => ['sometimes', 'nullable', 'integer'],
             'assignee_id' => ['sometimes', 'nullable', 'integer'],
             'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'milestone_id' => ['sometimes', 'nullable', 'integer'],
             'labels' => ['sometimes', 'array', 'max:20'],
             'labels.*' => ['integer'],
             'severity' => ['sometimes', 'nullable', Rule::enum(Severity::class)],

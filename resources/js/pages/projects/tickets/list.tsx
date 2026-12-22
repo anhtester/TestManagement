@@ -78,6 +78,23 @@ function TicketBulk({
                 label: t(`assets.level.${v}`),
             })),
         },
+        ...(context.milestones.length > 0
+            ? [
+                  {
+                      value: 'milestone',
+                      label: label('milestone'),
+                      input: 'select' as const,
+                      optional: true,
+                      placeholder: t('audit.field.milestone_id'),
+                      options: context.milestones
+                          .filter((m) => !m.done)
+                          .map((m) => ({
+                              value: String(m.id),
+                              label: m.name,
+                          })),
+                  },
+              ]
+            : []),
         ...(labels.length > 0
             ? [
                   {

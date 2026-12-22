@@ -702,6 +702,8 @@
                       "round": "V1",
                       "is_deprecated": false,
                       "review_status": "approved",
+                      "review_note": null,
+                      "approved_version": 3,
                       "version": 3,
                       "updated_at": "2026-12-21T09:30:00+00:00"
                     }
@@ -801,6 +803,8 @@
                     "round": "V1",
                     "is_deprecated": false,
                     "review_status": "approved",
+                    "review_note": null,
+                    "approved_version": 3,
                     "version": 3,
                     "updated_at": "2026-12-21T09:30:00+00:00"
                   },
@@ -921,6 +925,7 @@
                       "status": "open",
                       "status_note": null,
                       "conclusion": null,
+                      "assignee": null,
                       "version": 1,
                       "updated_at": "2026-12-21T09:30:00+00:00"
                     }
@@ -1540,6 +1545,36 @@
             }
           },
           {
+            "name": "milestone",
+            "in": "query",
+            "description": "Slug của mốc release, hoặc none",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "open: chưa xong; closed: đã xong",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "tc_id",
+            "in": "query",
+            "description": "Bug tìm ra từ test case này",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "description": "Từ khoá",
@@ -1593,6 +1628,7 @@
                       "module": "LOGIN",
                       "assignee": "Dev Demo",
                       "due_date": "2026-12-31",
+                      "milestone": "release-1-0",
                       "labels": [
                         "Backend"
                       ],
@@ -1812,6 +1848,7 @@
                     "module": "LOGIN",
                     "assignee": "Dev Demo",
                     "due_date": "2026-12-31",
+                    "milestone": "release-1-0",
                     "labels": [
                       "Backend"
                     ],
@@ -1844,6 +1881,9 @@
                       ]
                     },
                     "reporter": "QA Demo",
+                    "attachments": [
+                      "man-hinh-trang.png"
+                    ],
                     "children": [],
                     "links": [
                       {
@@ -4602,6 +4642,8 @@
           "round",
           "is_deprecated",
           "review_status",
+          "review_note",
+          "approved_version",
           "version",
           "updated_at"
         ],
@@ -4718,6 +4760,16 @@
               "approved"
             ]
           },
+          "review_note": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lý do người duyệt trả về"
+          },
+          "approved_version": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Phiên bản được duyệt gần nhất"
+          },
           "version": {
             "type": "integer"
           },
@@ -4740,6 +4792,7 @@
           "status",
           "status_note",
           "conclusion",
+          "assignee",
           "version",
           "updated_at"
         ],
@@ -4790,6 +4843,11 @@
           "conclusion": {
             "type": "string",
             "nullable": true
+          },
+          "assignee": {
+            "type": "string",
+            "nullable": true,
+            "description": "Người được nhờ trả lời"
           },
           "version": {
             "type": "integer"
@@ -4896,6 +4954,7 @@
           "module",
           "assignee",
           "due_date",
+          "milestone",
           "labels",
           "updated_at"
         ],
@@ -4963,6 +5022,11 @@
             "format": "date",
             "nullable": true
           },
+          "milestone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Slug của mốc release"
+          },
           "labels": {
             "type": "array",
             "items": {
@@ -4991,10 +5055,12 @@
           "module",
           "assignee",
           "due_date",
+          "milestone",
           "labels",
           "updated_at",
           "description",
           "reporter",
+          "attachments",
           "children",
           "links",
           "comments"
@@ -5063,6 +5129,11 @@
             "format": "date",
             "nullable": true
           },
+          "milestone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Slug của mốc release"
+          },
           "labels": {
             "type": "array",
             "items": {
@@ -5116,6 +5187,7 @@
                   "wont_fix",
                   "duplicate",
                   "cannot_reproduce",
+                  "not_a_bug",
                   null
                 ],
                 "nullable": true
@@ -5219,6 +5291,13 @@
           "reporter": {
             "type": "string",
             "nullable": true
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tên các file đính kèm"
           },
           "children": {
             "type": "array",
@@ -6709,6 +6788,11 @@
             "format": "date",
             "nullable": true
           },
+          "milestone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Slug của mốc release"
+          },
           "labels": {
             "type": "array",
             "items": {
@@ -6736,6 +6820,7 @@
               "wont_fix",
               "duplicate",
               "cannot_reproduce",
+              "not_a_bug",
               null
             ],
             "nullable": true
@@ -6840,6 +6925,11 @@
             "format": "date",
             "nullable": true
           },
+          "milestone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Slug của mốc release"
+          },
           "labels": {
             "type": "array",
             "items": {
@@ -6867,6 +6957,7 @@
               "wont_fix",
               "duplicate",
               "cannot_reproduce",
+              "not_a_bug",
               null
             ],
             "nullable": true

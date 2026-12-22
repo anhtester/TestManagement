@@ -114,6 +114,13 @@ trait HasVersions
     }
 
     /**
+     * Nội dung vừa đổi, chưa lưu: model nào có việc phải làm theo thì ghi đè.
+     *
+     * @param  list<string>  $changed
+     */
+    protected function contentChanged(array $changed): void {}
+
+    /**
      * Gán nội dung mới; có thay đổi thì tăng phiên bản và lưu ảnh chụp. Trả về: created | updated | unchanged.
      *
      * @param  array<string, mixed>  $attributes
@@ -133,6 +140,10 @@ trait HasVersions
 
         if (! $creating && $changed === []) {
             return 'unchanged';
+        }
+
+        if (! $creating) {
+            $this->contentChanged($changed);
         }
 
         $this->version = $creating ? 1 : $this->version + 1;

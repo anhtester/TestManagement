@@ -15,7 +15,9 @@ import {
     OutcomeLegend,
     ResultBar,
     RunStatusPill,
+    SeverityDot,
 } from '@/components/runs/pills';
+import { TicketStatusPill, TypeIcon } from '@/components/tickets/pills';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -37,7 +39,8 @@ import type {
     ReleaseReportData,
 } from '@/types/plan';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
-import type { RunStats } from '@/types/run';
+import type { RunStats, Severity } from '@/types/run';
+import type { StatusInfo, TicketStatus, TicketType } from '@/types/ticket';
 
 type Detail = Milestone & {
     description: string | null;
@@ -155,6 +158,7 @@ export default function MilestoneShow({
     report,
     runs,
     automation,
+    tickets,
     decide,
 }: {
     project: ProjectSummary;
@@ -177,6 +181,20 @@ export default function MilestoneShow({
         has_report: boolean;
         stats: RunStats;
     }[];
+    tickets: {
+        total: number;
+        open: number;
+        items: {
+            number: number;
+            key: string;
+            type: TicketType;
+            title: string | null;
+            status: TicketStatus;
+            status_info: StatusInfo | null;
+            severity: Severity | null;
+            assignee: string | null;
+        }[];
+    };
     decide: boolean;
 }) {
     const t = useT();
@@ -355,6 +373,63 @@ export default function MilestoneShow({
                     canManage={can.managePlans}
                 />
 
+                {tickets.total > 0 && (
+                    <section className="card grid gap-5" data-test="tickets">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h3>{t('plans.tickets')}</h3>
+                            <Link
+                                className="text-link"
+                                href={`${root}/tickets/list?milestone=${encodeURIComponent(m.slug)}`}
+                            >
+                                {t('plans.tickets_all')}
+                            </Link>
+                        </div>
+                        <p className="muted">
+                            {tickets.open === 0
+                                ? t('plans.tickets_done')
+                                : t('plans.tickets_open', {
+                                      open: formatNumber(tickets.open, locale),
+                                      total: formatNumber(
+                                          tickets.total,
+                                          locale,
+                                      ),
+                                  })}
+                        </p>
+                        {tickets.items.length > 0 && (
+                            <ul className="grid gap-4">
+                                {tickets.items.map((w) => (
+                                    <li key={w.number} className="grid gap-1">
+                                        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                            <TypeIcon type={w.type} />
+                                            <span className="code-chip">
+                                                {w.key}
+                                            </span>
+                                            <TicketStatusPill
+                                                status={w.status}
+                                                info={w.status_info}
+                                            />
+                                            {w.severity && (
+                                                <SeverityDot
+                                                    severity={w.severity}
+                                                />
+                                            )}
+                                            <span className="text-[var(--muted)]">
+                                                {w.assignee ??
+                                                    t('tickets.unassigned')}
+                                            </span>
+                                        </span>
+                                        <Link
+                                            className="text-link"
+                                            href={`${root}/ticket/${w.key}`}
+                                        >
+                                            {w.title}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </section>
+                )}
                 {runs.length > 0 && (
                     <section className="card grid gap-5">
                         <h3>{t('plans.runs')}</h3>

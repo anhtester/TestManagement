@@ -408,6 +408,38 @@ function Side({
                             onChange={(id) => save({ module_id: toId(id) })}
                         />
                     </div>
+                    {context.milestones.length > 0 && (
+                        <div className="field">
+                            <Label htmlFor="s-milestone">
+                                {t('audit.field.milestone_id')}
+                            </Label>
+                            <Combobox
+                                id="s-milestone"
+                                searchable
+                                value={String(ticket.milestone?.id ?? '')}
+                                options={[
+                                    {
+                                        value: '',
+                                        label: t('tickets.no_milestone'),
+                                    },
+                                    // mốc đã xong chỉ còn khi ticket đang gắn vào nó
+                                    ...context.milestones
+                                        .filter(
+                                            (m) =>
+                                                !m.done ||
+                                                m.id === ticket.milestone?.id,
+                                        )
+                                        .map((m) => ({
+                                            value: String(m.id),
+                                            label: m.name,
+                                        })),
+                                ]}
+                                onChange={(id) =>
+                                    save({ milestone_id: toId(id) })
+                                }
+                            />
+                        </div>
+                    )}
                 </>
             ) : (
                 <dl className="facts">
@@ -423,6 +455,11 @@ function Side({
                     <Fact label={t('assets.module')} wide>
                         {ticket.module?.name ?? '—'}
                     </Fact>
+                    {ticket.milestone && (
+                        <Fact label={t('audit.field.milestone_id')} wide>
+                            {ticket.milestone.name}
+                        </Fact>
+                    )}
                 </dl>
             )}
             <div className="grid gap-2">

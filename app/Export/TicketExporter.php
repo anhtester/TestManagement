@@ -23,11 +23,11 @@ final class TicketExporter
 
     public const COLUMNS = [
         'Mã', 'Loại', 'Tiêu đề', 'Trạng thái', 'Priority', 'Severity', 'Người phụ trách', 'Người báo', 'Epic / ticket cha', 'Module',
-        'Nhãn', 'Hạn', 'Test case', 'Mã bug', 'Tạo lúc', 'Cập nhật lúc', 'Xong lúc', 'Mô tả',
+        'Nhãn', 'Hạn', 'Mốc release', 'Test case', 'Mã bug', 'Tạo lúc', 'Cập nhật lúc', 'Xong lúc', 'Mô tả',
     ];
 
     /** Quan hệ cần nạp để dựng một dòng hoặc một BUG_*.md */
-    public const WITH = ['parent', 'module', 'assignee', 'reporter', 'labels', 'bug.testCase.module', 'bug.testResult.run', 'retests.testResult.run'];
+    public const WITH = ['parent', 'module', 'milestone', 'assignee', 'reporter', 'labels', 'bug.testCase.module', 'bug.testResult.run', 'retests.testResult.run'];
 
     public function __construct(private readonly Project $project) {}
 
@@ -71,7 +71,7 @@ final class TicketExporter
             $w->key(), __("tickets.type.{$w->type->value}", [], 'vi'), (string) $w->title,
             (string) $w->statuses()->get($w->status)?->label(), (string) $w->priority?->value, (string) $w->bug?->severity?->value,
             (string) $w->assignee?->name, (string) $w->reporter?->name, $w->parent ? $w->parent->key().' · '.$w->parent->title : '',
-            (string) $w->module?->name, $w->labels->map(fn (Label $l) => $l->name)->implode(', '), $date($w->due_date),
+            (string) $w->module?->name, $w->labels->map(fn (Label $l) => $l->name)->implode(', '), $date($w->due_date), (string) $w->milestone?->name,
             (string) $w->bug?->testCase?->tc_id, $w->type->value === 'bug' ? BugMarkdown::code($w) : '',
             $time($w->created_at), $time($w->updated_at), $time($w->resolved_at), (string) $w->description,
         ];

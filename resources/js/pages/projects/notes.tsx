@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import AssetBrowser, {
     AssetDetail,
     assetUrl,
@@ -14,12 +14,17 @@ import {
     CreateAssetButton,
 } from '@/components/assets/asset-form-dialog';
 import RequirementTabs from '@/components/requirement-tabs';
+import { PersonLabel } from '@/components/tickets/pills';
+import { Combobox } from '@/components/ui/combobox';
+import { Label } from '@/components/ui/label';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import type { AssetFilters, TreeModule } from '@/types/asset';
 import type { NoteKind, NoteLevel, NoteStatus } from '@/types/note';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import type { Member, Person } from '@/types/ticket';
 
 type Row = {
     id: number;
@@ -27,6 +32,7 @@ type Row = {
     title: string | null;
     level: NoteLevel | null;
     status: NoteStatus | null;
+    assignee: Person | null;
 };
 
 type Item = Row & {
@@ -59,6 +65,7 @@ function Detail({
     closeUrl,
     can,
     modules,
+    members,
 }: {
     project: string;
     kind: NoteKind;
@@ -66,6 +73,7 @@ function Detail({
     closeUrl: string;
     can: ProjectAbilities;
     modules: { prefix: string; name: string }[];
+    members: Member[];
 }) {
     const t = useT();
     const locale = useLocale();
@@ -102,6 +110,35 @@ function Detail({
                 )
             }
         >
+            {kind === 'ambiguity' && (
+                <div className="field sm:max-w-md">
+                    <Label htmlFor="note-assignee">{t('notes.assignee')}</Label>
+                    {can.editRequirements ? (
+                        <Combobox
+                            id="note-assignee"
+                            searchable
+                            value={String(item.assignee?.id ?? '')}
+                            placeholder={item.assignee?.name}
+                            options={[
+                                { value: '', label: t('notes.no_assignee') },
+                                ...members.map((m) => personOption(m, t)),
+                            ]}
+                            onChange={(id) =>
+                                router.patch(
+                                    `/projects/${project}/requirements/ambiguities/${encodeURIComponent(item.key)}/assignee`,
+                                    { assignee_id: id ? Number(id) : null },
+                                    {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                    },
+                                )
+                            }
+                        />
+                    ) : (
+                        <PersonLabel person={item.assignee} />
+                    )}
+                </div>
+            )}
             {SECTIONS[kind].map((field) => (
                 <ContentSection
                     key={field}
@@ -137,6 +174,7 @@ export default function Notes({
     filters,
     tree,
     waiting,
+    members,
     items,
     item,
 }: {
@@ -147,6 +185,7 @@ export default function Notes({
     tree: TreeModule[];
     /** Số AMB chưa có câu trả lời trong module đang chọn */
     waiting: number;
+    members: Member[];
     items: Paginated<Row>;
     item: Item | null;
 }) {
@@ -219,9 +258,20 @@ export default function Notes({
                                           <NoteLevelDot level={row.level} />
                                       ),
                                   },
+                                  {
+                                      id: 'assignee',
+                                      label: t('notes.assignee'),
+                                      wide: true,
+                                      cell: (row) =>
+                                          row.assignee && (
+                                              <PersonLabel
+                                                  person={row.assignee}
+                                              />
+                                          ),
+                                  },
                               ]
                     }
-                    filterKeys={isRisk ? [] : ['status', 'level']}
+                    filterKeys={isRisk ? [] : ['status', 'level', 'assignee']}
                     filterFields={(apply) => (
                         <>
                             <FilterSelect
@@ -251,6 +301,21 @@ export default function Notes({
                                 }))}
                                 onChange={(level) => apply({ level })}
                             />
+                            <FilterSelect
+                                id="f-assignee"
+                                searchable
+                                label={t('notes.assignee')}
+                                value={filters.assignee}
+                                options={[
+                                    { value: 'me', label: t('tickets.me') },
+                                    {
+                                        value: 'none',
+                                        label: t('notes.no_assignee'),
+                                    },
+                                    ...members.map((m) => personOption(m, t)),
+                                ]}
+                                onChange={(assignee) => apply({ assignee })}
+                            />
                         </>
                     )}
                     detail={
@@ -262,6 +327,7 @@ export default function Notes({
                                 item={item}
                                 can={can}
                                 modules={tree}
+                                members={members}
                                 closeUrl={assetUrl(project.code, PAGES[kind], {
                                     ...filters,
                                     open: '',

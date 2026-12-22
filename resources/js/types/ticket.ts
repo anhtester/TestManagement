@@ -72,6 +72,7 @@ export type EpicRef = {
     key: string;
     title: string | null;
 };
+export type MilestoneRef = { id: number; slug: string; name: string };
 export type ModuleRef = { id: number; prefix: string; name: string };
 
 export type Card = {
@@ -111,6 +112,7 @@ export type TicketDetail = Card & {
     source: 'web' | 'import' | 'api' | 'ai';
     agent: string | null;
     module: ModuleRef | null;
+    milestone: MilestoneRef | null;
     reporter: Person | null;
     created_at: string | null;
     updated_at: string | null;
@@ -200,4 +202,5 @@ export type TicketContext = {
     labels: (TicketLabel & { count: number })[];
     epics: EpicRef[];
     modules: ModuleRef[];
+    milestones: (MilestoneRef & { done: boolean })[];
 };

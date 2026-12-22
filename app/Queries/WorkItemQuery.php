@@ -5,7 +5,9 @@ namespace App\Queries;
 use App\Enums\Priority;
 use App\Enums\Severity;
 use App\Enums\WorkItemType;
+use App\Models\Milestone;
 use App\Models\Project;
+use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\Search;
@@ -34,6 +36,9 @@ class WorkItemQuery
             'label' => ['nullable', 'integer', 'min:1'],
             'module' => ['nullable', 'string', 'max:30'],
             'severity' => ['nullable', Rule::enum(Severity::class)],
+            'milestone' => ['nullable', 'string', 'max:120'],        // slug, hoặc none
+            'state' => ['nullable', Rule::in(['open', 'closed'])],
+            'tc_id' => ['nullable', 'string', 'max:60'],             // bug của test case này
             'confirm' => ['nullable', Rule::in(['waiting'])],         // bug do AI mở, chưa ai xác nhận
         ];
     }
@@ -54,7 +59,11 @@ class WorkItemQuery
             ->when(ctype_digit($f('assignee')), fn ($q) => $q->where('assignee_id', (int) $f('assignee')))
             ->when($f('label') !== '', fn ($q) => $q->whereHas('labels', fn ($l) => $l->whereKey((int) $f('label'))))
             ->when($f('severity') !== '', fn ($q) => $q->whereHas('bug', fn ($b) => $b->where('severity', $f('severity'))))
-            ->when($f('confirm') !== '', fn ($q) => $q->where('type', WorkItemType::Bug)->where('source', 'ai')->whereHas('bug', fn ($b) => $b->whereNull('confirmed_at')))
+            ->when($f('confirm') !== '', fn ($q) => $q->where('type', WorkItemType::Bug)->where('source', 'ai')->whereHas('bug', fn ($b) => $b->whereNull('confirmed_at')->whereNull('resolution')))
+            ->when($f('milestone') === self::NONE, fn ($q) => $q->whereNull('milestone_id'))
+            ->when(! in_array($f('milestone'), ['', self::NONE], true), fn ($q) => $q->whereIn('milestone_id', Milestone::query()->where('project_id', $project->id)->where('slug', $f('milestone'))->select('id')))
+            ->when($f('state') !== '', fn ($q) => $f('state') === 'open' ? $q->open() : $q->closed())
+            ->when($f('tc_id') !== '', fn ($q) => $q->whereHas('bug', fn ($b) => $b->whereIn('test_case_id', TestCase::query()->where('project_id', $project->id)->where('tc_id', $f('tc_id'))->select('id'))))
             ->when($f('module') !== '', fn ($q) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $f('module'))->select('id')));
 
         if ($f('epic') !== '') {

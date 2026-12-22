@@ -219,7 +219,7 @@ class AuditTrail
         foreach ($logs as $log) {
             $changes[$log->id] = $log->attribute_changes === null ? null : collect($log->attribute_changes)->all();
 
-            foreach (in_array($log->subject_type, [WorkItem::class, AutomationRun::class], true) ? ['attributes', 'old'] : [] as $side) {
+            foreach (in_array($log->subject_type, [WorkItem::class, AutomationRun::class, ModuleNote::class], true) ? ['attributes', 'old'] : [] as $side) {
                 foreach (['assignee_id', 'parent_id', 'module_id', 'milestone_id'] as $field) {
                     if (is_int($value = $changes[$log->id][$side][$field] ?? null)) {
                         $places[$field][$value][] = [$log->id, $side];

@@ -17,7 +17,7 @@ final class Channels
     public const ALL = ['email', 'telegram', 'slack'];
 
     /** Chưa chọn gì: email chỉ gửi việc giao cho mình và bị nhắc tên, tránh đầy hộp thư; Telegram, Slack gửi đủ */
-    public const DEFAULT_EMAIL = ['assigned', 'mentioned', 'run_assigned', 'job_finished'];
+    public const DEFAULT_EMAIL = ['assigned', 'mentioned', 'run_assigned', 'job_finished', 'note_assigned', 'batch_waiting'];
 
     /** Loại trong dữ liệu thông báo → loại người dùng chọn (job_done, job_failed cùng là "job xong") */
     public static function kindKey(string $kind): string

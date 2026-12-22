@@ -24,6 +24,7 @@ class NoteQuery extends AssetQuery
         return [...self::COMMON,
             'status' => ['nullable', Rule::enum(NoteStatus::class)],
             'level' => ['nullable', Rule::enum(NoteLevel::class)],
+            'assignee' => ['nullable', 'string', 'regex:/^(none|me|\d{1,18})$/'],
         ];
     }
 
@@ -47,6 +48,9 @@ class NoteQuery extends AssetQuery
         return ModuleNote::query()->where('module_notes.project_id', $project->id)->where('module_notes.kind', $kind)
             ->when($f('module') !== '', fn ($q) => $q->whereIn('module_notes.module_id', $project->modules()->reorder()->where('prefix', $f('module'))->select('id')))
             ->when($f('status') !== '', fn ($q) => $q->where('module_notes.status', $f('status')))
-            ->when($f('level') !== '', fn ($q) => $q->where('module_notes.level', $f('level')));
+            ->when($f('level') !== '', fn ($q) => $q->where('module_notes.level', $f('level')))
+            ->when($f('assignee') === 'none', fn ($q) => $q->whereNull('module_notes.assignee_id'))
+            ->when($f('assignee') === 'me', fn ($q) => $q->where('module_notes.assignee_id', auth()->id()))
+            ->when(ctype_digit($f('assignee')), fn ($q) => $q->where('module_notes.assignee_id', (int) $f('assignee')));
     }
 }

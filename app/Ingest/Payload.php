@@ -128,6 +128,7 @@ class Payload
                 'status' => $n->status?->value,
                 'status_note' => $n->status_note,
                 'conclusion' => $n->conclusion,
+                'assignee' => $n->assignee?->name,
             ]),
             'version' => $n->version,
             'updated_at' => $n->updated_at?->toIso8601String(),
@@ -171,13 +172,15 @@ class Payload
             'round' => $t->round,
             'is_deprecated' => $t->is_deprecated,
             'review_status' => $t->review_status->value,
+            'review_note' => $t->review_note,
+            'approved_version' => $t->approved_version,
             'version' => $t->version,
             'updated_at' => $t->updated_at?->toIso8601String(),
         ];
     }
 
     /** Quan hệ cần nạp sẵn cho ticket() */
-    public const TICKET_RELATIONS = ['parent', 'module', 'assignee', 'labels'];
+    public const TICKET_RELATIONS = ['parent', 'module', 'assignee', 'labels', 'milestone'];
 
     /** @return array<string, mixed> */
     public static function ticket(WorkItem $w, Project $project): array
@@ -195,6 +198,7 @@ class Payload
             'module' => $w->module?->prefix,
             'assignee' => $w->assignee?->name,
             'due_date' => $w->due_date?->format('Y-m-d'),
+            'milestone' => $w->milestone?->slug,
             'labels' => $w->labels->pluck('name')->all(),
             'updated_at' => $w->updated_at?->toIso8601String(),
         ];
@@ -215,6 +219,7 @@ class Payload
             'description' => $w->description,
             ...($w->type === WorkItemType::Bug ? ['bug' => self::bug($w, $project, $viewer)] : []),
             'reporter' => $w->reporter?->name,
+            'attachments' => $w->attachments->pluck('original_name')->all(),
             'children' => $w->children->map(fn (WorkItem $c) => ['key' => $key($c), 'type' => $c->type->value, 'title' => $c->title, 'status' => $c->status])->all(),
             'links' => $links->filter(fn (WorkItemLink $l) => $l->getRelation('source') !== null && $l->getRelation('target') !== null)
                 ->map(fn (WorkItemLink $l) => $l->source_id === $w->id
