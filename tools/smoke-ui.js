@@ -1,0 +1,157 @@
+/*
+  Đi qua các luồng chính của app như người dùng thật, bằng Chrome ẩn. Chạy qua: node tools/test.cjs smoke (hoặc ui), lệnh đó
+  dựng app riêng trên SQLite tạm nên không đụng dữ liệu của ai. Mỗi bước trả { step, error? }.
+  Bước nào cũng bắt lỗi JavaScript và trang trả từ 500 trở lên.
+*/
+async (page) => {
+  const BASE = globalThis.TM_BASE;
+  if (!BASE) throw new Error('Thiếu TM_BASE. Chạy qua node tools/test.cjs ui.');
+  const steps = [];
+  let problems = [];
+  page.setDefaultTimeout(8000);
+  page.on('pageerror', (e) => problems.push(`JavaScript: ${e.message}`));
+  page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url().replace(BASE, '')}`); });
+
+  const step = async (name, run) => {
+    problems = [];
+    let error = null;
+    const started = Date.now();
+    try { await run(); } catch (e) { error = String(e.message).split('\n').slice(0, 4).join(' ').slice(0, 500); }
+    if (problems.length) error = [error, ...problems].filter(Boolean).join(' | ');
+    const ms = Date.now() - started;
+    steps.push(error ? { step: name, ms, error: `${error} (đang ở ${page.url().replace(BASE, '')})` } : { step: name, ms });
+  };
+  const go = async (path) => {
+    const res = await page.goto(BASE + path);
+    if (!res || res.status() !== 200) throw new Error(`${path} trả ${res && res.status()}`);
+    await page.locator('h1').first().waitFor();
+    await page.waitForLoadState('networkidle');
+    // tour hướng dẫn tự mở ở lần vào đầu tiên của mỗi trang
+    for (let i = 0; i < 3 && await page.locator('[data-test=tour]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+  };
+  const test = (name) => page.locator(`[data-test="${name}"]`);
+  const see = (text) => page.getByText(text, { exact: false }).first().waitFor();
+  const P = '/projects/CRM';
+
+  await step('Đăng nhập sai mật khẩu bị từ chối', async () => {
+    await go('/login');
+    await page.fill('#email', 'admin@example.com');
+    await page.fill('#password', 'sai-mat-khau');
+    await page.click('[data-test=login-button]');
+    await page.locator('.error-text, [role=alert], .field-error, [aria-invalid=true]').first().waitFor();
+    if (!page.url().endsWith('/login')) throw new Error('đã vào được');
+  });
+  await step('Đăng nhập', async () => {
+    await page.fill('#email', 'admin@example.com');
+    await page.fill('#password', '123456');
+    await page.click('[data-test=login-button]');
+    await page.waitForURL('**/dashboard');
+    await page.waitForLoadState('networkidle');
+  });
+
+  await step('Nhập requirement và test case từ file Markdown', async () => {
+    await go(`${P}/imports/new`);
+    await page.locator('input[type=file]').first().setInputFiles([
+      { name: 'requirements_login_web.md', mimeType: 'text/markdown', buffer: Buffer.from('# Đặc tả\n\n| REQ ID | Tên yêu cầu | Mô tả | Acceptance Criteria | Trạng thái |\n|---|---|---|---|---|\n| REQ-LOGIN-01 | Đăng nhập đúng tài khoản | Vào trang chủ | Thấy tên người dùng | 🟢 |\n') },
+      { name: 'test_cases_login_web.md', mimeType: 'text/markdown', buffer: Buffer.from('# TC\n\n| TC ID | REQ ID | Module | Test Scenario | Test Steps | Expected Result | Priority |\n|---|---|---|---|---|---|---|\n| CRM_LOGIN_TC_001 | REQ-LOGIN-01 | LOGIN | Đăng nhập bằng tài khoản đúng | 1. Mở trang<br>2. Bấm Đăng nhập | 1. Thấy form<br>2. Vào trang chủ | High |\n') },
+    ]);
+    await test('import-preview').click();
+    await test('import-save').click();
+    await page.waitForURL(/\/imports(\/|$|\?)(?!new)/);
+    await go(`${P}/test-cases`);
+    await see('CRM_LOGIN_TC_001');
+    await go(`${P}/requirements?open=REQ-LOGIN-01`);
+    await see('Đăng nhập đúng tài khoản');
+  });
+
+  await step('Tạo test case trên web', async () => {
+    await go(`${P}/test-cases?module=LOGIN`);
+    await test('new-case').click();
+    await page.fill('#c-scenario', 'Đăng nhập khi bỏ trống mật khẩu');
+    await test('save-case').click();
+    await test('case-form').waitFor({ state: 'detached' });
+    await see('CRM_LOGIN_TC_002');
+  });
+
+  await step('Viết tài liệu', async () => {
+    await go(`${P}/requirements/documents`);
+    await test('new-document').first().click();
+    await page.fill('#doc-title', 'Quy ước smoke');
+    await page.fill('#doc-content', 'Nội dung thử.');
+    await test('save-document').click();
+    await see('docs/documents/quy_uoc_smoke.md');
+  });
+
+  await step('Tạo ticket', async () => {
+    await go(`${P}/tickets/list`);
+    await test('new-ticket').first().click();
+    await page.fill('#t-title', 'Việc smoke');
+    await test('save-ticket').click();
+    await see('Việc smoke');
+    await go(`${P}/tickets`);
+    await see('Việc smoke');
+  });
+
+  await step('Tạo lần chạy và chấm kết quả', async () => {
+    await go(`${P}/runs/new`);
+    await page.fill('#run-name', 'Smoke run');
+    await test('all-cases').click();
+    await test('save-run').click();
+    await page.waitForURL(/\/run\//);
+    await page.waitForLoadState('networkidle');
+    await page.keyboard.press('Escape');
+    await test('outcome-fail').click();
+    await page.fill('#i-actual', 'Trang trắng');
+    await test('save-result').click();
+    await page.waitForTimeout(600);
+    await page.reload();
+    await see('Smoke run');
+    if (!await page.locator('[data-test=queue]').getByText(/fail/i).count() && !await page.getByText(/fail/i).count()) throw new Error('chưa thấy kết quả Fail');
+  });
+
+  await step('Tạo bug từ kết quả fail', async () => {
+    await page.locator('[data-test=queue] a, [data-test=queue] button').first().click();
+    await test('create-bug').first().click();
+    await test('save-bug').click();
+    await page.waitForTimeout(900);
+    await go(`${P}/tickets/list?type=bug`);
+    await page.locator('a[href*="/ticket/CRM-"]').first().waitFor();
+  });
+
+  await step('Tìm nhanh', async () => {
+    await page.keyboard.press('Control+k');
+    await page.locator('[data-test=palette] input').fill('smoke');
+    await page.locator('[data-test=palette]').getByText('Việc smoke').first().waitFor();
+    await page.keyboard.press('Escape');
+  });
+
+  // mọi trang còn lại mở được, có tiêu đề, không lỗi
+  const pages = ['/dashboard', '/projects', P, `${P}/members`, `${P}/tickets/backlog`, `${P}/requirements/ambiguities`, `${P}/requirements/risks`, `${P}/requirements/changes`, `${P}/requirements/change-requests`,
+    `${P}/plans`, `${P}/plans/suites`, `${P}/plans/checklists`, `${P}/runs`, `${P}/automation`, `${P}/automation/cases`, `${P}/reports`, `${P}/reports/risk`, `${P}/reports/trends`, `${P}/reports/select`,
+    `${P}/reports/bugs`, `${P}/jobs`, `${P}/jobs/runners`, `${P}/chat`, `${P}/imports`, `${P}/tokens`, `${P}/audit`, `${P}/trash`, '/guides/api', '/guides/mcp', '/guides/reference', '/notifications/all',
+    '/settings/profile', '/settings/appearance', '/settings/notifications', '/admin/users', '/admin/roles', '/admin/backups', '/admin/cleanup', '/admin/sso', '/admin/notifications', '/admin/audit'];
+
+  // lần lượt, không mở nhiều tab: server của PHP chỉ phục vụ một yêu cầu một lúc, mở song song có lần bị đứng
+  for (const path of pages) {
+    await step(`Mở ${path}`, async () => {
+      const res = await page.goto(BASE + path);
+      if (!res || res.status() !== 200) throw new Error(`trả ${res && res.status()}`);
+      await page.locator('h1').first().waitFor();
+    });
+  }
+
+  await step('Dự án không có thì trả 404', async () => {
+    const status = await page.evaluate(async () => (await fetch('/projects/KHONGCO', { headers: { Accept: 'text/html' } })).status);
+    if (status !== 404) throw new Error(`trả ${status}`);
+  });
+  await step('Đăng xuất', async () => {
+    await go('/dashboard');
+    await test('sidebar-menu-button').click();
+    await test('logout-button').click();
+    await page.waitForURL(/\/(login)?$/);
+    await page.goto(`${BASE}/dashboard`);
+    if (!page.url().includes('/login')) throw new Error('vẫn vào được sau khi đăng xuất');
+  });
+
+  return steps;
+}

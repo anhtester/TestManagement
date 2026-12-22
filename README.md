@@ -11,18 +11,69 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 
 ## Cài đặt
 
+Chọn một trong ba cách:
+
+| Cách | Dùng khi | Server cần |
+|---|---|---|
+| **[Gói zip](#cách-1-gói-zip-nhanh-nhất)** (nên dùng) | Đưa lên hosting cPanel, hoặc server không có Composer / Node | PHP, MySQL, cron |
+| [Từ mã nguồn lên server](#cách-2-từ-mã-nguồn-lên-server) | VPS, muốn cập nhật bằng `git pull` | Thêm Composer |
+| [Trên máy để phát triển](#cách-3-trên-máy-để-phát-triển) | Sửa mã, chạy thử | Thêm Composer, Node |
+
 ### Yêu cầu
 
 | Thành phần | Phiên bản |
 |---|---|
 | PHP | 8.4 trở lên, có extension `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `zip`, `xml`, `curl`, `gd`, `sodium` (băm mật khẩu Argon2id) |
-| Composer | 2 |
-| Node.js | 22 (chỉ cần để build giao diện; server chạy thật không cần Node) |
+| Composer | 2 (gói zip không cần trên server) |
+| Node.js | 22 (chỉ để build giao diện ở máy dev; server không cần) |
 | Cơ sở dữ liệu | MySQL 8 hoặc MariaDB 10.6 trở lên. Chạy thử nhanh có thể dùng SQLite |
 
 Chạy được trên cPanel shared hosting (chỉ cần PHP, MySQL, cron) lẫn VPS, cùng một mã nguồn, khác nhau ở file `.env`.
 
-### Cài trên máy để phát triển
+### Cách 1: gói zip (nhanh nhất)
+
+Gói đã có sẵn thư viện và giao diện, cài bằng trình cài đặt trên web, không gõ lệnh nào trên server.
+
+1. **Tạo gói** ở máy đã [cài để phát triển](#cách-3-trên-máy-để-phát-triển) (máy này cần Composer và Node):
+
+   ```bash
+   npm run build
+   php artisan tm:package
+   ```
+
+   File `dist/testmanagement-<ngày>-<mã commit>.zip` khoảng 13 MB. Composer không nằm trong PATH thì chỉ rõ: `php artisan tm:package --composer="php C:/composer/composer.phar"`.
+
+2. **Tạo database trống** (MySQL / MariaDB) và một user có toàn quyền trên database đó.
+3. **Tải file zip lên server và giải nén** vào thư mục ngoài webroot, ví dụ `/home/<user>/testmanagement`.
+4. **Trỏ tên miền vào thư mục `public/`** của gói. Hosting không cho đổi thì giải nén thẳng vào `public_html`, file `.htaccess` có sẵn sẽ lo phần còn lại.
+5. **Mở tên miền trên trình duyệt**: trang Cài đặt tự kiểm tra máy chủ, rồi hỏi thông tin database và tài khoản Admin. Bấm **Cài đặt** là xong; file `.env` và khoá ứng dụng được tạo tự động.
+6. **Thêm cron mỗi phút** theo dòng hiện ở trang Tổng quan của Admin.
+
+**Nâng cấp**: sao lưu (Quản trị → Sao lưu dữ liệu), giải nén gói mới đè lên thư mục cũ, giữ nguyên `.env` và `storage/`, rồi chạy `php artisan migrate --force` một lần.
+
+Từng bước trên cPanel, kèm cách chạy lệnh khi không có SSH: [docs/INSTALL.md](docs/INSTALL.md).
+
+### Cách 2: từ mã nguồn lên server
+
+1. Build giao diện trên máy mình (`npm run build`) rồi đưa cả thư mục lên server, gồm `public/build`. Server không cần Node.
+2. Trên server: `composer install --no-dev --optimize-autoloader`, tạo `.env` với `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` là tên miền thật, rồi chạy `php artisan key:generate` và `php artisan migrate --force`.
+3. Trỏ document root của tên miền vào thư mục `public/`. Tệp tải lên nằm trong `storage/`, ngoài webroot, và chỉ phục vụ qua đường dẫn có chữ ký.
+4. Tạo cron chạy mỗi phút để dọn thùng rác quá 30 ngày, dọn ảnh đại diện bỏ đi, đánh dấu job runner bị treo:
+
+   ```bash
+   * * * * * cd /đường/dẫn/TestManagement && php artisan schedule:run >> /dev/null 2>&1
+   ```
+
+5. Tạo Admin hệ thống đầu tiên (app không có trang đăng ký công khai, mọi người khác vào bằng lời mời):
+
+   ```bash
+   php artisan tm:admin admin@congty.vn "Tên của bạn"
+   ```
+
+   Lệnh in mật khẩu tạm một lần; đăng nhập rồi đổi ở Cài đặt → Bảo mật, sau đó vào Quản trị → Người dùng để mời người khác. Chạy lại với email đã có thì tài khoản đó được nâng lên Admin.
+6. Sau mỗi lần cập nhật mã: `composer install --no-dev`, `php artisan migrate --force`, `php artisan optimize`.
+
+### Cách 3: trên máy để phát triển
 
 1. Lấy mã nguồn và vào thư mục:
 
@@ -71,37 +122,15 @@ Chạy được trên cPanel shared hosting (chỉ cần PHP, MySQL, cron) lẫn
 
    Lệnh này bật server PHP và Vite (giao diện tự tải lại khi sửa mã). Mở `http://127.0.0.1:8000`. Chỉ cần server PHP thì dùng `php artisan serve`.
 
-### Đưa lên server
-
-1. Build giao diện trên máy mình (`npm run build`) rồi đưa cả thư mục lên server, gồm `public/build`. Server không cần Node.
-2. Trên server: `composer install --no-dev --optimize-autoloader`, tạo `.env` với `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` là tên miền thật, rồi chạy `php artisan key:generate` và `php artisan migrate --force`.
-3. Trỏ document root của tên miền vào thư mục `public/`. Tệp tải lên nằm trong `storage/`, ngoài webroot, và chỉ phục vụ qua đường dẫn có chữ ký.
-4. Tạo cron chạy mỗi phút để dọn thùng rác quá 30 ngày, dọn ảnh đại diện bỏ đi, đánh dấu job runner bị treo:
-
-   ```bash
-   * * * * * cd /đường/dẫn/TestManagement && php artisan schedule:run >> /dev/null 2>&1
-   ```
-
-5. Tạo Admin hệ thống đầu tiên (app không có trang đăng ký công khai, mọi người khác vào bằng lời mời):
-
-   ```bash
-   php artisan tm:admin admin@congty.vn "Tên của bạn"
-   ```
-
-   Lệnh in mật khẩu tạm một lần; đăng nhập rồi đổi ở Cài đặt → Bảo mật, sau đó vào Quản trị → Người dùng để mời người khác. Chạy lại với email đã có thì tài khoản đó được nâng lên Admin.
-6. Sau mỗi lần cập nhật mã: `composer install --no-dev`, `php artisan migrate --force`, `php artisan optimize`.
-
-### Cài trên cPanel (shared hosting)
-
-Không cần SSH, Composer hay Node trên server: đóng gói ở máy dev bằng `php artisan tm:package`, tải file zip lên, trỏ tên miền vào `public/`, mở trang web và làm theo trình cài đặt. Hướng dẫn từng bước: [docs/INSTALL.md](docs/INSTALL.md).
-
 ### Kiểm tra
 
 ```bash
-composer test        # lint, PHPStan, test PHP
-npm test             # test của phần giao diện
-npm run types:check  # kiểm kiểu TypeScript
+node tools/test.cjs smoke      # luồng chính: test PHP và giao diện, khoảng 1 phút
+node tools/test.cjs changed    # test của phần đang sửa
+node tools/test.cjs all code   # toàn bộ test PHP, PHPStan, lint, TypeScript như GitHub Actions
 ```
+
+Chạy `node tools/test.cjs` để xem các nhóm test theo tính năng. Phần giao diện cần Google Chrome và `npm i -g playwright`. Trong Claude Code thì nói "chạy test".
 
 Nối AI agent sau khi cài: xem [docs/MCP.md](docs/MCP.md) (MCP), [docs/API.md](docs/API.md) (REST API), [docs/RUNNER.md](docs/RUNNER.md) (giao việc cho agent trên máy tester). Ba tài liệu này cũng xem được ngay trong app, ở mục Hướng dẫn kết nối.
 
@@ -114,4 +143,3 @@ Mọi ngữ cảnh đều nằm trong repo, kể cả memory của Claude. Trên
 Tiến độ chi tiết theo từng giai đoạn và từng hạng mục chức năng nằm ở trang lộ trình [docs/roadmap.html](docs/roadmap.html). Trang được cập nhật ngay khi bắt đầu hoặc xong một việc.
 
 - Xem trong repo: mở `docs/roadmap.html` bằng trình duyệt.
-- Xem trên claude.ai (riêng tư, chỉ chủ tài khoản): <https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>

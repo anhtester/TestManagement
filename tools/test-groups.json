@@ -1,0 +1,73 @@
+{
+  "smoke": {
+    "about": "Luồng chính của cả app: đăng nhập, phân quyền, nhập dữ liệu, requirement, test case, ticket, chạy test, agent, báo cáo",
+    "tests": ["AuthenticationTest", "ProjectAccessTest", "DashboardTest", "ImportTest", "AssetViewTest", "TestCaseEditTest", "TicketTest", "RunTest", "PushApiTest", "McpTest", "RunnerApiTest", "AutomationTest", "ReportTest", "TrashTest"]
+  },
+  "features": {
+    "dang-nhap": {
+      "about": "Đăng nhập, mật khẩu, 2 lớp, SSO, tài khoản cá nhân",
+      "tests": ["AuthenticationTest", "EmailVerificationTest", "PasswordConfirmationTest", "PasswordResetTest", "RegistrationTest", "SsoTest", "TwoFactorChallengeTest", "VerificationNotificationTest", "MakeAdminTest", "SecurityTest", "ProfileUpdateTest", "AvatarTest", "PruneOrphanAvatarsTest"],
+      "paths": ["app/Auth/", "app/Http/Controllers/Auth/", "app/Http/Controllers/Settings/", "app/Actions/", "resources/js/pages/auth/", "resources/js/pages/settings/"]
+    },
+    "quyen": {
+      "about": "Vai trò, thành viên, quyền vào dự án, quản lý người dùng",
+      "tests": ["RolePermissionTest", "MemberPermissionTest", "ProjectAccessTest", "UserManagementTest"],
+      "paths": ["app/Policies/", "app/Http/Controllers/Admin/", "app/Http/Middleware/", "app/Enums/ProjectRole.php"]
+    },
+    "nhap-xuat": {
+      "about": "Nhập Markdown / Excel, đồng bộ file, kho Tài liệu, xuất file",
+      "tests": ["ImportTest", "ExecutionImportTest", "DocumentTest", "ExportTest", "PullApiTest", "PushApiTest", "IdAllocatorTest", "ItemKeyTest"],
+      "paths": ["app/Ingest/", "app/Export/", "config/formats.php", "config/ingest.php", "resources/js/pages/projects/imports/", "resources/js/pages/projects/documents.tsx"]
+    },
+    "requirement": {
+      "about": "Requirement, AMB, RISK, change request",
+      "tests": ["RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest"],
+      "paths": ["app/Changes/", "app/Queries/", "resources/js/pages/projects/requirements.tsx", "resources/js/pages/projects/notes.tsx", "resources/js/pages/projects/change-requests/"]
+    },
+    "test-case": {
+      "about": "Test case: soạn, sửa hàng loạt, nhân bản, duyệt",
+      "tests": ["TestCaseEditTest", "TestCaseBulkTest", "BulkEditTest", "DuplicateTest", "ReviewTriageTest", "AssetViewTest"],
+      "paths": ["resources/js/pages/projects/test-cases.tsx", "resources/js/components/assets/", "resources/js/components/asset-browser.tsx"]
+    },
+    "ticket": {
+      "about": "Ticket, Kanban, comment, đính kèm",
+      "tests": ["TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest"],
+      "paths": ["app/WorkItems/", "resources/js/pages/projects/tickets/", "resources/js/components/tickets/"]
+    },
+    "chay-test": {
+      "about": "Lần chạy, chấm kết quả, evidence, bộ test, chọn test",
+      "tests": ["RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest"],
+      "paths": ["app/TestRuns/", "resources/js/pages/projects/runs/"]
+    },
+    "ke-hoach": {
+      "about": "Mốc release, bộ test, checklist, báo cáo",
+      "tests": ["PlanTest", "McpPlanTest", "ReportTest", "TestSelectionTest"],
+      "paths": ["app/Planning/", "app/Reports/", "resources/js/pages/projects/plans/", "resources/js/pages/projects/reports/"]
+    },
+    "automation": {
+      "about": "Kết quả CI, report Allure, test không ổn định",
+      "tests": ["AutomationTest", "AutomationReportTest"],
+      "paths": ["app/Automation/", "resources/js/pages/projects/automation/"]
+    },
+    "agent": {
+      "about": "REST API, MCP, runner, Chat AI",
+      "tests": ["McpTest", "McpPlanTest", "OpenApiTest", "PushApiTest", "PullApiTest", "RunApiTest", "TicketApiTest", "RunnerApiTest", "AiChatTest"],
+      "paths": ["app/Mcp/", "app/Runners/", "app/AiChat/", "app/Http/Controllers/Api/", "routes/api.php", "docs/openapi.json", "docs/en/openapi.json", "config/runner.php"]
+    },
+    "thong-bao": {
+      "about": "Thông báo trong app, email, Telegram, Slack",
+      "tests": ["NotificationPageTest", "NotificationSettingsTest", "NotificationChannelsTest"],
+      "paths": ["app/Notify/", "app/Notifications/", "resources/js/pages/notifications.tsx"]
+    },
+    "quan-tri": {
+      "about": "Sao lưu, dọn dẹp, thùng rác, nhật ký, cài đặt lần đầu",
+      "tests": ["BackupTest", "CleanupTest", "TrashTest", "TrashExtrasTest", "AuditLogTest", "AuditLogViewTest", "InstallerTest"],
+      "paths": ["app/Backup/", "app/Cleanup/", "app/Console/", "app/Support/AuditTrail.php", "app/Support/Installer.php", "resources/js/pages/admin/", "resources/js/pages/audit/"]
+    },
+    "giao-dien": {
+      "about": "Song ngữ, hướng dẫn, tour, tìm nhanh, trang lỗi, cài đặt giao diện",
+      "tests": ["ValidationMessageTest", "GuideTest", "OpenApiTest", "OnboardingTest", "SearchTest", "PreferencesTest", "DashboardTest", "ErrorPageTest", "ExampleTest"],
+      "paths": ["lang/", "docs/API.md", "docs/MCP.md", "docs/RUNNER.md", "docs/en/", "app/Support/", "resources/js/lib/tours.ts", "app/Http/Controllers/SearchController.php"]
+    }
+  }
+}
