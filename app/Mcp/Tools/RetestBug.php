@@ -31,6 +31,7 @@ class RetestBug extends TmTicketTool
     protected function run(Request $request): array
     {
         $item = $this->item($request);
+        $this->ensureJobBug($item->key());
         $fields = array_filter(Arr::except($request->all(), ['key', 'model', 'idempotency_key']), fn ($value) => $value !== null);
 
         return $this->write($request, fn (TicketPushService $push, ?string $model, ?string $key) => $push->retest($this->project(), $this->token(), $this->user(), $item, $fields, 'mcp', $model, $key));

@@ -11,11 +11,24 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { AGENTS } from '@/components/agent-setup';
 import { useT } from '@/lib/i18n';
-import type { JobStatus, RunnerState } from '@/types/job';
+import type { Job, JobStatus, RunnerState } from '@/types/job';
 
 /** Tên hiển thị của agent; agent lạ thì giữ nguyên mã */
 export const agentName = (id: string): string =>
     AGENTS.find(([value]) => value === id)?.[1] ?? id;
+
+/** Trang của mục job đang làm: lần chạy, bug, hoặc test case của module */
+export const targetUrl = (
+    project: string,
+    { type, key, platform }: NonNullable<Job['target']>,
+): string =>
+    `/projects/${project}/${
+        type === 'run'
+            ? `run/${key}`
+            : type === 'bug'
+              ? `ticket/${key}`
+              : `test-cases?module=${key}&platform=${platform ?? ''}`
+    }`;
 
 const JOB: Record<JobStatus, [pill: string, icon: LucideIcon]> = {
     queued: ['pill-amber', Clock],

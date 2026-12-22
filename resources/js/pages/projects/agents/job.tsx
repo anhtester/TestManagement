@@ -7,7 +7,7 @@ import {
     RotateCcw,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { agentName, JobStatusPill } from '@/components/agents/pills';
+import { agentName, JobStatusPill, targetUrl } from '@/components/agents/pills';
 import { Fact } from '@/components/asset-browser';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -262,15 +262,15 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                             />
                         </span>
                     </div>
-                    {job.run && (
+                    {job.target && (
                         <h2 className="text-2xl font-bold break-words">
                             <Link
                                 className="text-link"
-                                href={`${base}/run/${job.run.key}`}
+                                href={targetUrl(project.code, job.target)}
                             >
-                                {job.run.key}
+                                {job.target.key}
                             </Link>{' '}
-                            {job.run.name}
+                            {job.target.name}
                         </h2>
                     )}
                     {job.status === 'queued' && (
@@ -391,7 +391,11 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                                     onClick={() => post('again')}
                                 >
                                     <RotateCcw />
-                                    {t('jobs.again')}
+                                    {t(
+                                        job.target?.type === 'run'
+                                            ? 'jobs.again'
+                                            : 'jobs.again_same',
+                                    )}
                                 </Button>
                             )}
                         </span>

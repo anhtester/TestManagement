@@ -1022,6 +1022,7 @@ export default function TicketShow({
                                     project={project.code}
                                     ticket={ticket}
                                     bug={bug}
+                                    canRunJobs={can.runJobs}
                                 />
                             )}
                             <Children

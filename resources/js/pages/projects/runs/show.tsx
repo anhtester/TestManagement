@@ -793,8 +793,14 @@ export default function RunShow({
                                         stats.untested > 0 && (
                                             <StartJob
                                                 project={project.code}
-                                                run={run}
-                                                untested={stats.untested}
+                                                target={{ run: run.number }}
+                                                name={run.key}
+                                                help={t('jobs.start_help', {
+                                                    count: formatNumber(
+                                                        stats.untested,
+                                                        locale,
+                                                    ),
+                                                })}
                                                 workflow={workflow}
                                             />
                                         )}

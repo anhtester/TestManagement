@@ -17,7 +17,8 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
+import type { Platform } from '@/types/asset';
 import type { RunnerOption } from '@/types/job';
 
 type Options = {
@@ -26,22 +27,32 @@ type Options = {
     agents: Record<string, string[]>;
     workflows: Record<
         string,
-        { platforms: string[]; options: Record<string, string[]> }
+        {
+            target: 'run' | 'bug' | 'module';
+            platforms: Platform[];
+            options: Record<string, string[]>;
+        }
     >;
     timeouts: number[];
 };
 
 const DEFAULT_TIMEOUT = 120;
 
+/** Giao cái gì: một lần chạy, một bug, hoặc test case của một module trên một nền tảng */
+export type JobTarget =
+    | { run: number }
+    | { bug: number }
+    | { module: string; platform: Platform | '' };
+
 function StartForm({
     project,
-    run,
+    target,
     workflow,
     options,
     onClose,
 }: {
     project: string;
-    run: number;
+    target: JobTarget;
     workflow: string;
     options: Options;
     onClose: () => void;
@@ -70,6 +81,10 @@ function StartForm({
         ),
     );
     const [timeout, setTimeoutMinutes] = useState(String(DEFAULT_TIMEOUT));
+    const { platforms } = options.workflows[workflow];
+    const [platform, setPlatform] = useState(
+        ('platform' in target && target.platform) || platforms[0],
+    );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
     const note =
@@ -86,7 +101,8 @@ function StartForm({
         router.post(
             `/projects/${project}/jobs`,
             {
-                run,
+                ...target,
+                ...('module' in target ? { platform } : {}),
                 workflow,
                 runner_id: runner.id,
                 agent,
@@ -143,6 +159,22 @@ function StartForm({
                             <CodeText text={t(note)} />
                         </span>
                     </p>
+                )}
+                {'module' in target && (
+                    <div className="field">
+                        <Label htmlFor="job-platform">
+                            {t('jobs.platform')}
+                        </Label>
+                        <Combobox
+                            id="job-platform"
+                            value={platform}
+                            onChange={(value) => setPlatform(value as Platform)}
+                            options={platforms.map((value) => ({
+                                value,
+                                label: t(`assets.platform.${value}`),
+                            }))}
+                        />
+                    </div>
                 )}
                 {models.length > 0 && (
                     <div className="field">
@@ -255,39 +287,43 @@ function Loader({
     );
 }
 
-/** Giao phần chưa chạy của một lần chạy test cho agent */
+/** Hộp giao một việc cho agent: chạy test, retest bug, review test case */
 export default function StartJob({
     project,
-    run,
-    untested,
+    target,
+    name,
+    help,
+    label,
+    variant,
+    size,
     workflow,
 }: {
     project: string;
-    run: { number: number; key: string };
-    untested: number;
+    target: JobTarget;
+    /** mã hiện ở tiêu đề hộp */
+    name: string;
+    help: string;
+    label?: string;
+    variant?: 'outline' | 'neutral';
+    size?: 'sm';
     workflow: string;
 }) {
     const t = useT();
-    const locale = useLocale();
     const [open, setOpen] = useState(false);
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button data-test="start-job">
+                <Button data-test="start-job" variant={variant} size={size}>
                     <Bot />
-                    {t('jobs.start')}
+                    {label ?? t('jobs.start')}
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
                 <DialogTitle>
-                    {t('jobs.start_title', { key: run.key })}
+                    {t('jobs.start_title', { key: name })}
                 </DialogTitle>
-                <DialogDescription>
-                    {t('jobs.start_help', {
-                        count: formatNumber(untested, locale),
-                    })}
-                </DialogDescription>
+                <DialogDescription>{help}</DialogDescription>
                 <Loader project={project}>
                     {(options) =>
                         options.runners.length === 0 ? (
@@ -307,7 +343,7 @@ export default function StartJob({
                         ) : (
                             <StartForm
                                 project={project}
-                                run={run.number}
+                                target={target}
                                 workflow={workflow}
                                 options={options}
                                 onClose={() => setOpen(false)}

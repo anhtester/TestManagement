@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Runners\JobService;
 use App\Support\AuditTrail;
 use App\Support\Translations;
+use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\ProjectFixtures;
@@ -164,6 +165,61 @@ class RunnerApiTest extends TestCase
         $this->flushHeaders();
         $this->actingAs($this->qa)->get('/projects/CRM/tokens')->assertInertia(fn ($p) => $p->count('tokens', 0));
         $this->post('/projects/CRM/tokens/'.ApiToken::where('kind', 'runner')->sole()->id.'/revoke')->assertNotFound();
+    }
+
+    public function test_agent_retests_one_bug_and_only_that_bug()
+    {
+        $this->hello();
+        Runner::sole()->update(['workflows' => ['execute-test-cases', 'retest-fixed-bugs', 'review-testcases']]);
+        $case = TestCaseModel::where('tc_id', 'CRM_LOGIN_TC_001')->sole();
+        $create = fn (array $data) => app(WorkItemService::class)->create($this->project, $this->qa, ['type' => 'bug', 'title' => 'Trang trắng', ...$data]);
+        $bug = $create(['test_case_id' => $case->id]);
+        $create([]);
+        $retest = ['run' => null, 'workflow' => 'retest-fixed-bugs'];
+
+        $this->give(['bug' => 2, ...$retest])->assertSessionHasErrors('workflow'); // chưa biết nền tảng
+        $this->give(['bug' => 1, 'run' => null])->assertSessionHasErrors('workflow'); // workflow chạy test không nhận bug
+        $this->give(['bug' => 1, ...$retest])->assertRedirect('/projects/CRM/job/CRM-J1');
+        $this->give(['bug' => 1, ...$retest])->assertSessionHasErrors('workflow'); // đang có job
+
+        $job = $this->runner('jobs/next')->json('data');
+        $this->assertSame([null, ['key' => 'CRM-1', 'platform' => 'web'], null, 'bug_only'], [$job['run'], $job['bug'], $job['module'], $job['options']['scope']]);
+        $tools = array_column($this->mcp($job['mcp']['token'], 'tools/list')['result']['tools'], 'name');
+        $this->assertContains('tm_retest_bug', $tools);
+        $this->assertEmpty(array_intersect(['tm_create_bug', 'tm_push_testcases', 'tm_update_work_item'], $tools));
+        $call = fn (string $name, array $arguments) => $this->mcp($job['mcp']['token'], 'tools/call', ['name' => $name, 'arguments' => $arguments])['result']['isError'];
+        $this->assertTrue($call('tm_retest_bug', ['key' => 'CRM-2', 'result' => 'fixed']));
+        $this->assertTrue($call('tm_request_upload', ['key' => 'CRM-2', 'name' => 'a.png', 'size' => 5]));
+        $this->assertTrue($call('tm_add_comment', ['key' => 'CRM-2', 'body' => 'Nhầm bug']));
+        $this->assertFalse($call('tm_request_upload', ['key' => 'CRM-1', 'name' => 'a.png', 'size' => 5]));
+        $this->assertFalse($call('tm_retest_bug', ['key' => 'CRM-1', 'result' => 'fixed', 'note' => 'Chạy 2 lần đều vào được']));
+        $this->assertSame('done', $bug->refresh()->status);
+        $this->runner('jobs/1/finish', ['status' => 'done']);
+        $this->actingAs($this->qa)->get('/projects/CRM/job/CRM-J1')->assertInertia(fn ($p) => $p->where('job.target.type', 'bug')->where('job.target.key', 'CRM-1')->where('stats', null)->where('job.can.again', true));
+        $this->get('/projects/CRM/jobs')->assertInertia(fn ($p) => $p->where('jobs.data.0.target.name', 'Trang trắng'));
+    }
+
+    public function test_agent_reviews_the_test_cases_of_a_module()
+    {
+        $this->hello();
+        Runner::sole()->update(['workflows' => ['review-testcases']]);
+        $review = ['run' => null, 'workflow' => 'review-testcases', 'module' => 'LOGIN'];
+        $this->give($review)->assertSessionHasErrors('platform');
+        $this->give([...$review, 'platform' => 'mobile'])->assertSessionHasErrors('workflow'); // không có test case
+        $this->give([...$review, 'platform' => 'web', 'options' => ['open_task' => 'no']])->assertRedirect('/projects/CRM/job/CRM-J1');
+        $this->give([...$review, 'platform' => 'api'])->assertRedirect('/projects/CRM/job/CRM-J2'); // nền tảng khác là việc khác
+
+        $job = $this->runner('jobs/next')->json('data');
+        $this->assertSame(['prefix' => 'LOGIN', 'platform' => 'web'], $job['module']);
+        $tools = array_column($this->mcp($job['mcp']['token'], 'tools/list')['result']['tools'], 'name');
+        $this->assertContains('tm_search_testcases', $tools);
+        $this->assertNotContains('tm_create_work_item', $tools); // người giao chọn không tạo task
+        $this->runner('jobs/1/finish', ['status' => 'done']);
+
+        $this->project->modules()->sole()->testCases()->delete();
+        $this->project->modules()->sole()->delete();
+        $this->runner('jobs/next')->assertJsonPath('data', null);
+        $this->assertSame('target_gone', AgentJob::where('number', 2)->sole()->error);
     }
 
     public function test_only_listed_choices_are_accepted()

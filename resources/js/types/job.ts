@@ -1,4 +1,5 @@
-import type { RunRef, RunStats } from '@/types/run';
+import type { Platform } from '@/types/asset';
+import type { RunStats } from '@/types/run';
 import type { ImportStats } from '@/types/import';
 
 export const JOB_STATUSES = [
@@ -47,7 +48,13 @@ export type Job = {
     model: string | null;
     runner: string;
     creator: string | null;
-    run: RunRef | null;
+    /** null: mục của job đã bị xoá */
+    target: {
+        type: 'run' | 'bug' | 'module';
+        key: string;
+        name: string | null;
+        platform: Platform | null;
+    } | null;
     created_at: string | null;
     started_at: string | null;
     finished_at: string | null;

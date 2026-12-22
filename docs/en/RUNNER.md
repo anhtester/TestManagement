@@ -2,7 +2,7 @@
 
 <!-- Bản tiếng Anh của docs/RUNNER.md, hiện ở trang Hướng dẫn kết nối. Sửa một bản thì sửa cả hai. -->
 
-Assigns test runs from the web to an AI agent (Claude Code, Codex, Antigravity) on a tester's machine. The runner lives in the skills repo, at `scripts/test-management/tm-runner.mjs`.
+Assigns work from the web (running tests, retesting bugs, reviewing test cases) to an AI agent (Claude Code, Codex, Antigravity) on a tester's machine. The runner lives in the skills repo, at `scripts/test-management/tm-runner.mjs`.
 
 ## Setup
 
@@ -38,7 +38,17 @@ Open a test run → **Run with an agent** → choose the runner, agent, model, a
 | The agent is out of quota or not signed in | The job is marked as failed, with what to do next |
 | The agent finishes with test cases left | The job page shows how many are left, with a button to continue |
 
-A runner does one job at a time, and a test run has at most one active job. The `web` and `mobile` platforms can be run; `api` cannot yet, because `/execute-test-cases` does not run api test cases.
+A runner does one job at a time, and a test run has at most one active job.
+
+## Three kinds of work
+
+| Workflow | Where to assign it | What the agent does | Platforms |
+|---|---|---|---|
+| `/execute-test-cases` | Test run → **Run with an agent** | Runs the test cases without a result, sends evidence, and opens bugs if allowed | `web`, `mobile` |
+| `/retest-fixed-bugs` | Bug page → **Retest with agent** | Repeats the steps of the bug, sends evidence, and records one retest. A fixed bug is closed; otherwise it is reopened | `web`, `mobile` |
+| `/review-testcases` | Test cases → choose a module → **Agent review** | Checks quality and looks for unclear, duplicate, and missing cases. It **does not edit or approve** test cases; if something needs fixing it creates one task, when allowed | all three |
+
+A bug needs a platform (or a linked test case) before it can be assigned for retest. The last two workflows need `tm-runner` 1.1.0 or later: pull the skills repo and restart the runner.
 
 ## Who can use which runner
 
@@ -50,10 +60,10 @@ A runner does one job at a time, and a test run has at most one active job. The 
 
 | Layer | How it works |
 |---|---|
-| Web → runner | Sends only the job key, the test run key, and options from `config/runner.php`. **There is nowhere to type a prompt** |
+| Web → runner | Sends only the job key, the test run key (or bug key, or module prefix), and options from `config/runner.php`. **There is nowhere to type a prompt** |
 | Runner | Builds the command itself from its own list of workflows and checks every field again; anything unknown rejects the whole job |
 | Runner token | Can only ask for work and report progress; it cannot read project data or use MCP |
-| Job token | Issued per job with the access of whoever assigned it, and expires with the job. It can write only to **that one test run**, with 4 tools: result, evidence, bug, comment |
+| Job token | Issued per job with the access of whoever assigned it, and expires with the job. It can write only to **that one test run or bug**, with the few tools the workflow needs; a review job can only create a task |
 | Agent permissions | Read files in the repo, write in `docs/executions/`, use Playwright or Appium, and one single shell command to send evidence. Everything else is denied |
 | MCP servers | Only the servers the job needs, taken from `.mcp.json`; the user's own servers are left out |
 | Evidence | Only images, videos, and logs in the results folder; `.env` cannot be sent |
@@ -88,4 +98,4 @@ In `.env`, all with defaults: `RUNNER_POLL_SECONDS` (10), `RUNNER_OFFLINE_SECOND
 
 No websocket or background worker is needed. Stuck jobs are cleaned up whenever someone opens the page or a runner asks for work; the `jobs:sweep` cron command does it when nobody is around.
 
-**Adding a workflow**: declare it in `config/runner.php` (platforms, allowed write tools, options), add the `jobs.option.*` texts, then add the matching prompt to `WORKFLOWS` in `tm-runner.mjs`. If either side is missing, the job does not run.
+**Adding a workflow**: declare it in `config/runner.php` (`target`: whether the job works on a run, a bug, or a module; platforms, allowed write tools, options), add the `jobs.option.*` texts, then add the matching prompt to `WORKFLOWS` in `tm-runner.mjs`. If either side is missing, the job does not run.

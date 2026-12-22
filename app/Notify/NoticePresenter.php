@@ -25,7 +25,7 @@ final class NoticePresenter
         $projects = $user->accessibleProjects()->pluck('code', 'id');
         $items = WorkItem::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.work_item_id')->filter()->unique())->get()->keyBy('id');
         $runs = TestRun::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.test_run_id')->filter()->unique())->get()->keyBy('id');
-        $jobs = AgentJob::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.agent_job_id')->filter()->unique())->with('testRun')->get()->keyBy('id');
+        $jobs = AgentJob::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.agent_job_id')->filter()->unique())->with(['testRun', 'workItem', 'module'])->get()->keyBy('id');
 
         $notes = ModuleNote::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.module_note_id')->filter()->unique())->get()->keyBy('id');
         // lô còn chờ đếm lúc đọc: duyệt hết rồi thì không hiện nữa
@@ -60,7 +60,7 @@ final class NoticePresenter
 
                 return [
                     'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => null,
-                    'key' => "{$code}-J{$job->number}", 'title' => $job->testRun?->name, 'read' => $n->read_at !== null,
+                    'key' => "{$code}-J{$job->number}", 'title' => $job->target($code)['name'] ?? null, 'read' => $n->read_at !== null,
                     'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/job/{$code}-J{$job->number}",
                 ];
             }

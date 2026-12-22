@@ -31,6 +31,7 @@ class SearchTestcases extends TmTool
             'tag' => $schema->string()->description('Exact tag, for example @Smoke.'),
             'round' => $schema->string()->enum(['V1', 'V2', 'V3', 'V4']),
             'state' => $schema->string()->enum(['active', 'deprecated', 'all'])->description('Default: active.'),
+            'review' => $schema->string()->enum(['draft', 'in_review', 'approved'])->description('Review status.'),
             'flag' => $schema->string()->enum(['review'])->description('review: only test cases an open change request asks to update.'),
             'page' => $schema->integer()->min(1),
         ];

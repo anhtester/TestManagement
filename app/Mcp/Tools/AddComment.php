@@ -26,6 +26,7 @@ class AddComment extends TmTicketTool
     protected function run(Request $request): array
     {
         $item = $this->item($request);
+        $this->ensureJobBug($item->key());
         $body = $request->validate(['body' => ['required', 'string', 'max:20000']])['body'];
 
         return $this->write($request, fn (TicketPushService $push, ?string $model, ?string $key) => $push->comment($this->project(), $this->token(), $this->user(), $item, $body, 'mcp', $model, $key));

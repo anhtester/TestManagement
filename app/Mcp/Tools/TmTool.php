@@ -95,6 +95,14 @@ abstract class TmTool extends Tool
         }
     }
 
+    /** Job retest chỉ ghi vào đúng bug được giao */
+    protected function ensureJobBug(?string $key): void
+    {
+        $token = $this->token();
+        $bug = $token->kind === 'job' ? $token->job?->workItem?->setRelation('project', $this->project()) : null;
+        abort_if($bug !== null && $key !== null && ! in_array($key, [$bug->key(), $bug->external_code], true), 403, __('mcp.other_bug', ['key' => $bug?->key() ?? '—']));
+    }
+
     /** Request cho các lớp App\Queries: chỉ mang số trang */
     protected function pageRequest(Request $request): HttpRequest
     {

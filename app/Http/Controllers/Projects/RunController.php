@@ -181,7 +181,7 @@ class RunController extends Controller
             'item' => fn () => $this->item($request->user(), $run, $open),
             'job' => fn () => $this->activeJob($run),
             'workflow' => $request->user()->can('runJobs', $project)
-                ? collect((array) config('runner.workflows'))->search(fn (array $w) => in_array($run->platform->value, $w['platforms'], true)) ?: null : null,
+                ? collect((array) config('runner.workflows'))->search(fn (array $w) => $w['target'] === 'run' && in_array($run->platform->value, $w['platforms'], true)) ?: null : null,
         ]);
     }
 

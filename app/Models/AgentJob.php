@@ -17,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $number
  * @property int $runner_id
  * @property int|null $test_run_id
+ * @property int|null $work_item_id
+ * @property int|null $module_id
+ * @property string|null $platform
  * @property int|null $created_by
  * @property int|null $token_id
  * @property string $workflow
@@ -40,7 +43,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Runner $runner
  */
 #[Fillable([
-    'project_id', 'number', 'runner_id', 'test_run_id', 'created_by', 'token_id', 'workflow', 'agent', 'model', 'options', 'timeout_minutes',
+    'project_id', 'number', 'runner_id', 'test_run_id', 'work_item_id', 'module_id', 'platform', 'created_by', 'token_id', 'workflow', 'agent', 'model', 'options', 'timeout_minutes',
     'status', 'error', 'message', 'summary', 'usage', 'event_count', 'started_at', 'heartbeat_at', 'cancel_requested_at', 'cancelled_by', 'finished_at',
 ])]
 class AgentJob extends Model
@@ -53,7 +56,7 @@ class AgentJob extends Model
     public const RUNNER_ERRORS = ['agent_missing', 'not_logged_in', 'usage_limit', 'timeout', 'agent_error', 'refused', 'mcp_failed', 'runner_stopped'];
 
     /** Mọi lý do hỏng; thêm lý do mới thì thêm chữ jobs.error.* */
-    public const ERRORS = [...self::RUNNER_ERRORS, 'runner_lost', 'runner_restarted', 'runner_removed', 'queue_expired', 'no_permission', 'run_closed'];
+    public const ERRORS = [...self::RUNNER_ERRORS, 'runner_lost', 'runner_restarted', 'runner_removed', 'queue_expired', 'no_permission', 'run_closed', 'target_gone'];
 
     protected $attributes = ['status' => 'queued', 'event_count' => 0];
 
@@ -81,6 +84,18 @@ class AgentJob extends Model
     public function testRun(): BelongsTo
     {
         return $this->belongsTo(TestRun::class);
+    }
+
+    /** @return BelongsTo<WorkItem, $this> */
+    public function workItem(): BelongsTo
+    {
+        return $this->belongsTo(WorkItem::class);
+    }
+
+    /** @return BelongsTo<Module, $this> */
+    public function module(): BelongsTo
+    {
+        return $this->belongsTo(Module::class);
     }
 
     /** @return BelongsTo<User, $this> */
@@ -112,13 +127,28 @@ class AgentJob extends Model
         return $this->project->code.'-J'.$this->number;
     }
 
+    /**
+     * Job làm trên cái gì: lần chạy, bug hoặc test case của một module; null khi mục đó đã bị xoá.
+     *
+     * @return array{type: 'run'|'bug'|'module', key: string, name: string|null, platform: string|null}|null
+     */
+    public function target(string $code): ?array
+    {
+        return match (true) {
+            $this->testRun !== null => ['type' => 'run', 'key' => "{$code}-R{$this->testRun->number}", 'name' => $this->testRun->name, 'platform' => $this->testRun->platform->value],
+            $this->workItem !== null => ['type' => 'bug', 'key' => "{$code}-{$this->workItem->number}", 'name' => $this->workItem->title, 'platform' => $this->platform],
+            $this->module !== null => ['type' => 'module', 'key' => $this->module->prefix, 'name' => $this->module->name, 'platform' => $this->platform],
+            default => null,
+        };
+    }
+
     public function isActive(): bool
     {
         return in_array($this->status, self::ACTIVE, true);
     }
 
     /**
-     * Công cụ MCP ghi mà token của job dùng được (config/runner.php); không mở bug thì bỏ công cụ mở bug.
+     * Công cụ MCP ghi mà token của job dùng được (config/runner.php); chọn không mở bug, không tạo task thì bỏ công cụ đó.
      *
      * @return list<string>
      */
@@ -126,6 +156,8 @@ class AgentJob extends Model
     {
         $tools = (array) config("runner.workflows.{$this->workflow}.tools", []);
 
-        return array_values(array_diff($tools, ($this->options['open_bugs'] ?? 'yes') === 'no' ? ['tm_create_bug'] : []));
+        $refused = array_filter(['open_bugs' => 'tm_create_bug', 'open_task' => 'tm_create_work_item'], fn (string $option) => ($this->options[$option] ?? 'yes') === 'no', ARRAY_FILTER_USE_KEY);
+
+        return array_values(array_diff($tools, $refused));
     }
 }

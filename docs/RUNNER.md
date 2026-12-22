@@ -2,7 +2,7 @@
 
 <!-- Hiện ở trang Hướng dẫn kết nối trong app; bản tiếng Anh: docs/en/RUNNER.md. Sửa một bản thì sửa cả hai. Thiết kế: mục 6.4 của docs/PLAN.md. -->
 
-Giao lần chạy test từ web cho AI agent (Claude Code, Codex, Antigravity) trên máy tester. Mã của runner nằm ở repo skills, `scripts/test-management/tm-runner.mjs`.
+Giao việc từ web (chạy test, retest bug, review test case) cho AI agent (Claude Code, Codex, Antigravity) trên máy tester. Mã của runner nằm ở repo skills, `scripts/test-management/tm-runner.mjs`.
 
 ## Cài đặt
 
@@ -38,7 +38,17 @@ Mở lần chạy test → **Giao cho agent** → chọn runner, agent, model, c
 | Agent hết hạn mức, chưa đăng nhập | Job báo hỏng kèm việc cần làm |
 | Agent xong mà còn test case chưa chạy | Trang job báo số còn lại, có nút chạy tiếp |
 
-Mỗi runner làm một job một lúc, mỗi lần chạy có tối đa một job đang làm. Nền tảng `web` và `mobile` chạy được; `api` thì chưa, vì `/execute-test-cases` không chạy test case api.
+Mỗi runner làm một job một lúc, mỗi lần chạy có tối đa một job đang làm.
+
+## Ba loại việc
+
+| Workflow | Giao từ đâu | Agent làm gì | Nền tảng |
+|---|---|---|---|
+| `/execute-test-cases` | Lần chạy test → **Giao cho agent** | Chạy test case chưa có kết quả, gửi evidence, mở bug nếu được phép | `web`, `mobile` |
+| `/retest-fixed-bugs` | Trang bug → **Giao agent retest** | Chạy lại các bước của bug, gửi evidence, ghi một kết quả retest. Đã sửa thì bug đóng, còn lỗi thì mở lại | `web`, `mobile` |
+| `/review-testcases` | Test case → chọn module → **Agent review** | Chấm chất lượng, tìm chỗ mơ hồ, trùng, thiếu. **Không sửa, không duyệt** test case; có chỗ cần sửa thì tạo một task nếu người giao cho phép | cả ba |
+
+Bug phải có nền tảng (hoặc gắn test case) thì mới giao retest được. Hai workflow sau cần `tm-runner` từ bản 1.1.0: kéo repo skills về rồi mở lại runner.
 
 ## Ai dùng được runner nào
 
@@ -50,10 +60,10 @@ Mỗi runner làm một job một lúc, mỗi lần chạy có tối đa một j
 
 | Lớp | Cách làm |
 |---|---|
-| Web → runner | Chỉ gửi mã job, mã lần chạy và lựa chọn trong `config/runner.php`. **Không có chỗ nhập câu lệnh** |
+| Web → runner | Chỉ gửi mã job, mã lần chạy (hoặc mã bug, prefix module) và lựa chọn trong `config/runner.php`. **Không có chỗ nhập câu lệnh** |
 | Runner | Tự dựng câu lệnh theo danh sách workflow của chính nó, kiểm lại từng trường; lạ thì từ chối cả job |
 | Token runner | Chỉ hỏi việc và báo tiến độ, không đọc được dữ liệu dự án, không dùng được MCP |
-| Token của job | Cấp riêng từng job, mang quyền của người giao, hết hạn cùng job. Chỉ ghi được vào **đúng lần chạy đó**, bằng 4 công cụ: kết quả, evidence, bug, comment |
+| Token của job | Cấp riêng từng job, mang quyền của người giao, hết hạn cùng job. Chỉ ghi được vào **đúng lần chạy hoặc đúng bug đó**, bằng vài công cụ workflow cần; job review chỉ tạo được task |
 | Quyền của agent | Đọc file trong repo, ghi trong `docs/executions/`, dùng Playwright hoặc Appium, và một lệnh shell duy nhất để gửi evidence. Việc khác bị từ chối |
 | MCP server | Chỉ server job cần, lấy từ `.mcp.json`; server riêng của người dùng không vào |
 | Evidence | Chỉ ảnh, video, log nằm trong thư mục kết quả; không gửi được `.env` |
@@ -88,4 +98,4 @@ Trong `.env`, đều có mặc định: `RUNNER_POLL_SECONDS` (10), `RUNNER_OFFL
 
 Không cần websocket hay worker nền. Job treo được dọn mỗi khi có người mở trang hoặc runner hỏi việc; lệnh `jobs:sweep` theo cron làm việc đó khi không có ai.
 
-**Thêm workflow**: khai ở `config/runner.php` (nền tảng, công cụ ghi được dùng, lựa chọn), thêm chữ `jobs.option.*`, rồi thêm câu lệnh tương ứng vào `WORKFLOWS` của `tm-runner.mjs`. Thiếu một trong hai bên thì job không chạy.
+**Thêm workflow**: khai ở `config/runner.php` (`target`: job làm trên lần chạy, bug hay module; nền tảng, công cụ ghi được dùng, lựa chọn), thêm chữ `jobs.option.*`, rồi thêm câu lệnh tương ứng vào `WORKFLOWS` của `tm-runner.mjs`. Thiếu một trong hai bên thì job không chạy.

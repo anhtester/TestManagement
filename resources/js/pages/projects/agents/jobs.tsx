@@ -81,8 +81,12 @@ export default function JobIndex({
                     >
                         {job.key}
                     </Link>
-                    {job.run && (
-                        <span className="mt-1 block">{job.run.name}</span>
+                    {job.target && (
+                        <span className="mt-1 block">
+                            {job.target.type === 'run'
+                                ? job.target.name
+                                : `${job.target.key} · ${job.target.name ?? ''}`}
+                        </span>
                     )}
                 </>
             ),

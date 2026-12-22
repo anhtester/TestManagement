@@ -29,6 +29,7 @@ class RequestUpload extends TmWriteTool
     {
         $data = $request->validate(UploadTargets::rules());
         $this->ensureJobRun($data['run'] ?? null);
+        $this->ensureJobBug($data['key'] ?? null);
         $this->throttle();
 
         return app(UploadTargets::class)->request($this->project(), $this->user(), $data);

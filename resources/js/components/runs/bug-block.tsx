@@ -7,6 +7,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
+import StartJob from '@/components/agents/start-job';
 import { assetUrl, Fact } from '@/components/asset-browser';
 import { PlatformLabel } from '@/components/asset-pills';
 import RichText from '@/components/editor/rich-text';
@@ -159,10 +160,12 @@ export default function BugBlock({
     project,
     ticket,
     bug,
+    canRunJobs,
 }: {
     project: string;
     ticket: TicketDetail;
     bug: BugInfo;
+    canRunJobs: boolean;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -425,23 +428,37 @@ export default function BugBlock({
                         <h3 className="text-base font-semibold text-[var(--muted)]">
                             {t('bugs.retests', { count: bug.retests.length })}
                         </h3>
-                        {bug.can_retest && (
-                            <RetestDialog
-                                project={project}
-                                number={ticket.number}
-                                bugKey={ticket.key}
-                                trigger={
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        data-test="add-retest"
-                                    >
-                                        <FlaskConical />
-                                        {t('bugs.retest_action')}
-                                    </Button>
-                                }
-                            />
-                        )}
+                        <span className="ml-auto flex flex-wrap gap-2">
+                            {canRunJobs && bug.can_retest && (
+                                <StartJob
+                                    project={project}
+                                    target={{ bug: ticket.number }}
+                                    name={ticket.key}
+                                    help={t('jobs.start_bug_help')}
+                                    label={t('jobs.retest')}
+                                    variant="outline"
+                                    size="sm"
+                                    workflow="retest-fixed-bugs"
+                                />
+                            )}
+                            {bug.can_retest && (
+                                <RetestDialog
+                                    project={project}
+                                    number={ticket.number}
+                                    bugKey={ticket.key}
+                                    trigger={
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            data-test="add-retest"
+                                        >
+                                            <FlaskConical />
+                                            {t('bugs.retest_action')}
+                                        </Button>
+                                    }
+                                />
+                            )}
+                        </span>
                     </div>
                     <ul className="grid gap-3">
                         {bug.retests.map((r) => (

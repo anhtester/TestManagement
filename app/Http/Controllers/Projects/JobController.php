@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Enums\Platform;
+use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\AgentJob;
 use App\Models\AgentJobEvent;
 use App\Models\IngestBatch;
+use App\Models\Module;
 use App\Models\Project;
 use App\Models\Runner;
 use App\Models\TestRun;
 use App\Models\User;
+use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
 use App\Queries\AgentActivity;
 use App\Runners\JobService;
@@ -39,7 +43,7 @@ class JobController extends Controller
             'status' => ['nullable', Rule::in(AgentJob::STATUSES)],
             'agent' => ['nullable', Rule::in(array_keys((array) config('runner.agents')))],
         ]);
-        $page = AgentJob::query()->where('project_id', $project->id)->with(['runner', 'creator', 'testRun'])
+        $page = AgentJob::query()->where('project_id', $project->id)->with(['runner', 'creator', 'testRun', 'workItem', 'module'])
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['agent'] ?? null, fn ($q, $agent) => $q->where('agent', $agent))
             ->latest('id')->paginate(self::PER_PAGE)->withQueryString();
@@ -96,7 +100,7 @@ class JobController extends Controller
             'runners' => Runner::query()->where('project_id', $project->id)->usableBy($user)->with('owner')->orderBy('name')->get()
                 ->map(fn (Runner $r) => RunnerController::props($r, $user)),
             'agents' => config('runner.agents'),
-            'workflows' => array_map(fn (array $w) => ['platforms' => $w['platforms'], 'options' => $w['options']], (array) config('runner.workflows')),
+            'workflows' => array_map(fn (array $w) => ['target' => $w['target'], 'platforms' => $w['platforms'], 'options' => $w['options']], (array) config('runner.workflows')),
             'timeouts' => config('runner.timeouts'),
         ]);
     }
@@ -104,9 +108,18 @@ class JobController extends Controller
     public function store(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('runJobs', $project);
-        $data = $request->validate([...JobService::rules(), 'run' => ['required', 'integer']]);
-        $run = TestRun::query()->where('project_id', $project->id)->where('number', $data['run'])->firstOrFail()->setRelation('project', $project);
-        $job = $this->jobs->create($project, $request->user(), $run, $data);
+        $data = $request->validate([
+            ...JobService::rules(),
+            // đúng một trong ba: lần chạy, bug, module kèm nền tảng
+            'run' => ['required_without_all:bug,module', 'nullable', 'integer'], 'bug' => ['nullable', 'integer'], 'module' => ['nullable', 'string', 'max:30'],
+            'platform' => ['required_with:module', 'nullable', Rule::enum(Platform::class)],
+        ]);
+        $target = match (true) {
+            isset($data['bug']) => WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)->where('number', $data['bug'])->firstOrFail(),
+            isset($data['module']) => Module::query()->where('project_id', $project->id)->where('prefix', $data['module'])->firstOrFail(),
+            default => TestRun::query()->where('project_id', $project->id)->where('number', $data['run'])->firstOrFail(),
+        };
+        $job = $this->jobs->create($project, $request->user(), $target->setRelation('project', $project), $data);
 
         return $this->to($project, $job);
     }
@@ -116,9 +129,10 @@ class JobController extends Controller
     {
         $this->authorize('runJobs', $project);
         $old = $this->find($project, $number);
-        abort_if($old->isActive() || $old->testRun === null, 409);
-        $job = $this->jobs->create($project, $request->user(), $old->testRun->setRelation('project', $project), [
-            ...$old->only(['runner_id', 'workflow', 'agent', 'options', 'timeout_minutes']),
+        $target = $old->testRun ?? $old->workItem ?? $old->module;
+        abort_if($old->isActive() || $target === null, 409);
+        $job = $this->jobs->create($project, $request->user(), $target->setRelation('project', $project), [
+            ...$old->only(['runner_id', 'platform', 'workflow', 'agent', 'options', 'timeout_minutes']),
             // runner báo về tên model đầy đủ; chỉ giữ khi là lựa chọn trong danh sách
             'model' => in_array($old->model, (array) config("runner.agents.{$old->agent}"), true) ? $old->model : null,
         ]);
@@ -163,7 +177,7 @@ class JobController extends Controller
     private function find(Project $project, int $number): AgentJob
     {
         return AgentJob::query()->where('project_id', $project->id)->where('number', $number)
-            ->with(['runner.owner', 'creator', 'canceller', 'testRun'])->firstOrFail()->setRelation('project', $project);
+            ->with(['runner.owner', 'creator', 'canceller', 'testRun', 'workItem.bug.testCase', 'module'])->firstOrFail()->setRelation('project', $project);
     }
 
     private function mayCancel(User $user, Project $project, AgentJob $job): bool
@@ -191,9 +205,9 @@ class JobController extends Controller
                 'runner_state' => $job->runner->state(),
                 'can' => [
                     'cancel' => $job->isActive() && $job->cancel_requested_at === null && $this->mayCancel($user, $project, $job),
-                    'again' => ! $job->isActive() && $run !== null && $run->status === 'open' && $user->can('runJobs', $project)
+                    'again' => ! $job->isActive() && $job->target($project->code) !== null && $user->can('runJobs', $project)
                         && $job->runner->revoked_at === null && ($job->runner->is_shared || $job->runner->user_id === $user->id)
-                        && $run->results()->whereNull('result')->exists(),
+                        && ($run === null || ($run->status === 'open' && $run->results()->whereNull('result')->exists())),
                 ],
             ],
             'stats' => $run === null ? null : TestRunService::stats([$run->id])[$run->id],
@@ -203,12 +217,10 @@ class JobController extends Controller
     /** @return array<string, mixed> */
     private function props(AgentJob $j, Project $project): array
     {
-        $run = $j->testRun;
-
         return [
             'id' => $j->id, 'number' => $j->number, 'key' => "{$project->code}-J{$j->number}", 'status' => $j->status, 'error' => $j->error,
             'workflow' => $j->workflow, 'agent' => $j->agent, 'model' => $j->model, 'runner' => $j->runner->name, 'creator' => $j->creator?->name,
-            'run' => $run === null ? null : ['number' => $run->number, 'key' => "{$project->code}-R{$run->number}", 'name' => $run->name],
+            'target' => $j->target($project->code),
             'created_at' => $j->created_at?->toIso8601String(), 'started_at' => $j->started_at?->toIso8601String(), 'finished_at' => $j->finished_at?->toIso8601String(),
         ];
     }

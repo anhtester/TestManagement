@@ -63,12 +63,16 @@ class RunnerController extends Controller
         $job = $claimed['job'];
         $project = $runner->project;
         $run = $job->testRun?->setRelation('project', $project);
+        $target = $job->target($project->code);
 
         return response()->json(['data' => [
             'key' => $job->key(), 'number' => $job->number, 'workflow' => $job->workflow, 'agent' => $job->agent, 'model' => $job->model,
             'options' => (object) ($job->options ?? []), 'timeout_minutes' => $job->timeout_minutes,
             'project' => ['code' => $project->code, 'namespace' => $project->namespace],
             'run' => $run === null ? null : ['key' => $run->key(), 'platform' => $run->platform->value],
+            // retest-fixed-bugs có bug, review-testcases có module
+            'bug' => $target === null || $target['type'] !== 'bug' ? null : ['key' => $target['key'], 'platform' => $target['platform']],
+            'module' => $target === null || $target['type'] !== 'module' ? null : ['prefix' => $target['key'], 'platform' => $target['platform']],
             'mcp' => ['token' => $claimed['token']],
         ]])->header('Cache-Control', 'no-store');
     }

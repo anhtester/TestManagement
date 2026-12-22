@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import StartJob from '@/components/agents/start-job';
 import AssetBrowser, {
     AssetDetail,
     assetUrl,
@@ -572,15 +573,33 @@ export default function TestCases({
                             : undefined
                     }
                     create={
-                        can.editTestCases && (
-                            <CreateCaseButton
-                                project={project.code}
-                                modules={edit.modules}
-                                module={filters.module}
-                                tags={tags}
-                                requirements={requirementOptions}
-                            />
-                        )
+                        <>
+                            {can.runJobs && filters.module !== '' && (
+                                <StartJob
+                                    project={project.code}
+                                    target={{
+                                        module: filters.module,
+                                        platform: filters.platform as
+                                            | Platform
+                                            | '',
+                                    }}
+                                    name={filters.module}
+                                    help={t('jobs.start_module_help')}
+                                    label={t('jobs.review')}
+                                    variant="outline"
+                                    workflow="review-testcases"
+                                />
+                            )}
+                            {can.editTestCases && (
+                                <CreateCaseButton
+                                    project={project.code}
+                                    modules={edit.modules}
+                                    module={filters.module}
+                                    tags={tags}
+                                    requirements={requirementOptions}
+                                />
+                            )}
+                        </>
                     }
                     labels={{
                         item: 'Test case',

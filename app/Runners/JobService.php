@@ -6,10 +6,13 @@ use App\Ingest\SecretScanner;
 use App\Models\AgentJob;
 use App\Models\AgentJobEvent;
 use App\Models\ApiToken;
+use App\Models\Module;
 use App\Models\Project;
 use App\Models\Runner;
+use App\Models\TestCase;
 use App\Models\TestRun;
 use App\Models\User;
+use App\Models\WorkItem;
 use App\Notifications\AgentJobNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -39,9 +42,19 @@ class JobService
      *
      * @param  array<string, mixed>  $data  đã qua rules()
      */
-    public function create(Project $project, User $user, TestRun $run, array $data): AgentJob
+    public function create(Project $project, User $user, TestRun|WorkItem|Module $target, array $data): AgentJob
     {
         $workflow = (array) config("runner.workflows.{$data['workflow']}");
+        [$kind, $column] = match (true) {
+            $target instanceof TestRun => ['run', 'test_run_id'],
+            $target instanceof WorkItem => ['bug', 'work_item_id'],
+            default => ['module', 'module_id'],
+        };
+        $platform = match (true) {
+            $target instanceof TestRun => $target->platform->value,
+            $target instanceof WorkItem => ($target->bug->platform ?? $target->bug?->testCase?->platform)?->value,
+            default => $data['platform'] ?? null,
+        };
         $runner = Runner::query()->where('project_id', $project->id)->usableBy($user)->whereKey((int) $data['runner_id'])->first() ?? $this->fail('runner_id', 'jobs.fail.runner');
         $given = (array) ($data['options'] ?? []);
         $options = [];
@@ -59,9 +72,12 @@ class JobService
             ! in_array($data['agent'], $runner->agentIds(), true) => ['agent', 'jobs.fail.agent'],
             ! in_array($data['workflow'], $runner->workflows ?? [], true) => ['workflow', 'jobs.fail.workflow'],
             ($data['model'] ?? null) !== null && ! in_array($data['model'], (array) config("runner.agents.{$data['agent']}"), true) => ['model', 'jobs.fail.model'],
-            ! in_array($run->platform->value, $workflow['platforms'], true) => ['workflow', 'jobs.fail.platform'],
-            $run->status === 'done' => ['workflow', 'runs.error.closed'],
-            ! $run->results()->whereNull('result')->exists() => ['workflow', 'jobs.fail.nothing_left'],
+            $workflow['target'] !== $kind => ['workflow', 'jobs.fail.workflow'],
+            $platform === null => ['workflow', 'jobs.fail.bug_platform'],
+            ! in_array($platform, $workflow['platforms'], true) => ['workflow', 'jobs.fail.platform'],
+            $target instanceof TestRun && $target->status === 'done' => ['workflow', 'runs.error.closed'],
+            $target instanceof TestRun && ! $target->results()->whereNull('result')->exists() => ['workflow', 'jobs.fail.nothing_left'],
+            $target instanceof Module && ! TestCase::query()->where('module_id', $target->id)->where('platform', $platform)->where('is_deprecated', false)->exists() => ['workflow', 'jobs.fail.no_cases'],
             default => null,
         };
 
@@ -69,21 +85,22 @@ class JobService
             $this->fail(...$problem);
         }
 
-        return DB::transaction(function () use ($project, $user, $run, $runner, $data, $options): AgentJob {
-            // khoá dòng project: hai người giao cùng lúc không trùng số, không có hai job cho một lần chạy
+        return DB::transaction(function () use ($project, $user, $target, $column, $platform, $runner, $data, $options): AgentJob {
+            // khoá dòng project: hai người giao cùng lúc không trùng số, không có hai job cho một mục
             $number = (int) DB::table('projects')->where('id', $project->id)->lockForUpdate()->value('next_job_number');
 
-            if (AgentJob::query()->where('test_run_id', $run->id)->whereIn('status', AgentJob::ACTIVE)->exists()) {
+            if (AgentJob::query()->where($column, $target->id)->where('workflow', $data['workflow'])
+                ->when($target instanceof Module, fn ($q) => $q->where('platform', $platform))->whereIn('status', AgentJob::ACTIVE)->exists()) {
                 $this->fail('workflow', 'jobs.fail.busy');
             }
 
             DB::table('projects')->where('id', $project->id)->update(['next_job_number' => $number + 1]);
             $job = AgentJob::query()->create([
-                'project_id' => $project->id, 'number' => $number, 'runner_id' => $runner->id, 'test_run_id' => $run->id, 'created_by' => $user->id,
+                'project_id' => $project->id, 'number' => $number, 'runner_id' => $runner->id, $column => $target->id, 'platform' => $platform, 'created_by' => $user->id,
                 'workflow' => $data['workflow'], 'agent' => $data['agent'], 'model' => $data['model'] ?? null, 'options' => $options,
                 'timeout_minutes' => (int) $data['timeout_minutes'],
             ])->setRelation('project', $project);
-            $this->log($job, $user, 'job_created', ['runner' => $runner->name, 'agent' => $job->agent, 'run' => $run->key(), 'workflow' => $job->workflow]);
+            $this->log($job, $user, 'job_created', ['runner' => $runner->name, 'agent' => $job->agent, 'run' => $job->target($project->code)['key'] ?? null, 'workflow' => $job->workflow]);
 
             return $job;
         });
@@ -140,7 +157,13 @@ class JobService
             return ['job' => $job, 'token' => null];
         }
 
-        if ($run === null || $run->status === 'done') {
+        if ($job->testRun === null && ($job->workItem ?? $job->module) === null || $job->workflow === 'execute-test-cases' && $run === null) {
+            $this->close($job, 'failed', $job->workflow === 'execute-test-cases' ? 'run_closed' : 'target_gone');
+
+            return ['job' => $job, 'token' => null];
+        }
+
+        if ($run?->status === 'done') {
             $this->close($job, 'failed', 'run_closed');
 
             return ['job' => $job, 'token' => null];
