@@ -73,6 +73,7 @@ export default function AssetBrowser<T extends Row>({
     template,
     canImport,
     exportable = false,
+    create,
 }: {
     url: string;
     filters: AssetFilters;
@@ -101,6 +102,8 @@ export default function AssetBrowser<T extends Row>({
     canImport: boolean;
     /** Có nút Xuất (requirement, test case) */
     exportable?: boolean;
+    /** Nút tạo mục mới ngay trên web: cạnh nút Xuất, và trong khung trống */
+    create?: ReactNode;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -248,9 +251,13 @@ export default function AssetBrowser<T extends Row>({
                     <strong className="text-[var(--text)]">
                         {labels.empty}
                     </strong>
+                    {create}
                     {canImport && (
                         <>
-                            <Button asChild>
+                            <Button
+                                asChild
+                                variant={create ? 'outline' : 'default'}
+                            >
                                 <Link href={`/projects/${project}/imports/new`}>
                                     <FileInput />
                                     {t('imports.new')}
@@ -295,8 +302,13 @@ export default function AssetBrowser<T extends Row>({
                                     <ColumnMenu columns={columns} />
                                 )}
                                 {exportable && (
-                                    <ExportMenu url={url} filters={filters} />
+                                    <ExportMenu
+                                        url={url}
+                                        filters={filters}
+                                        secondary={!!create}
+                                    />
                                 )}
+                                {create}
                             </>
                         }
                     >
@@ -368,6 +380,7 @@ export function AssetDetail({
     item,
     closeUrl,
     badges,
+    actions,
     children,
 }: {
     project: string;
@@ -375,6 +388,8 @@ export function AssetDetail({
     item: { id: number; key: string; title: string | null; version: number };
     closeUrl: string;
     badges: ReactNode;
+    /** Sửa, Deprecated, Xoá */
+    actions?: ReactNode;
     children: ReactNode;
 }) {
     const t = useT();
@@ -441,6 +456,14 @@ export function AssetDetail({
                 <div className="flex flex-wrap items-center gap-2">
                     {badges}
                 </div>
+                {actions && (
+                    <div
+                        className="flex flex-wrap items-center gap-2"
+                        data-test="detail-actions"
+                    >
+                        {actions}
+                    </div>
+                )}
             </header>
             <div className="tabs" role="tablist" aria-labelledby="asset-title">
                 {tabs.map(([key, label]) => (

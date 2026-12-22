@@ -48,4 +48,11 @@ describe('mở trong trình soạn thảo rồi lưu lại', () => {
     it('dấu > ở đầu dòng vẫn là chữ, không thành trích dẫn', () => {
         expect(trip('&gt; 5 giây')).toBe('&gt; 5 giây');
     });
+    it('email tự thành link mailto: thì về chữ trần', () => {
+        expect(
+            fromEditor(
+                'Gõ [qa@example.com](mailto:qa@example.com) rồi [hỏi](mailto:a@b.c)',
+            ),
+        ).toBe('Gõ qa@example.com rồi [hỏi](mailto:a@b.c)');
+    });
 });

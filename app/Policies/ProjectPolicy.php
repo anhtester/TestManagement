@@ -115,6 +115,22 @@ class ProjectPolicy
         return $user->canInProject($project, 'requirement.edit');
     }
 
+    public function deleteRequirements(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'requirement.delete');
+    }
+
+    /** Tạo, sửa, gắn @Deprecated test case ngay trên web */
+    public function editTestCases(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'test_case.edit');
+    }
+
+    public function deleteTestCases(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'test_case.delete');
+    }
+
     public function reviewTestCases(User $user, Project $project): bool
     {
         return $user->canInProject($project, 'test_case.review');

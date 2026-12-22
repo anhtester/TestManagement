@@ -18,9 +18,12 @@ const FORMATS = [
 export default function ExportMenu({
     url,
     filters,
+    secondary = false,
 }: {
     url: string;
     filters: Record<string, string>;
+    /** Màn đã có nút chính khác (Tạo): nút Xuất thành nút viền, mỗi màn một nút chính */
+    secondary?: boolean;
 }) {
     const t = useT();
     const href = (format: string) =>
@@ -36,7 +39,10 @@ export default function ExportMenu({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button data-test="export">
+                <Button
+                    data-test="export"
+                    variant={secondary ? 'outline' : 'default'}
+                >
                     <Download />
                     {t('export.button')}
                 </Button>

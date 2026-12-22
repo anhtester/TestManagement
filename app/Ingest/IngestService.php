@@ -332,10 +332,12 @@ class IngestService
 
     private function denied(Document $d): ?string
     {
+        $verb = $this->origin->source === 'web' ? 'edit' : 'import';
         $aboutRequirements = $d->requirements !== [] || $d->stories !== [] || $d->notes !== [] || $d->changes !== [] || $d->change !== null;
 
         $needs = array_keys(array_filter([
-            'requirement.import' => $aboutRequirements, 'test_case.import' => $d->testCases !== [],
+            // sửa ngay trên web (AssetEditor) là quyền sửa; nhập file, API, MCP là quyền nhập
+            'requirement.'.$verb => $aboutRequirements, 'test_case.'.$verb => $d->testCases !== [],
             'plan.manage' => $d->checklist !== null, 'test_run.manage' => $d->run !== null, 'bug.edit' => $d->bugs !== [],
         ]));
 

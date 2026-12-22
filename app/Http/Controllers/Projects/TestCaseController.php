@@ -9,6 +9,7 @@ use App\Enums\ReviewStatus;
 use App\Enums\RiskLevel;
 use App\Export\AssetExporter;
 use App\Http\Controllers\Controller;
+use App\Ingest\AssetEditor;
 use App\Models\ChangeRequestCase;
 use App\Models\Module;
 use App\Models\Project;
@@ -24,7 +25,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
-/** Xem test case đủ 13 cột (docs/PLAN.md mục 4, hạng mục 3). Dữ liệu vào bằng đường nhập; màn này chỉ đọc. */
+/**
+ * Test case đủ 13 cột (docs/PLAN.md mục 4, hạng mục 3). Nhập file / API là đường chính; tạo, sửa, Deprecated, xoá trên web
+ * đi qua cùng cổng nhập (AssetEditor), mã do server cấp và không bao giờ đổi.
+ */
 class TestCaseController extends Controller
 {
     private const ROUNDS = ['V1', 'V2', 'V3', 'V4'];
@@ -44,7 +48,57 @@ class TestCaseController extends Controller
             'items' => fn () => $this->items($request, $project, $filters),
             'item' => fn () => $this->item($project, $user, $filters['open']),
             'canReview' => $user->can('reviewTestCases', $project),
+            // gợi ý REQ ID khi tạo, sửa test case
+            'requirementOptions' => fn () => $user->can('editTestCases', $project) && $user->can('viewRequirements', $project)
+                ? Requirement::query()->where('project_id', $project->id)->orderByRaw('length(req_id)')->orderBy('req_id')->get(['req_id', 'title'])
+                    ->map(fn (Requirement $r) => ['key' => $r->req_id, 'title' => $r->title])->all()
+                : [],
         ]);
+    }
+
+    public function store(Request $request, Project $project, AssetEditor $editor): RedirectResponse
+    {
+        $this->authorize('editTestCases', $project);
+        $data = $this->form($request, $project, creating: true);
+        $module = $project->modules()->where('prefix', $data['module'])->firstOrFail();
+        $key = $editor->create($project, $request->user(), $module, 'test_case', $this->row($data), $request->boolean('accept_suspects'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.created', ['key' => $key])]);
+
+        return redirect("/projects/{$project->code}/test-cases?".http_build_query(['module' => $module->prefix, 'open' => $key]));
+    }
+
+    public function update(Request $request, Project $project, string $tcId, AssetEditor $editor): RedirectResponse
+    {
+        $this->authorize('editTestCases', $project);
+        $case = $this->find($project, $tcId);
+        $result = $editor->update($project, $request->user(), 'test_case', $case->tc_id, $this->row($this->form($request, $project)), $request->boolean('accept_suspects'));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($result === 'unchanged' ? 'assets.unchanged' : 'assets.saved', ['key' => $case->tc_id])]);
+
+        return back();
+    }
+
+    /** Gắn / gỡ @Deprecated: cách gỡ test case thông thường, giữ nội dung và lịch sử (hợp đồng repo skills) */
+    public function deprecate(Request $request, Project $project, string $tcId, AssetEditor $editor): RedirectResponse
+    {
+        $this->authorize('editTestCases', $project);
+        $case = $this->find($project, $tcId);
+        $on = $request->validate(['deprecated' => ['required', 'boolean']])['deprecated'];
+        $tags = array_values(array_filter($case->tags ?? [], fn (string $t) => strcasecmp($t, '@Deprecated') !== 0));
+        $editor->update($project, $request->user(), 'test_case', $case->tc_id, ['tags' => $on ? [...$tags, '@Deprecated'] : $tags]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($on ? 'assets.deprecated_on' : 'assets.deprecated_off', ['key' => $case->tc_id])]);
+
+        return back();
+    }
+
+    /** Vào thùng rác 30 ngày. Test case đã chạy hoặc có bug thì không xoá được, chỉ Deprecated. */
+    public function destroy(Request $request, Project $project, string $tcId, AssetEditor $editor): RedirectResponse
+    {
+        $this->authorize('deleteTestCases', $project);
+        $case = $this->find($project, $tcId);
+        $editor->trash($project, $request->user(), $case->tc_id);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.trashed', ['key' => $case->tc_id])]);
+
+        return redirect("/projects/{$project->code}/test-cases?".http_build_query(['module' => $case->module?->prefix]));
     }
 
     /** Đổi trạng thái review. Là trường quản lý, không phải nội dung, nên không tạo phiên bản; audit log ghi lại. */
@@ -68,6 +122,52 @@ class TestCaseController extends Controller
         set_time_limit(120);
 
         return (new AssetExporter($project))->testCases([...$this->filters($request), 'open' => ''], $format);
+    }
+
+    private function find(Project $project, string $tcId): TestCase
+    {
+        return TestCase::query()->where('project_id', $project->id)->where('tc_id', $tcId)->firstOrFail();
+    }
+
+    /** @return array<string, mixed> */
+    private function form(Request $request, Project $project, bool $creating = false): array
+    {
+        $text = ['nullable', 'string', 'max:20000'];
+
+        return $request->validate([
+            ...($creating ? ['module' => ['required', 'string', Rule::exists('modules', 'prefix')->where('project_id', $project->id)->whereNull('deleted_at')]] : []),
+            'platform' => ['required', Rule::enum(Platform::class)],
+            'scenario' => ['required', 'string', 'max:20000'],
+            'pre_condition' => $text, 'steps' => $text, 'test_data' => $text, 'expected_result' => $text,
+            'priority' => ['nullable', Rule::enum(Priority::class)],
+            'risk_level' => ['nullable', Rule::enum(RiskLevel::class)],
+            'automation' => ['nullable', Rule::enum(Automation::class)],
+            'auto_type' => ['nullable', 'string', 'max:10'],
+            'round' => ['nullable', Rule::in(self::ROUNDS)],
+            'group_code' => ['nullable', 'string', 'max:10'],
+            'group_name' => ['nullable', 'string', 'max:255'],
+            'tags' => ['nullable', 'array', 'max:50'],
+            'tags.*' => ['string', 'max:100', 'regex:/^@[\p{L}\d_-]+$/u'],
+            'req_ids' => ['nullable', 'array', 'max:50'],
+            'req_ids.*' => ['string', 'max:60', 'regex:/^REQ(-[A-Z0-9]+)+-\d+$/'],
+        ]);
+    }
+
+    /**
+     * Trường của form → dòng lô JSON. Ô để trống là xoá trống.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function row(array $data): array
+    {
+        $row = array_diff_key($data, ['module' => 1]);
+
+        foreach (['tags', 'req_ids'] as $list) {
+            $row[$list] = array_values(array_unique($data[$list] ?? [])) ?: null;
+        }
+
+        return array_map(fn ($v) => $v === '' ? null : $v, $row);
     }
 
     /** @return array<string, string> */

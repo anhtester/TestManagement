@@ -39,6 +39,12 @@ export function fromEditor(markdown: string): string {
                 (link, label: string, url: string) =>
                     label.replace(/\\(.)/g, '$1') === url ? url : link,
             )
+            // email trình soạn thảo tự đổi thành link mailto: để chữ trần như người dùng gõ
+            .replace(
+                /(?<!!)\[([^\]\\]+@[^\]\\]+)\]\(mailto:([^\s()]+)\)/g,
+                (link, label: string, mail: string) =>
+                    label === mail ? label : link,
+            )
             // gạch dưới giữa hai chữ, số không bao giờ là in nghiêng
             .replace(/(?<=[\p{L}\p{N}])((?:\\_)+)(?=[\p{L}\p{N}])/gu, (run) =>
                 run.replaceAll('\\', ''),

@@ -32,3 +32,14 @@ export function cellToMarkdown(text: string): string {
 export function isBlank(text: string | null | undefined): boolean {
     return !text || /^[\s—–-]*$/.test(text);
 }
+
+/**
+ * Markdown từ trình soạn thảo → nội dung một ô bảng (ngược với cellToMarkdown): một dòng trống giữa đoạn và danh sách,
+ * dấu ngắt dòng cứng ("  " hoặc "\" cuối dòng) đều chỉ là xuống dòng. Server đổi xuống dòng thành <br>.
+ */
+export function markdownToCell(markdown: string): string {
+    return markdown
+        .replace(/(?: {2,}|\\)\n/g, '\n')
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+}

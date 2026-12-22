@@ -1,5 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Check, PencilLine, Send } from 'lucide-react';
+import {
+    Archive,
+    ArchiveRestore,
+    Check,
+    Pencil,
+    PencilLine,
+    Send,
+    Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import AssetBrowser, {
     AssetDetail,
     assetUrl,
@@ -15,6 +25,10 @@ import {
     Tags,
 } from '@/components/asset-pills';
 import { CaseActionPill, NeedsReviewPill } from '@/components/change-pills';
+import TestCaseDialog, {
+    CreateCaseButton,
+} from '@/components/assets/test-case-dialog';
+import ConfirmDialog from '@/components/confirm-dialog';
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
@@ -134,19 +148,121 @@ function ReviewActions({ project, item }: { project: string; item: Item }) {
     );
 }
 
+type EditContext = {
+    can: ProjectAbilities;
+    modules: { prefix: string; name: string }[];
+    tags: string[];
+    requirements: { key: string; title: string | null }[];
+};
+
+/** Sửa, gắn / bỏ @Deprecated, xoá vào thùng rác */
+function CaseActions({
+    project,
+    item,
+    edit,
+}: {
+    project: string;
+    item: Item;
+    edit: EditContext;
+}) {
+    const t = useT();
+    const [removing, setRemoving] = useState(false);
+    const url = `/projects/${project}/test-cases/${item.key}`;
+
+    return (
+        <>
+            {edit.can.editTestCases && (
+                <>
+                    <TestCaseDialog
+                        project={project}
+                        item={item}
+                        modules={edit.modules}
+                        module={item.module.prefix}
+                        tags={edit.tags}
+                        requirements={edit.requirements}
+                        trigger={
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                data-test="edit-case"
+                            >
+                                <Pencil />
+                                {t('common.edit')}
+                            </Button>
+                        }
+                    />
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        data-test="deprecate-case"
+                        onClick={() =>
+                            router.patch(
+                                `${url}/deprecate`,
+                                { deprecated: !item.deprecated },
+                                {
+                                    preserveScroll: true,
+                                    preserveState: true,
+                                    onError: (e) => toast.error(e.form),
+                                },
+                            )
+                        }
+                    >
+                        {item.deprecated ? <ArchiveRestore /> : <Archive />}
+                        {t(
+                            item.deprecated
+                                ? 'assets.undeprecate'
+                                : 'assets.deprecate',
+                        )}
+                    </Button>
+                </>
+            )}
+            {edit.can.deleteTestCases && (
+                <Button
+                    variant="ghost-danger"
+                    size="sm"
+                    data-test="delete-case"
+                    onClick={() => setRemoving(true)}
+                >
+                    <Trash2 />
+                    {t('common.delete')}
+                </Button>
+            )}
+            {removing && (
+                <ConfirmDialog
+                    title={t('assets.case_delete', { key: item.key })}
+                    description={t('assets.case_delete_help')}
+                    confirm={t('common.delete')}
+                    onClose={() => setRemoving(false)}
+                    onConfirm={() =>
+                        router.delete(url, {
+                            preserveScroll: true,
+                            // test case đã chạy, có bug: server nói rõ vì sao và gợi ý Deprecated
+                            onError: (e) => toast.error(e.form),
+                            onFinish: () => setRemoving(false),
+                        })
+                    }
+                />
+            )}
+        </>
+    );
+}
+
 function Detail({
     project,
     item,
     canReview,
     closeUrl,
+    edit,
 }: {
     project: string;
     item: Item;
     canReview: boolean;
     closeUrl: string;
+    edit: EditContext;
 }) {
     const t = useT();
     const locale = useLocale();
+    const editable = edit.can.editTestCases || edit.can.deleteTestCases;
 
     return (
         <AssetDetail
@@ -154,6 +270,11 @@ function Detail({
             type="test_case"
             item={item}
             closeUrl={closeUrl}
+            actions={
+                editable && (
+                    <CaseActions project={project} item={item} edit={edit} />
+                )
+            }
             badges={
                 <>
                     {item.deprecated && <DeprecatedPill />}
@@ -290,6 +411,7 @@ export default function TestCases({
     items,
     item,
     canReview,
+    requirementOptions,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -299,8 +421,15 @@ export default function TestCases({
     items: Paginated<Row>;
     item: Item | null;
     canReview: boolean;
+    requirementOptions: { key: string; title: string | null }[];
 }) {
     const t = useT();
+    const edit: EditContext = {
+        can,
+        modules: tree.map(({ prefix, name }) => ({ prefix, name })),
+        tags,
+        requirements: requirementOptions,
+    };
     const url = `/projects/${project.code}/test-cases`;
     const named = (values: string[], prefix: string) =>
         values.map((value) => ({ value, label: t(`${prefix}.${value}`) }));
@@ -322,6 +451,17 @@ export default function TestCases({
                     template="test_cases"
                     exportable
                     canImport={can.import}
+                    create={
+                        can.editTestCases && (
+                            <CreateCaseButton
+                                project={project.code}
+                                modules={edit.modules}
+                                module={filters.module}
+                                tags={tags}
+                                requirements={requirementOptions}
+                            />
+                        )
+                    }
                     labels={{
                         item: 'Test case',
                         tree: t('assets.tree_groups'),
@@ -463,6 +603,7 @@ export default function TestCases({
                                 project={project.code}
                                 item={item}
                                 canReview={canReview}
+                                edit={edit}
                                 closeUrl={assetUrl(project.code, 'test-cases', {
                                     ...filters,
                                     open: '',

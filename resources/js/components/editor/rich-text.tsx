@@ -18,6 +18,11 @@ export type RichTextProps = {
     onFiles?: (files: File[]) => void;
     invalid?: boolean;
     autoFocus?: boolean;
+    /**
+     * Bản gọn: chữ đậm, nghiêng, mã, link, danh sách. Cho ô của bảng Markdown (test case, requirement): tiêu đề, bảng,
+     * khối mã trong một ô bảng sẽ làm file xuất ra không nhập lại nguyên vẹn được.
+     */
+    basic?: boolean;
 };
 
 // thư viện soạn thảo khá nặng: chỉ tải khi có ô cần tới

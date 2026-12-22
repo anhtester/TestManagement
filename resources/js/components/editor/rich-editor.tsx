@@ -39,6 +39,7 @@ export default function RichEditor({
     onFiles,
     invalid,
     autoFocus,
+    basic = false,
 }: RichTextProps & { labelId: string }) {
     const t = useT();
     const [raw, setRaw] = useState(false);
@@ -145,6 +146,7 @@ export default function RichEditor({
         >
             <EditorToolbar
                 editor={editor}
+                basic={basic}
                 raw={raw}
                 onRaw={() => setRaw((r) => !r)}
             />

@@ -212,6 +212,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects/{project}/test-cases', [TestCaseController::class, 'index'])->name('projects.test-cases.index');
     Route::patch('projects/{project}/requirements/{reqId}/story', [RequirementController::class, 'story'])->name('projects.requirements.story');
     Route::patch('projects/{project}/test-cases/{tcId}/review', [TestCaseController::class, 'review'])->name('projects.test-cases.review');
+    Route::post('projects/{project}/test-cases', [TestCaseController::class, 'store'])->name('projects.test-cases.store');
+    Route::patch('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'update'])->name('projects.test-cases.update');
+    Route::patch('projects/{project}/test-cases/{tcId}/deprecate', [TestCaseController::class, 'deprecate'])->name('projects.test-cases.deprecate');
+    Route::delete('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'destroy'])->name('projects.test-cases.destroy');
     Route::get('projects/{project}/versions/{type}/{id}', [VersionController::class, 'index'])->whereIn('type', ['requirement', 'test_case', 'module_note'])->whereNumber('id')->name('projects.versions');
 
     Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');

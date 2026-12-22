@@ -222,10 +222,12 @@ function LinkTool({ editor, active }: { editor: Editor; active: boolean }) {
 /** Thanh công cụ của trình soạn thảo. raw: đang gõ thẳng Markdown, các nút định dạng nghỉ. */
 export default function EditorToolbar({
     editor,
+    basic = false,
     raw,
     onRaw,
 }: {
     editor: Editor | null;
+    basic?: boolean;
     raw: boolean;
     onRaw: () => void;
 }) {
@@ -280,46 +282,52 @@ export default function EditorToolbar({
         >
             {!raw && editor && on && (
                 <>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <button
-                                type="button"
-                                className="editor__tool editor__tool--text"
-                            >
-                                {t(
-                                    on.level
-                                        ? `editor.h${on.level}`
-                                        : 'editor.text',
-                                )}
-                                <ChevronDown aria-hidden="true" />
-                            </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                            <DropdownMenuItem
-                                onSelect={() =>
-                                    editor.chain().focus().setParagraph().run()
-                                }
-                            >
-                                {t('editor.text')}
-                            </DropdownMenuItem>
-                            {LEVELS.map((level) => (
+                    {!basic && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="editor__tool editor__tool--text"
+                                >
+                                    {t(
+                                        on.level
+                                            ? `editor.h${on.level}`
+                                            : 'editor.text',
+                                    )}
+                                    <ChevronDown aria-hidden="true" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
                                 <DropdownMenuItem
-                                    key={level}
-                                    className={`md__h${level}`}
                                     onSelect={() =>
                                         editor
                                             .chain()
                                             .focus()
-                                            .setHeading({ level })
+                                            .setParagraph()
                                             .run()
                                     }
                                 >
-                                    {t(`editor.h${level}`)}
+                                    {t('editor.text')}
                                 </DropdownMenuItem>
-                            ))}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    <span className="editor__sep" />
+                                {LEVELS.map((level) => (
+                                    <DropdownMenuItem
+                                        key={level}
+                                        className={`md__h${level}`}
+                                        onSelect={() =>
+                                            editor
+                                                .chain()
+                                                .focus()
+                                                .setHeading({ level })
+                                                .run()
+                                        }
+                                    >
+                                        {t(`editor.h${level}`)}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                    {!basic && <span className="editor__sep" />}
                     <Tool
                         icon={Bold}
                         label={t('editor.bold')}
@@ -373,55 +381,75 @@ export default function EditorToolbar({
                             editor.chain().focus().toggleOrderedList().run()
                         }
                     />
-                    <Tool
-                        icon={ListTodo}
-                        label={t('editor.task')}
-                        active={on.task}
-                        onClick={() =>
-                            editor.chain().focus().toggleTaskList().run()
-                        }
-                    />
-                    <span className="editor__sep" />
-                    <Tool
-                        icon={Quote}
-                        label={t('editor.quote')}
-                        active={on.quote}
-                        onClick={() =>
-                            editor.chain().focus().toggleBlockquote().run()
-                        }
-                    />
-                    <Tool
-                        icon={SquareCode}
-                        label={t('editor.block')}
-                        active={on.block}
-                        onClick={() =>
-                            editor.chain().focus().toggleCodeBlock().run()
-                        }
-                    />
-                    <Tool
-                        icon={Table}
-                        label={t('editor.table')}
-                        active={on.table}
-                        disabled={on.table}
-                        onClick={() =>
-                            editor
-                                .chain()
-                                .focus()
-                                .insertTable({
-                                    rows: 3,
-                                    cols: 3,
-                                    withHeaderRow: true,
-                                })
-                                .run()
-                        }
-                    />
-                    <Tool
-                        icon={Minus}
-                        label={t('editor.rule')}
-                        onClick={() =>
-                            editor.chain().focus().setHorizontalRule().run()
-                        }
-                    />
+                    {!basic && (
+                        <>
+                            <Tool
+                                icon={ListTodo}
+                                label={t('editor.task')}
+                                active={on.task}
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .toggleTaskList()
+                                        .run()
+                                }
+                            />
+                            <span className="editor__sep" />
+                            <Tool
+                                icon={Quote}
+                                label={t('editor.quote')}
+                                active={on.quote}
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .toggleBlockquote()
+                                        .run()
+                                }
+                            />
+                            <Tool
+                                icon={SquareCode}
+                                label={t('editor.block')}
+                                active={on.block}
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .toggleCodeBlock()
+                                        .run()
+                                }
+                            />
+                            <Tool
+                                icon={Table}
+                                label={t('editor.table')}
+                                active={on.table}
+                                disabled={on.table}
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .insertTable({
+                                            rows: 3,
+                                            cols: 3,
+                                            withHeaderRow: true,
+                                        })
+                                        .run()
+                                }
+                            />
+                            <Tool
+                                icon={Minus}
+                                label={t('editor.rule')}
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .setHorizontalRule()
+                                        .run()
+                                }
+                            />
+                        </>
+                    )}
                     <span className="editor__sep" />
                     <Tool
                         icon={Undo2}

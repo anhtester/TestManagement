@@ -22,7 +22,7 @@ Hai mảng có **đường vào dữ liệu khác nhau** (người dùng chốt 
 
 | Dữ liệu | Đường vào chính | Vai trò của web |
 |---|---|---|
-| Requirement, test case | **Tải file Markdown** (chính), Excel (phụ); **AI đẩy tự động, liên tục** qua MCP hoặc REST API | Xem, lọc, tìm, so sánh phiên bản, review, gắn vào Story. Sửa tay là phụ |
+| Requirement, test case | **Tải file Markdown** (chính), Excel (phụ); **AI đẩy tự động, liên tục** qua MCP hoặc REST API | Xem, lọc, tìm, so sánh phiên bản, review, gắn vào Story. **Tạo, sửa, Deprecated, xoá ngay trên web** (người dùng yêu cầu 22-12-2026): đi qua cùng cổng nhập (`app/Ingest/AssetEditor.php`), mã do server cấp (`IdAllocator`: số kế tiếp của module, tính cả mục đã xoá, không bao giờ cấp lại); xuất Markdown rồi nhập lại vẫn không đổi |
 | Ticket (Epic, Story, Task, Subtask, Bug) | **Tạo và làm việc trên web** (backlog, Kanban, comment) | Là luồng chính. AI tạo được qua MCP / API |
 
 **Cổng AI là thành phần lõi, bắt buộc có** (người dùng chốt 21-12-2026): agent đẩy dữ liệu lên tự động và liên tục, không chỉ thỉnh thoảng. Cổng làm ngay sau phần nền, không để giai đoạn cuối. Chi tiết ở mục 6.2.

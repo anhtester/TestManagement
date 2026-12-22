@@ -12,6 +12,10 @@ export type ProjectAbilities = {
     assignManager: boolean;
     viewRequirements: boolean;
     viewTestCases: boolean;
+    editRequirements: boolean;
+    deleteRequirements: boolean;
+    editTestCases: boolean;
+    deleteTestCases: boolean;
     manageRuns: boolean;
     managePlans: boolean;
     manageRunners: boolean;
