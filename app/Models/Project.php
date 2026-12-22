@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\WorkItems\Statuses;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,12 @@ class Project extends Model
 {
     use LogsActivity, SoftDeletes;
 
+    protected static function booted(): void
+    {
+        // bộ trạng thái ticket mặc định; dự án tự đổi trên Kanban
+        static::created(fn (Project $project) => Statuses::seed($project));
+    }
+
     protected function casts(): array
     {
         return ['review_limits' => 'array'];
@@ -33,6 +40,12 @@ class Project extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontLogEmptyChanges()->useLogName('project');
+    }
+
+    /** @return HasMany<TicketStatus, $this> */
+    public function ticketStatuses(): HasMany
+    {
+        return $this->hasMany(TicketStatus::class)->orderBy('position')->orderBy('id');
     }
 
     /** @return HasMany<Module, $this> */

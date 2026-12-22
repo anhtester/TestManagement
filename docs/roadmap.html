@@ -154,7 +154,7 @@ const PHASES=[
 {id:4,name:'Thực thi và bug',goal:'Test run, chạy tay, evidence, FAIL thành ticket Bug, retest, dashboard tiến độ.'},
 {id:5,name:'Runner và agent',goal:'Runner và hàng đợi job giao việc từ web, chuẩn bị repo skills, nhật ký agent.'},
 {id:6,name:'Automation và báo cáo',goal:'Kết quả CI, mốc release, test plan, checklist, RTM, báo cáo, flaky.'},
-{id:7,name:'Mở rộng',goal:'Sprint, trạng thái tuỳ biến, thông báo email, S3, Redis, tìm kiếm, SSO, sửa test case trên web. Jira bỏ khỏi lộ trình.'}
+{id:7,name:'Mở rộng',goal:'Sprint, thông báo email, S3, Redis, tìm kiếm, SSO, sửa test case trên web. Jira bỏ khỏi lộ trình.'}
 ];
 
 const GROUPS=['Chuẩn bị','Nền tảng','Requirements','Test case','Import / Export','Kế hoạch','Thực thi','Bug','Runner và job','Automation','Truy vết và báo cáo','Cổng AI','Vận hành','Quản lý công việc'];
@@ -287,7 +287,7 @@ const ITEMS=[
 {p:7,g:1,s:'todo',n:'Chuyển từ giai đoạn 3. Nên làm sau khi các màn hình đã ổn định',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
 {p:7,g:7,s:'drop',n:'Bỏ khỏi lộ trình 21-12-2026: không dùng Jira, hệ thống tự quản lý ticket',t:'Đẩy bug sang Jira, Xray'},
 {p:7,g:13,s:'todo',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
-{p:7,g:13,s:'todo',t:'Trạng thái và cột Kanban tuỳ biến theo project'},
+{p:7,g:13,s:'done',d:'22-12-2026',t:'Trạng thái và cột Kanban tuỳ biến theo project: thêm, đổi tên, màu, nhóm, kéo sắp xếp, xoá cột'},
 {p:7,g:13,s:'todo',n:'Chờ người dùng chốt có làm không',t:'Story point, time tracking'},
 {p:7,g:12,s:'todo',n:'Gồm thông báo ticket qua email',t:'Thông báo email, Telegram'},
 {p:7,g:12,s:'todo',t:'Trên VPS: S3, Redis, Meilisearch, Docker Compose'},
@@ -336,9 +336,10 @@ const LOG=[
 {d:'22-12-2026',t:'Menu dự án chuyển thành menu con dọc trong sidebar. Mỗi loại ticket có nhãn màu riêng, Bug màu đỏ. Màn Ticket có nút Nhập file bug đọc BUG_*.md của repo skills.'},
 {d:'22-12-2026',t:'Trình soạn thảo có định dạng cho mô tả ticket, comment, bug, kết quả chạy, ghi chú: tiêu đề, danh sách, ô tick, bảng, khối mã, link, nhắc tên; vẫn lưu Markdown. Hộp Tạo ticket và Tạo bug rộng hai cột.'},
 {d:'22-12-2026',t:'Cài đặt giao diện có ô Cỡ chữ (12 đến 24px): đổi một số là chữ, icon, nút, ô nhập và dòng bảng cả phần mềm to nhỏ theo.'},
-{d:'22-12-2026',t:'Giai đoạn 6: mốc release với tiêu chí exit, bộ test chạy lại, checklist CL-…'}
+{d:'22-12-2026',t:'Giai đoạn 6: mốc release với tiêu chí exit, bộ test chạy lại, checklist CL-…'},
 {d:'22-12-2026',t:'Giai đoạn 6: change request, truy vết RTM, rủi ro release, xu hướng lỗi. Xong giai đoạn 6'},
 {d:'22-12-2026',t:'Rà giao diện cả 6 giai đoạn (82 màn hình, 6 bề rộng, sáng / tối, Việt / English): sửa số automate lệch giữa Tổng quan và Báo cáo, cột bảng bị ép hẹp ở điện thoại, chip đè dòng, trang lần chạy tự cuộn khi mở, chữ gợi ý bị cắt, số ít tiếng Anh; thêm trang lỗi song ngữ; bộ dò đo thêm chữ gợi ý bị cắt và dòng chữ chồng nhau'},
+{d:'22-12-2026',t:'Cột Kanban riêng từng dự án: thêm, đổi tên, đổi màu, chọn nhóm Chưa làm / Đang làm / Xong, kéo sắp xếp, xoá cột (còn ticket thì chọn cột nhận). Bug ở cột nhóm Xong là bug đã đóng; API, MCP cũ vẫn chạy.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

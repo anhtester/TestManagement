@@ -16,6 +16,7 @@ use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Planning\ChecklistIngest;
+use App\WorkItems\Statuses;
 use App\WorkItems\WorkItemService;
 use Illuminate\Support\Facades\DB;
 
@@ -448,7 +449,7 @@ class IngestService
 
         $ticket = new WorkItem([
             'project_id' => $this->project->id, 'type' => 'story', 'module_id' => $module->id, 'external_code' => $story['code'],
-            'title' => $story['title'] !== '' ? $story['title'] : $story['code'], 'status' => 'todo', 'source' => 'import',
+            'title' => $story['title'] !== '' ? $story['title'] : $story['code'], 'status' => Statuses::for($this->project)->initial(), 'source' => 'import',
             'ingest_batch_id' => $batch?->id,
         ]);
 

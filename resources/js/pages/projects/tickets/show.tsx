@@ -40,6 +40,8 @@ import {
     LabelPill,
     PersonLabel,
     TicketStatusPill,
+    useStatus,
+    useStatusList,
     TypePill,
 } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
@@ -58,7 +60,7 @@ import { useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { BugInfo, RunStats } from '@/types/run';
-import { PRIORITIES, TICKET_STATUSES } from '@/types/ticket';
+import { PRIORITIES } from '@/types/ticket';
 import type {
     EpicRef,
     Testing,
@@ -257,8 +259,13 @@ function Side({
             onStart: () => setErrors({}),
             onError: setErrors,
         });
-    const statuses = TICKET_STATUSES.filter(
-        (s) => s !== 'done' || ticket.can.close || ticket.status === 'done',
+    const status = useStatus();
+    // không có quyền đóng thì không thấy cột nhóm Xong (trừ cột ticket đang đứng)
+    const columns = useStatusList().filter(
+        (s) =>
+            s.category !== 'done' ||
+            ticket.can.close ||
+            s.key === ticket.status,
     );
     const toId = (value: string) => (value === '' ? null : Number(value));
 
@@ -270,9 +277,9 @@ function Side({
                     <Combobox
                         id="s-status"
                         value={ticket.status}
-                        options={statuses.map((value) => ({
-                            value,
-                            label: t(`tickets.status.${value}`),
+                        options={columns.map(({ key }) => ({
+                            value: key,
+                            label: status(key).name,
                         }))}
                         onChange={(status) => save({ status })}
                     />

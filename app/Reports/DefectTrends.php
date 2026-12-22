@@ -4,7 +4,6 @@ namespace App\Reports;
 
 use App\Enums\Resolution;
 use App\Enums\RetestResult;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\Project;
 use App\Models\TestCase;
@@ -48,7 +47,7 @@ class DefectTrends
 
     private static function isOpen(WorkItem $b): bool
     {
-        return $b->status !== WorkItemStatus::Done;
+        return ! $b->isClosed();
     }
 
     /**

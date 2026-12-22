@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Projects;
 
-use App\Enums\WorkItemStatus;
 use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\BugRetest;
@@ -202,12 +201,12 @@ class RunTest extends TestCase
 
         $retest = fn (string $outcome) => $this->post('/projects/CRM/tickets/1/retests', ['result' => $outcome, 'build' => '1.2']);
         $retest('fixed')->assertSessionHasNoErrors();
-        $this->assertSame([WorkItemStatus::Done, 'fixed'], [$bug->refresh()->status, $bug->bug->resolution->value]);
+        $this->assertSame(['done', 'fixed'], [$bug->refresh()->status, $bug->bug->resolution->value]);
         $retest('not_fixed');
         $bug = WorkItem::sole();
-        $this->assertSame([WorkItemStatus::Todo, null], [$bug->status, $bug->bug->resolution]);
+        $this->assertSame(['todo', null], [$bug->status, $bug->bug->resolution]);
         $retest('cannot_verify');
-        $this->assertSame([WorkItemStatus::Todo, 3], [$bug->refresh()->status, BugRetest::count()]);
+        $this->assertSame(['todo', 3], [$bug->refresh()->status, BugRetest::count()]);
 
         // Developer được giao bug: ghi được kết luận, không retest, không sửa mức ảnh hưởng
         $dev = $this->member($this->project, ['developer']);

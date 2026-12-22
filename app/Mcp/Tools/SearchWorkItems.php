@@ -3,7 +3,6 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\Priority;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Ingest\Payload;
 use App\Models\WorkItem;
@@ -26,7 +25,7 @@ class SearchWorkItems extends TmTool
         return [
             'q' => $schema->string()->description('Words to find in the key, title, and description.'),
             'type' => $schema->string()->enum(WorkItemType::class),
-            'status' => $schema->string()->enum(WorkItemStatus::class),
+            'status' => $schema->string()->description('Status key of the project, for example todo, in_progress, done; tm_list_modules returns the list. The default keys still work if the project removed that column.'),
             'priority' => $schema->string()->enum(Priority::class),
             'assignee' => $schema->string()->enum(['me', 'none']),
             'epic' => $schema->string()->description('The number in the epic key: 12 for CRM-12. Use none for tickets outside any epic.'),

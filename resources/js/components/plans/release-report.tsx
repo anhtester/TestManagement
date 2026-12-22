@@ -496,7 +496,10 @@ export default function ReleaseReport({
                                             {b.key}
                                         </span>
                                         <SeverityDot severity={b.severity} />
-                                        <TicketStatusPill status={b.status} />
+                                        <TicketStatusPill
+                                            status={b.status}
+                                            info={b.status_info}
+                                        />
                                         <span className="text-[var(--muted)]">
                                             {[b.module, b.tc_id]
                                                 .filter(Boolean)

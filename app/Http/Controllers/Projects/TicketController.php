@@ -7,7 +7,6 @@ use App\Enums\Priority;
 use App\Enums\Resolution;
 use App\Enums\RetestResult;
 use App\Enums\Severity;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
@@ -17,6 +16,7 @@ use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
+use App\Models\TicketStatus;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
@@ -26,6 +26,7 @@ use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
 use App\Support\Search;
 use App\WorkItems\Mentions;
+use App\WorkItems\Statuses;
 use App\WorkItems\TicketText;
 use App\WorkItems\WorkItemAccess;
 use App\WorkItems\WorkItemService;
@@ -60,22 +61,22 @@ class TicketController extends Controller
 
         return Inertia::render('projects/tickets/board', [
             ...$this->shared($access, $filters),
-            'columns' => fn () => array_map(function (WorkItemStatus $status) use ($access, $filters): array {
-                $query = $this->visible($access, $filters)->where('status', $status);
+            'columns' => fn () => Statuses::for($project)->all->map(function (TicketStatus $status) use ($access, $filters): array {
+                $query = $this->visible($access, $filters)->where('status', $status->key);
                 $total = (clone $query)->count();
-                // cột Done dài mãi: chỉ giữ việc vừa xong
-                $query = $status === WorkItemStatus::Done
+                // cột nhóm Xong dài mãi: chỉ giữ việc vừa xong
+                $query = $status->category === 'done'
                     ? $query->orderByDesc('resolved_at')->orderByDesc('number') : $query->orderBy('sort_order')->orderBy('number');
 
-                return ['status' => $status->value, 'total' => $total, 'cards' => $this->cards($query->limit(self::COLUMN_LIMIT), $access)];
-            }, WorkItemStatus::cases()),
+                return ['status' => $status->key, 'total' => $total, 'cards' => $this->cards($query->limit(self::COLUMN_LIMIT), $access)];
+            })->values()->all(),
         ]);
     }
 
     public function backlog(Request $request, Project $project): Response
     {
         [$access, $filters] = $this->open($request, $project);
-        $query = fn () => $this->visible($access, $filters)->where('status', '!=', WorkItemStatus::Done);
+        $query = fn () => $this->visible($access, $filters)->open();
 
         return Inertia::render('projects/tickets/backlog', [
             ...$this->shared($access, $filters),
@@ -127,7 +128,7 @@ class TicketController extends Controller
                 'can' => [
                     'edit' => $canEdit, 'delete' => $access->delete($item), 'comment' => $access->comment(),
                     'link_requirement' => $access->has('requirement.edit'), 'link_test_case' => $access->has('test_case.edit'),
-                    'close' => $access->transition($item, WorkItemStatus::Done),
+                    'close' => $access->transition($item, $item->statuses()->closed()),
                 ],
             ],
             'links' => fn () => $this->links($item),
@@ -165,7 +166,7 @@ class TicketController extends Controller
 
         // kết luận xử lý đi cùng quyền đổi trạng thái (docs/PLAN.md mục 9.1)
         abort_unless(array_diff(array_keys($data), ['status', 'resolution', 'mentions']) === [] || $access->edit($item), 403);
-        abort_unless(! isset($data['status']) || $access->transition($item, WorkItemStatus::from($data['status'])), 403);
+        abort_unless(! isset($data['status']) || $access->transition($item, $data['status']), 403);
         abort_unless(! array_key_exists('resolution', $data) || $access->transition($item), 403);
         TicketText::check($request, array_intersect_key($data, self::TEXTS));
 
@@ -181,11 +182,11 @@ class TicketController extends Controller
         $item = $this->find($project, $number);
         $inProject = Rule::exists('work_items', 'id')->where('project_id', $project->id);
         $data = $request->validate([
-            'status' => ['required', Rule::enum(WorkItemStatus::class)],
+            'status' => ['required', 'string', Rule::in(Statuses::for($project)->keys())],
             'above' => ['nullable', 'integer', $inProject],
             'below' => ['nullable', 'integer', $inProject],
         ]);
-        $status = WorkItemStatus::from($data['status']);
+        $status = $data['status'];
         abort_unless($access->transition($item, $status), 403);
 
         $this->tickets->move($item, $request->user(), $status, isset($data['above']) ? (int) $data['above'] : null, isset($data['below']) ? (int) $data['below'] : null);
@@ -367,6 +368,12 @@ class TicketController extends Controller
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($access->user, $project),
             'filters' => $filters,
+            // count: tính cả thùng rác, để biết xoá cột có phải chuyển ticket đi không
+            'statuses' => function () use ($project): array {
+                $counts = DB::table('work_items')->where('project_id', $project->id)->groupBy('status')->pluck(DB::raw('count(*)'), 'status');
+
+                return Statuses::for($project)->all->map(fn (TicketStatus $s) => [...$s->present(), 'count' => (int) ($counts[$s->key] ?? 0)])->values()->all();
+            },
             'creatable' => fn () => $access->creatable(),
             'closeBug' => fn () => $access->has('bug.close'),
             'members' => fn () => Mentions::options($project),
@@ -392,7 +399,7 @@ class TicketController extends Controller
     {
         $items = $query->with(['parent', 'assignee', 'labels', 'bug'])
             ->withCount(['comments', 'children as subtasks_count' => fn ($q) => $q->where('type', WorkItemType::Subtask),
-                'children as subtasks_done' => fn ($q) => $q->where('type', WorkItemType::Subtask)->where('status', WorkItemStatus::Done)])
+                'children as subtasks_done' => fn ($q) => $q->where('type', WorkItemType::Subtask)->closed()])
             // mô tả có thể rất dài, thẻ không cần
             ->get(['id', 'project_id', 'number', 'type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by', 'source']);
 
@@ -411,7 +418,7 @@ class TicketController extends Controller
             'key' => "{$code}-{$item->number}",
             'type' => $item->type->value,
             'title' => $item->title,
-            'status' => $item->status->value,
+            'status' => $item->status,
             'priority' => $item->priority?->value,
             'due_date' => $item->due_date?->format('Y-m-d'),
             'assignee' => $this->person($item->assignee),
@@ -478,7 +485,7 @@ class TicketController extends Controller
                 return [
                     'id' => $l->id, 'type' => $forward ? $l->type : WorkItemService::inverse($l->type),
                     'key' => "{$code}-{$other->number}", 'number' => $other->number, 'title' => $other->title,
-                    'ticket_type' => $other->type->value, 'status' => $other->status->value,
+                    'ticket_type' => $other->type->value, 'status' => $other->status,
                 ];
             })->all());
     }
@@ -538,7 +545,7 @@ class TicketController extends Controller
     {
         return [
             'description' => ['sometimes', 'nullable', 'string', 'max:50000'],
-            'status' => ['sometimes', 'required', Rule::enum(WorkItemStatus::class)],
+            'status' => ['sometimes', 'required', 'string', 'max:20'],   // khoá của dự án; WorkItemService kiểm
             'priority' => ['sometimes', 'nullable', Rule::enum(Priority::class)],
             'parent_id' => ['sometimes', 'nullable', 'integer'],
             'module_id' => ['sometimes', 'nullable', 'integer'],

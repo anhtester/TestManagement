@@ -4,7 +4,6 @@ namespace App\Queries;
 
 use App\Enums\Priority;
 use App\Enums\Severity;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\Project;
 use App\Models\User;
@@ -28,7 +27,7 @@ class WorkItemQuery
         return [
             'q' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', Rule::enum(WorkItemType::class)],
-            'status' => ['nullable', Rule::enum(WorkItemStatus::class)],
+            'status' => ['nullable', 'string', 'max:20'],
             'priority' => ['nullable', Rule::enum(Priority::class)],
             'assignee' => ['nullable', 'string', 'regex:/^(none|me|\d{1,18})$/'],
             'epic' => ['nullable', 'string', 'regex:/^(none|\d{1,9})$/'],   // số của Epic: 12 trong CRM-12

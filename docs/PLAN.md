@@ -29,7 +29,7 @@ Hai mảng có **đường vào dữ liệu khác nhau** (người dùng chốt 
 
 **Song ngữ ngay từ đầu**: giao diện có tiếng Việt (mặc định) và English, mỗi người tự chọn. Mọi chữ trên giao diện, thông báo, email lấy từ file ngôn ngữ, không viết cứng (người dùng chốt 20-12-2026).
 
-Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quản lý design review và user guide (chỉ lưu dạng đính kèm), sprint, workflow trạng thái tuỳ biến theo project, time tracking. **Tích hợp Jira / Xray không nằm trong lộ trình** (mục 10, giai đoạn 7 ghi rõ).
+Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quản lý design review và user guide (chỉ lưu dạng đính kèm), sprint, luật chuyển trạng thái (workflow), time tracking. Cột Kanban riêng từng dự án đã làm 22-12-2026. **Tích hợp Jira / Xray không nằm trong lộ trình** (mục 10, giai đoạn 7 ghi rõ).
 
 ## 2. Nguyên tắc kế thừa từ repo skills
 
@@ -144,7 +144,7 @@ Ba điểm then chốt:
 | Phân cấp | Epic không có cha. Story / Task / Bug thuộc tối đa một Epic. Subtask bắt buộc có cha là Story, Task hoặc Bug. Không lồng sâu hơn |
 | Mã ticket | `<PROJECT>-<số>`, ví dụ `CRM-123`. Số tăng dần trong project, chung cho mọi loại, **không cấp lại** kể cả khi đã xoá vĩnh viễn |
 | Trường | Tiêu đề, mô tả (Markdown), loại, trạng thái, priority, người phụ trách (assignee), người tạo (reporter), nhãn, hạn (due date), module (tuỳ chọn), Epic / ticket cha |
-| Trạng thái | Bộ cố định: **To Do → In Progress → In Review → Testing → Done**, thêm **Blocked**. Chuyển tự do giữa các trạng thái. Tuỳ biến theo project để giai đoạn 7 |
+| Trạng thái | Bộ mặc định: **To Do → In Progress → In Review → Testing → Done**, thêm **Blocked**. Chuyển tự do giữa các trạng thái. **Mỗi dự án tự đổi** (người dùng yêu cầu 22-12-2026, bảng `ticket_statuses`): đổi tên, màu, thứ tự, thêm, xoá cột ngay trên Kanban, người có quyền quản lý module. Mỗi cột thuộc một nhóm **Chưa làm / Đang làm / Xong**; luôn còn ít nhất một cột Chưa làm (ticket mới vào đó) và một cột Xong. Nghiệp vụ theo nhóm: cột nhóm Xong là ticket xong, bug đã đóng, có `resolved_at`. Xoá cột còn ticket thì chọn cột nhận. API / MCP / file nhập vẫn nhận 6 khoá mặc định, khoá đã bị xoá quy về cột đầu tiên cùng nhóm |
 | Comment | Markdown, `@mention` thành viên của project, sửa / xoá comment của mình (có dấu "đã sửa"), đính kèm file |
 | Đính kèm | Theo đúng luật tải lên hiện có (mục 9): 10 MB / file, chặn file chạy được, URL ký có hạn |
 | Liên kết ticket | `blocks` / `is blocked by`, `relates to`, `duplicates` |

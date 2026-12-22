@@ -59,7 +59,7 @@ class TicketTest extends TestCase
         $epic = WorkItem::sole();
         $this->post('/projects/CRM/tickets', ['type' => 'story', 'title' => 'Màn đăng nhập', 'parent_id' => $epic->id, 'priority' => 'high', 'due_date' => '2026-12-31'])->assertRedirect('/projects/CRM/tickets/2');
         $story = WorkItem::where('number', 2)->sole();
-        $this->assertSame([$epic->id, $this->pm->id, 'todo', '2026-12-31'], [$story->parent_id, $story->reporter_id, $story->status->value, $story->due_date->format('Y-m-d')]);
+        $this->assertSame([$epic->id, $this->pm->id, 'todo', '2026-12-31'], [$story->parent_id, $story->reporter_id, $story->status, $story->due_date->format('Y-m-d')]);
 
         // Subtask bắt buộc có cha, cha phải đúng loại; Epic không nằm trong ticket nào
         $this->post('/projects/CRM/tickets', ['type' => 'subtask', 'title' => 'x'])->assertSessionHasErrors('parent_id');
@@ -161,7 +161,7 @@ class TicketTest extends TestCase
         $this->assertSame([1, 3, 2], $order());
         $this->post("/projects/CRM/tickets/{$b->number}/move", ['status' => 'in_progress', 'below' => $a->id]);
         $this->assertSame([2, 1, 3], $order());
-        $this->assertSame('in_progress', $b->refresh()->status->value);
+        $this->assertSame('in_progress', $b->refresh()->status);
 
         // chen mãi vào một chỗ: hết khoảng trống thì đánh số lại, thứ tự vẫn đúng
         for ($i = 0; $i < 25; $i++) {

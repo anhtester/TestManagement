@@ -100,7 +100,7 @@ class RunApiTest extends TestCase
         $this->get('/projects/CRM/tickets/list?confirm=waiting')->assertInertia(fn ($p) => $p->where('items.total', 0));
 
         $this->assertSame('applied', $this->use('tm_retest_bug', ['key' => 'CRM-1', 'result' => 'fixed', 'run' => 'CRM-R1'])['status']);
-        $this->assertSame('done', WorkItem::sole()->status->value);
+        $this->assertSame('done', WorkItem::sole()->status);
         $this->assertSame(['pass' => 1, 'fail' => 1], array_intersect_key($this->use('tm_get_run', ['run' => 'CRM-R1'])['stats'], ['pass' => 1, 'fail' => 1]));
         $this->assertSame(1, $this->use('tm_search_runs', ['status' => 'open'])['total']);
 
@@ -140,6 +140,6 @@ class RunApiTest extends TestCase
         $this->use('tm_create_bug', ['title' => 'B', 'severity' => 'minor', 'steps' => 'x', 'expected' => 'x', 'actual' => 'x']);
         $this->use('tm_retest_bug', ['key' => 'CRM-1', 'result' => 'fixed']);
         $this->revert(IngestBatch::latest('id')->first());
-        $this->assertSame(['todo', null, 0], [WorkItem::sole()->status->value, WorkItem::sole()->bug->resolution, BugRetest::count()]);
+        $this->assertSame(['todo', null, 0], [WorkItem::sole()->status, WorkItem::sole()->bug->resolution, BugRetest::count()]);
     }
 }

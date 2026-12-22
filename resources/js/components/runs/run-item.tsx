@@ -676,7 +676,10 @@ export default function RunItemPanel({
                                 >
                                     {bug.key}
                                 </Link>
-                                <TicketStatusPill status={bug.status} />
+                                <TicketStatusPill
+                                    status={bug.status}
+                                    info={bug.status_info}
+                                />
                                 <SeverityDot severity={bug.severity} />
                                 <span className="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
                                     {bug.title}

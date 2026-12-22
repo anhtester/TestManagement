@@ -57,7 +57,7 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 
 | Công cụ | Việc |
 |---|---|
-| `tm_list_modules` | Module, thành viên, nhãn, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
+| `tm_list_modules` | Module, thành viên, cột Kanban (trạng thái ticket của dự án), nhãn, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
 | `tm_list_stories`, `tm_search_work_items` | User Story; tìm ticket theo chữ, loại, trạng thái, Epic, module, việc của tôi |
 | `tm_get_work_item` | Một ticket: mô tả, ticket con, liên kết, comment; Story kèm requirement và độ phủ |
 | `tm_create_work_item`, `tm_update_work_item` | Tạo (tối đa 50 ticket mỗi lô), sửa ticket |

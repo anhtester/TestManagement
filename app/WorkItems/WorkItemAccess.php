@@ -2,7 +2,6 @@
 
 namespace App\WorkItems;
 
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\Project;
 use App\Models\User;
@@ -45,10 +44,10 @@ final class WorkItemAccess
         };
     }
 
-    /** Đổi trạng thái, kéo Kanban. Đưa Bug vào Done là đóng bug, cần quyền riêng. */
-    public function transition(WorkItem $item, ?WorkItemStatus $to = null): bool
+    /** Đổi trạng thái, kéo Kanban. Đưa Bug vào cột nhóm Xong là đóng bug, cần quyền riêng. */
+    public function transition(WorkItem $item, ?string $to = null): bool
     {
-        if ($item->type === WorkItemType::Bug && $to === WorkItemStatus::Done && ! $this->has('bug.close')) {
+        if ($item->type === WorkItemType::Bug && $to !== null && $item->statuses()->isClosed($item->statuses()->resolve($to) ?? $to) && ! $this->has('bug.close')) {
             return false;
         }
 

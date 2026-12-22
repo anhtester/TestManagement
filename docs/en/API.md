@@ -202,7 +202,7 @@ One bad row does not break the batch: check `result` and `message` on each row. 
 | `PATCH /projects/{code}/work-items/{CRM-12}` | Edit; send only the fields to change, `null` to clear one |
 | `POST /projects/{code}/work-items/{CRM-12}/comments` | Comment: `{"body": "Done"}` |
 
-- Fields: `type` (`epic`, `story`, `task`, `subtask`, `bug`; on creation only), `title`, `description` (Markdown), `status` (`todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`), `priority`, `parent` (the Epic's key; for a subtask, the parent ticket's key), `module` (prefix), `assignee` (a member's full name or email), `due_date` (`yyyy-mm-dd`), `labels` (names of existing labels).
+- Fields: `type` (`epic`, `story`, `task`, `subtask`, `bug`; on creation only), `title`, `description` (Markdown), `status` (a Kanban column key of the project; the default set is `todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`. Projects can change their columns: call `tm_list_modules` for the list. A default key the project removed still works and goes to the first column of the same group; a column in group `done` means the ticket is finished), `priority`, `parent` (the Epic's key; for a subtask, the parent ticket's key), `module` (prefix), `assignee` (a member's full name or email), `due_date` (`yyyy-mm-dd`), `labels` (names of existing labels).
 - Results come back per batch as above; the key of a new ticket is in `results[].key`. `Idempotency-Key` works for all three.
 - A token can do exactly what its owner can do on the web. Changes are written directly and can be undone on the web; undo skips tickets that someone has edited since.
 

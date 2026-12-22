@@ -3,7 +3,6 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\Priority;
-use App\Enums\WorkItemStatus;
 use App\Ingest\Payload;
 use App\Ingest\TicketPushService;
 use App\Models\IngestBatch;
@@ -20,7 +19,7 @@ abstract class TmTicketTool extends TmWriteTool
     {
         return [
             'description' => $schema->string()->description('Markdown. Write @ and a member name to notify that person.'),
-            'status' => $schema->string()->enum(WorkItemStatus::class),
+            'status' => $schema->string()->description('Status key of the project, for example todo, in_progress, done; tm_list_modules returns the list. The default keys still work if the project removed that column.'),
             'priority' => $schema->string()->enum(Priority::class),
             'parent' => $schema->string()->description('Key of the epic, or for a subtask the story, task, or bug it belongs to.'),
             'module' => $schema->string()->description('Module prefix, for example LOGIN.'),

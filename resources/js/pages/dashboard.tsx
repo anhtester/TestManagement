@@ -12,7 +12,7 @@ import { ticketUrl } from '@/components/tickets/ticket-card';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import type { RunStats } from '@/types/run';
-import type { TicketStatus, TicketType } from '@/types/ticket';
+import type { StatusInfo, TicketStatus, TicketType } from '@/types/ticket';
 
 type ProjectRow = {
     code: string;
@@ -39,6 +39,7 @@ type Work = {
         type: TicketType;
         title: string | null;
         status: TicketStatus;
+        status_info: StatusInfo | null;
         due_date: string | null;
     }[];
 };
@@ -179,6 +180,7 @@ export default function Dashboard({
                                                     <DueDate card={w} />
                                                     <TicketStatusPill
                                                         status={w.status}
+                                                        info={w.status_info}
                                                     />
                                                 </li>
                                             ))}

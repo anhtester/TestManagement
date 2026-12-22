@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use App\Enums\Priority;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\Concerns\HasTrash;
 use App\Support\SecureUpload;
+use App\WorkItems\Statuses;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,7 +33,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $external_code
  * @property string|null $title
  * @property string|null $description
- * @property WorkItemStatus $status
+ * @property string $status khoá trạng thái của dự án (ticket_statuses.key)
  * @property Priority|null $priority
  * @property int|null $module_id
  * @property int|null $assignee_id
@@ -75,7 +76,7 @@ class WorkItem extends Model
     protected function casts(): array
     {
         return [
-            'type' => WorkItemType::class, 'status' => WorkItemStatus::class, 'priority' => Priority::class,
+            'type' => WorkItemType::class, 'priority' => Priority::class,
             'due_date' => 'date:Y-m-d', 'resolved_at' => 'datetime', 'purged_at' => 'datetime',
         ];
     }
@@ -205,6 +206,35 @@ class WorkItem extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(IngestBatch::class, 'ingest_batch_id');
+    }
+
+    public function statuses(): Statuses
+    {
+        return Statuses::for($this->project);
+    }
+
+    /** Đang ở cột nhóm Xong của dự án */
+    public function isClosed(): bool
+    {
+        return $this->statuses()->isClosed($this->status);
+    }
+
+    /**
+     * @param  Builder<WorkItem>  $query
+     */
+    #[Scope]
+    protected function open(Builder $query): void
+    {
+        Statuses::whereClosed($query, false);
+    }
+
+    /**
+     * @param  Builder<WorkItem>  $query
+     */
+    #[Scope]
+    protected function closed(Builder $query): void
+    {
+        Statuses::whereClosed($query);
     }
 
     public function key(): string

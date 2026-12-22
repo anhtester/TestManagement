@@ -7,7 +7,6 @@ use App\Enums\Priority;
 use App\Enums\Resolution;
 use App\Enums\RetestResult;
 use App\Enums\Severity;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\ApiToken;
 use App\Models\IngestBatch;
@@ -20,6 +19,7 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
 use App\WorkItems\Mentions;
+use App\WorkItems\Statuses;
 use App\WorkItems\WorkItemAccess;
 use App\WorkItems\WorkItemService;
 use Illuminate\Support\Facades\Validator;
@@ -75,11 +75,11 @@ class TicketPushService extends BatchWriter
         return $this->batch($project, $token, $owner, 'work_items', ['update' => $item->number, 'fields' => $fields], $source, $model, $key, fn (): array => [
             $this->row('work_item', $item->key(), 'update', function () use ($fields, $project, $access, $owner, $item): array {
                 $data = $this->read($fields, $project, ['title' => ['string', 'max:500', 'filled']], $item->type === WorkItemType::Bug, $item);
-                $status = isset($data['status']) ? WorkItemStatus::from($data['status']) : null;
+                $status = $data['status'] ?? null;
                 $this->allow(array_diff(array_keys($data), ['status', 'resolution']) === [] || $access->edit($item), match ($item->type) {
                     WorkItemType::Epic, WorkItemType::Story => 'epic_story.edit', WorkItemType::Bug => 'bug.edit', default => 'task.edit_any',
                 });
-                $this->allow(($status === null && ! array_key_exists('resolution', $data)) || $access->transition($item, $status), $item->type === WorkItemType::Bug && $status === WorkItemStatus::Done ? 'bug.close' : 'work_item.transition_any');
+                $this->allow(($status === null && ! array_key_exists('resolution', $data)) || $access->transition($item, $status), $item->type === WorkItemType::Bug && $status !== null && $item->statuses()->isClosed($status) ? 'bug.close' : 'work_item.transition_any');
 
                 $old = $this->tickets->snapshot($item);
                 $changed = array_flip($this->tickets->update($item, $owner, $data));
@@ -208,7 +208,7 @@ class TicketPushService extends BatchWriter
     {
         $rules += [
             'description' => ['nullable', 'string', 'max:50000'],
-            'status' => ['string', Rule::enum(WorkItemStatus::class)],
+            'status' => ['string', 'max:60'],
             'priority' => ['nullable', Rule::enum(Priority::class)],
             'parent' => ['nullable', 'string', 'max:120'],
             'module' => ['nullable', 'string', 'max:30'],
@@ -239,6 +239,11 @@ class TicketPushService extends BatchWriter
         $data = Validator::make($row, $rules, [], $names)->validate();
         $this->clean(array_intersect_key($data, array_flip(['title', 'description', 'environment', 'build', 'steps', 'expected', 'actual'])));
         $out = array_diff_key($data, array_flip(['parent', 'module', 'assignee', 'labels', 'tc_id', 'run']));
+
+        // khoá trạng thái của dự án, tên cột, hoặc khoá mặc định (todo, done…) đã bị dự án xoá
+        if (isset($data['status'])) {
+            $out['status'] = Statuses::for($project)->resolve($data['status']) ?? $this->fail('tickets.error.status', ['status' => $data['status']]);
+        }
 
         if (array_key_exists('parent', $data)) {
             $out['parent_id'] = $data['parent'] === null ? null : $this->parentId($project, $data['parent']);

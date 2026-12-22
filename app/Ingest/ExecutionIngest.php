@@ -4,7 +4,6 @@ namespace App\Ingest;
 
 use App\Enums\Priority;
 use App\Enums\RetestResult;
-use App\Enums\WorkItemStatus;
 use App\Models\BugRetest;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
@@ -15,6 +14,7 @@ use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\TestRuns\TestRunService;
+use App\WorkItems\Statuses;
 use App\WorkItems\WorkItemService;
 use Illuminate\Validation\ValidationException;
 
@@ -195,10 +195,12 @@ class ExecutionIngest
         }
 
         $last = $retests === [] ? null : $retests[count($retests) - 1]['result'];
-        $status ??= $last === RetestResult::Fixed->value ? WorkItemStatus::Done->value : WorkItemStatus::Todo->value;
+        $statuses = Statuses::for($this->project);
+        $status = $status === null ? null : $statuses->resolve($status);
+        $status ??= $last === RetestResult::Fixed->value ? $statuses->closed() : $statuses->initial();
         $ticket = $this->tickets->create($this->project, $this->user, [
             ...$data, 'type' => 'bug', 'status' => $status, 'priority' => $data['priority'] ?? Priority::Medium->value,
-            ...($status === WorkItemStatus::Done->value ? ['resolution' => 'fixed'] : []),
+            ...($statuses->isClosed($status) ? ['resolution' => 'fixed'] : []),
         ], origin: ['source' => 'import', 'ingest_batch_id' => $this->batch?->id, 'external_code' => $code]);
         $this->addRetests($ticket, $retests);
 
@@ -222,8 +224,8 @@ class ExecutionIngest
         if ($new !== []) {
             $last = RetestResult::from((string) $new[count($new) - 1]['result']);
             $data += match (true) {
-                $last === RetestResult::Fixed => ['status' => WorkItemStatus::Done->value, 'resolution' => 'fixed'],
-                $last !== RetestResult::CannotVerify && in_array($ticket->status, [WorkItemStatus::Done, WorkItemStatus::Testing], true) => ['status' => WorkItemStatus::Todo->value],
+                $last === RetestResult::Fixed => ['status' => $ticket->statuses()->closed(), 'resolution' => 'fixed'],
+                $last !== RetestResult::CannotVerify && ! WorkItemService::stillWorking($ticket) => ['status' => $ticket->statuses()->initial()],
                 default => [],
             };
         }

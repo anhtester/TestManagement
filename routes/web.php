@@ -28,6 +28,7 @@ use App\Http\Controllers\Projects\SuiteController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TicketCommentController;
 use App\Http\Controllers\Projects\TicketController;
+use App\Http\Controllers\Projects\TicketStatusController;
 use App\Http\Controllers\Projects\TokenController;
 use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
@@ -184,6 +185,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('labels', [LabelController::class, 'store'])->name('labels.store');
         Route::patch('labels/{label}', [LabelController::class, 'update'])->withoutScopedBindings()->name('labels.update');
         Route::delete('labels/{label}', [LabelController::class, 'destroy'])->withoutScopedBindings()->name('labels.destroy');
+        Route::post('ticket-statuses', [TicketStatusController::class, 'store'])->name('ticket-statuses.store');
+        Route::put('ticket-statuses/order', [TicketStatusController::class, 'order'])->name('ticket-statuses.order');
+        Route::patch('ticket-statuses/{status}', [TicketStatusController::class, 'update'])->withoutScopedBindings()->name('ticket-statuses.update');
+        Route::delete('ticket-statuses/{status}', [TicketStatusController::class, 'destroy'])->withoutScopedBindings()->name('ticket-statuses.destroy');
     });
 
     // Xem requirement, test case; ?open=<mã> mở chi tiết bên phải

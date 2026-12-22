@@ -62,7 +62,8 @@ class WorkItemService
                 ?? (isset($bug['test_case_id']) ? TestCase::query()->whereKey($bug['test_case_id'])->value('module_id') : null);
 
             $number = self::nextNumber($project->id);
-            $status = WorkItemStatus::from($data['status'] ?? 'todo');
+            $statuses = Statuses::for($project);
+            $status = isset($data['status']) ? $this->status($statuses, (string) $data['status']) : $statuses->initial();
             $item = new WorkItem([
                 ...array_intersect_key($data, array_flip(['title', 'description', 'priority', 'assignee_id', 'due_date'])),
                 ...$origin,
@@ -70,7 +71,7 @@ class WorkItemService
                 'parent_id' => $parent?->id, 'module_id' => $moduleId,
                 'reporter_id' => $user->id, 'sort_order' => $number * WorkItem::SORT_STEP,
             ]);
-            $item->forceFill(['created_by' => $user->id, 'resolved_at' => $status === WorkItemStatus::Done ? now() : null])->save();
+            $item->forceFill(['created_by' => $user->id, 'resolved_at' => $statuses->isClosed($status) ? now() : null])->save();
             $item->setRelation('project', $project);
 
             if ($bug !== null) {
@@ -110,15 +111,27 @@ class WorkItemService
             }
 
             $this->checkReferences($item->project, $data);
+
+            if (isset($data['status'])) {
+                $data['status'] = $this->status($item->statuses(), (string) $data['status']);
+            }
+
             $item->fill(array_diff_key($data, ['labels' => true]));
 
             if ($item->isDirty('status')) {
+                $statuses = $item->statuses();
+                $wasClosed = $statuses->isClosed((string) $item->getOriginal('status'));
+                $closed = $statuses->isClosed($item->status);
+
                 // mở lại bug: kết luận cũ không còn đúng
-                if ($isBug && $item->getOriginal('status') === WorkItemStatus::Done) {
+                if ($isBug && $wasClosed && ! $closed) {
                     $bug += ['resolution' => null];
                 }
 
-                $item->resolved_at = $item->status === WorkItemStatus::Done ? now() : null;
+                // chuyển giữa hai cột cùng nhóm Xong: vẫn là ngày xong cũ
+                if ($wasClosed !== $closed) {
+                    $item->resolved_at = $closed ? now() : null;
+                }
             }
 
             if ($item->isDirty()) {
@@ -155,7 +168,7 @@ class WorkItemService
     /**
      * Kéo thả: đổi trạng thái (nếu có) và đặt ticket vào giữa hai ticket đang thấy trên màn hình.
      */
-    public function move(WorkItem $item, User $user, WorkItemStatus $status, ?int $aboveId, ?int $belowId): void
+    public function move(WorkItem $item, User $user, string $status, ?int $aboveId, ?int $belowId): void
     {
         DB::transaction(function () use ($item, $user, $status, $aboveId, $belowId): void {
             // hai người kéo cùng lúc: lần lượt từng người
@@ -176,6 +189,18 @@ class WorkItemService
 
             $this->update($item, $user, ['status' => $status]);
         });
+    }
+
+    /** Khoá trạng thái hợp lệ của dự án; khoá mặc định đã bị xoá thì quy về cột cùng nhóm */
+    private function status(Statuses $statuses, string $value): string
+    {
+        return $statuses->resolve($value) ?? throw ValidationException::withMessages(['status' => __('tickets.error.status', ['status' => $value])]);
+    }
+
+    /** Ticket đang chờ làm hoặc đang sửa: retest chưa đạt thì không cần mở lại */
+    public static function stillWorking(WorkItem $item): bool
+    {
+        return $item->statuses()->category($item->status) === 'todo' || $item->status === WorkItemStatus::InProgress->value;
     }
 
     /** @param  list<int>  $mentions */
@@ -285,7 +310,7 @@ class WorkItemService
     {
         return [
             'title' => $item->title, 'description' => $item->description,
-            'status' => $item->status->value, 'priority' => $item->priority?->value,
+            'status' => $item->status, 'priority' => $item->priority?->value,
             'parent_id' => $item->parent_id, 'module_id' => $item->module_id, 'assignee_id' => $item->assignee_id,
             'due_date' => $item->due_date?->format('Y-m-d'),
             'labels' => $item->labels()->pluck('labels.id')->map(fn ($id): int => (int) $id)->sort()->values()->all(),
@@ -331,9 +356,9 @@ class WorkItemService
             ]);
             $this->log($item, $user, 'bug_retested', array_filter(['retest' => $result->value, 'build' => $retest->build, 'note' => $retest->note]));
             $changed = $this->update($item, $user, match ($result) {
-                RetestResult::Fixed => ['status' => WorkItemStatus::Done->value, 'resolution' => 'fixed'],
-                RetestResult::NotFixed, RetestResult::Partial => in_array($item->status, [WorkItemStatus::Todo, WorkItemStatus::InProgress], true)
-                    ? [] : ['status' => WorkItemStatus::Todo->value],
+                RetestResult::Fixed => ['status' => $item->statuses()->closed(), 'resolution' => 'fixed'],
+                // chưa sửa xong: đang chờ làm hoặc đang sửa thì để yên, còn lại (đang review, chờ test, đã đóng) mở lại
+                RetestResult::NotFixed, RetestResult::Partial => self::stillWorking($item) ? [] : ['status' => $item->statuses()->initial()],
                 RetestResult::CannotVerify => [],
             });
 

@@ -2,6 +2,7 @@ import type { Level, Platform } from '@/types/asset';
 import type {
     Member,
     ModuleRef,
+    StatusInfo,
     TicketAttachment,
     TicketStatus,
 } from '@/types/ticket';
@@ -74,6 +75,7 @@ export type RunBug = {
     key: string;
     title: string | null;
     status: TicketStatus;
+    status_info: StatusInfo | null;
     severity: Severity | null;
     closed: boolean;
     /** mở từ chính kết quả này */

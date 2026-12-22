@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import LabelManager from '@/components/tickets/label-manager';
+import { useStatus } from '@/components/tickets/pills';
+import StatusManager from '@/components/tickets/status-manager';
 import TicketDialog from '@/components/tickets/ticket-dialog';
 import { Button } from '@/components/ui/button';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -14,7 +16,7 @@ import { handOver } from '@/lib/pending-files';
 import { ticketPages } from '@/lib/project-tabs';
 import type { ProjectAbilities } from '@/types/project';
 import { SEVERITIES } from '@/types/run';
-import { PRIORITIES, TICKET_STATUSES, TICKET_TYPES } from '@/types/ticket';
+import { PRIORITIES, TICKET_TYPES } from '@/types/ticket';
 import type { TicketContext } from '@/types/ticket';
 
 /** Chờ người dùng ngừng gõ rồi mới tìm */
@@ -40,6 +42,7 @@ export default function TicketToolbar({
     end?: ReactNode;
 }) {
     const t = useT();
+    const status = useStatus();
     const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const { filters } = context;
     const bugFiles = useRef<HTMLInputElement>(null);
@@ -108,6 +111,12 @@ export default function TicketToolbar({
                     ))}
                 </nav>
                 <div className="flex flex-wrap items-center gap-2">
+                    {can.manageModules && (
+                        <StatusManager
+                            project={project}
+                            statuses={context.statuses}
+                        />
+                    )}
                     {can.manageModules && (
                         <LabelManager
                             project={project}
@@ -208,9 +217,9 @@ export default function TicketToolbar({
                         id="f-status"
                         label={t('audit.field.status')}
                         value={filters.status}
-                        options={TICKET_STATUSES.map((value) => ({
-                            value,
-                            label: t(`tickets.status.${value}`),
+                        options={context.statuses.map(({ key }) => ({
+                            value: key,
+                            label: status(key).name,
                         }))}
                         onChange={(status) => apply({ status })}
                     />

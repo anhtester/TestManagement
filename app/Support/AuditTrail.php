@@ -40,7 +40,7 @@ class AuditTrail
             'two_factor_enabled', 'two_factor_disabled', 'two_factor_failed', 'recovery_codes_generated', 'recovery_code_used',
         ],
         'user' => ['created', 'updated', 'deleted', 'invited', 'invitation_accepted'],
-        'project' => ['created', 'updated', 'deleted', 'restored', 'label_created', 'label_updated', 'label_deleted'],
+        'project' => ['created', 'updated', 'deleted', 'restored', 'label_created', 'label_updated', 'label_deleted', 'status_created', 'status_updated', 'status_deleted'],
         'module' => ['created', 'updated', 'deleted', 'restored'],
         'member' => ['member_added', 'member_removed', 'member_roles_changed', 'permission_changed', 'permissions_reset'],
         'role' => ['role_created', 'role_updated', 'role_permissions_changed', 'role_deleted'],

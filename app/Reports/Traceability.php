@@ -4,12 +4,12 @@ namespace App\Reports;
 
 use App\Automation\AutomationStatus;
 use App\Enums\RequirementStatus;
-use App\Enums\WorkItemStatus;
 use App\Models\Checklist;
 use App\Models\ChecklistItem;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Queries\LatestResults;
+use App\WorkItems\Statuses;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -83,7 +83,7 @@ class Traceability
         $bugs = [];
 
         foreach (DB::table('bug_details')->join('work_items', 'work_items.id', '=', 'bug_details.work_item_id')->where('work_items.project_id', $project->id)
-            ->whereNull('work_items.deleted_at')->where('work_items.status', '!=', WorkItemStatus::Done->value)->whereNotNull('bug_details.test_case_id')
+            ->whereNull('work_items.deleted_at')->whereNotIn('work_items.status', Statuses::for($project)->closedKeys())->whereNotNull('bug_details.test_case_id')
             ->orderBy('number')->get(['number', 'severity', 'test_case_id']) as $b) {
             $bugs[(int) $b->test_case_id][(int) $b->number] = ['number' => (int) $b->number, 'key' => "{$project->code}-{$b->number}", 'severity' => $b->severity];
         }

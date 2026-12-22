@@ -12,6 +12,7 @@ import {
     SquareCheck,
     Zap,
 } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -22,7 +23,10 @@ import type {
     Card,
     LabelColor,
     Person,
+    StatusCategory,
+    StatusInfo,
     TicketStatus,
+    TicketStatusDef,
     TicketType,
 } from '@/types/ticket';
 
@@ -71,25 +75,110 @@ export function TypeIcon({ type }: { type: TicketType }) {
     );
 }
 
-export const STATUS: Record<TicketStatus, [tone: string, icon: LucideIcon]> = {
-    todo: ['', Circle],
-    in_progress: ['pill-blue', CirclePlay],
-    in_review: ['pill-purple', Eye],
-    testing: ['pill-amber', FlaskConical],
-    done: ['pill-teal', CheckCircle2],
-    blocked: ['pill-red', Ban],
+/** Icon riêng của 6 cột mặc định; cột tự thêm lấy icon theo nhóm */
+const STATUS_ICON: Record<string, LucideIcon> = {
+    todo: Circle,
+    in_progress: CirclePlay,
+    in_review: Eye,
+    testing: FlaskConical,
+    done: CheckCircle2,
+    blocked: Ban,
+};
+const CATEGORY_ICON: Record<StatusCategory, LucideIcon> = {
+    todo: Circle,
+    doing: CirclePlay,
+    done: CheckCircle2,
+};
+/** Màu chữ đậm của từng màu có sẵn: viền trên cột Kanban, chấm chọn màu */
+export const STATUS_INK: Record<string, string> = {
+    gray: 'var(--skip)',
+    blue: 'var(--blue-ink)',
+    teal: 'var(--teal-ink)',
+    green: 'var(--pass)',
+    purple: 'var(--purple-ink)',
+    indigo: 'var(--indigo-ink)',
+    pink: 'var(--pink-ink)',
+    orange: 'var(--orange-ink)',
+    amber: 'var(--block)',
+    red: 'var(--fail)',
 };
 
-export function TicketStatusPill({ status }: { status: TicketStatus }) {
+export type StatusView = {
+    key: TicketStatus;
+    name: string;
+    color: TicketStatusDef['color'];
+    category: StatusCategory;
+    Icon: LucideIcon;
+    /** màu viền, icon của cột */
+    ink: string;
+};
+
+/** Các cột Kanban của dự án đang xem (trang ticket); trang khác: rỗng */
+export function useStatusList(): TicketStatusDef[] {
+    return (usePage().props as { statuses?: TicketStatusDef[] }).statuses ?? [];
+}
+
+/**
+ * Tên, màu, nhóm của một trạng thái: lấy từ bộ trạng thái của dự án (prop statuses của trang ticket),
+ * hoặc info server gửi kèm (Tổng quan, lần chạy), không có thì theo bộ mặc định.
+ */
+export function useStatus() {
     const t = useT();
-    const [tone, Icon] = STATUS[status];
+    const statuses = useStatusList();
+
+    return (key: TicketStatus, info?: StatusInfo | null): StatusView => {
+        const def = statuses?.find((s) => s.key === key);
+        const color = def?.color ?? info?.color ?? 'gray';
+        const category =
+            def?.category ??
+            info?.category ??
+            (key === 'done' ? 'done' : key === 'todo' ? 'todo' : 'doing');
+
+        return {
+            key,
+            name: def
+                ? (def.name ?? t(`tickets.status.${key}`))
+                : (info?.name ?? t(`tickets.status.${key}`)),
+            color,
+            category,
+            Icon: STATUS_ICON[key] ?? CATEGORY_ICON[category],
+            ink: color.startsWith('#') ? color : STATUS_INK[color],
+        };
+    };
+}
+
+/** Ticket đã xong theo nhóm của cột */
+export function useIsClosed() {
+    const status = useStatus();
+
+    return (key: TicketStatus, info?: StatusInfo | null) =>
+        status(key, info).category === 'done';
+}
+
+export function StatusPill({ view }: { view: StatusView }) {
+    const { Icon, color } = view;
+    const custom = color.startsWith('#');
 
     return (
-        <span className={`pill pill-no-dot ${tone}`}>
+        <span
+            className={`pill pill-no-dot ${custom ? 'pill-custom' : color === 'gray' ? '' : `pill-${color}`}`}
+            style={custom ? (pillColors(color) as CSSProperties) : undefined}
+            data-status={view.key}
+        >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
-            {t(`tickets.status.${status}`)}
+            {view.name}
         </span>
     );
+}
+
+export function TicketStatusPill({
+    status,
+    info,
+}: {
+    status: TicketStatus;
+    info?: StatusInfo | null;
+}) {
+    return <StatusPill view={useStatus()(status, info)} />;
 }
 
 export function LabelPill({
@@ -120,15 +209,22 @@ function today(): string {
 }
 
 /** Hạn; quá hạn mà chưa xong thì đỏ kèm chữ */
-export function DueDate({ card }: { card: Pick<Card, 'due_date' | 'status'> }) {
+export function DueDate({
+    card,
+}: {
+    card: Pick<Card, 'due_date' | 'status'> & {
+        status_info?: StatusInfo | null;
+    };
+}) {
     const t = useT();
     const locale = useLocale();
+    const closed = useIsClosed()(card.status, card.status_info);
 
     if (!card.due_date) {
         return null;
     }
 
-    const late = card.status !== 'done' && card.due_date < today();
+    const late = !closed && card.due_date < today();
 
     return (
         <span

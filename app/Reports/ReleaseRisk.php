@@ -3,12 +3,12 @@
 namespace App\Reports;
 
 use App\Enums\RiskLevel;
-use App\Enums\WorkItemStatus;
 use App\Models\ChangeRequest;
 use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\TestCase;
+use App\WorkItems\Statuses;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -92,7 +92,7 @@ class ReleaseRisk
     private static function bugs(Project $project): array
     {
         return array_values(DB::table('work_items')->leftJoin('bug_details', 'bug_details.work_item_id', '=', 'work_items.id')->leftJoin('test_cases', 'test_cases.id', '=', 'bug_details.test_case_id')
-            ->where('work_items.project_id', $project->id)->where('type', 'bug')->where('work_items.status', '!=', WorkItemStatus::Done->value)->whereNull('work_items.deleted_at')
+            ->where('work_items.project_id', $project->id)->where('type', 'bug')->whereNotIn('work_items.status', Statuses::for($project)->closedKeys())->whereNull('work_items.deleted_at')
             ->get(['work_items.module_id', 'test_cases.module_id as case_module', 'bug_details.platform', 'severity'])
             ->map(fn ($b) => ['module_id' => ($id = $b->module_id ?? $b->case_module) === null ? null : (int) $id, 'platform' => $b->platform, 'severity' => $b->severity])->all());
     }

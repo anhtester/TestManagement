@@ -102,6 +102,9 @@ const PLAIN = [
     'label_created',
     'label_updated',
     'label_deleted',
+    'status_created',
+    'status_updated',
+    'status_deleted',
 ];
 
 /** "Ticket" → "ticket"; "AMB, RISK" giữ nguyên */

@@ -4,7 +4,6 @@ namespace App\Reports;
 
 use App\Automation\AutomationStatus;
 use App\Enums\Priority;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\Checklist;
 use App\Models\ChecklistRun;
@@ -130,7 +129,7 @@ class ReleaseReport
     private static function bugs(Project $project, array $scope): array
     {
         $inScope = array_flip(array_column($scope, 'module_id'));
-        $bugs = WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)->where('status', '!=', WorkItemStatus::Done)
+        $bugs = WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)->open()
             ->with(['bug.testCase', 'module'])->orderByDesc('number')->get()
             ->filter(function (WorkItem $b) use ($scope, $inScope): bool {
                 $module = $b->module_id ?? $b->bug?->testCase?->module_id;
@@ -146,7 +145,7 @@ class ReleaseReport
             'total' => $bugs->count(), 'severity' => $bugs->countBy(fn (WorkItem $b) => $severity($b) ?? '')->forget('')->all(),
             'unrated' => $bugs->filter(fn (WorkItem $b) => $severity($b) === null)->count(),
             'items' => array_values($bugs->sortBy(fn (WorkItem $b) => $order[$severity($b) ?? ''] ?? 1.5)->take(30)->map(fn (WorkItem $b) => [
-                'number' => $b->number, 'key' => "{$project->code}-{$b->number}", 'title' => $b->title, 'severity' => $severity($b), 'status' => $b->status->value,
+                'number' => $b->number, 'key' => "{$project->code}-{$b->number}", 'title' => $b->title, 'severity' => $severity($b), 'status' => $b->status, 'status_info' => $b->statuses()->info($b->status),
                 'module' => ($b->module ?? $b->bug?->testCase?->module)?->name, 'tc_id' => $b->bug?->testCase?->tc_id,
             ])->all()),
         ];

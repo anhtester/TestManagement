@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Projects;
 use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\TestOutcome;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\AgentJob;
@@ -339,8 +338,8 @@ class RunController extends Controller
             'assignee' => $r->assignee === null ? null : ['id' => $r->assignee->id, 'name' => $r->assignee->name],
             'attachments' => $r->attachments->map(fn (Attachment $a) => $a->present($project, $user, $manage)),
             'bugs' => $bugs->map(fn (WorkItem $b) => [
-                'id' => $b->id, 'number' => $b->number, 'key' => "{$project->code}-{$b->number}", 'title' => $b->title, 'status' => $b->status->value,
-                'severity' => $b->bug?->severity?->value, 'closed' => $b->status === WorkItemStatus::Done, 'from_here' => $b->bug?->test_result_id === $r->id,
+                'id' => $b->id, 'number' => $b->number, 'key' => "{$project->code}-{$b->number}", 'title' => $b->title, 'status' => $b->status, 'status_info' => $b->statuses()->info($b->status),
+                'severity' => $b->bug?->severity?->value, 'closed' => $b->isClosed(), 'from_here' => $b->bug?->test_result_id === $r->id,
             ]),
             'history' => array_values(array_filter(LatestResults::history($project, $case->id, 6), fn (array $h) => $h['run'] !== $run->number)),
             'can' => ['create_bug' => $access->create(WorkItemType::Bug), 'retest' => $access->has('bug.close')],

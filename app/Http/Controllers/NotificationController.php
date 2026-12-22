@@ -55,7 +55,7 @@ class NotificationController extends Controller
                 $code = $projects[$item->project_id];
 
                 return [
-                    'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => $n->data['status'],
+                    'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => $n->data['status'], 'status_name' => $n->data['status_name'] ?? null,
                     'key' => "{$code}-{$item->number}", 'title' => $item->title, 'read' => $n->read_at !== null,
                     'created_at' => $n->created_at?->toIso8601String(),
                     'url' => "/projects/{$code}/tickets/{$item->number}".(isset($n->data['comment_id']) ? "#comment-{$n->data['comment_id']}" : ''),

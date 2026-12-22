@@ -135,7 +135,7 @@ class ExecutionImportTest extends TestCase
         $this->assertStringContainsString('Cài Edge', $results['003']->note);
 
         $bug = WorkItem::sole();
-        $this->assertSame(['BUG_login_1787226513_TC002', 'Login — Logo dẫn sai trang', 'todo', 'high', 'major'], [$bug->external_code, $bug->title, $bug->status->value, $bug->priority->value, $bug->bug->severity->value]);
+        $this->assertSame(['BUG_login_1787226513_TC002', 'Login — Logo dẫn sai trang', 'todo', 'high', 'major'], [$bug->external_code, $bug->title, $bug->status, $bug->priority->value, $bug->bug->severity->value]);
         $this->assertSame([$results['002']->id, '2026-10-14', "1. Mở trang đăng nhập\n2. Bấm logo"], [$bug->bug->test_result_id, $bug->bug->found_on->format('Y-m-d'), $bug->bug->steps]);
 
         $before = IngestBatch::count();
@@ -153,18 +153,18 @@ class ExecutionImportTest extends TestCase
 
         // nhập lại khi file không đổi: trạng thái, priority người đã đặt vẫn còn
         $this->post('/projects/CRM/imports', $this->files([$path => self::BUG]));
-        $this->assertSame(['testing', 'low'], [WorkItem::sole()->status->value, WorkItem::sole()->priority->value]);
+        $this->assertSame(['testing', 'low'], [WorkItem::sole()->status, WorkItem::sole()->priority->value]);
 
         $fixed = self::BUG."\n| 20-10-2026 | 1.1 | ✅ FIXED | — | Đã về trang chủ |\n| 18-10-2026 | 1.0 | ❌ NOT_FIXED | — | Vẫn lỗi |\n";
         $this->post('/projects/CRM/imports', $this->files([$path => $fixed]));
-        $this->assertSame(['done', 'fixed', 2], [WorkItem::sole()->status->value, WorkItem::sole()->bug->resolution->value, BugRetest::count()]);
+        $this->assertSame(['done', 'fixed', 2], [WorkItem::sole()->status, WorkItem::sole()->bug->resolution->value, BugRetest::count()]);
         $this->assertSame('2026-10-20', WorkItem::sole()->retests()->first()->retested_on->format('Y-m-d'));
         $this->post('/projects/CRM/imports', $this->files([$path => $fixed]));
         $this->assertSame(2, BugRetest::count());
 
         $batch = IngestBatch::latest('id')->first();
         $this->post("/projects/CRM/imports/{$batch->code}/revert");
-        $this->assertSame(['testing', 0], [WorkItem::sole()->status->value, BugRetest::count()]);
+        $this->assertSame(['testing', 0], [WorkItem::sole()->status, BugRetest::count()]);
     }
 
     public function test_reverting_a_report_removes_the_run_and_it_can_be_imported_again()

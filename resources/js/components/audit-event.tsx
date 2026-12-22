@@ -117,6 +117,8 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     backup_deleted: ['danger', Trash2],
     label_created: ['good', CirclePlus],
     label_deleted: ['danger', Trash2],
+    status_created: ['good', CirclePlus],
+    status_deleted: ['danger', Trash2],
 };
 
 /** Mỗi phân hệ một màu cố định để lướt nhật ký là biết việc thuộc mảng nào */

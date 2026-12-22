@@ -17,14 +17,14 @@ import {
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { STATUS } from '@/components/tickets/pills';
+import { useStatus } from '@/components/tickets/pills';
 import { CardBody, SortableCard } from '@/components/tickets/ticket-card';
 import TicketToolbar from '@/components/tickets/toolbar';
 import { useTicketDrag } from '@/hooks/use-ticket-drag';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
-import { TICKET_STATUSES } from '@/types/ticket';
+import type { CSSProperties } from 'react';
 import type { Card, TicketContext, TicketStatus } from '@/types/ticket';
 
 type Column = { status: TicketStatus; total: number; cards: Card[] };
@@ -34,9 +34,6 @@ const orderOf = (columns: Column[]) =>
     Object.fromEntries(
         columns.map((c) => [c.status, c.cards.map((card) => card.id)]),
     ) as Order;
-
-const isStatus = (id: UniqueIdentifier): id is TicketStatus =>
-    (TICKET_STATUSES as readonly UniqueIdentifier[]).includes(id);
 
 function BoardColumn({
     project,
@@ -52,19 +49,21 @@ function BoardColumn({
     const t = useT();
     const locale = useLocale();
     const { setNodeRef, isOver } = useDroppable({ id: column.status });
-    const [, Icon] = STATUS[column.status];
+    const view = useStatus()(column.status);
+    const { Icon } = view;
     // đang kéo dở thì số thẻ đổi ngay theo thao tác
     const total = column.total + cards.length - column.cards.length;
 
     return (
         <section
-            className={`kanban__col is-${column.status}`}
+            className="kanban__col"
             aria-labelledby={`col-${column.status}`}
             data-status={column.status}
+            style={{ '--col': view.ink } as CSSProperties}
         >
             <h2 id={`col-${column.status}`} className="kanban__head">
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
-                <span>{t(`tickets.status.${column.status}`)}</span>
+                <span>{view.name}</span>
                 <span className="kanban__count">
                     {formatNumber(total, locale)}
                 </span>
@@ -114,6 +113,10 @@ export default function TicketBoard({
     columns: Column[];
 }) {
     const t = useT();
+    const status = useStatus();
+    const keys = columns.map((c) => c.status);
+    const isStatus = (id: UniqueIdentifier): id is TicketStatus =>
+        typeof id === 'string' && keys.includes(id);
     /** Thứ tự đang thấy; from: dữ liệu server đã sinh ra nó. Server gửi bản mới thì bỏ bản tạm. */
     const [view, setView] = useState({
         from: columns,
@@ -131,14 +134,10 @@ export default function TicketBoard({
     );
     const setOrder = (next: Order) => setView({ ...view, order: next });
     const statusOf = (id: UniqueIdentifier): TicketStatus | undefined =>
-        isStatus(id)
-            ? id
-            : TICKET_STATUSES.find((s) => order[s].includes(Number(id)));
+        isStatus(id) ? id : keys.find((s) => order[s]?.includes(Number(id)));
 
     const { sensors, accessibility } = useTicketDrag((id) =>
-        isStatus(id)
-            ? t(`tickets.status.${id}`)
-            : (cards.get(Number(id))?.key ?? ''),
+        isStatus(id) ? status(id).name : (cards.get(Number(id))?.key ?? ''),
     );
 
     /** Sang cột khác thì chuyển thẻ ngay để thấy chỗ sẽ thả */
@@ -169,19 +168,21 @@ export default function TicketBoard({
     const onDragEnd = ({ active, over }: DragEndEvent) => {
         const id = Number(active.id);
         const card = cards.get(id);
-        const status = statusOf(id);
+        const target = statusOf(id);
 
-        if (!over || !card || !status) {
+        if (!over || !card || !target) {
             reset();
 
             return;
         }
 
         // đóng bug cần quyền riêng: báo rõ thay vì để server từ chối
+        const closing = status(target).category === 'done';
+
         if (
             card.type === 'bug' &&
-            status === 'done' &&
-            card.status !== 'done' &&
+            closing &&
+            status(card.status).category !== 'done' &&
             !context.closeBug
         ) {
             toast.error(t('tickets.error.close_bug'));
@@ -190,35 +191,34 @@ export default function TicketBoard({
             return;
         }
 
-        const list = order[status];
-        const target = list.indexOf(Number(over.id));
+        const list = order[target];
+        const index = list.indexOf(Number(over.id));
         const sorted =
-            target < 0 ? list : arrayMove(list, list.indexOf(id), target);
+            index < 0 ? list : arrayMove(list, list.indexOf(id), index);
         const at = sorted.indexOf(id);
-        const before = view.from.find((c) => c.status === status)?.cards;
+        const before = view.from.find((c) => c.status === target)?.cards;
 
         setDragging(null);
-        setOrder({ ...order, [status]: sorted });
+        setOrder({ ...order, [target]: sorted });
 
         if (
-            status === card.status &&
+            target === card.status &&
             before?.map((c) => c.id).join() === sorted.join()
         ) {
             return;
         }
 
-        // cột Done xếp theo lúc xong, không theo thứ tự kéo
-        const place =
-            status === 'done'
-                ? {}
-                : {
-                      above: sorted[at - 1] ?? null,
-                      below: sorted[at + 1] ?? null,
-                  };
+        // cột nhóm Xong xếp theo lúc xong, không theo thứ tự kéo
+        const place = closing
+            ? {}
+            : {
+                  above: sorted[at - 1] ?? null,
+                  below: sorted[at + 1] ?? null,
+              };
 
         router.post(
             `/projects/${project.code}/tickets/${card.number}/move`,
-            { status, ...place },
+            { status: target, ...place },
             {
                 preserveScroll: true,
                 preserveState: true,
@@ -267,7 +267,7 @@ export default function TicketBoard({
                                         (c) => c.status === column.status,
                                     ) ?? column
                                 }
-                                cards={order[column.status].flatMap(
+                                cards={(order[column.status] ?? []).flatMap(
                                     (id) => cards.get(id) ?? [],
                                 )}
                                 moreUrl={listUrl(column.status)}

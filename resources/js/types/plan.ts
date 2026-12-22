@@ -1,6 +1,6 @@
 import type { Platform } from '@/types/asset';
 import type { Outcome, RunStats, Severity } from '@/types/run';
-import type { TicketStatus } from '@/types/ticket';
+import type { StatusInfo, TicketStatus } from '@/types/ticket';
 
 export type MilestoneStatus = 'planned' | 'active' | 'done';
 export type Recommendation = 'go' | 'conditional' | 'no_go' | 'no_data';
@@ -79,6 +79,7 @@ export type ReleaseReportData = {
             title: string;
             severity: Severity | null;
             status: TicketStatus;
+            status_info: StatusInfo | null;
             module: string | null;
             tc_id: string | null;
         }[];

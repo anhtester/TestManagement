@@ -27,6 +27,8 @@ type Notice = {
     count?: number;
     actor: string;
     status: string | null;
+    /** tên cột lúc đổi; thông báo cũ không có thì dịch theo khoá */
+    status_name?: string | null;
     key: string;
     title: string | null;
     read: boolean;
@@ -118,7 +120,8 @@ function NoticeList({
                                         key: n.key,
                                         count: n.count ?? 0,
                                         status: n.status
-                                            ? t(`tickets.status.${n.status}`)
+                                            ? (n.status_name ??
+                                              t(`tickets.status.${n.status}`))
                                             : '',
                                     })}
                                 </span>

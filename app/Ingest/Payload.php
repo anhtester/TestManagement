@@ -156,7 +156,7 @@ class Payload
             'code' => $w->external_code,
             'type' => $w->type->value,
             'title' => $w->title,
-            'status' => $w->status->value,
+            'status' => $w->status, 'status_name' => $w->statuses()->get($w->status)?->label(), 'closed' => $w->isClosed(),
             'priority' => $w->priority?->value,
             'parent' => $parent === null ? null : "{$project->code}-{$parent->number}",
             'module' => $w->module?->prefix,
@@ -182,7 +182,7 @@ class Payload
             'description' => $w->description,
             ...($w->type === WorkItemType::Bug ? ['bug' => self::bug($w, $project, $viewer)] : []),
             'reporter' => $w->reporter?->name,
-            'children' => $w->children->map(fn (WorkItem $c) => ['key' => $key($c), 'type' => $c->type->value, 'title' => $c->title, 'status' => $c->status->value])->all(),
+            'children' => $w->children->map(fn (WorkItem $c) => ['key' => $key($c), 'type' => $c->type->value, 'title' => $c->title, 'status' => $c->status])->all(),
             'links' => $links->filter(fn (WorkItemLink $l) => $l->getRelation('source') !== null && $l->getRelation('target') !== null)
                 ->map(fn (WorkItemLink $l) => $l->source_id === $w->id
                     ? ['type' => $l->type, 'key' => $key($l->target)]

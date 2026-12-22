@@ -27,7 +27,7 @@ class ListStories extends TmTool
         return ['stories' => WorkItem::query()->where('project_id', $project->id)->where('type', 'story')
             ->when($module !== '', fn ($q) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $module)->select('id')))
             ->withCount('requirements')->orderBy('number')->get()->map(fn (WorkItem $s) => [
-                'code' => $s->external_code, 'ticket' => "{$project->code}-{$s->number}", 'title' => $s->title, 'status' => $s->status->value, 'requirements' => $s->requirements_count,
+                'code' => $s->external_code, 'ticket' => "{$project->code}-{$s->number}", 'title' => $s->title, 'status' => $s->status, 'requirements' => $s->requirements_count,
             ])->all()];
     }
 }

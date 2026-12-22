@@ -57,7 +57,7 @@ Never commit a token to Git. Keep any file that holds a plain token outside the 
 
 | Tool | What it does |
 |---|---|
-| `tm_list_modules` | Modules, members, labels, the token's access, batch limits. Agents should call this first |
+| `tm_list_modules` | Modules, members, Kanban columns (the project's ticket statuses), labels, the token's access, batch limits. Agents should call this first |
 | `tm_list_stories`, `tm_search_work_items` | User stories; find tickets by text, type, status, Epic, module, or assigned to me |
 | `tm_get_work_item` | One ticket: description, child tickets, links, comments; a story also has its requirements and coverage |
 | `tm_create_work_item`, `tm_update_work_item` | Create (up to 50 tickets per batch) and edit tickets |

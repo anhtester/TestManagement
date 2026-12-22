@@ -19,7 +19,7 @@ import { useT } from '@/lib/i18n';
 import type { LabelColor, TicketContext, TicketLabel } from '@/types/ticket';
 
 /** Màu có sẵn: đúng màu chữ của .pill cùng tên */
-const COLORS: [LabelColor, string][] = [
+export const COLORS: [LabelColor, string][] = [
     ['blue', 'var(--blue-ink)'],
     ['teal', 'var(--teal-ink)'],
     ['purple', 'var(--purple-ink)'],
@@ -31,19 +31,23 @@ const COLORS: [LabelColor, string][] = [
 ];
 
 /** Chấm màu bấm để chọn; chấm cuối mở bảng chọn màu tuỳ ý */
-function ColorField({
+export function ColorField<C extends string = LabelColor>({
     value,
     onChange,
+    colors = COLORS as [C, string][],
+    labelledBy = 'l-color',
 }: {
-    value: LabelColor;
-    onChange: (color: LabelColor) => void;
+    value: C;
+    onChange: (color: C) => void;
+    colors?: [C, string][];
+    labelledBy?: string;
 }) {
     const t = useT();
     const custom = value.startsWith('#');
 
     return (
-        <div className="dots" role="group" aria-labelledby="l-color">
-            {COLORS.map(([name, background]) => (
+        <div className="dots" role="group" aria-labelledby={labelledBy}>
+            {colors.map(([name, background]) => (
                 <button
                     key={name}
                     type="button"
@@ -60,7 +64,7 @@ function ColorField({
             ))}
             <ColorPicker
                 value={custom ? value : '#1E88E5'}
-                onChange={(hex) => onChange(hex as LabelColor)}
+                onChange={(hex) => onChange(hex as C)}
                 trigger={
                     <button
                         type="button"

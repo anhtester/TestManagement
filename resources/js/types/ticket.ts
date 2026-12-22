@@ -9,8 +9,8 @@ export const TICKET_TYPES = [
     'bug',
 ] as const;
 
-/** Thứ tự cột Kanban */
-export const TICKET_STATUSES = [
+/** Bộ cột mặc định của dự án mới; mỗi dự án đổi được (TicketStatusDef, App\WorkItems\Statuses) */
+export const DEFAULT_STATUSES = [
     'todo',
     'in_progress',
     'in_review',
@@ -19,10 +19,31 @@ export const TICKET_STATUSES = [
     'blocked',
 ] as const;
 
+/** Nhóm của cột: done = ticket đã xong (bug đã đóng) */
+export const STATUS_CATEGORIES = ['todo', 'doing', 'done'] as const;
+export type StatusCategory = (typeof STATUS_CATEGORIES)[number];
+
 export const PRIORITIES: Level[] = ['critical', 'high', 'medium', 'low'];
 
 export type TicketType = (typeof TICKET_TYPES)[number];
-export type TicketStatus = (typeof TICKET_STATUSES)[number];
+/** Khoá trạng thái của dự án: 6 khoá mặc định hoặc khoá của cột tự thêm */
+export type TicketStatus = string;
+/** Một cột Kanban của dự án. name null = tên mặc định theo ngôn ngữ */
+export type TicketStatusDef = {
+    id: number;
+    key: string;
+    name: string | null;
+    color: LabelColor | 'gray' | 'green';
+    category: StatusCategory;
+    /** số ticket, tính cả thùng rác */
+    count?: number;
+};
+/** Tên, màu, nhóm gửi kèm ở màn không có cả bộ trạng thái (Tổng quan, lần chạy, báo cáo) */
+export type StatusInfo = {
+    name: string;
+    color: TicketStatusDef['color'];
+    category: StatusCategory;
+};
 
 export type Person = { id: number; name: string; avatar: string | null };
 /** Thành viên giao việc, nhắc tên được */
@@ -163,6 +184,7 @@ export type TicketFilters = Record<string, string>;
 /** Dữ liệu dùng chung của mọi màn ticket trong một project */
 export type TicketContext = {
     filters: TicketFilters;
+    statuses: TicketStatusDef[];
     creatable: TicketType[];
     closeBug: boolean;
     members: Member[];

@@ -202,7 +202,7 @@ Một dòng lỗi không làm hỏng cả lô: xem `result` và `message` của 
 | `PATCH /projects/{mã}/work-items/{CRM-12}` | Sửa; chỉ gửi trường cần đổi, gửi `null` để xoá trống |
 | `POST /projects/{mã}/work-items/{CRM-12}/comments` | Comment: `{"body": "Đã xong"}` |
 
-- Trường: `type` (`epic`, `story`, `task`, `subtask`, `bug`, chỉ khi tạo), `title`, `description` (Markdown), `status` (`todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`), `priority`, `parent` (mã Epic; Subtask thì mã ticket cha), `module` (prefix), `assignee` (họ tên hoặc email thành viên), `due_date` (`yyyy-mm-dd`), `labels` (tên nhãn đã có).
+- Trường: `type` (`epic`, `story`, `task`, `subtask`, `bug`, chỉ khi tạo), `title`, `description` (Markdown), `status` (khoá cột Kanban của dự án; bộ mặc định `todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`. Dự án đổi được cột: gọi `tm_list_modules` để lấy danh sách. Khoá mặc định mà dự án đã xoá vẫn nhận, quy về cột đầu tiên cùng nhóm; cột nhóm `done` là ticket đã xong), `priority`, `parent` (mã Epic; Subtask thì mã ticket cha), `module` (prefix), `assignee` (họ tên hoặc email thành viên), `due_date` (`yyyy-mm-dd`), `labels` (tên nhãn đã có).
 - Kết quả trả về theo lô như ở trên; mã ticket mới nằm ở `results[].key`. `Idempotency-Key` dùng được cho cả ba.
 - Token làm được đúng những gì người sở hữu làm được trên web. Ghi thẳng, hoàn tác được trên web; ticket đã có người sửa tiếp thì hoàn tác bỏ qua.
 

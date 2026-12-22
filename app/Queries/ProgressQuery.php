@@ -3,7 +3,6 @@
 namespace App\Queries;
 
 use App\Enums\RequirementStatus;
-use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\Module;
 use App\Models\Project;
@@ -13,6 +12,7 @@ use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\TestRuns\TestRunService;
+use App\WorkItems\Statuses;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -67,7 +67,7 @@ class ProgressQuery
     public static function openBugs(Project $project): array
     {
         $counts = DB::table('work_items')->leftJoin('bug_details', 'bug_details.work_item_id', '=', 'work_items.id')
-            ->where('project_id', $project->id)->where('type', WorkItemType::Bug->value)->where('status', '!=', WorkItemStatus::Done->value)->whereNull('deleted_at')
+            ->where('project_id', $project->id)->where('type', WorkItemType::Bug->value)->whereNotIn('status', Statuses::for($project)->closedKeys())->whereNull('deleted_at')
             ->groupBy('severity')->select(['severity', DB::raw('count(*) as total')])->get();
 
         return [
@@ -101,7 +101,7 @@ class ProgressQuery
             ->whereIn('test_runs.project_id', $projectIds)->where('assignee_id', $user->id)->whereNull('result')->where('test_runs.status', 'open')->whereNull('test_runs.deleted_at')
             ->groupBy('test_runs.id', 'test_runs.number', 'test_runs.name', 'projects.code')->orderByDesc('test_runs.id')->limit(8)
             ->select(['test_runs.number', 'test_runs.name', 'projects.code', DB::raw('count(*) as total')])->get();
-        $tickets = WorkItem::query()->whereIn('project_id', $projectIds)->where('assignee_id', $user->id)->where('status', '!=', WorkItemStatus::Done);
+        $tickets = WorkItem::query()->whereIn('project_id', $projectIds)->where('assignee_id', $user->id)->open();
 
         return [
             'runs' => array_values($runs->map(fn ($r) => ['project' => $r->code, 'number' => (int) $r->number, 'key' => "{$r->code}-R{$r->number}", 'name' => $r->name, 'count' => (int) $r->total])->all()),
@@ -109,7 +109,7 @@ class ProgressQuery
             'tickets' => array_values($tickets->with('project')->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('sort_order')->limit(8)->get()
                 ->map(fn (WorkItem $w) => [
                     'project' => $w->project->code, 'number' => $w->number, 'key' => $w->key(), 'type' => $w->type->value, 'title' => $w->title,
-                    'status' => $w->status->value, 'due_date' => $w->due_date?->format('Y-m-d'),
+                    'status' => $w->status, 'status_info' => $w->statuses()->info($w->status), 'due_date' => $w->due_date?->format('Y-m-d'),
                 ])->all()),
         ];
     }

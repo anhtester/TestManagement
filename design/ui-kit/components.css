@@ -945,11 +945,6 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .dropdown__opt[data-selected="true"] { background: var(--accent-bg); color: var(--accent); }   /* danh sách tìm của cmdk: mục đang trỏ */
 .kanban { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(calc(240px + var(--fs-grow) * 8), 1fr); gap: var(--space-3); align-items: start; overflow-x: auto; padding-bottom: var(--space-3); }
 .kanban__col { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--sunken); border-top: 3px solid var(--col, var(--border-strong)); }
-.kanban__col.is-in_progress { --col: var(--blue-ink); }
-.kanban__col.is-in_review { --col: var(--purple-ink); }
-.kanban__col.is-testing { --col: var(--block); }
-.kanban__col.is-done { --col: var(--teal-ink); }
-.kanban__col.is-blocked { --col: var(--fail); }
 .kanban__head { display: flex; align-items: center; gap: var(--space-2); font: var(--fw-semibold) var(--fs-body)/var(--lh-body) var(--font-sans); }
 .kanban__head > svg { color: var(--col, var(--muted)); }
 .kanban__count { margin-left: auto; min-width: 28px; padding: 0 8px; border-radius: var(--radius-full); background: var(--surface); color: var(--text); font: var(--fw-semibold) var(--fs-body)/var(--lh-body) var(--font-sans); text-align: center; font-variant-numeric: tabular-nums; }
