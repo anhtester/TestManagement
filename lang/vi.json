@@ -2254,5 +2254,8 @@
     "assets.bulk.confirm.delete": "Đưa :count test case vào thùng rác 30 ngày. Test case đã chạy hoặc có bug sẽ được giữ lại; bấm Hoàn tác ngay sau đó để lấy cả lô ra.",
     "assets.bulk.done": "Đã cập nhật :updated mục, :unchanged mục không cần đổi.",
     "assets.bulk.trashed": "Đã đưa :count mục vào thùng rác.",
-    "assets.bulk.blocked": ":count mục bị chặn, ví dụ :reason"
+    "assets.bulk.blocked": ":count mục bị chặn, ví dụ :reason",
+    "assets.copy": "Nhân bản",
+    "assets.case_copy": "Nhân bản :key",
+    "assets.case_copy_help": "Nội dung đã điền sẵn từ test case gốc, sửa chỗ cần khác rồi lưu. Bản sao có TC ID mới do hệ thống cấp, không mang lịch sử chạy và phiên bản cũ."
 }

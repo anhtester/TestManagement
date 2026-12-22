@@ -94,7 +94,10 @@ function initial(item: EditableCase | null, module: string): Form {
         round: item?.round ?? '',
         group_code: item?.group?.code ?? '',
         group_name: item?.group?.name ?? '',
-        tags: item?.tags ?? [],
+        // bản sao bắt đầu như test case đang dùng
+        tags: (item?.tags ?? []).filter(
+            (tag) => tag.toLowerCase() !== '@deprecated',
+        ),
         req_ids: item?.requirements.map((r) => r.key) ?? [],
     };
 }
@@ -102,6 +105,7 @@ function initial(item: EditableCase | null, module: string): Form {
 function CaseForm({
     project,
     item,
+    copyOf,
     modules,
     module,
     tags,
@@ -110,6 +114,8 @@ function CaseForm({
 }: {
     project: string;
     item: EditableCase | null;
+    /** Nhân bản: điền sẵn nội dung của test case này, lưu thành test case mới với mã mới */
+    copyOf?: EditableCase;
     modules: { prefix: string; name: string }[];
     module: string;
     tags: string[];
@@ -117,7 +123,7 @@ function CaseForm({
     onDone: () => void;
 }) {
     const t = useT();
-    const form = useForm<Form>(initial(item, module));
+    const form = useForm<Form>(initial(item ?? copyOf ?? null, module));
     const { data, errors } = form;
     const [accepted, setAccepted] = useState(false);
     const base = `/projects/${project}/test-cases`;
@@ -390,6 +396,8 @@ export default function TestCaseDialog({
     trigger: ReactNode;
     project: string;
     item: EditableCase | null;
+    /** Nhân bản (đợt 4): hộp tạo mới điền sẵn nội dung test case này; server cấp TC ID mới */
+    copyOf?: EditableCase;
     modules: { prefix: string; name: string }[];
     /** Module đang lọc: chọn sẵn khi tạo */
     module: string;
@@ -410,13 +418,17 @@ export default function TestCaseDialog({
                 <DialogTitle>
                     {props.item
                         ? t('assets.case_edit', { key: props.item.key })
-                        : t('assets.case_create')}
+                        : props.copyOf
+                          ? t('assets.case_copy', { key: props.copyOf.key })
+                          : t('assets.case_create')}
                 </DialogTitle>
                 <DialogDescription>
                     {t(
                         props.item
                             ? 'assets.case_edit_help'
-                            : 'assets.case_create_help',
+                            : props.copyOf
+                              ? 'assets.case_copy_help'
+                              : 'assets.case_create_help',
                     )}
                 </DialogDescription>
                 {open && <CaseForm {...props} onDone={() => setOpen(false)} />}

@@ -3,6 +3,7 @@ import {
     Archive,
     ArchiveRestore,
     Check,
+    Copy,
     Pencil,
     PencilLine,
     Send,
@@ -189,6 +190,25 @@ function CaseActions({
                             >
                                 <Pencil />
                                 {t('common.edit')}
+                            </Button>
+                        }
+                    />
+                    <TestCaseDialog
+                        project={project}
+                        item={null}
+                        copyOf={item}
+                        modules={edit.modules}
+                        module={item.module.prefix}
+                        tags={edit.tags}
+                        requirements={edit.requirements}
+                        trigger={
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                data-test="copy-case"
+                            >
+                                <Copy />
+                                {t('assets.copy')}
                             </Button>
                         }
                     />
