@@ -218,6 +218,9 @@ return [
         'modules.*.prefix' => [
             'regex' => 'The module prefix must start with a letter (A–Z), followed only by letters and digits, with no spaces, in uppercase. E.g. `LOGIN`.',
         ],
+        'milestone' => [
+            'regex' => 'A milestone code uses lowercase letters, digits, and `.` `_` `-`, for example `release_2.0`.',
+        ],
         'slug' => [
             'regex' => 'A milestone code uses lowercase letters, digits, and `.` `_` `-`, for example `release_2.0`.',
         ],

@@ -206,6 +206,9 @@ return [
         'modules.*.prefix' => [
             'regex' => 'Prefix của module phải bắt đầu bằng chữ cái không dấu, sau đó chỉ gồm chữ cái và số, không có khoảng trắng, viết hoa. VD `LOGIN`.',
         ],
+        'milestone' => [
+            'regex' => 'Mã mốc release chỉ gồm chữ thường không dấu, số và dấu `.` `_` `-`, ví dụ `release_2.0`.',
+        ],
         'slug' => [
             'regex' => 'Mã mốc chỉ gồm chữ thường không dấu, số và dấu `.` `_` `-`, ví dụ `release_2.0`.',
         ],
