@@ -54,7 +54,7 @@ export default function SsoButtons({
     }
 
     return (
-        <div className="field" data-tour="sso-login">
+        <div className="mb-3 grid gap-3" data-tour="sso-login">
             {providers.map((p) => (
                 <Button
                     key={p}
