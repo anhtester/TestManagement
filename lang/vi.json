@@ -2257,5 +2257,9 @@
     "assets.bulk.blocked": ":count mục bị chặn, ví dụ :reason",
     "assets.copy": "Nhân bản",
     "assets.case_copy": "Nhân bản :key",
-    "assets.case_copy_help": "Nội dung đã điền sẵn từ test case gốc, sửa chỗ cần khác rồi lưu. Bản sao có TC ID mới do hệ thống cấp, không mang lịch sử chạy và phiên bản cũ."
+    "assets.case_copy_help": "Nội dung đã điền sẵn từ test case gốc, sửa chỗ cần khác rồi lưu. Bản sao có TC ID mới do hệ thống cấp, không mang lịch sử chạy và phiên bản cũ.",
+    "runs.duplicate": "Nhân bản",
+    "runs.copy_name": "Bản sao: :name",
+    "runs.error.nothing_to_copy": "Lần chạy không còn test case nào đang dùng để nhân bản.",
+    "suites.duplicate": "Nhân bản bộ test :name"
 }

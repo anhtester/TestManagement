@@ -2257,5 +2257,9 @@
     "assets.bulk.blocked": ":count items were blocked, e.g. :reason",
     "assets.copy": "Duplicate",
     "assets.case_copy": "Duplicate :key",
-    "assets.case_copy_help": "The content comes from the original test case; change what differs, then save. The copy gets a new TC ID from the system and carries no run history or old versions."
+    "assets.case_copy_help": "The content comes from the original test case; change what differs, then save. The copy gets a new TC ID from the system and carries no run history or old versions.",
+    "runs.duplicate": "Duplicate",
+    "runs.copy_name": "Copy: :name",
+    "runs.error.nothing_to_copy": "This run has no active test cases left to duplicate.",
+    "suites.duplicate": "Duplicate the :name suite"
 }

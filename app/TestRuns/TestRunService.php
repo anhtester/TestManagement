@@ -226,6 +226,39 @@ class TestRunService
         ], array_values($cases->map(fn ($id): int => (int) $id)->all()));
     }
 
+    /**
+     * Nhân bản lần chạy (đợt 4, tham khảo TestRail): cùng cấu hình, cùng test case đang dùng, cùng người được giao từng mục;
+     * kết quả để trống. Khác "chạy lại" ở chỗ lấy mọi mục chứ không chỉ mục hỏng.
+     */
+    public function duplicate(TestRun $run, User $user): TestRun
+    {
+        return DB::transaction(function () use ($run, $user): TestRun {
+            $assignees = $run->results()->whereHas('testCase', fn ($q) => $q->whereNull('test_cases.deleted_at'))
+                ->orderBy('id')->pluck('assignee_id', 'test_case_id');
+
+            if ($assignees->isEmpty()) {
+                throw ValidationException::withMessages(['run' => __('runs.error.nothing_to_copy')]);
+            }
+
+            $copy = $this->create($run->project, $user, [
+                ...$run->only(['module_id', 'milestone_id', 'environment', 'device', 'build', 'note']), 'platform' => $run->platform,
+                'name' => mb_substr(__('runs.copy_name', ['name' => $run->name ?? $run->key()]), 0, 255),
+            ], array_values($assignees->keys()->map(fn ($id): int => (int) $id)->all()));
+
+            $byPerson = [];
+
+            foreach ($assignees->filter() as $case => $assignee) {
+                $byPerson[(int) $assignee][] = (int) $case;
+            }
+
+            foreach ($byPerson as $assignee => $cases) {
+                $copy->results()->whereIn('test_case_id', $cases)->update(['assignee_id' => $assignee]);
+            }
+
+            return $copy;
+        });
+    }
+
     /** @return array<string, mixed> */
     public function snapshot(TestResult $result): array
     {

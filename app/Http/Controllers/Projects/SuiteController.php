@@ -47,8 +47,10 @@ class SuiteController extends PlanController
     public function create(Request $request, Project $project): Response
     {
         $this->authorize('managePlans', $project);
+        // nhân bản (đợt 4): mở form tạo đã điền sẵn từ bộ test này
+        $copy = $request->integer('copy') > 0 ? $this->find($project, $request->integer('copy')) : null;
 
-        return $this->form($request, $project, null);
+        return $this->form($request, $project, null, $copy);
     }
 
     public function edit(Request $request, Project $project, int $suite): Response
@@ -113,10 +115,14 @@ class SuiteController extends PlanController
         return redirect("/projects/{$project->code}/plans/suites");
     }
 
-    private function form(Request $request, Project $project, ?TestSuite $suite): Response
+    private function form(Request $request, Project $project, ?TestSuite $suite, ?TestSuite $copy = null): Response
     {
         return Inertia::render('projects/plans/suite', [
             ...$this->shared($request, $project), 'tags' => self::tags($project), 'max' => TestRunService::MAX_CASES,
+            'copy' => $copy === null ? null : [
+                'name' => mb_substr(__('runs.copy_name', ['name' => $copy->name]), 0, 255), 'description' => $copy->description, 'platform' => $copy->platform->value,
+                'test_cases' => $copy->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id) => (int) $id),
+            ],
             'suite' => $suite === null ? null : [
                 ...$suite->only(['id', 'name', 'description']), 'platform' => $suite->platform->value,
                 'test_cases' => $suite->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id) => (int) $id),

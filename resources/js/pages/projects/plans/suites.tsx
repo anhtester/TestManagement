@@ -1,5 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CirclePlay, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+    CirclePlay,
+    Copy,
+    ListChecks,
+    Pencil,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -129,6 +136,20 @@ export default function SuiteIndex({
                                     aria-label={t('suites.edit')}
                                 >
                                     <Pencil />
+                                </Link>
+                            </Button>
+                            <Button variant="ghost" size="icon-sm" asChild>
+                                <Link
+                                    href={`${base}/new?copy=${s.id}`}
+                                    aria-label={t('suites.duplicate', {
+                                        name: s.name,
+                                    })}
+                                    data-tip={t('suites.duplicate', {
+                                        name: s.name,
+                                    })}
+                                    data-test={`copy-suite-${s.id}`}
+                                >
+                                    <Copy />
                                 </Link>
                             </Button>
                             <Button

@@ -30,6 +30,7 @@ export default function SuiteEdit({
     tags,
     max,
     suite,
+    copy,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -37,15 +38,18 @@ export default function SuiteEdit({
     tags: string[];
     max: number;
     suite: (Draft & { id: number; description: string | null }) | null;
+    /** Nhân bản: điền sẵn từ bộ test khác, lưu thành bộ mới */
+    copy: (Draft & { description: string | null }) | null;
 }) {
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/plans/suites`;
+    const from = suite ?? copy;
     const form = useForm<Draft>({
-        name: suite?.name ?? '',
-        platform: suite?.platform ?? 'web',
-        description: suite?.description ?? '',
-        test_cases: suite?.test_cases ?? [],
+        name: from?.name ?? '',
+        platform: from?.platform ?? 'web',
+        description: from?.description ?? '',
+        test_cases: from?.test_cases ?? [],
     });
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;

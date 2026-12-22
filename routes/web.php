@@ -125,6 +125,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('run/{number}', [RunController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('runs.destroy');
             Route::post('run/{number}/status', [RunController::class, 'status'])->where('number', ItemKey::PATTERN)->name('runs.status');
             Route::post('run/{number}/retest', [RunController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('runs.retest');
+            Route::post('run/{number}/duplicate', [RunController::class, 'duplicate'])->where('number', ItemKey::PATTERN)->name('runs.duplicate');
             Route::post('run/{number}/cases', [RunController::class, 'addCases'])->where('number', ItemKey::PATTERN)->name('runs.add-cases');
             Route::post('run/{number}/assign', [RunController::class, 'assign'])->where('number', ItemKey::PATTERN)->name('runs.assign');
             Route::patch('run/{number}/results/{result}', [RunController::class, 'record'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.record');

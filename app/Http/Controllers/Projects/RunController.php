@@ -236,6 +236,16 @@ class RunController extends Controller
         return redirect("/projects/{$project->code}/run/{$run->key()}");
     }
 
+    /** Nhân bản: lần chạy mới cùng test case và người được giao, kết quả trống */
+    public function duplicate(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $run = $this->runs->duplicate($this->find($project, $number), $request->user());
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
+
+        return redirect("/projects/{$project->code}/run/{$run->key()}");
+    }
+
     public function addCases(Request $request, Project $project, int $number): RedirectResponse
     {
         $this->authorize('manageRuns', $project);

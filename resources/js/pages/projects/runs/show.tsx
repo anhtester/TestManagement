@@ -3,6 +3,7 @@ import {
     Bot,
     CircleCheck,
     CirclePlay,
+    Copy,
     Download,
     ListPlus,
     Pencil,
@@ -761,6 +762,21 @@ export default function RunShow({
                                             })}
                                         </Button>
                                     )}
+                                    <Button
+                                        variant="outline"
+                                        data-test="duplicate-run"
+                                        disabled={saving}
+                                        onClick={() =>
+                                            router.post(
+                                                `${url}/duplicate`,
+                                                {},
+                                                { preserveState: false },
+                                            )
+                                        }
+                                    >
+                                        <Copy />
+                                        {t('runs.duplicate')}
+                                    </Button>
                                     {isOpen &&
                                         !job &&
                                         workflow &&
