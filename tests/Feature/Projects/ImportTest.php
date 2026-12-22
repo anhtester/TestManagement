@@ -226,6 +226,14 @@ class ImportTest extends TestCase
         // xác nhận là dữ liệu thử: mật khẩu nghi ngờ được nhập, token thật vẫn bị chặn
         $this->import($pm, $files, accept: true);
         $this->assertSame(['CRM_LOGIN_TC_002', 'CRM_LOGIN_TC_003'], TestCaseModel::query()->orderBy('tc_id')->pluck('tc_id')->all());
+
+        // đã xác nhận một lần: nhập lại y nguyên thì "không đổi", không bắt xác nhận lại (tm sync push chạy lại không báo chặn)
+        [$again] = $this->preview($pm, $files);
+        $this->assertSame(['blocked', 'unchanged', 'unchanged'], array_column($again['rows'], 'result'));
+
+        // nhưng sửa dòng đó, chuỗi nghi ngờ vẫn phải được xác nhận lại
+        [$edited] = $this->preview($pm, ['test_cases_login_web.md' => $this->tcFile([$this->tc('CRM_LOGIN_TC_002', 'Mở trang mới', data: 'Password: `Kx9mLq2vRt`')])]);
+        $this->assertSame(['blocked'], array_column($edited['rows'], 'result'));
     }
 
     public function test_reverting_a_batch_restores_old_content_and_trashes_new_items()

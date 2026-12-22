@@ -491,13 +491,17 @@ class IngestService
 
         $this->seen[$id] = $d->path;
 
+        $model = $this->existing[$id] ?? null;
+
         foreach (SecretScanner::scan(implode("\n", array_filter($entry['attributes'], is_string(...)))) as $secret) {
-            if ($secret['certain'] || ! $this->acceptSuspects) {
+            // chuỗi nghi ngờ đã có sẵn y nguyên trong hệ thống (người đã xác nhận khi nhập trên web): đồng bộ lại không
+            // chặn lần nữa, để `tm sync push` không báo lỗi mãi với mục chẳng đổi gì
+            $accepted = ! $secret['certain'] && $model !== null && $model->deleted_at === null && $model->changedBy($entry['attributes']) === [];
+
+            if (! $accepted && ($secret['certain'] || ! $this->acceptSuspects)) {
                 return $blocked(Message::get('secret.'.$secret['kind'], ['hint' => $secret['hint']]), ! $secret['certain']);
             }
         }
-
-        $model = $this->existing[$id] ?? null;
 
         // API chỉ gửi trường cần sửa: lấy tên đang có để người duyệt biết là mục nào
         if ($row['title'] === '' && $model !== null) {

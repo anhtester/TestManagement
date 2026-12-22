@@ -57,6 +57,8 @@ Danh sách có `page`, `per_page` (tối đa 200); số trang nằm ở `meta`. 
 - `path` tính từ gốc repo, bắt đầu bằng `docs/`: hệ thống dựa vào đó để biết module, nền tảng và bỏ qua tài liệu của hệ thống khác.
 - Mỗi file là một lô. File nào vượt ngưỡng thì riêng file đó chờ duyệt. `dry_run` thì chỉ xem trước.
 - Gửi file index (`*_SUMMARY.md`) cùng lần gọi với các file của module để requirement gắn đúng User Story.
+- Nhận requirement, impact report, test case, checklist, `execution_report.md`, `BUG_*.md`. Gửi test case trước các file trỏ tới TC ID (`tm sync push` tự xếp thứ tự).
+- Dòng có chuỗi trông như mật khẩu bị chặn, trừ khi mục đó đã có y nguyên trong hệ thống (người đã xác nhận khi nhập trên web).
 - Tối đa 200 file, 20 MB mỗi lần gọi.
 - Trạng thái từng file: `ready` (xem trước) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
 
