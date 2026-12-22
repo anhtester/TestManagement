@@ -24,7 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
-import { cellToMarkdown, isBlank, markdownToCell } from '@/lib/markdown';
+import { cellToMarkdown, isBlank, keepCell } from '@/lib/markdown';
 
 export type AssetKind = 'requirement' | 'ambiguity' | 'risk';
 
@@ -229,7 +229,12 @@ function AssetForm({
 
                     const text =
                         f.type === 'rich' || f.type === 'title'
-                            ? markdownToCell(v)
+                            ? keepCell(
+                                  v,
+                                  typeof item?.values[f.name] === 'string'
+                                      ? (item.values[f.name] as string)
+                                      : null,
+                              )
                             : v.trim();
 
                     return [f.name, text === '' ? null : text];

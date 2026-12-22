@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['sidebar_state']);
 
+        // tm sync pull trả lại nguyên file: cắt khoảng trắng đầu, cuối nội dung gửi lên là đổi file của người dùng
+        $middleware->trimStrings(except: [fn (Request $request) => $request->is('api/v1/projects/*/pull')]);
+
         // header bảo mật cho mọi phản hồi, kể cả file phục vụ qua URL ký
         $middleware->append(SecurityHeaders::class);
 

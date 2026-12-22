@@ -62,6 +62,20 @@ Danh sách có `page`, `per_page` (tối đa 200); số trang nằm ở `meta`. 
 - Tối đa 200 file, 20 MB mỗi lần gọi.
 - Trạng thái từng file: `ready` (xem trước) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
 
+## Kéo bản sửa trên web về repo
+
+Requirement, test case, AMB, RISK sửa trên web đi ngược về đúng dòng trong file Markdown của repo skills. Dùng sẵn lệnh `tm sync pull` (`--dry-run` xem trước, `--theirs` lấy bản web cho dòng xung đột) thay vì tự gọi. Server không ghi file nào.
+
+| Gọi | Việc |
+|---|---|
+| `GET /projects/{mã}/pull` | Mục có bản sửa, mục tạo, mục xoá trên web mà file chưa biết: `type`, `key`, `version`, `file`, `created`, `deleted` |
+| `POST /projects/{mã}/pull` | Gửi nội dung các file đó: `{"files": [{"path": "docs/…", "content": "…"}], "theirs": false}` (`content: null` nếu chưa có file). Nhận lại nội dung file mới và kết quả từng mục: `updated` · `added` · `removed` · `unchanged` · `conflict` |
+| `POST /projects/{mã}/pull/ack` | Đã ghi file: `{"items": [{"type": "test_case", "key": "CRM_LOGIN_TC_001", "version": 3}]}`. Cần token đọc và ghi |
+
+- Dòng chưa sửa ở máy thì thay bằng bản web, và chỉ thay ô có nội dung đổi; phần còn lại của file giữ nguyên. Dòng sửa ở cả hai bên là `conflict`, để nguyên.
+- Mục tạo trên web vào cùng file với mục cùng module, cùng nền tảng; mục xoá trên web được gỡ khỏi file.
+- Đã `ack` thì đẩy file đó lên lại không còn bị coi là xung đột với bản web.
+
 ## Ghi theo lô
 
 `POST /projects/{mã}/batches`, `Content-Type: application/json`. Một lần gọi là một lô, hoàn tác được cả lô trên web.

@@ -58,29 +58,59 @@ trait HasVersions
      */
     public function webConflict(array $attributes): ?string
     {
-        $versions = $this->versions()->orderByDesc('version')->get(['change_source', 'snapshot']);
-
-        if ($versions->first()?->getAttribute('change_source') !== 'web') {
+        if (! $this->hasUnpulledWebEdit()) {
             return null;
         }
 
-        $base = $versions->first(fn ($v) => ! in_array($v->getAttribute('change_source'), ['web', 'revert'], true));
+        $base = $this->fileBase();
 
         if ($base === null) {
             return 'conflict';
         }
 
-        $incoming = (clone $this)->fill($attributes)->versionSnapshot();
-        $snapshot = (array) $base->getAttribute('snapshot');
-        $sent = array_intersect(static::VERSIONED_FIELDS, array_keys($attributes));
+        return $this->matchesSnapshot($attributes, $base) ? 'keep' : 'conflict';
+    }
 
-        foreach ($sent as $field) {
+    /** Phiên bản mới nhất là sửa trên web mà file chưa kéo về (tm sync pull ghi pulled_version) */
+    public function hasUnpulledWebEdit(): bool
+    {
+        $latest = $this->versions()->orderByDesc('version')->first(['version', 'change_source']);
+
+        return $latest?->getAttribute('change_source') === 'web' && (int) $latest->getAttribute('version') > (int) $this->getAttribute('pulled_version');
+    }
+
+    /**
+     * "Bản gốc" mà file đang mang: phiên bản cuối đến từ file / API, hoặc phiên bản web đã kéo về file. null: mục tạo trên
+     * web, chưa từng nằm trong file.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function fileBase(): ?array
+    {
+        $pulled = (int) $this->getAttribute('pulled_version');
+        $base = $this->versions()->orderByDesc('version')->get(['version', 'change_source', 'snapshot'])
+            ->first(fn ($v) => ! in_array($v->getAttribute('change_source'), ['web', 'revert'], true) || (int) $v->getAttribute('version') <= $pulled);
+
+        return $base === null ? null : (array) $base->getAttribute('snapshot');
+    }
+
+    /**
+     * Nội dung gửi lên giống một ảnh chụp phiên bản, chỉ xét các trường có gửi.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function matchesSnapshot(array $attributes, array $snapshot): bool
+    {
+        $incoming = (clone $this)->fill($attributes)->versionSnapshot();
+
+        foreach (array_intersect(static::VERSIONED_FIELDS, array_keys($attributes)) as $field) {
             if (! self::sameValue($incoming[$field], $snapshot[$field] ?? null)) {
-                return 'conflict';
+                return false;
             }
         }
 
-        return 'keep';
+        return true;
     }
 
     /**

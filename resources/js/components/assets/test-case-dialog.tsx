@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
-import { cellToMarkdown, isBlank, markdownToCell } from '@/lib/markdown';
+import { cellToMarkdown, isBlank, keepCell } from '@/lib/markdown';
 import type { AutomationValue, Level, Platform } from '@/types/asset';
 
 const LEVELS: Level[] = ['critical', 'high', 'medium', 'low'];
@@ -136,9 +136,9 @@ function CaseForm({
         form.transform((d) => ({
             ...(item ? {} : { module: d.module }),
             platform: d.platform,
-            scenario: markdownToCell(d.scenario),
+            scenario: keepCell(d.scenario, item?.title),
             ...Object.fromEntries(
-                TEXTS.map((k) => [k, markdownToCell(d[k]) || null]),
+                TEXTS.map((k) => [k, keepCell(d[k], item?.[k]) || null]),
             ),
             priority: d.priority || null,
             risk_level: d.risk_level || null,

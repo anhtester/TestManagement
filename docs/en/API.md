@@ -57,8 +57,24 @@ Lists take `page` and `per_page` (200 at most); page numbers are in `meta`. What
 - `path` is relative to the repo root and starts with `docs/`: the system uses it to work out the module and platform, and to skip documents of other systems.
 - Each file is one batch. If a file goes over a threshold, only that file waits for review. `dry_run` previews without writing.
 - Send the index file (`*_SUMMARY.md`) in the same call as the module's files so that requirements are linked to the right user story.
+- Accepts requirements, impact reports, test cases, checklists, `execution_report.md` and `BUG_*.md`. Send test cases before the files that point to TC IDs (`tm sync push` orders them for you).
+- Rows with something that looks like a password are blocked, unless the item is already in the system unchanged (a person confirmed it when importing on the web).
 - At most 200 files and 20 MB per call.
 - Status of each file: `ready` (preview) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
+
+## Pulling web edits back into the repo
+
+Requirements, test cases, AMB and RISK edited on the web go back into the right row of the skills repo's Markdown files. Use the ready-made `tm sync pull` command (`--dry-run` to preview, `--theirs` to take the web version for conflicting rows) instead of calling this yourself. The server writes no files.
+
+| Call | Purpose |
+|---|---|
+| `GET /projects/{code}/pull` | Items edited, created or deleted on the web that the files do not know yet: `type`, `key`, `version`, `file`, `created`, `deleted` |
+| `POST /projects/{code}/pull` | Send those files: `{"files": [{"path": "docs/…", "content": "…"}], "theirs": false}` (`content: null` when the file does not exist). Returns the new file contents and a result per item: `updated` · `added` · `removed` · `unchanged` · `conflict` |
+| `POST /projects/{code}/pull/ack` | Files written: `{"items": [{"type": "test_case", "key": "CRM_LOGIN_TC_001", "version": 3}]}`. Needs a read-and-write token |
+
+- A row not changed on your machine is replaced by the web version, only in the cells that changed; the rest of the file stays as it is. A row changed on both sides is a `conflict` and is left alone.
+- Items created on the web go into the file holding items of the same module and platform; items deleted on the web are removed from the file.
+- After `ack`, pushing that file again is no longer seen as a conflict with the web version.
 
 ## Writing in batches
 

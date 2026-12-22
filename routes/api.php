@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\AutomationController;
 use App\Http\Controllers\Api\BatchController;
+use App\Http\Controllers\Api\PullController;
 use App\Http\Controllers\Api\RunController;
 use App\Http\Controllers\Api\RunnerController;
 use App\Http\Controllers\Api\UploadController;
@@ -34,6 +35,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('projects/{project}/automation/cases', [AutomationController::class, 'cases']);
         Route::get('projects/{project}/changes', [AssetController::class, 'changes']);
         Route::get('projects/{project}/batches/{code}', [BatchController::class, 'show']);
+        // tm sync pull: xem và tính nội dung file mới, chưa ghi gì
+        Route::get('projects/{project}/pull', [PullController::class, 'index']);
+        Route::post('projects/{project}/pull', [PullController::class, 'plan']);
     });
 
     // tm-runner: token riêng, chỉ hỏi việc và báo tiến độ (docs/RUNNER.md)
@@ -55,5 +59,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('projects/{project}/automation', [AutomationController::class, 'store']);
         Route::post('projects/{project}/uploads', [RunController::class, 'upload']);
         Route::post('projects/{project}/files', [BatchController::class, 'files']);
+        Route::post('projects/{project}/pull/ack', [PullController::class, 'ack']);
     });
 });

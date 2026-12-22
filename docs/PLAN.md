@@ -675,7 +675,7 @@ Lý do của thứ tự:
 | 5. Mở rộng | 7 |
 | — (mới) | 3 (quản lý công việc) |
 
-Đồng bộ vẫn đi một chiều (repo skills → hệ thống); kéo ngược về Markdown (`tm sync pull`) để giai đoạn 7. **Từ 22-12-2026 sửa được REQ / TC / AMB / RISK ngay trên web** (người dùng yêu cầu): bản sửa trên web không bị file / API ghi đè âm thầm — file không đổi so với lần nhập trước thì giữ bản web, cả hai cùng đổi thì báo xung đột để người nhập chọn (`HasVersions::webConflict`). Muốn đưa bản web về repo thì Xuất Markdown.
+Đồng bộ vẫn đi một chiều (repo skills → hệ thống); kéo ngược về Markdown (`tm sync pull`) để giai đoạn 7. **Từ 22-12-2026 sửa được REQ / TC / AMB / RISK ngay trên web** (người dùng yêu cầu): bản sửa trên web không bị file / API ghi đè âm thầm — file không đổi so với lần nhập trước thì giữ bản web, cả hai cùng đổi thì báo xung đột để người nhập chọn (`HasVersions::webConflict`). Muốn đưa bản web về repo thì chạy **`tm sync pull`** (22-12-2026): bản sửa, mục tạo, mục xoá trên web về đúng dòng của file Markdown, chỉ thay ô đổi; dòng sửa ở cả hai bên báo xung đột, `--theirs` lấy bản web. Kéo xong thì đẩy lại không còn là xung đột (`pulled_version`).
 
 ## 11. Điểm cần chốt và cần xác minh
 

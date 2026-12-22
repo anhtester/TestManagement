@@ -43,3 +43,21 @@ export function markdownToCell(markdown: string): string {
         .replace(/\n{2,}/g, '\n')
         .trim();
 }
+
+/**
+ * Nội dung gửi lên của một ô soạn bằng trình soạn thảo. Người dùng không sửa gì thì gửi lại nguyên chữ gốc: đổi qua lại
+ * Markdown làm mất dòng trống (<br><br>) của file repo skills, lưu form sẽ âm thầm đổi ô không ai đụng tới (gặp 22-12-2026
+ * khi thử tm sync pull).
+ */
+export function keepCell(
+    markdown: string,
+    original: string | null | undefined,
+): string {
+    const text = markdownToCell(markdown);
+
+    return original &&
+        !isBlank(original) &&
+        text === markdownToCell(cellToMarkdown(original))
+        ? original
+        : text;
+}
