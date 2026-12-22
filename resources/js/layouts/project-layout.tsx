@@ -3,7 +3,7 @@ import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
-import { projectTabs } from '@/lib/project-tabs';
+import { isPageActive, projectTabs } from '@/lib/project-tabs';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 /** Khung trang trong một project: tiêu đề, đường dẫn. Menu của project nằm dọc ở sidebar (components/nav-project.tsx). */
@@ -26,7 +26,8 @@ export default function ProjectLayout({
     const name = `${project.code} · ${project.name}`;
     // sidebar có thể đang thu gọn hoặc ẩn trên điện thoại: tiêu đề phải tự nói đang ở mục nào
     const section = projectTabs(project.code, can).find(
-        (page) => page.href !== base && isCurrentOrParentUrl(page.href),
+        (page) =>
+            page.href !== base && isPageActive(page, isCurrentOrParentUrl),
     );
 
     // đường dẫn: Project › CRM › Ticket (mã project không dịch)

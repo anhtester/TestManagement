@@ -6,7 +6,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
-import { projectTabs } from '@/lib/project-tabs';
+import { isPageActive, projectTabs } from '@/lib/project-tabs';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 /** Đang mở một dự án thì các mục của nó nằm dọc ngay dưới "Dự án"; ngoài dự án thì không hiện gì */
@@ -36,7 +36,7 @@ export function NavProject() {
                     const active =
                         page.href === base
                             ? isCurrentUrl(page.href)
-                            : isCurrentOrParentUrl(page.href);
+                            : isPageActive(page, isCurrentOrParentUrl);
                     const label = t(page.label);
 
                     return (

@@ -185,7 +185,7 @@ export default function RunItemPanel({
     const t = useT();
     const locale = useLocale();
     const editable = canManage && run.status === 'open';
-    const url = `/projects/${project}/runs/${project}-R${run.number}/results/${item.id}`;
+    const url = `/projects/${project}/run/${project}-R${run.number}/results/${item.id}`;
     const [outcome, setOutcome] = useState<Outcome | null>(item.result);
     const [draft, setDraft] = useState({
         failed_step: item.failed_step ?? '',
@@ -752,7 +752,7 @@ export default function RunItemPanel({
                         ]}
                         onChange={(id) =>
                             router.post(
-                                `/projects/${project}/runs/${project}-R${run.number}/assign`,
+                                `/projects/${project}/run/${project}-R${run.number}/assign`,
                                 {
                                     results: [item.id],
                                     assignee_id: id ? Number(id) : null,
@@ -789,7 +789,7 @@ export function CaseHistory({
                         <OutcomeBadge result={h.result} />
                         <Link
                             className="text-link font-mono"
-                            href={`/projects/${project}/runs/${project}-R${h.run}`}
+                            href={`/projects/${project}/run/${project}-R${h.run}`}
                         >
                             {h.key}
                         </Link>

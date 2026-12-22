@@ -96,7 +96,7 @@ class RunApiTest extends TestCase
         $detail = $this->use('tm_get_work_item', ['key' => 'CRM-1'])['bug'];
         $this->assertSame(['CRM_LOGIN_TC_001', 'CRM-R1', false], [$detail['tc_id'], $detail['run'], $detail['confirmed']]);
         $this->actingAs($this->qa)->get('/projects/CRM/tickets/list?confirm=waiting')->assertInertia(fn ($p) => $p->where('items.total', 1)->where('items.data.0.unconfirmed', true));
-        $this->post('/projects/CRM/tickets/CRM-1/confirm')->assertRedirect();
+        $this->post('/projects/CRM/ticket/CRM-1/confirm')->assertRedirect();
         $this->get('/projects/CRM/tickets/list?confirm=waiting')->assertInertia(fn ($p) => $p->where('items.total', 0));
 
         $this->assertSame('applied', $this->use('tm_retest_bug', ['key' => 'CRM-1', 'result' => 'fixed', 'run' => 'CRM-R1'])['status']);

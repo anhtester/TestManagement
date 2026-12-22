@@ -488,7 +488,7 @@ export default function RunShow({
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/runs`;
-    const url = `${base}/${run.key}`;
+    const url = `/projects/${project.code}/run/${run.key}`;
     const [filter, setFilter] = useState<Filter>('');
     const [q, setQ] = useState('');
     /** Mục đang tải: ẩn mục cũ đi để không chấm nhầm vào nó khi bấm phím nhanh */
@@ -607,7 +607,7 @@ export default function RunShow({
                             <JobStatusPill status={job.status} />
                             <Link
                                 className="text-link"
-                                href={`/projects/${project.code}/jobs/${project.code}-J${job.number}`}
+                                href={`/projects/${project.code}/job/${project.code}-J${job.number}`}
                             >
                                 {t('jobs.active_open', { key: job.key })}
                             </Link>
@@ -677,7 +677,7 @@ export default function RunShow({
                             <Fact label={t('runs.retest_of')}>
                                 <Link
                                     className="text-link font-mono"
-                                    href={`${base}/${run.retest_of.key}`}
+                                    href={`/projects/${project.code}/run/${run.retest_of.key}`}
                                 >
                                     {run.retest_of.key}
                                 </Link>

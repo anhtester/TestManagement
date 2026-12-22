@@ -339,7 +339,7 @@ export default function BugBlock({
                                 <Fact label={t('audit.type.test_run')}>
                                     <Link
                                         className="text-link font-mono"
-                                        href={`/projects/${project}/runs/${project}-R${bug.run.number}${bug.test_case ? `?open=${bug.test_case.key}` : ''}`}
+                                        href={`/projects/${project}/run/${project}-R${bug.run.number}${bug.test_case ? `?open=${bug.test_case.key}` : ''}`}
                                     >
                                         {bug.run.key}
                                     </Link>
@@ -434,7 +434,7 @@ export default function BugBlock({
                                     {r.run && (
                                         <Link
                                             className="text-link font-mono"
-                                            href={`/projects/${project}/runs/${project}-R${r.run.number}`}
+                                            href={`/projects/${project}/run/${project}-R${r.run.number}`}
                                         >
                                             {r.run.key}
                                         </Link>

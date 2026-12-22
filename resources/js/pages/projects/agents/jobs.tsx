@@ -76,7 +76,7 @@ export default function JobIndex({
                 <>
                     <Link
                         className="text-link font-mono"
-                        href={`${base}/jobs/${job.key}`}
+                        href={`${base}/job/${job.key}`}
                         data-test={`job-${job.number}`}
                     >
                         {job.key}

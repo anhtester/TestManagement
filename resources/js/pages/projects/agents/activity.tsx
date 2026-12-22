@@ -83,7 +83,7 @@ export default function AgentActivity({
                     {b.job !== null ? (
                         <Link
                             className="text-link font-mono"
-                            href={`${base}/jobs/${b.job}`}
+                            href={`${base}/job/${b.job}`}
                         >
                             {project.code}-J{b.job}
                         </Link>

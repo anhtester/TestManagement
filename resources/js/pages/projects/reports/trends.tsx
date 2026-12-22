@@ -309,7 +309,7 @@ export default function TrendsPage({
                                                 >
                                                     <Link
                                                         className="text-link"
-                                                        href={`${root}/tickets/${b.key}`}
+                                                        href={`${root}/ticket/${b.key}`}
                                                     >
                                                         {b.key} · {b.title}
                                                     </Link>
@@ -406,7 +406,7 @@ export default function TrendsPage({
                                                         <Link
                                                             key={b.number}
                                                             className="text-link"
-                                                            href={`${root}/tickets/${b.key}`}
+                                                            href={`${root}/ticket/${b.key}`}
                                                         >
                                                             {b.key}
                                                         </Link>

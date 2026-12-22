@@ -55,9 +55,9 @@ class TicketTest extends TestCase
     public function test_keys_count_up_and_hierarchy_is_enforced()
     {
         $this->actingAs($this->pm);
-        $this->post('/projects/CRM/tickets', ['type' => 'epic', 'title' => 'Đăng nhập'])->assertRedirect('/projects/CRM/tickets/CRM-1');
+        $this->post('/projects/CRM/tickets', ['type' => 'epic', 'title' => 'Đăng nhập'])->assertRedirect('/projects/CRM/ticket/CRM-1');
         $epic = WorkItem::sole();
-        $this->post('/projects/CRM/tickets', ['type' => 'story', 'title' => 'Màn đăng nhập', 'parent_id' => $epic->id, 'priority' => 'high', 'due_date' => '2026-12-31'])->assertRedirect('/projects/CRM/tickets/CRM-2');
+        $this->post('/projects/CRM/tickets', ['type' => 'story', 'title' => 'Màn đăng nhập', 'parent_id' => $epic->id, 'priority' => 'high', 'due_date' => '2026-12-31'])->assertRedirect('/projects/CRM/ticket/CRM-2');
         $story = WorkItem::where('number', 2)->sole();
         $this->assertSame([$epic->id, $this->pm->id, 'todo', '2026-12-31'], [$story->parent_id, $story->reporter_id, $story->status, $story->due_date->format('Y-m-d')]);
 
@@ -88,33 +88,33 @@ class TicketTest extends TestCase
         // Epic, Story: BA và PM tạo; QA, Developer thì không
         $this->actingAs($qa)->post('/projects/CRM/tickets', ['type' => 'story', 'title' => 'x'])->assertForbidden();
         $this->actingAs($ba)->post('/projects/CRM/tickets', ['type' => 'story', 'title' => 'x'])->assertRedirect();
-        $this->actingAs($dev)->patch("/projects/CRM/tickets/CRM-{$story->number}", ['title' => 'x'])->assertForbidden();
+        $this->actingAs($dev)->patch("/projects/CRM/ticket/CRM-{$story->number}", ['title' => 'x'])->assertForbidden();
 
         // Developer đổi được trạng thái việc được giao, không đổi được việc của người khác
-        $this->actingAs($dev)->patch("/projects/CRM/tickets/CRM-{$task->number}", ['status' => 'in_progress'])->assertRedirect();
-        $this->actingAs($dev)->patch("/projects/CRM/tickets/CRM-{$story->number}", ['status' => 'done'])->assertForbidden();
-        $this->actingAs($dev)->post("/projects/CRM/tickets/CRM-{$story->number}/move", ['status' => 'done'])->assertForbidden();
+        $this->actingAs($dev)->patch("/projects/CRM/ticket/CRM-{$task->number}", ['status' => 'in_progress'])->assertRedirect();
+        $this->actingAs($dev)->patch("/projects/CRM/ticket/CRM-{$story->number}", ['status' => 'done'])->assertForbidden();
+        $this->actingAs($dev)->post("/projects/CRM/ticket/CRM-{$story->number}/move", ['status' => 'done'])->assertForbidden();
 
         // bug được giao: chuyển được, sửa nội dung và đóng thì không
-        $this->actingAs($dev)->patch("/projects/CRM/tickets/CRM-{$bug->number}", ['status' => 'testing'])->assertRedirect();
-        $this->actingAs($dev)->patch("/projects/CRM/tickets/CRM-{$bug->number}", ['status' => 'done'])->assertForbidden();
-        $this->actingAs($dev)->patch("/projects/CRM/tickets/CRM-{$bug->number}", ['title' => 'x'])->assertForbidden();
-        $this->actingAs($qa)->patch("/projects/CRM/tickets/CRM-{$bug->number}", ['status' => 'done'])->assertRedirect();
+        $this->actingAs($dev)->patch("/projects/CRM/ticket/CRM-{$bug->number}", ['status' => 'testing'])->assertRedirect();
+        $this->actingAs($dev)->patch("/projects/CRM/ticket/CRM-{$bug->number}", ['status' => 'done'])->assertForbidden();
+        $this->actingAs($dev)->patch("/projects/CRM/ticket/CRM-{$bug->number}", ['title' => 'x'])->assertForbidden();
+        $this->actingAs($qa)->patch("/projects/CRM/ticket/CRM-{$bug->number}", ['status' => 'done'])->assertRedirect();
         $this->assertNotNull($bug->refresh()->resolved_at);
-        $this->actingAs($qa)->patch("/projects/CRM/tickets/CRM-{$bug->number}", ['status' => 'testing'])->assertRedirect();
+        $this->actingAs($qa)->patch("/projects/CRM/ticket/CRM-{$bug->number}", ['status' => 'testing'])->assertRedirect();
         $this->assertNull($bug->refresh()->resolved_at);
 
         // QA không sửa, không xoá được task của người khác; Developer xoá được việc được giao
-        $this->actingAs($qa)->patch("/projects/CRM/tickets/CRM-{$task->number}", ['title' => 'x'])->assertForbidden();
-        $this->actingAs($qa)->delete("/projects/CRM/tickets/CRM-{$task->number}")->assertForbidden();
-        $this->actingAs($qa)->delete("/projects/CRM/tickets/CRM-{$bug->number}")->assertForbidden();
-        $this->actingAs($dev)->delete("/projects/CRM/tickets/CRM-{$task->number}")->assertRedirect('/projects/CRM/tickets');
+        $this->actingAs($qa)->patch("/projects/CRM/ticket/CRM-{$task->number}", ['title' => 'x'])->assertForbidden();
+        $this->actingAs($qa)->delete("/projects/CRM/ticket/CRM-{$task->number}")->assertForbidden();
+        $this->actingAs($qa)->delete("/projects/CRM/ticket/CRM-{$bug->number}")->assertForbidden();
+        $this->actingAs($dev)->delete("/projects/CRM/ticket/CRM-{$task->number}")->assertRedirect('/projects/CRM/tickets');
 
         // người ngoài không thấy gì
         $outsider = User::factory()->create();
 
-        foreach (['', '/backlog', '/list', "/CRM-{$story->number}", '/candidates?kind=ticket'] as $page) {
-            $this->actingAs($outsider)->get("/projects/CRM/tickets{$page}")->assertForbidden();
+        foreach (['tickets', 'tickets/backlog', 'tickets/list', "ticket/CRM-{$story->number}", 'tickets/candidates?kind=ticket'] as $page) {
+            $this->actingAs($outsider)->get("/projects/CRM/{$page}")->assertForbidden();
         }
     }
 
@@ -157,26 +157,26 @@ class TicketTest extends TestCase
         $this->actingAs($this->pm);
         $order = fn () => WorkItem::orderBy('sort_order')->pluck('number')->all();
 
-        $this->post("/projects/CRM/tickets/CRM-{$c->number}/move", ['status' => 'todo', 'above' => $a->id, 'below' => $b->id])->assertSessionHasNoErrors();
+        $this->post("/projects/CRM/ticket/CRM-{$c->number}/move", ['status' => 'todo', 'above' => $a->id, 'below' => $b->id])->assertSessionHasNoErrors();
         $this->assertSame([1, 3, 2], $order());
-        $this->post("/projects/CRM/tickets/CRM-{$b->number}/move", ['status' => 'in_progress', 'below' => $a->id]);
+        $this->post("/projects/CRM/ticket/CRM-{$b->number}/move", ['status' => 'in_progress', 'below' => $a->id]);
         $this->assertSame([2, 1, 3], $order());
         $this->assertSame('in_progress', $b->refresh()->status);
 
         // chen mãi vào một chỗ: hết khoảng trống thì đánh số lại, thứ tự vẫn đúng
         for ($i = 0; $i < 25; $i++) {
             [$move, $other] = $i % 2 === 0 ? [$c, $b] : [$b, $c];
-            $this->post("/projects/CRM/tickets/CRM-{$move->number}/move", ['status' => 'todo', 'above' => $other->id, 'below' => $a->id])->assertSessionHasNoErrors();
+            $this->post("/projects/CRM/ticket/CRM-{$move->number}/move", ['status' => 'todo', 'above' => $other->id, 'below' => $a->id])->assertSessionHasNoErrors();
             $this->assertSame([$other->number, $move->number, $a->number], $order());
         }
 
         // đổi thứ tự không vào lịch sử, đổi trạng thái thì có
         $this->assertDatabaseCount('activity_log', $before = AuditLog::count());
-        $this->post("/projects/CRM/tickets/CRM-{$a->number}/move", ['status' => 'todo', 'below' => $c->id]);
+        $this->post("/projects/CRM/ticket/CRM-{$a->number}/move", ['status' => 'todo', 'below' => $c->id]);
         $this->assertDatabaseCount('activity_log', $before);
 
         $foreign = app(WorkItemService::class)->create($this->project('BK'), $this->admin(), ['type' => 'task', 'title' => 'x']);
-        $this->post("/projects/CRM/tickets/CRM-{$a->number}/move", ['status' => 'todo', 'above' => $foreign->id])->assertSessionHasErrors('above');
+        $this->post("/projects/CRM/ticket/CRM-{$a->number}/move", ['status' => 'todo', 'above' => $foreign->id])->assertSessionHasErrors('above');
     }
 
     public function test_history_shows_names_and_flags_a_changed_description()
@@ -185,7 +185,7 @@ class TicketTest extends TestCase
         $epic = $this->ticket('epic');
         $task = $this->ticket('task');
         $label = Label::create(['project_id' => $this->project->id, 'name' => 'Gấp', 'color' => 'red']);
-        $this->actingAs($this->pm)->patch("/projects/CRM/tickets/CRM-{$task->number}", ['assignee_id' => $dev->id, 'parent_id' => $epic->id, 'description' => 'Nội dung rất dài', 'labels' => [$label->id]])->assertSessionHasNoErrors();
+        $this->actingAs($this->pm)->patch("/projects/CRM/ticket/CRM-{$task->number}", ['assignee_id' => $dev->id, 'parent_id' => $epic->id, 'description' => 'Nội dung rất dài', 'labels' => [$label->id]])->assertSessionHasNoErrors();
 
         $rows = collect($this->getJson("/projects/CRM/history/work_item/{$task->id}")->assertOk()->json('data'));
         $changes = $rows->pluck('changes.attributes')->filter()->reduce(fn ($all, $one) => [...$all, ...$one], []);
@@ -206,7 +206,7 @@ class TicketTest extends TestCase
         $dev->update(['name' => 'Nguyễn An']);
         $qa->update(['name' => 'Nguyễn An Bình']);
         $task = $this->ticket('task', ['assignee_id' => $dev->id]);
-        $url = "/projects/CRM/tickets/CRM-{$task->number}/comments";
+        $url = "/projects/CRM/ticket/CRM-{$task->number}/comments";
         $kinds = fn (User $u) => $u->notifications()->get()->pluck('data.kind')->sort()->values()->all();
         $this->assertSame(['assigned'], $kinds($dev));
 
@@ -243,11 +243,11 @@ class TicketTest extends TestCase
         $dev = $this->member($this->project, ['developer']);
         $task = $this->ticket('task', ['assignee_id' => $dev->id]);
         $this->travel(1)->minutes();
-        $this->actingAs($this->pm)->patch("/projects/CRM/tickets/CRM-{$task->number}", ['status' => 'testing']);
+        $this->actingAs($this->pm)->patch("/projects/CRM/ticket/CRM-{$task->number}", ['status' => 'testing']);
 
         $data = $this->actingAs($dev)->getJson('/notifications')->assertOk()->json('data');
         $this->assertSame([2, ['status', 'assigned']], [$data['unread'], array_column($data['items'], 'kind')]);
-        $this->assertSame(['CRM-1', 'testing', '/projects/CRM/tickets/CRM-1'], [$data['items'][0]['key'], $data['items'][0]['status'], $data['items'][0]['url']]);
+        $this->assertSame(['CRM-1', 'testing', '/projects/CRM/ticket/CRM-1'], [$data['items'][0]['key'], $data['items'][0]['status'], $data['items'][0]['url']]);
         $this->get('/dashboard')->assertInertia(fn ($p) => $p->where('unread', 2));
 
         $this->postJson('/notifications/read', ['id' => $data['items'][0]['id']])->assertJsonPath('data.unread', 1);
@@ -259,7 +259,7 @@ class TicketTest extends TestCase
         // rời dự án thì không còn thấy tên ticket, cũng không nhận thêm
         DB::table('model_has_roles')->where('model_id', $dev->id)->delete();
         $this->getJson('/notifications')->assertJsonCount(0, 'data.items');
-        $this->actingAs($this->pm)->patch("/projects/CRM/tickets/CRM-{$task->number}", ['status' => 'done']);
+        $this->actingAs($this->pm)->patch("/projects/CRM/ticket/CRM-{$task->number}", ['status' => 'done']);
         $this->assertSame(0, $dev->unreadNotifications()->count());
     }
 
@@ -267,7 +267,7 @@ class TicketTest extends TestCase
     {
         Storage::fake('local');
         $task = $this->ticket();
-        $url = "/projects/CRM/tickets/CRM-{$task->number}/attachments";
+        $url = "/projects/CRM/ticket/CRM-{$task->number}/attachments";
         $this->actingAs($this->pm);
         $this->post($url, ['files' => [UploadedFile::fake()->image('man-hinh.png', 40, 30), UploadedFile::fake()->createWithContent('log.txt', 'dòng 1')]])->assertSessionHasNoErrors();
         [$image, $text] = Attachment::orderBy('id')->get()->all();
@@ -297,7 +297,7 @@ class TicketTest extends TestCase
         $this->assertSoftDeleted($image);
 
         // comment chỉ có file
-        $this->post("/projects/CRM/tickets/CRM-{$task->number}/comments", ['files' => [UploadedFile::fake()->image('a.jpg')]])->assertSessionHasNoErrors();
+        $this->post("/projects/CRM/ticket/CRM-{$task->number}/comments", ['files' => [UploadedFile::fake()->image('a.jpg')]])->assertSessionHasNoErrors();
         $this->assertSame(1, WorkItemComment::sole()->attachments()->count());
     }
 
@@ -305,22 +305,22 @@ class TicketTest extends TestCase
     {
         [$a, $b] = [$this->ticket('story'), $this->ticket('bug')];
         $this->actingAs($this->pm);
-        $this->post("/projects/CRM/tickets/CRM-{$a->number}/links", ['type' => 'blocked_by', 'target' => $b->id])->assertSessionHasNoErrors();
+        $this->post("/projects/CRM/ticket/CRM-{$a->number}/links", ['type' => 'blocked_by', 'target' => $b->id])->assertSessionHasNoErrors();
         $link = WorkItemLink::sole();
         $this->assertSame([$b->id, $a->id, 'blocks'], [$link->source_id, $link->target_id, $link->type]);
-        $this->get("/projects/CRM/tickets/CRM-{$a->number}")->assertInertia(fn ($p) => $p->where('links.0.type', 'blocked_by')->where('links.0.key', 'CRM-2'));
-        $this->get("/projects/CRM/tickets/CRM-{$b->number}")->assertInertia(fn ($p) => $p->where('links.0.type', 'blocks'));
-        $this->post("/projects/CRM/tickets/CRM-{$b->number}/links", ['type' => 'blocks', 'target' => $a->id])->assertSessionHasErrors('target');
-        $this->post("/projects/CRM/tickets/CRM-{$a->number}/links", ['type' => 'relates', 'target' => $a->id])->assertSessionHasErrors('target');
-        $this->delete("/projects/CRM/tickets/CRM-{$a->number}/links/{$link->id}")->assertRedirect();
+        $this->get("/projects/CRM/ticket/CRM-{$a->number}")->assertInertia(fn ($p) => $p->where('links.0.type', 'blocked_by')->where('links.0.key', 'CRM-2'));
+        $this->get("/projects/CRM/ticket/CRM-{$b->number}")->assertInertia(fn ($p) => $p->where('links.0.type', 'blocks'));
+        $this->post("/projects/CRM/ticket/CRM-{$b->number}/links", ['type' => 'blocks', 'target' => $a->id])->assertSessionHasErrors('target');
+        $this->post("/projects/CRM/ticket/CRM-{$a->number}/links", ['type' => 'relates', 'target' => $a->id])->assertSessionHasErrors('target');
+        $this->delete("/projects/CRM/ticket/CRM-{$a->number}/links/{$link->id}")->assertRedirect();
         $this->assertSame(0, WorkItemLink::count());
 
         // theo dõi
         $qa = $this->member($this->project, ['qa']);
-        $this->actingAs($qa)->post("/projects/CRM/tickets/CRM-{$a->number}/watch", ['watch' => true]);
-        $this->actingAs($this->pm)->patch("/projects/CRM/tickets/CRM-{$a->number}", ['status' => 'done']);
+        $this->actingAs($qa)->post("/projects/CRM/ticket/CRM-{$a->number}/watch", ['watch' => true]);
+        $this->actingAs($this->pm)->patch("/projects/CRM/ticket/CRM-{$a->number}", ['status' => 'done']);
         $this->assertSame(1, $qa->notifications()->count());
-        $this->actingAs($qa)->post("/projects/CRM/tickets/CRM-{$a->number}/watch", ['watch' => false]);
+        $this->actingAs($qa)->post("/projects/CRM/ticket/CRM-{$a->number}/watch", ['watch' => false]);
         $this->assertFalse($a->watchers()->whereKey($qa->id)->exists());
 
         // nhãn: chỉ người quản lý module
@@ -328,8 +328,8 @@ class TicketTest extends TestCase
         $this->actingAs($this->pm)->post('/projects/CRM/labels', ['name' => 'UI', 'color' => 'blue'])->assertSessionHasNoErrors();
         $this->post('/projects/CRM/labels', ['name' => 'UI', 'color' => 'red'])->assertSessionHasErrors('name');
         $label = Label::sole();
-        $this->patch("/projects/CRM/tickets/CRM-{$a->number}", ['labels' => [$label->id]])->assertSessionHasNoErrors();
-        $this->patch("/projects/CRM/tickets/CRM-{$a->number}", ['labels' => [999]])->assertSessionHasErrors('labels');
+        $this->patch("/projects/CRM/ticket/CRM-{$a->number}", ['labels' => [$label->id]])->assertSessionHasNoErrors();
+        $this->patch("/projects/CRM/ticket/CRM-{$a->number}", ['labels' => [999]])->assertSessionHasErrors('labels');
         $this->delete("/projects/CRM/labels/{$label->id}")->assertRedirect();
         $this->assertSame(0, $a->labels()->count());
 
@@ -339,12 +339,12 @@ class TicketTest extends TestCase
         $req->applyVersioned(['req_id' => 'REQ-LOGIN-01', 'title' => 'Đăng nhập đúng', 'story_id' => $a->id], 'upload');
         $case = new TestCaseModel(['project_id' => $this->project->id, 'module_id' => $module->id]);
         $case->applyVersioned(['tc_id' => 'CRM_LOGIN_TC_001', 'platform' => 'web', 'scenario' => 'Đúng mật khẩu'], 'upload');
-        $this->actingAs($qa)->post("/projects/CRM/tickets/CRM-{$a->number}/test-cases", ['test_case' => $case->id, 'attach' => true])->assertRedirect();
-        $this->get("/projects/CRM/tickets/CRM-{$a->number}")->assertInertia(fn ($p) => $p
+        $this->actingAs($qa)->post("/projects/CRM/ticket/CRM-{$a->number}/test-cases", ['test_case' => $case->id, 'attach' => true])->assertRedirect();
+        $this->get("/projects/CRM/ticket/CRM-{$a->number}")->assertInertia(fn ($p) => $p
             ->where('testing.requirements.0.key', 'REQ-LOGIN-01')->where('testing.requirements.0.test_cases', 0)
             ->where('testing.test_cases.0.key', 'CRM_LOGIN_TC_001'));
         $dev = $this->member($this->project, ['developer']);
-        $this->actingAs($dev)->post("/projects/CRM/tickets/CRM-{$a->number}/test-cases", ['test_case' => $case->id, 'attach' => false])->assertForbidden();
+        $this->actingAs($dev)->post("/projects/CRM/ticket/CRM-{$a->number}/test-cases", ['test_case' => $case->id, 'attach' => false])->assertForbidden();
         $this->getJson('/projects/CRM/tickets/candidates?kind=test_case&q=dung+mat+khau')->assertJsonPath('data.0.key', 'CRM_LOGIN_TC_001');
         $this->getJson('/projects/CRM/tickets/candidates?kind=parent')->assertJsonCount(2, 'data');
     }
@@ -355,25 +355,25 @@ class TicketTest extends TestCase
         $epic = $this->ticket('epic');
         $story = $this->ticket('story', ['parent_id' => $epic->id]);
         $sub = $this->ticket('subtask', ['parent_id' => $story->id]);
-        $this->actingAs($this->pm)->post("/projects/CRM/tickets/CRM-{$story->number}/comments", ['body' => 'Ghi chú', 'files' => [UploadedFile::fake()->image('a.png')]]);
+        $this->actingAs($this->pm)->post("/projects/CRM/ticket/CRM-{$story->number}/comments", ['body' => 'Ghi chú', 'files' => [UploadedFile::fake()->image('a.png')]]);
 
         // xoá Epic: Story vẫn còn, phục hồi Epic thì liên kết trở lại
-        $this->delete("/projects/CRM/tickets/CRM-{$epic->number}")->assertRedirect();
-        $this->get("/projects/CRM/tickets/CRM-{$story->number}")->assertInertia(fn ($p) => $p->where('ticket.parent', null));
+        $this->delete("/projects/CRM/ticket/CRM-{$epic->number}")->assertRedirect();
+        $this->get("/projects/CRM/ticket/CRM-{$story->number}")->assertInertia(fn ($p) => $p->where('ticket.parent', null));
         $this->post("/projects/CRM/trash/work_item/{$epic->id}/restore")->assertRedirect();
-        $this->get("/projects/CRM/tickets/CRM-{$story->number}")->assertInertia(fn ($p) => $p->where('ticket.parent.key', 'CRM-1'));
+        $this->get("/projects/CRM/ticket/CRM-{$story->number}")->assertInertia(fn ($p) => $p->where('ticket.parent.key', 'CRM-1'));
 
         // xoá Story: Subtask đi cùng; không phục hồi riêng Subtask được
-        $this->delete("/projects/CRM/tickets/CRM-{$story->number}");
+        $this->delete("/projects/CRM/ticket/CRM-{$story->number}");
         $this->assertSoftDeleted($sub);
-        $this->get("/projects/CRM/tickets/CRM-{$story->number}")->assertNotFound();
+        $this->get("/projects/CRM/ticket/CRM-{$story->number}")->assertNotFound();
         $this->post("/projects/CRM/trash/work_item/{$sub->id}/restore");
         $this->assertSoftDeleted($sub->refresh());
         $this->post("/projects/CRM/trash/work_item/{$story->id}/restore");
         $this->assertNotSoftDeleted($sub->refresh());
 
         // quá 30 ngày: bỏ nội dung, comment, file; giữ số ticket
-        $this->delete("/projects/CRM/tickets/CRM-{$story->number}");
+        $this->delete("/projects/CRM/ticket/CRM-{$story->number}");
         $path = Attachment::sole()->path;
         $this->travel(31)->days();
         $this->artisan('trash:purge')->assertSuccessful();
@@ -381,7 +381,7 @@ class TicketTest extends TestCase
         $this->assertSame([2, null, null], [$purged->number, $purged->title, $purged->parent_id]);
         $this->assertSame([0, 0], [WorkItemComment::withTrashed()->count(), Attachment::count()]);
         Storage::disk('local')->assertMissing($path);
-        $this->post('/projects/CRM/tickets', ['type' => 'task', 'title' => 'Mới'])->assertRedirect('/projects/CRM/tickets/CRM-4');
+        $this->post('/projects/CRM/tickets', ['type' => 'task', 'title' => 'Mới'])->assertRedirect('/projects/CRM/ticket/CRM-4');
     }
 
     public function test_labels_take_a_preset_or_any_color()

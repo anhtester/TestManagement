@@ -223,7 +223,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}`;
-    const url = `${base}/jobs/${initial.job.key}`;
+    const url = `${base}/job/${initial.job.key}`;
     const { job, stats, events, ready, failed, refresh } = useFeed(
         url,
         initial,
@@ -266,7 +266,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                         <h2 className="text-2xl font-bold break-words">
                             <Link
                                 className="text-link"
-                                href={`${base}/runs/${job.run.key}`}
+                                href={`${base}/run/${job.run.key}`}
                             >
                                 {job.run.key}
                             </Link>{' '}

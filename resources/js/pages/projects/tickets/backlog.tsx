@@ -210,7 +210,7 @@ export default function TicketBacklog({
                 ),
             });
             router.post(
-                `/projects/${project.code}/tickets/${project.code}-${rows[from].number}/move`,
+                `/projects/${project.code}/ticket/${project.code}-${rows[from].number}/move`,
                 {
                     status: rows[from].status,
                     above: sorted[to - 1]?.id ?? null,

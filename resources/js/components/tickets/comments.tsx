@@ -298,7 +298,7 @@ export default function TicketComments({
             )}
             {canComment && (
                 <CommentForm
-                    url={`/projects/${project}/tickets/${project}-${number}/comments`}
+                    url={`/projects/${project}/ticket/${project}-${number}/comments`}
                     method="post"
                     initial=""
                     members={members}

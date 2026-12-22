@@ -71,7 +71,7 @@ class SearchController extends Controller
             ];
         }
 
-        $groups['test_run'] = $this->runs(TestRun::query()->toBase(), 'R', 'runs', $projects, $visible['test_case.view'], $current, $words, $exact);
+        $groups['test_run'] = $this->runs(TestRun::query()->toBase(), 'R', 'run', $projects, $visible['test_case.view'], $current, $words, $exact);
         $groups['automation_run'] = $this->runs(AutomationRun::query()->toBase(), 'A', 'automation', $projects, $visible['test_case.view'], $current, $words, $exact);
 
         return response()->json(['data' => array_filter($groups, fn (array $group) => $group['items'] !== [])]);
@@ -104,7 +104,7 @@ class SearchController extends Controller
         foreach ($rows as $row) {
             $code = $projects[$row->project_id]->code;
             $key = "{$code}-{$row->number}";
-            $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => mb_substr((string) $row->title, 0, 300), 'project' => $code, 'url' => "/projects/{$code}/tickets/{$key}"];
+            $item = ['key' => $row->external_code === null ? $key : "{$key} · {$row->external_code}", 'title' => mb_substr((string) $row->title, 0, 300), 'project' => $code, 'url' => "/projects/{$code}/ticket/{$key}"];
 
             // gõ đúng mã thì mục đó đứng đầu; khớp ở tên đứng trước khớp ở mô tả
             if (in_array($exact, [$key, $row->external_code], true)) {

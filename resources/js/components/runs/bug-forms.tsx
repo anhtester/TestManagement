@@ -274,7 +274,7 @@ function RetestForm({
             test_result_id: resultId ?? null,
             ...(accept ? { accept_secret: true } : {}),
         }));
-        form.post(`/projects/${project}/tickets/${project}-${number}/retests`, {
+        form.post(`/projects/${project}/ticket/${project}-${number}/retests`, {
             preserveScroll: true,
             onSuccess: onDone,
         });

@@ -116,7 +116,7 @@ class TicketApiTest extends TestCase
         $this->assertSame(['A', null], [WorkItem::where('number', 1)->value('title'), WorkItem::where('number', 1)->value('assignee_id')]);
 
         // người sửa tiếp rồi thì giữ nguyên
-        $this->patch('/projects/CRM/tickets/CRM-2', ['title' => 'Người sửa']);
+        $this->patch('/projects/CRM/ticket/CRM-2', ['title' => 'Người sửa']);
         $revert($second);
         $this->assertSame([['revert_skipped'], 'Người sửa'], [$results($second), WorkItem::where('number', 2)->value('title')]);
 

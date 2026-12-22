@@ -167,7 +167,7 @@ class TicketController extends Controller
         $item = $this->tickets->create($project, $request->user(), $data, $this->mentions($request));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('tickets.toast.created', ['key' => $item->key()])]);
 
-        return $request->boolean('stay') ? back() : redirect("/projects/{$project->code}/tickets/{$item->key()}");
+        return $request->boolean('stay') ? back() : redirect("/projects/{$project->code}/ticket/{$item->key()}");
     }
 
     /** Sửa một hoặc nhiều trường; chỉ gửi trường cần sửa. Người chỉ được đổi trạng thái thì gửi mỗi status. */

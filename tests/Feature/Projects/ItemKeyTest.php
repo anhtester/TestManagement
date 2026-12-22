@@ -40,18 +40,23 @@ class ItemKeyTest extends TestCase
         $run = app(TestRunService::class)->create($this->project, $this->qa, ['name' => 'Đợt 1', 'platform' => 'web'], TestCaseModel::pluck('id')->all());
         $this->actingAs($this->qa);
 
-        $this->get('/projects/CRM/tickets/CRM-1')->assertOk()->assertInertia(fn ($p) => $p->where('ticket.key', 'CRM-1'));
-        $this->get('/projects/CRM/tickets/1?tab=x')->assertRedirect('/projects/CRM/tickets/CRM-1?tab=x')->assertStatus(301);
-        $this->get('/projects/CRM/runs/CRM-R1')->assertOk();
-        $this->get('/projects/CRM/runs/1')->assertRedirect('/projects/CRM/runs/CRM-R1');
+        $this->get('/projects/CRM/ticket/CRM-1')->assertOk()->assertInertia(fn ($p) => $p->where('ticket.key', 'CRM-1'));
+        $this->get('/projects/CRM/ticket/1?tab=x')->assertRedirect('/projects/CRM/ticket/CRM-1?tab=x')->assertStatus(301);
+        // địa chỉ cũ số nhiều vẫn mở được
+        $this->get('/projects/CRM/tickets/1')->assertRedirect('/projects/CRM/ticket/CRM-1')->assertStatus(301);
+        $this->get('/projects/CRM/tickets/CRM-1')->assertRedirect('/projects/CRM/ticket/CRM-1');
+        $this->get('/projects/CRM/jobs/CRM-J9')->assertRedirect('/projects/CRM/job/CRM-J9');
+        $this->get('/projects/CRM/run/CRM-R1')->assertOk();
+        $this->get('/projects/CRM/runs/1')->assertRedirect('/projects/CRM/run/CRM-R1');
+        $this->get('/projects/CRM/run/1')->assertRedirect('/projects/CRM/run/CRM-R1');
         // mã của loại khác hay dự án khác thì không có
-        $this->get('/projects/CRM/tickets/CRM-R1')->assertNotFound();
+        $this->get('/projects/CRM/ticket/CRM-R1')->assertNotFound();
         $this->get('/projects/CRM/tickets/BK-1')->assertNotFound();
         // thao tác gửi tới địa chỉ có mã, cũng như địa chỉ số cũ
-        $this->patch('/projects/CRM/tickets/CRM-1', ['title' => 'Việc mới'])->assertRedirect();
+        $this->patch('/projects/CRM/ticket/CRM-1', ['title' => 'Việc mới'])->assertRedirect();
         $this->assertSame('Việc mới', $ticket->refresh()->title);
-        $this->post("/projects/CRM/tickets/{$ticket->number}/watch", ['watch' => false])->assertRedirect();
-        $this->post('/projects/CRM/tickets', ['type' => 'task', 'title' => 'Hai'])->assertRedirect('/projects/CRM/tickets/CRM-2');
+        $this->post("/projects/CRM/ticket/{$ticket->number}/watch", ['watch' => false])->assertRedirect();
+        $this->post('/projects/CRM/tickets', ['type' => 'task', 'title' => 'Hai'])->assertRedirect('/projects/CRM/ticket/CRM-2');
         $this->assertSame('CRM-R1', $run->key());
     }
 
@@ -59,13 +64,13 @@ class ItemKeyTest extends TestCase
     {
         $run = app(TestRunService::class)->create($this->project, $this->qa, ['name' => 'Đợt 1', 'platform' => 'web'], TestCaseModel::pluck('id')->all());
         $result = TestResult::query()->orderBy('id')->firstOrFail();
-        $this->actingAs($this->qa)->patch("/projects/CRM/runs/CRM-R1/results/{$result->id}", ['result' => 'pass', 'duration' => 95])->assertSessionHasNoErrors();
+        $this->actingAs($this->qa)->patch("/projects/CRM/run/CRM-R1/results/{$result->id}", ['result' => 'pass', 'duration' => 95])->assertSessionHasNoErrors();
         $this->assertSame(95, $result->refresh()->duration_seconds);
         // bỏ chấm thì không còn thời gian
-        $this->patch("/projects/CRM/runs/CRM-R1/results/{$result->id}", ['result' => null])->assertSessionHasNoErrors();
+        $this->patch("/projects/CRM/run/CRM-R1/results/{$result->id}", ['result' => null])->assertSessionHasNoErrors();
         $this->assertNull($result->refresh()->duration_seconds);
-        $this->patch("/projects/CRM/runs/CRM-R1/results/{$result->id}", ['result' => 'fail', 'duration' => 30, 'actual' => 'Lỗi']);
-        $this->get('/projects/CRM/runs/CRM-R1')->assertInertia(fn ($p) => $p->where('run.duration', ['seconds' => 30, 'measured' => 1]));
+        $this->patch("/projects/CRM/run/CRM-R1/results/{$result->id}", ['result' => 'fail', 'duration' => 30, 'actual' => 'Lỗi']);
+        $this->get('/projects/CRM/run/CRM-R1')->assertInertia(fn ($p) => $p->where('run.duration', ['seconds' => 30, 'measured' => 1]));
 
         $keys = fn (string $query) => array_column($this->getJson("/projects/CRM/runs/cases?platform=web{$query}")->assertOk()->json('data'), 'key');
         $this->assertSame(['CRM_LOGIN_TC_001', 'CRM_LOGIN_TC_002'], $keys(''));

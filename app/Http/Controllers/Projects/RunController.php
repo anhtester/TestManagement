@@ -143,7 +143,7 @@ class RunController extends Controller
             $run = $this->runs->create($project, $request->user(), $data, $cases);
             Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
 
-            return redirect("/projects/{$project->code}/runs/{$run->key()}");
+            return redirect("/projects/{$project->code}/run/{$run->key()}");
         }
 
         $keys = DB::transaction(fn (): array => array_map(function (array $config) use ($project, $request, $data, $cases): string {
@@ -233,7 +233,7 @@ class RunController extends Controller
         $run = $this->runs->retest($this->find($project, $number), $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
 
-        return redirect("/projects/{$project->code}/runs/{$run->key()}");
+        return redirect("/projects/{$project->code}/run/{$run->key()}");
     }
 
     public function addCases(Request $request, Project $project, int $number): RedirectResponse
@@ -282,7 +282,7 @@ class RunController extends Controller
         $this->authorize('manageRuns', $project);
         $this->runs->removeCase($this->result($this->openRun($project, $number), $result), $request->user());
 
-        return redirect("/projects/{$project->code}/runs/{$project->code}-R{$number}");
+        return redirect("/projects/{$project->code}/run/{$project->code}-R{$number}");
     }
 
     /** Xin chỗ tải evidence; trình duyệt gửi từng khúc tới URL trả về (UploadService). */

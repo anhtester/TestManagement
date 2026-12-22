@@ -102,7 +102,7 @@ class RunnerApiTest extends TestCase
         $this->assertSame(['execute-test-cases'], Runner::sole()->workflows); // workflow lạ bị bỏ
         $this->runner('jobs/next')->assertOk()->assertJsonPath('data', null);
 
-        $this->give(['model' => 'haiku', 'options' => ['video' => 'no']])->assertRedirect('/projects/CRM/jobs/CRM-J1');
+        $this->give(['model' => 'haiku', 'options' => ['video' => 'no']])->assertRedirect('/projects/CRM/job/CRM-J1');
         $this->give()->assertSessionHasErrors('workflow'); // mỗi lần chạy một job đang làm
 
         $job = $this->runner('jobs/next')->assertOk()->json('data');
@@ -127,11 +127,11 @@ class RunnerApiTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], ['Authorization' => 'Bearer '.$job['mcp']['token']])->assertUnauthorized();
 
-        $this->actingAs($this->qa)->get('/projects/CRM/jobs/CRM-J1')->assertInertia(fn ($p) => $p->where('job.status', 'done')->where('job.can.again', true)->where('stats.untested', 1));
-        $this->getJson('/projects/CRM/jobs/CRM-J1/feed?after=1')->assertOk()->assertJsonCount(1, 'events');
+        $this->actingAs($this->qa)->get('/projects/CRM/job/CRM-J1')->assertInertia(fn ($p) => $p->where('job.status', 'done')->where('job.can.again', true)->where('stats.untested', 1));
+        $this->getJson('/projects/CRM/job/CRM-J1/feed?after=1')->assertOk()->assertJsonCount(1, 'events');
         $this->get('/projects/CRM/jobs/activity')->assertInertia(fn ($p) => $p->where('agents.0.agent', 'claude-code')->where('agents.0.written.test_result', 1)->where('batches.data.0.job', 1));
-        $this->getJson('/notifications')->assertJsonPath('data.items.0.url', '/projects/CRM/jobs/CRM-J1');
-        $this->post('/projects/CRM/jobs/CRM-J1/again')->assertRedirect('/projects/CRM/jobs/CRM-J2');
+        $this->getJson('/notifications')->assertJsonPath('data.items.0.url', '/projects/CRM/job/CRM-J1');
+        $this->post('/projects/CRM/job/CRM-J1/again')->assertRedirect('/projects/CRM/job/CRM-J2');
         $this->assertNull(AgentJob::where('number', 2)->sole()->model); // tên model runner báo về không nằm trong danh sách
     }
 
@@ -196,7 +196,7 @@ class RunnerApiTest extends TestCase
         $this->delete("/projects/CRM/jobs/runners/{$runner->id}")->assertForbidden();
 
         $this->actingAs($this->qa)->patch("/projects/CRM/jobs/runners/{$runner->id}", ['name' => 'Máy chung', 'shared' => true])->assertRedirect();
-        $this->give(user: $other)->assertRedirect('/projects/CRM/jobs/CRM-J1');
+        $this->give(user: $other)->assertRedirect('/projects/CRM/job/CRM-J1');
         $this->patch("/projects/CRM/jobs/runners/{$runner->id}", ['name' => 'Máy chung', 'shared' => false]);
 
         // thôi dùng chung trước khi job chạy: không chạy hộ người khác nữa
@@ -206,7 +206,7 @@ class RunnerApiTest extends TestCase
 
         // dự án khác không thấy job và runner của dự án này
         $this->project('BK');
-        $this->actingAs($this->admin())->get('/projects/BK/jobs/BK-J1')->assertNotFound();
+        $this->actingAs($this->admin())->get('/projects/BK/job/BK-J1')->assertNotFound();
         $this->delete("/projects/BK/jobs/runners/{$runner->id}")->assertNotFound();
     }
 
@@ -214,13 +214,13 @@ class RunnerApiTest extends TestCase
     {
         $this->hello();
         $this->give();
-        $this->post('/projects/CRM/jobs/CRM-J1/cancel')->assertRedirect(); // còn trong hàng đợi: dừng ngay
+        $this->post('/projects/CRM/job/CRM-J1/cancel')->assertRedirect(); // còn trong hàng đợi: dừng ngay
         $this->assertSame('cancelled', AgentJob::sole()->status);
 
         $this->give();
         $this->runner('jobs/next');
-        $this->actingAs($this->member($this->project, ['qa']))->post('/projects/CRM/jobs/CRM-J2/cancel')->assertForbidden();
-        $this->actingAs($this->qa)->post('/projects/CRM/jobs/CRM-J2/cancel');
+        $this->actingAs($this->member($this->project, ['qa']))->post('/projects/CRM/job/CRM-J2/cancel')->assertForbidden();
+        $this->actingAs($this->qa)->post('/projects/CRM/job/CRM-J2/cancel');
         $this->assertSame('running', AgentJob::where('number', 2)->sole()->status); // chờ runner dừng agent
         $this->runner('jobs/2/events', ['events' => []])->assertJsonPath('data.stop', true);
         $this->runner('jobs/2/finish', ['status' => 'failed', 'error' => 'agent_error'])->assertJsonPath('data.status', 'cancelled');
@@ -267,7 +267,7 @@ class RunnerApiTest extends TestCase
     {
         $this->hello();
         $this->give();
-        $this->post('/projects/CRM/runs/CRM-R1/status', ['status' => 'done']);
+        $this->post('/projects/CRM/run/CRM-R1/status', ['status' => 'done']);
         $this->runner('jobs/next')->assertJsonPath('data', null);
         $this->assertSame(['run_closed', 'job_failed'], [AgentJob::sole()->error, $this->qa->notifications()->sole()->data['kind']]);
         $this->assertSame('done', TestRun::sole()->status);
@@ -282,7 +282,7 @@ class RunnerApiTest extends TestCase
         $this->hello($new)->assertOk();
         $this->give();
         $this->runner('jobs/next', token: $new);
-        $this->post('/projects/CRM/jobs/CRM-J1/cancel');
+        $this->post('/projects/CRM/job/CRM-J1/cancel');
 
         $pm = $this->member($this->project, ['project_manager']);
         $rows = $this->actingAs($pm)->get('/projects/CRM/audit?log=runner')->viewData('page')['props']['logs']['data'];

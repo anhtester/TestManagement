@@ -367,7 +367,7 @@ export default function MilestoneShow({
                                     </span>
                                     <Link
                                         className="text-link"
-                                        href={`${root}/runs/${r.key}`}
+                                        href={`${root}/run/${r.key}`}
                                     >
                                         {r.name}
                                     </Link>

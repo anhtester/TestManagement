@@ -79,7 +79,7 @@ export default function RunIndex({
                     </span>
                     <Link
                         className="text-link mt-1 block"
-                        href={`${base}/${run.key}`}
+                        href={`/projects/${project.code}/run/${run.key}`}
                     >
                         {run.name}
                     </Link>

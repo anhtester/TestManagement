@@ -104,7 +104,7 @@ export default function ChangeRequestShow({
                             {change.ticket && (
                                 <Link
                                     className="text-link"
-                                    href={`${root}/tickets/${change.ticket.key}`}
+                                    href={`${root}/ticket/${change.ticket.key}`}
                                 >
                                     {change.ticket.key} · {change.ticket.title}
                                 </Link>

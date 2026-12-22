@@ -217,7 +217,7 @@ export default function TicketBoard({
               };
 
         router.post(
-            `/projects/${project.code}/tickets/${project.code}-${card.number}/move`,
+            `/projects/${project.code}/ticket/${project.code}-${card.number}/move`,
             { status: target, ...place },
             {
                 preserveScroll: true,

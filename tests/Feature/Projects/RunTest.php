@@ -63,16 +63,16 @@ class RunTest extends TestCase
     {
         $tester = $this->member($this->project, ['qa']);
         $ids = [$this->cases[0]->id, $this->cases[1]->id];
-        $this->actingAs($this->qa)->post('/projects/CRM/runs', ['name' => 'Smoke', 'platform' => 'web', 'test_cases' => $ids, 'assignee_id' => $tester->id])->assertRedirect('/projects/CRM/runs/CRM-R1');
+        $this->actingAs($this->qa)->post('/projects/CRM/runs', ['name' => 'Smoke', 'platform' => 'web', 'test_cases' => $ids, 'assignee_id' => $tester->id])->assertRedirect('/projects/CRM/run/CRM-R1');
         $this->assertSame([2, 2], [TestResult::count(), TestResult::where('assignee_id', $tester->id)->count()]);
         $this->assertSame(['run_assigned', 2], [$tester->notifications()->sole()->data['kind'], $tester->notifications()->sole()->data['count']]);
-        $this->actingAs($tester)->getJson('/notifications')->assertJsonPath('data.items.0.url', '/projects/CRM/runs/CRM-R1');
+        $this->actingAs($tester)->getJson('/notifications')->assertJsonPath('data.items.0.url', '/projects/CRM/run/CRM-R1');
 
         // khác nền tảng, hoặc của dự án khác: không nhận
         $this->actingAs($this->qa)->post('/projects/CRM/runs', ['name' => 'x', 'platform' => 'web', 'test_cases' => [$this->cases[3]->id]])->assertSessionHasErrors('test_cases');
-        $this->post('/projects/CRM/runs', ['name' => 'x', 'platform' => 'web', 'test_cases' => $ids])->assertRedirect('/projects/CRM/runs/CRM-R2');
+        $this->post('/projects/CRM/runs', ['name' => 'x', 'platform' => 'web', 'test_cases' => $ids])->assertRedirect('/projects/CRM/run/CRM-R2');
 
-        $this->post('/projects/CRM/runs/CRM-R2/cases', ['test_cases' => [$this->cases[2]->id, $ids[0]]])->assertSessionHasNoErrors();
+        $this->post('/projects/CRM/run/CRM-R2/cases', ['test_cases' => [$this->cases[2]->id, $ids[0]]])->assertSessionHasNoErrors();
         $this->assertSame(3, TestRun::where('number', 2)->sole()->results()->count()); // có rồi thì không thêm trùng
         $this->getJson('/projects/CRM/runs/cases?platform=web&exclude='.TestRun::where('number', 1)->value('id'))->assertJsonPath('data.0.key', 'CRM_LOGIN_TC_003')->assertJsonCount(1, 'data');
     }
@@ -86,11 +86,11 @@ class RunTest extends TestCase
 
         $this->actingAs($outsider)->get('/projects/CRM/runs')->assertForbidden();
         $this->actingAs($dev)->get('/projects/CRM/runs')->assertOk();
-        $this->get('/projects/CRM/runs/CRM-R1?open=CRM_LOGIN_TC_001')->assertOk();
+        $this->get('/projects/CRM/run/CRM-R1?open=CRM_LOGIN_TC_001')->assertOk();
         $this->get('/projects/CRM/runs/new')->assertForbidden();
 
         foreach ([['patch', "results/{$result->id}", ['result' => 'pass']], ['post', 'status', ['status' => 'done']], ['post', 'retest', []], ['post', "results/{$result->id}/evidence", ['name' => 'a.png', 'size' => 1]], ['delete', '', []]] as [$method, $path, $data]) {
-            $this->{$method}(rtrim("/projects/CRM/runs/CRM-R1/{$path}", '/'), $data)->assertForbidden();
+            $this->{$method}(rtrim("/projects/CRM/run/CRM-R1/{$path}", '/'), $data)->assertForbidden();
         }
 
         $this->assertNull($result->refresh()->result);
@@ -100,7 +100,7 @@ class RunTest extends TestCase
     {
         $run = $this->newRun();
         $result = $this->resultOf($run, 0);
-        $url = "/projects/CRM/runs/CRM-R1/results/{$result->id}";
+        $url = "/projects/CRM/run/CRM-R1/results/{$result->id}";
         $this->actingAs($this->qa)->patch($url, ['result' => 'fail', 'failed_step' => '2', 'actual' => 'Trang trắng', 'step_results' => ['1' => 'pass', '2' => 'fail']])->assertSessionHasNoErrors();
         $result->refresh();
         $this->assertSame(['fail', '2', $this->qa->id, 1], [$result->result->value, $result->failed_step, $result->executed_by, $result->test_case_version]);
@@ -118,9 +118,9 @@ class RunTest extends TestCase
         $this->patch($url, ['result' => 'fail', 'note' => 'AKIAABCDEFGHIJKLMNOP'])->assertSessionHasErrors('note');
         $this->delete($url)->assertSessionHasErrors('result'); // đã chấm thì không bỏ ra được
 
-        $this->post('/projects/CRM/runs/CRM-R1/status', ['status' => 'done'])->assertSessionHasNoErrors();
+        $this->post('/projects/CRM/run/CRM-R1/status', ['status' => 'done'])->assertSessionHasNoErrors();
         $this->patch($url, ['result' => 'fail'])->assertStatus(409);
-        $this->post('/projects/CRM/runs/CRM-R1/status', ['status' => 'open']);
+        $this->post('/projects/CRM/run/CRM-R1/status', ['status' => 'open']);
         $this->patch($url, ['result' => null])->assertSessionHasNoErrors();
         $this->assertSame([null, null], [$result->refresh()->result, $result->executed_at]);
     }
@@ -128,13 +128,13 @@ class RunTest extends TestCase
     public function test_retest_run_takes_failed_and_blocked_cases()
     {
         $run = $this->newRun();
-        $this->actingAs($this->qa)->post('/projects/CRM/runs/CRM-R1/retest')->assertSessionHasErrors('run');
+        $this->actingAs($this->qa)->post('/projects/CRM/run/CRM-R1/retest')->assertSessionHasErrors('run');
 
         foreach (['fail', 'blocked', 'pass'] as $i => $outcome) {
             app(TestRunService::class)->record($this->resultOf($run, $i), $this->qa, ['result' => $outcome]);
         }
 
-        $this->post('/projects/CRM/runs/CRM-R1/retest')->assertRedirect('/projects/CRM/runs/CRM-R2');
+        $this->post('/projects/CRM/run/CRM-R1/retest')->assertRedirect('/projects/CRM/run/CRM-R2');
         $again = TestRun::where('number', 2)->sole();
         $this->assertSame([$run->id, 'https://example.test'], [$again->retest_of_id, $again->environment]);
         $this->assertEqualsCanonicalizing([$this->cases[0]->id, $this->cases[1]->id], $again->results()->pluck('test_case_id')->all());
@@ -144,7 +144,7 @@ class RunTest extends TestCase
     {
         $run = $this->newRun();
         $result = $this->resultOf($run, 0);
-        $start = fn (string $name, int $size) => $this->actingAs($this->qa)->postJson("/projects/CRM/runs/CRM-R1/results/{$result->id}/evidence", ['name' => $name, 'size' => $size]);
+        $start = fn (string $name, int $size) => $this->actingAs($this->qa)->postJson("/projects/CRM/run/CRM-R1/results/{$result->id}/evidence", ['name' => $name, 'size' => $size]);
         $put = fn (string $url, string $body) => $this->call('PUT', $url, server: ['HTTP_ACCEPT' => 'application/json'], content: $body);
         $image = UploadedFile::fake()->image('a.png', 60, 40);
         $png = (string) file_get_contents($image->getRealPath());
@@ -170,7 +170,7 @@ class RunTest extends TestCase
         $this->assertSame([1, 0, []], [Attachment::count(), PendingUpload::count(), Storage::disk('local')->files('incoming')]);
 
         // lần chạy vào thùng rác thì evidence cũng đóng lại; phục hồi là mở được
-        $this->delete('/projects/CRM/runs/CRM-R1');
+        $this->delete('/projects/CRM/run/CRM-R1');
         $this->get($file->url($this->project))->assertNotFound();
         $this->post("/projects/CRM/trash/test_run/{$run->id}/restore")->assertRedirect();
         $this->get($file->url($this->project))->assertOk();
@@ -193,13 +193,13 @@ class RunTest extends TestCase
         ])->assertSessionHasNoErrors();
         $bug = WorkItem::sole();
         $this->assertSame([$this->cases[0]->id, $run->id, 'major', $this->cases[0]->module_id], [$bug->bug->test_case_id, $bug->bug->test_run_id, $bug->bug->severity->value, $bug->module_id]);
-        $this->get('/projects/CRM/runs/CRM-R1?open=CRM_LOGIN_TC_001')->assertInertia(fn ($p) => $p->where('item.bugs.0.key', 'CRM-1')->where('item.bugs.0.from_here', true));
-        $this->get('/projects/CRM/tickets/CRM-1')->assertInertia(fn ($p) => $p->where('bug.test_case.key', 'CRM_LOGIN_TC_001')->where('bug.run.key', 'CRM-R1'));
+        $this->get('/projects/CRM/run/CRM-R1?open=CRM_LOGIN_TC_001')->assertInertia(fn ($p) => $p->where('item.bugs.0.key', 'CRM-1')->where('item.bugs.0.from_here', true));
+        $this->get('/projects/CRM/ticket/CRM-1')->assertInertia(fn ($p) => $p->where('bug.test_case.key', 'CRM_LOGIN_TC_001')->where('bug.run.key', 'CRM-R1'));
 
         // kết quả của dự án khác không gắn vào được
-        $this->patch('/projects/CRM/tickets/CRM-1', ['test_result_id' => 999])->assertSessionHasErrors('test_result_id');
+        $this->patch('/projects/CRM/ticket/CRM-1', ['test_result_id' => 999])->assertSessionHasErrors('test_result_id');
 
-        $retest = fn (string $outcome) => $this->post('/projects/CRM/tickets/CRM-1/retests', ['result' => $outcome, 'build' => '1.2']);
+        $retest = fn (string $outcome) => $this->post('/projects/CRM/ticket/CRM-1/retests', ['result' => $outcome, 'build' => '1.2']);
         $retest('fixed')->assertSessionHasNoErrors();
         $this->assertSame(['done', 'fixed'], [$bug->refresh()->status, $bug->bug->resolution->value]);
         $retest('not_fixed');
@@ -211,9 +211,9 @@ class RunTest extends TestCase
         // Developer được giao bug: ghi được kết luận, không retest, không sửa mức ảnh hưởng
         $dev = $this->member($this->project, ['developer']);
         $bug->update(['assignee_id' => $dev->id]);
-        $this->actingAs($dev)->post('/projects/CRM/tickets/CRM-1/retests', ['result' => 'fixed'])->assertForbidden();
-        $this->patch('/projects/CRM/tickets/CRM-1', ['severity' => 'trivial'])->assertForbidden();
-        $this->patch('/projects/CRM/tickets/CRM-1', ['resolution' => 'cannot_reproduce'])->assertSessionHasNoErrors();
+        $this->actingAs($dev)->post('/projects/CRM/ticket/CRM-1/retests', ['result' => 'fixed'])->assertForbidden();
+        $this->patch('/projects/CRM/ticket/CRM-1', ['severity' => 'trivial'])->assertForbidden();
+        $this->patch('/projects/CRM/ticket/CRM-1', ['resolution' => 'cannot_reproduce'])->assertSessionHasNoErrors();
         $this->assertSame('cannot_reproduce', $bug->bug()->sole()->resolution->value);
     }
 

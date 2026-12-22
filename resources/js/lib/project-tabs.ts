@@ -32,8 +32,23 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { ProjectAbilities } from '@/types/project';
 
-/** label là khoá dịch */
-export type ProjectPage = { href: string; label: string; icon: LucideIcon };
+/** label là khoá dịch. also: trang một mục nằm ngoài href (danh sách /tickets, một ticket /ticket/CRM-29) */
+export type ProjectPage = {
+    href: string;
+    label: string;
+    icon: LucideIcon;
+    also?: string[];
+};
+
+/** Mục đang mở: ở chính trang đó, trang con, hay trang một mục của nó */
+export function isPageActive(
+    page: ProjectPage,
+    isCurrentOrParentUrl: (href: string) => boolean,
+): boolean {
+    return [page.href, ...(page.also ?? [])].some((href) =>
+        isCurrentOrParentUrl(href),
+    );
+}
 
 /** Các tab của một dự án mà người dùng mở được */
 export function projectTabs(
@@ -41,8 +56,23 @@ export function projectTabs(
     can: ProjectAbilities,
 ): ProjectPage[] {
     const base = `/projects/${code}`;
+    // trang một mục dùng số ít (/ticket/CRM-29, /run/CRM-R4, /job/CRM-J5)
+    const single: Record<string, string> = {
+        '/tickets': '/ticket',
+        '/runs': '/run',
+        '/jobs': '/job',
+    };
     const tab = (path: string, label: string, icon: LucideIcon, show = true) =>
-        show ? [{ href: base + path, label, icon }] : [];
+        show
+            ? [
+                  {
+                      href: base + path,
+                      label,
+                      icon,
+                      also: single[path] ? [base + single[path]] : undefined,
+                  },
+              ]
+            : [];
 
     return [
         ...tab('', 'projects.tab.overview', LayoutGrid),
