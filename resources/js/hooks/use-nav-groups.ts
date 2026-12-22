@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import {
     BellRing,
+    Eraser,
     BookOpen,
     DatabaseBackup,
     FolderKanban,
@@ -50,6 +51,7 @@ const adminGroup: NavGroup = {
         { title: 'nav.roles', href: '/admin/roles', icon: ShieldCheck },
         { title: 'nav.audit', href: '/admin/audit', icon: History },
         { title: 'nav.backups', href: '/admin/backups', icon: DatabaseBackup },
+        { title: 'nav.cleanup', href: '/admin/cleanup', icon: Eraser },
         {
             title: 'nav.notify_channels',
             href: '/admin/notifications',

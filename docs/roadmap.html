@@ -320,7 +320,21 @@ const ITEMS=[
 {p:7,g:3,s:'done',d:'22-12-2026',n:'tm sync pull kéo bản sửa, mục tạo, mục xoá trên web về đúng dòng của file Markdown, chỉ thay ô đổi; dòng sửa ở cả hai bên báo xung đột, --theirs lấy bản web; kéo xong đẩy lại không còn là xung đột. Thử thật: sửa trên giao diện web rồi kéo về bản sao repo skills, đúng một ô đổi',t:'Sửa test case trên web, tm sync pull, phát hiện xung đột'},
 {p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng hỏi 22-12-2026: MCP đã đủ action cho AI chưa. Rà theo quy trình của repo skills, REST và ma trận quyền: thêm 8 công cụ (36 tổng). Bộ test, mốc release ghi theo lô, hoàn tác được; checklist, impact report, bug đi qua tm_push_files cùng bộ đọc màn Nhập. Cố ý không có: job runner (REST), duyệt / hoàn tác / phục hồi, token, go / no-go, upload automation (CI qua REST). Đã thử thật bằng Claude Code (haiku) trên app SQLite tạm: 10 bước đều đạt',t:'MCP đủ quy trình: tm_get_suite, tm_save_suite, tm_save_milestone, tm_get_checklist, tm_get_change_request, tm_get_report, tm_get_history, tm_push_files; tm_create_run nhận suite, milestone'},
 {p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026. JSON mẫu cho mọi lệnh đọc; file OpenAPI song ngữ tải từ trang Hướng dẫn; thêm GET ticket-options (cột Kanban, thành viên, nhãn) mà trước đó chỉ MCP có. Test đối chiếu tài liệu với route và dữ liệu trả về thật',t:'Tài liệu REST API đủ để đưa cho bên khác dùng: JSON mẫu, OpenAPI'},
-{p:7,g:11,s:'done',d:'23-12-2026',n:'Người dùng chọn Scalar 23-12-2026. Tab Gọi thử API trong Hướng dẫn kết nối: tra cứu, JSON mẫu, gọi thử ngay trên trang; đóng gói trong app, tắt mọi phần gửi dữ liệu ra ngoài, token không lưu lại',t:'Trang tra cứu và gọi thử REST API (Scalar)'}
+{p:7,g:11,s:'done',d:'23-12-2026',n:'Người dùng chọn Scalar 23-12-2026. Tab Gọi thử API trong Hướng dẫn kết nối: tra cứu, JSON mẫu, gọi thử ngay trên trang; đóng gói trong app, tắt mọi phần gửi dữ liệu ra ngoài, token không lưu lại',t:'Trang tra cứu và gọi thử REST API (Scalar)'},
+{p:7,g:9,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết. Test chạy nhiều bộ dữ liệu trước đây bị gộp thành một dòng',t:'Đọc kết quả Allure đúng hơn: bộ dữ liệu, failed / broken, bước fail, đầu stack trace, link report riêng'},
+{p:7,g:9,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết. Mở trong khung cách ly; giữ 20 bản gần nhất, bản gắn mốc release giữ luôn',t:'Lưu report Allure (một file HTML) và mở ngay ở trang lần chạy'},
+{p:7,g:9,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Lần chạy automation gắn mốc release; tạo bug từ test fail'},
+{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026',t:'Trang Dọn dẹp dữ liệu cho Admin: report, hình ảnh, video, evidence, file rác'},
+{p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Lệnh tm allure push ở repo skills: gửi kết quả và report'},
+{p:7,g:3,s:'doing',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Test case đã duyệt mà đổi nội dung thì về Đang review; lưu người duyệt, ngày, phiên bản, lý do trả về'},
+{p:7,g:7,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Bug có mốc release, kết luận Không phải lỗi, nút từ chối bug do AI mở'},
+{p:7,g:2,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Điểm chưa rõ (AMB) có người trả lời, kèm thông báo'},
+{p:7,g:11,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Thông báo khi có lô chờ duyệt'},
+{p:7,g:11,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'MCP: tìm bug theo test case, xem ảnh lỗi và đính kèm'},
+{p:7,g:8,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Runner: thêm workflow retest bug và review test case'},
+{p:7,g:4,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Bộ đọc linh động: tên cột trong cấu hình, giữ cột lạ, báo bảng không nhận ra, phiên bản định dạng'},
+{p:7,g:2,s:'todo',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Kho Tài liệu theo module, nhận mọi file Markdown'},
+{p:7,g:12,s:'todo',n:'Người dùng yêu cầu 23-12-2026',t:'Skill chạy test: nhóm smoke cho các luồng chính, nhóm phụ theo từng tính năng'}
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -409,7 +423,9 @@ const LOG=[
 {d:'22-12-2026',t:'Lịch sử ghi mã test case: đổi danh sách bộ test ghi test case thêm, bỏ (tối đa 50 mã); thêm test case vào lần chạy ghi mã test case. Sửa lỗi Lịch sử của bộ test, mốc release, checklist, change request, automation chỉ Admin xem được vì đòi quyền không tồn tại.'},
 {d:'22-12-2026',t:'Lịch sử và nhật ký hoạt động đọc trạng thái theo đúng loại đối tượng: lần chạy hiện Đang chạy / Đã kết thúc (trước hiện Chờ trả lời / Done), mốc release, job của runner, việc của change request, loại checklist cũng tra đúng bộ chữ.'},
 {d:'22-12-2026',t:'Tài liệu REST API: thêm JSON mẫu cho mọi lệnh đọc, file OpenAPI (Việt / English) để nhập vào Postman, lệnh GET ticket-options trả cột Kanban, thành viên, nhãn. OpenApiTest hỏng nếu thêm route hay đổi trường mà quên tài liệu.'},
-{d:'23-12-2026',t:'Trang Gọi thử API bằng Scalar, đọc từ file OpenAPI: song ngữ, sáng / tối theo app, có tour. JSON mẫu có đủ cho cả lệnh ghi; REST API trả chữ có dấu nguyên dạng thay cho mã \\u.'}
+{d:'23-12-2026',t:'Trang Gọi thử API bằng Scalar, đọc từ file OpenAPI: song ngữ, sáng / tối theo app, có tour. JSON mẫu có đủ cho cả lệnh ghi; REST API trả chữ có dấu nguyên dạng thay cho mã \\u.'},
+{d:'23-12-2026',t:'Rà tính năng so với kế hoạch gốc; thêm 14 việc: report Allure, dọn dẹp dữ liệu, duyệt test case, bộ đọc linh động, skill chạy test'},
+{d:'23-12-2026',t:'Report Allure lưu và mở ngay trong hệ thống, kết quả tách theo bộ dữ liệu, tạo bug từ test fail; trang Dọn dẹp dữ liệu cho Admin; lệnh tm allure push'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

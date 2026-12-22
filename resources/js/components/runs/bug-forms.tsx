@@ -36,6 +36,9 @@ export type BugDraft = {
     expected: string;
     actual: string;
     test_result_id: number | null;
+    /** Bug từ kết quả automation: không có kết quả chạy tay, chỉ nối về test case */
+    test_case_id?: number | null;
+    platform?: string | null;
 };
 
 function BugForm({

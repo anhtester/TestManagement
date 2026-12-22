@@ -11,6 +11,7 @@ use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
+use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\User;
@@ -26,10 +27,10 @@ use Illuminate\Validation\Rule;
  */
 class AutomationService extends BatchWriter
 {
-    public const FIELDS = ['name', 'platform', 'branch', 'commit', 'build', 'environment', 'ci_url'];
+    public const FIELDS = ['name', 'platform', 'branch', 'commit', 'build', 'environment', 'ci_url', 'report_url'];
 
     /** Cột của một kết quả được thay khi có file sau, và trả lại khi hoàn tác */
-    private const REPLACED = ['ingest_batch_id', 'result', 'retries', 'is_flaky', 'duration_ms', 'error'];
+    private const REPLACED = ['ingest_batch_id', 'result', 'retries', 'is_flaky', 'duration_ms', 'error', 'failure_type', 'step', 'trace'];
 
     /** @return array<string, list<mixed>> */
     public static function rules(): array
@@ -44,6 +45,8 @@ class AutomationService extends BatchWriter
             'build' => ['nullable', 'string', 'max:255'],
             'environment' => ['nullable', 'string', 'max:500'],
             'ci_url' => ['nullable', 'url:http,https', 'max:500'],
+            'report_url' => ['nullable', 'url:http,https', 'max:500'],
+            'milestone' => ['nullable', 'string', 'max:120'],   // mã mốc release (slug)
         ];
     }
 
@@ -69,6 +72,7 @@ class AutomationService extends BatchWriter
         $this->allow($user->canInProject($project, 'test_run.manage'), 'test_run.manage');
         $this->clean(array_intersect_key($data, array_flip(self::FIELDS)));
         $external = ($data['run_id'] ?? '') === '' ? null : $data['run_id'];
+        $milestone = $this->milestone($project, $data['milestone'] ?? null);
 
         // khoá project trước khi tìm: hai shard gửi cùng lúc không tạo hai lần chạy
         $number = (int) DB::table('projects')->where('id', $project->id)->lockForUpdate()->value('next_automation_number');
@@ -91,14 +95,17 @@ class AutomationService extends BatchWriter
             $run = new AutomationRun([
                 ...array_intersect_key($data, array_flip(self::FIELDS)), 'name' => $data['name'] ?? $external ?? ucfirst($report->format).' · '.$local,
                 'platform' => $data['platform'] ?? $this->platform($project, $report),
-                'project_id' => $project->id, 'number' => $number, 'external_code' => $external, 'format' => $report->format,
+                'project_id' => $project->id, 'milestone_id' => $milestone, 'number' => $number, 'external_code' => $external, 'format' => $report->format,
                 // đồng hồ máy CI chạy sai: không để lần chạy nằm ở tương lai
                 'started_at' => $startedAt->isAfter(now()->addDay()) ? now() : $startedAt, 'duration_ms' => $report->durationMs, 'source' => $fromCi ? 'api' : 'web',
             ]);
             $run->forceFill(['created_by' => $user->id])->save();
         } else {
             // shard chạy song song: thời lượng là của shard lâu nhất
-            $run->fill(['duration_ms' => max($run->duration_ms, $report->durationMs), 'started_at' => $startedAt->min($run->started_at)])->saveQuietly();
+            $run->fill([
+                'duration_ms' => max($run->duration_ms, $report->durationMs), 'started_at' => $startedAt->min($run->started_at),
+                'milestone_id' => $run->milestone_id ?? $milestone, 'report_url' => $run->report_url ?? $data['report_url'] ?? null,
+            ])->saveQuietly();
         }
 
         $run->setRelation('project', $project);
@@ -116,11 +123,13 @@ class AutomationService extends BatchWriter
         $rows = [];
 
         foreach ($tests as $test) {
-            $hash = sha1(implode('|', [$test['file'], $test['title'], $test['variant'], $test['tc_key']]));
+            // mỗi bộ dữ liệu một dòng: gộp lại thì lần Pass sau che mất lần Fail trước
+            $hash = sha1(implode('|', [$test['file'], $test['title'], $test['variant'], $test['tc_key'], ...($test['dataset'] === null ? [] : [$test['dataset']])]));
             $row = [
                 'automation_run_id' => $run->id, 'ingest_batch_id' => $batch->id, 'test_hash' => $hash,
-                ...array_intersect_key($test, array_flip(['tc_key', 'title', 'file', 'variant', 'result', 'retries', 'is_flaky'])),
-                'duration_ms' => min($test['duration_ms'], 4294967295), 'error' => $test['error'] === null ? null : SecretScanner::redact($test['error']),
+                ...array_intersect_key($test, array_flip(['tc_key', 'title', 'file', 'variant', 'result', 'retries', 'is_flaky', 'failure_type'])),
+                'duration_ms' => min($test['duration_ms'], 4294967295),
+                ...array_map(fn (?string $text) => $text === null ? null : SecretScanner::redact($text), array_intersect_key($test, array_flip(['error', 'params', 'step', 'trace']))),
             ];
             $rows[$hash] = isset($rows[$hash]) ? $this->merge($rows[$hash], $row) : $row;
         }
@@ -132,7 +141,7 @@ class AutomationService extends BatchWriter
 
             foreach ($have as $hash => $old) {
                 $replaced[$old->id] = $old->only(self::REPLACED);
-                $old->update($this->merge($old->only(['result', 'retries', 'is_flaky']), $chunk[$hash]));
+                $old->update($this->merge($old->only(array_diff(self::REPLACED, ['ingest_batch_id'])), $chunk[$hash]));
             }
 
             AutomationResult::query()->insert(array_values(array_diff_key($chunk, $have->all())));
@@ -152,7 +161,21 @@ class AutomationService extends BatchWriter
     {
         $flipped = $first['result'] !== $next['result'] && ! in_array('skipped', [$first['result'], $next['result']], true);
 
-        return [...$next, 'retries' => $first['retries'] + $next['retries'] + 1, 'is_flaky' => $first['is_flaky'] || $next['is_flaky'] || $flipped];
+        // lần cuối đạt: giữ lại lỗi của lần hỏng, để biết test chập chờn vì đâu
+        $why = $next['error'] === null && $next['result'] === 'pass' ? array_intersect_key($first, array_flip(['error', 'failure_type', 'step', 'trace'])) : [];
+
+        return [...$next, ...$why, 'retries' => $first['retries'] + $next['retries'] + 1, 'is_flaky' => $first['is_flaky'] || $next['is_flaky'] || $flipped];
+    }
+
+    private function milestone(Project $project, mixed $slug): ?int
+    {
+        if ($slug === null || $slug === '') {
+            return null;
+        }
+
+        $id = Milestone::query()->where('project_id', $project->id)->where('slug', $slug)->value('id');
+
+        return $id === null ? $this->fail('automation.error.milestone', ['slug' => (string) $slug]) : (int) $id;
     }
 
     /** CI không nói nền tảng: lấy theo test case, chỉ khi mọi test cùng một nền tảng */

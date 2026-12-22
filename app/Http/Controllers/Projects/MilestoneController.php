@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Automation\AutomationStatus;
 use App\Enums\Platform;
 use App\Export\ReleaseReportMarkdown;
+use App\Models\AutomationRun;
 use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
@@ -111,8 +113,21 @@ class MilestoneController extends PlanController
                 'number' => $r->number, 'key' => "{$project->code}-R{$r->number}", 'name' => $r->name, 'status' => $r->status, 'platform' => $r->platform->value,
                 'date' => ($r->started_at ?? $r->created_at)?->toIso8601String(), 'stats' => $stats[$r->id],
             ]),
+            'automation' => $this->automation($project, $m),
             'decide' => $request->user()->can('decideRelease', $project),
         ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function automation(Project $project, Milestone $m): array
+    {
+        $runs = AutomationRun::query()->where('milestone_id', $m->id)->latest('started_at')->limit(20)->get();
+        $stats = AutomationStatus::stats(array_values(array_map(intval(...), $runs->modelKeys())));
+
+        return array_values($runs->map(fn (AutomationRun $r) => [
+            'key' => "{$project->code}-A{$r->number}", 'name' => $r->name, 'date' => $r->started_at->toIso8601String(),
+            'has_report' => $r->report_path !== null, 'stats' => $stats[$r->id],
+        ])->all());
     }
 
     /** Duyệt ngoại lệ cho một tiêu chí chưa đạt, hoặc chấm tiêu chí riêng của dự án */

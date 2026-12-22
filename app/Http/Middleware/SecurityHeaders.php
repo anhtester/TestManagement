@@ -22,7 +22,8 @@ class SecurityHeaders
         $nonce = Vite::isRunningHot() ? null : Vite::useCspNonce();
         $response = $next($request);
 
-        if ($nonce !== null && $this->isPage($response)) {
+        // phản hồi tự khai CSP (report Allure trong khung cách ly) thì giữ nguyên: CSP đó chặt hơn, không có quyền của app
+        if ($nonce !== null && $this->isPage($response) && ! $response->headers->has('Content-Security-Policy')) {
             $response->headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
                 "script-src 'self' 'nonce-{$nonce}'",

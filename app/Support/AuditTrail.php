@@ -57,7 +57,7 @@ class AuditTrail
             'created', 'updated', 'deleted', 'restored', 'result_recorded', 'evidence_added', 'evidence_removed',
             'run_assigned', 'run_cases_added', 'run_case_removed', 'exported',
         ],
-        'automation_run' => ['created', 'updated', 'deleted', 'restored'],
+        'automation_run' => ['created', 'updated', 'deleted', 'restored', 'report_added', 'report_removed'],
         'milestone' => ['created', 'updated', 'deleted', 'restored', 'criterion_waive', 'criterion_unwaive', 'criterion_met', 'criterion_not_met', 'criterion_pending', 'exported'],
         'test_suite' => ['created', 'updated', 'deleted', 'restored', 'suite_cases_changed'],
         'checklist' => ['created', 'updated', 'deleted', 'restored', 'checklist_started', 'checklist_finished', 'exported'],
@@ -74,6 +74,7 @@ class AuditTrail
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted'],
         'notify' => ['notify_settings_updated', 'notify_telegram_removed'],
         'sso' => ['sso_settings_updated', 'sso_keys_removed'],
+        'cleanup' => ['data_cleaned', 'cleanup_settings_updated'],
         'audit' => ['exported'],
     ];
 
@@ -218,8 +219,8 @@ class AuditTrail
         foreach ($logs as $log) {
             $changes[$log->id] = $log->attribute_changes === null ? null : collect($log->attribute_changes)->all();
 
-            foreach ($log->subject_type === WorkItem::class ? ['attributes', 'old'] : [] as $side) {
-                foreach (['assignee_id', 'parent_id', 'module_id'] as $field) {
+            foreach (in_array($log->subject_type, [WorkItem::class, AutomationRun::class], true) ? ['attributes', 'old'] : [] as $side) {
+                foreach (['assignee_id', 'parent_id', 'module_id', 'milestone_id'] as $field) {
                     if (is_int($value = $changes[$log->id][$side][$field] ?? null)) {
                         $places[$field][$value][] = [$log->id, $side];
                     }
@@ -232,6 +233,7 @@ class AuditTrail
             $names = match ($field) {
                 'assignee_id' => User::query()->whereKey($ids)->pluck('name', 'id')->all(),
                 'module_id' => Module::withTrashed()->whereKey($ids)->pluck('prefix', 'id')->all(),
+                'milestone_id' => Milestone::withTrashed()->whereKey($ids)->pluck('name', 'id')->all(),
                 default => WorkItem::withTrashed()->with(['project' => fn ($q) => $q->withTrashed()])->whereKey($ids)->get()
                     ->mapWithKeys(fn (WorkItem $w) => [$w->id => $w->key()])->all(),
             };

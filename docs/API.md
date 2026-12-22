@@ -254,12 +254,27 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
 ```
 
 - `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), hoặc `.zip` chứa thư mục `allure-results` hay nhiều file JUnit. Tối đa 11 MB.
-- Trường thêm, không bắt buộc: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`.
+- Trường thêm, không bắt buộc: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`, `report_url` (link report nằm ở nơi khác), `milestone` (mã mốc release, ví dụ `release-1-0`).
 - Các file cùng `run_id` gộp vào một lần chạy (`CRM-A12`), dùng khi CI chia nhiều máy. Test đã có trong lần chạy thì kết quả sau thay kết quả trước; hai kết quả khác nhau thì test bị đánh dấu không ổn định.
 - Test nối về test case bằng **TC ID**: nhãn `testId` của Allure, `properties` của JUnit, annotation, tag, hoặc TC ID ghi trong tên test. Không có TC ID thì vẫn nhận, nằm ở mục "Chưa nối test case".
 - Trả về mã lần chạy, link mở trên web và số lượng từng kết quả. File không đọc được trả `422`.
 
+- Test chạy nhiều bộ dữ liệu (parameters của Allure) thì mỗi bộ là một kết quả riêng. Lỗi lưu kèm loại (`failed` là sai kết quả, `broken` là hỏng script hay môi trường), bước hỏng và đầu stack trace.
+
 Số của automation không cộng vào kết quả chạy tay.
+
+### Report Allure
+
+Kết quả từng test đọc từ `allure-results`; còn report đầy đủ (từng bước, ảnh, video) là một file HTML, lưu cạnh lần chạy và mở ngay trên web.
+
+1. Tạo file: `allure generate --single-file allure-results -o allure-one`.
+2. `POST /projects/{mã}/automation/{mã lần chạy}/report` với `{"size": <số byte>}`, nhận `url` và `chunk`.
+3. `PUT` từng khúc tối đa `chunk` byte tới `url`, thêm `&offset=<số byte đã gửi>`. Link có hạn, không cần token.
+
+Ở máy có repo skills thì một lệnh làm đủ: `node scripts/test-management/tm.mjs allure push`. Trên CI thì chép lệnh ở **Automation → Nối CI → Allure**.
+
+- Mỗi dự án giữ report của 20 lần chạy gần nhất (Admin đổi ở **Dọn dẹp dữ liệu**). Lần chạy gắn mốc release giữ report luôn. Report bị bỏ thì kết quả vẫn còn.
+- Report chứa mọi thứ script đã in ra, kể cả mật khẩu gõ vào form. Lệnh `tm` dò giá trị bí mật trong `.env` trước khi gửi; tự gọi API thì tự kiểm tra.
 
 ## Bug
 
@@ -638,6 +653,9 @@ Danh sách ticket mặc định 100 mục mỗi trang, các danh sách khác 50.
       "build": null,
       "environment": "Staging",
       "ci_url": null,
+      "report_url": null,
+      "has_report": true,
+      "milestone": "release-1-0",
       "duration_ms": 84200,
       "source": "api",
       "key": "CRM-A12",

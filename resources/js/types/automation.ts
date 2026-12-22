@@ -18,6 +18,12 @@ export type AutomationRun = {
     build: string | null;
     environment: string | null;
     ci_url: string | null;
+    report_url: string | null;
+    report_size: number | null;
+    has_report: boolean;
+    /** Đã có report nhưng quá hạn giữ, file bị dọn */
+    report_pruned: boolean;
+    milestone: { id: number; slug: string; name: string } | null;
     duration_ms: number;
     source: 'web' | 'api';
     creator: string | null;
@@ -30,11 +36,26 @@ export type AutomationResult = {
     title: string;
     file: string | null;
     variant: string | null;
+    /** Bộ dữ liệu: "Vai trò: admin" */
+    params: string | null;
     result: AutomationOutcome;
+    /** failed: assert sai; broken: script gãy (hết giờ, không tìm thấy phần tử) */
+    failure_type: 'failed' | 'broken' | null;
     retries: number;
     is_flaky: boolean;
     duration_ms: number;
     error: string | null;
+    step: string | null;
+    trace: string | null;
+    /** Để điền sẵn khi mở bug từ test hỏng */
+    case: {
+        id: number;
+        priority: string | null;
+        steps: string | null;
+        expected: string | null;
+    } | null;
+    /** Bug đang mở của test case này */
+    bugs: { number: number; key: string; title: string }[];
     known: boolean;
     scenario: string | null;
     deprecated: boolean;

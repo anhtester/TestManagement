@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\CleanupController;
 use App\Http\Controllers\Admin\NotificationChannelController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SsoSettingsController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\Projects\AiChatController;
 use App\Http\Controllers\Projects\AttachmentController;
 use App\Http\Controllers\Projects\AutomationController;
+use App\Http\Controllers\Projects\AutomationReportController;
 use App\Http\Controllers\Projects\ChangeRequestController;
 use App\Http\Controllers\Projects\ChecklistController;
 use App\Http\Controllers\Projects\ImportController;
@@ -207,7 +209,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('automation/cases', [AutomationController::class, 'cases'])->name('automation.cases');
         Route::get('automation/{number}', [AutomationController::class, 'show'])->where('number', ItemKey::PATTERN)->name('automation.show');
         Route::post('automation', [AutomationController::class, 'store'])->middleware('throttle:30,1')->name('automation.store');
+        Route::patch('automation/{number}', [AutomationController::class, 'update'])->where('number', ItemKey::PATTERN)->name('automation.update');
         Route::delete('automation/{number}', [AutomationController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('automation.destroy');
+        // report Allure: trang xem nhúng file HTML trong khung cách ly (AutomationReportController)
+        Route::get('automation/{number}/report', [AutomationReportController::class, 'show'])->where('number', ItemKey::PATTERN)->name('automation.report');
+        Route::get('automation/{number}/report/file', [AutomationReportController::class, 'file'])->where('number', ItemKey::PATTERN)->name('automation.report.file');
+        Route::post('automation/{number}/report', [AutomationReportController::class, 'store'])->where('number', ItemKey::PATTERN)->middleware('throttle:30,1')->name('automation.report.store');
+        Route::delete('automation/{number}/report', [AutomationReportController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('automation.report.destroy');
 
         // Chat AI: ra lệnh cho Claude Code trên GitHub Actions của repo skills (docs/AI-CHAT.md). {chat} là id hội thoại
         Route::get('chat', [AiChatController::class, 'index'])->name('chat.index');
@@ -323,6 +331,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('backups', [BackupController::class, 'store'])->middleware('throttle:6,1')->name('backups.store');
         Route::get('backups/{name}', [BackupController::class, 'download'])->name('backups.download');
         Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
+        Route::get('cleanup', [CleanupController::class, 'index'])->name('cleanup.index');
+        Route::delete('cleanup', [CleanupController::class, 'destroy'])->middleware('throttle:20,1')->name('cleanup.destroy');
+        Route::put('cleanup/settings', [CleanupController::class, 'settings'])->middleware('throttle:20,1')->name('cleanup.settings');
         Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
         Route::put('sso', [SsoSettingsController::class, 'update'])->middleware('throttle:20,1')->name('sso.update');
         Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', ['google', 'github'])->name('sso.forget');

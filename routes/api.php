@@ -58,6 +58,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('projects/{project}/runs', [RunController::class, 'store']);
         Route::post('projects/{project}/runs/{key}/results', [RunController::class, 'results']);
         Route::post('projects/{project}/automation', [AutomationController::class, 'store']);
+        Route::post('projects/{project}/automation/{key}/report', [AutomationController::class, 'report']);
         Route::post('projects/{project}/uploads', [RunController::class, 'upload']);
         Route::post('projects/{project}/files', [BatchController::class, 'files']);
         Route::post('projects/{project}/pull/ack', [PullController::class, 'ack']);

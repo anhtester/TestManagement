@@ -124,6 +124,7 @@ function show(
         granted: 'perm',
         revoked: 'perm',
         review_status: 'audit.value',
+        groups: 'audit.value',
         log: 'audit.log',
         event: 'audit.event',
     }[field];

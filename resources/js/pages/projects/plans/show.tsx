@@ -154,6 +154,7 @@ export default function MilestoneShow({
     milestone: m,
     report,
     runs,
+    automation,
     decide,
 }: {
     project: ProjectSummary;
@@ -167,6 +168,13 @@ export default function MilestoneShow({
         status: 'open' | 'done';
         platform: Platform;
         date: string | null;
+        stats: RunStats;
+    }[];
+    automation: {
+        key: string;
+        name: string;
+        date: string;
+        has_report: boolean;
         stats: RunStats;
     }[];
     decide: boolean;
@@ -368,6 +376,41 @@ export default function MilestoneShow({
                                     <Link
                                         className="text-link"
                                         href={`${root}/run/${r.key}`}
+                                    >
+                                        {r.name}
+                                    </Link>
+                                    <ResultBar stats={r.stats} />
+                                    <OutcomeLegend stats={r.stats} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+                {automation.length > 0 && (
+                    <section className="card grid gap-5">
+                        <h3>{t('plans.automation_runs')}</h3>
+                        <ul className="grid gap-5">
+                            {automation.map((r) => (
+                                <li key={r.key} className="grid gap-2">
+                                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <span className="code-chip">
+                                            {r.key}
+                                        </span>
+                                        <span className="text-[var(--muted)]">
+                                            {formatDate(r.date, locale)}
+                                        </span>
+                                        {r.has_report && (
+                                            <Link
+                                                className="text-link"
+                                                href={`${root}/automation/${r.key}/report`}
+                                            >
+                                                {t('automation.report.open')}
+                                            </Link>
+                                        )}
+                                    </span>
+                                    <Link
+                                        className="text-link"
+                                        href={`${root}/automation/${r.key}`}
                                     >
                                         {r.name}
                                     </Link>

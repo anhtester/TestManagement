@@ -167,6 +167,7 @@ export const PAGES = [
     'admin/users',
     'admin/roles',
     'admin/backups',
+    'admin/cleanup',
     'admin/notifications',
     'admin/sso',
     'settings/profile',
@@ -198,6 +199,7 @@ export const PAGES = [
     'projects/automation/index',
     'projects/automation/cases',
     'projects/automation/show',
+    'projects/automation/report',
     'projects/reports/traceability',
     'projects/reports/risk',
     'projects/reports/trends',
@@ -299,6 +301,28 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="sso-domains"]',
             title: 'tour.sso.domains_title',
             text: 'tour.sso.domains_text',
+        },
+        // Automation: report Allure của lần chạy
+        {
+            el: '[data-tour="automation-report"]',
+            title: 'tour.automation.report_title',
+            text: 'tour.automation.report_text',
+        },
+        // Quản trị → Dọn dẹp dữ liệu
+        {
+            el: '[data-tour="cleanup-filters"]',
+            title: 'tour.cleanup.filters_title',
+            text: 'tour.cleanup.filters_text',
+        },
+        {
+            el: '[data-tour="cleanup-groups"]',
+            title: 'tour.cleanup.groups_title',
+            text: 'tour.cleanup.groups_text',
+        },
+        {
+            el: '[data-tour="cleanup-keep"]',
+            title: 'tour.cleanup.keep_title',
+            text: 'tour.cleanup.keep_text',
         },
         // Cài đặt → Bảo mật: tài khoản Google / GitHub đã nối
         {

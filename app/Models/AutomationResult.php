@@ -22,8 +22,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $is_flaky
  * @property int $duration_ms
  * @property string|null $error
+ * @property string|null $params
+ * @property string|null $failure_type
+ * @property string|null $step
+ * @property string|null $trace
  */
-#[Fillable(['automation_run_id', 'ingest_batch_id', 'tc_key', 'test_hash', 'title', 'file', 'variant', 'result', 'retries', 'is_flaky', 'duration_ms', 'error'])]
+#[Fillable(['automation_run_id', 'ingest_batch_id', 'tc_key', 'test_hash', 'title', 'file', 'variant', 'params', 'result', 'failure_type', 'retries', 'is_flaky', 'duration_ms', 'error', 'step', 'trace'])]
 class AutomationResult extends Model
 {
     public $timestamps = false;

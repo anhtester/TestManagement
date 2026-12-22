@@ -1,4 +1,11 @@
-import { Bot, CalendarClock, Hand, Shuffle } from 'lucide-react';
+import {
+    Bot,
+    CalendarClock,
+    CircleX,
+    Hand,
+    Shuffle,
+    Unplug,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { OutcomeIcon } from '@/components/runs/pills';
 import { useT } from '@/lib/i18n';
@@ -29,6 +36,21 @@ export function FlakyPill() {
         <span className="pill pill-no-dot pill-orange">
             <Shuffle className="size-4 shrink-0" aria-hidden="true" />
             {t('automation.flaky')}
+        </span>
+    );
+}
+
+/** Sản phẩm sai (assert không đạt) hay script gãy: hai việc của hai người khác nhau */
+export function FailurePill({ type }: { type: 'failed' | 'broken' }) {
+    const t = useT();
+    const Icon = type === 'broken' ? Unplug : CircleX;
+
+    return (
+        <span
+            className={`pill pill-no-dot ${type === 'broken' ? 'pill-amber' : 'pill-red'}`}
+        >
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            {t(`automation.failure.${type}`)}
         </span>
     );
 }

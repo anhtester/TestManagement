@@ -9,6 +9,9 @@ return [
     // Giới hạn chung: 10 MB mỗi file (người dùng chốt 21-12-2026)
     'max_kb' => (int) env('UPLOAD_MAX_KB', 10240),
 
+    // Report Allure một file HTML của lần chạy automation (App\Automation\ReportStore): kèm ảnh, video nên lớn hơn giới hạn chung
+    'report_max_kb' => (int) env('UPLOAD_REPORT_MAX_KB', 51200),
+
     // Ảnh đại diện: 2 MB
     'avatar_max_kb' => 2048,
 

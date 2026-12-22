@@ -10,6 +10,7 @@ use App\Http\Controllers\Projects\AutomationController as Web;
 use App\Models\AutomationRun;
 use App\Models\Project;
 use App\Queries\AutomationQuery;
+use App\TestRuns\UploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -43,16 +44,32 @@ class AutomationController extends Controller
         ], 'meta' => ['replayed' => $done['replayed']]]);
     }
 
+    /** Xin link gửi report Allure một file HTML (allure generate --single-file) cho lần chạy vừa gửi */
+    public function report(Request $request, Project $project, string $key, UploadService $uploads): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->can('manageRuns', $project), 403, __('ingest.denied', ['permission' => __('perm.test_run.manage')]));
+        $data = $request->validate(['size' => ['required', 'integer', 'min:1']]);
+        $run = AutomationRun::query()->forKey($project, $key)->firstOrFail();
+        $upload = $uploads->start($project, $run, $user, 'allure-report.html', (int) $data['size']);
+
+        return response()->json(['data' => [
+            'method' => 'PUT', 'url' => url($uploads->path($upload)), 'expires_at' => $upload->expires_at->toIso8601String(), 'chunk' => (int) config('uploads.chunk_kb') * 1024,
+            'report' => url("/projects/{$project->code}/automation/{$run->setRelation('project', $project)->key()}/report"),
+        ]]);
+    }
+
     public function index(Request $request, Project $project): JsonResponse
     {
         $this->authorize('viewRuns', $project);
         [$filters, $perPage] = $this->filters($request, AutomationQuery::runRules());
-        $page = AutomationQuery::runs($project, $filters)->paginate($perPage);
+        $page = AutomationQuery::runs($project, $filters)->with('milestone')->paginate($perPage);
         $stats = AutomationStatus::stats(array_values(array_map(fn (AutomationRun $r) => $r->id, $page->items())));
 
         return response()->json([
             'data' => array_map(fn (AutomationRun $r) => [
-                ...array_diff_key(Web::runProps($r->setRelation('project', $project)), ['id' => 1, 'number' => 1, 'creator' => 1]),
+                ...array_diff_key(Web::runProps($r->setRelation('project', $project)), ['id' => 1, 'number' => 1, 'creator' => 1, 'report_size' => 1, 'report_pruned' => 1]),
+                'milestone' => $r->milestone?->slug,
                 'stats' => array_diff_key($stats[$r->id], self::NO_STATS),
             ], $page->items()),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'per_page' => $page->perPage(), 'notice' => self::NOTICE],

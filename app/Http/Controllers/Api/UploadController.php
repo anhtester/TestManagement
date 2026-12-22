@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
 use App\Models\PendingUpload;
 use App\TestRuns\UploadService;
 use Illuminate\Http\JsonResponse;
@@ -19,10 +20,10 @@ class UploadController extends Controller
         $offset = (int) ($request->validate(['offset' => ['nullable', 'integer', 'min:0']])['offset'] ?? 0);
         // người xin chỗ đã bị khoá hoặc rời dự án thì link không còn dùng được
         abort_if($upload->user->disabled_at !== null || ! ($upload->user->is_admin || $upload->user->isMemberOf($upload->project_id)), 403);
-        $attachment = $uploads->append($upload, $offset, $request->getContent(true));
+        $done = $uploads->append($upload, $offset, $request->getContent(true));
 
-        return response()->json($attachment === null
+        return response()->json($done === null
             ? ['done' => false, 'received' => $upload->refresh()->received]
-            : ['done' => true, 'received' => $upload->size, 'file' => $attachment->original_name]);
+            : ['done' => true, 'received' => $upload->size, 'file' => $done instanceof Attachment ? $done->original_name : $upload->name]);
     }
 }

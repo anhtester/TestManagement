@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Automation\ReportStore;
 use App\Models\Attachment;
 use App\Models\AutomationRun;
 use App\Models\ChangeRequest;
@@ -29,9 +30,10 @@ use Illuminate\Console\Command;
 #[Description('Xoá vĩnh viễn test case, requirement, AMB, RISK, ticket, lần chạy trong thùng rác quá 30 ngày')]
 class PurgeTrash extends Command
 {
-    public function handle(UploadService $uploads): int
+    public function handle(UploadService $uploads, ReportStore $reports): int
     {
         $uploads->prune(); // file tải lên dở đã quá hạn
+        $reports->prune(); // report Allure vượt số lần chạy được giữ
         $total = 0;
 
         foreach ([Requirement::class, TestCase::class, ModuleNote::class, TestRun::class, AutomationRun::class, WorkItem::class, Milestone::class, TestSuite::class, Checklist::class, ChangeRequest::class] as $model) {

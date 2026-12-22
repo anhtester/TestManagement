@@ -2,7 +2,9 @@
 
 namespace App\TestRuns;
 
+use App\Automation\ReportStore;
 use App\Models\Attachment;
+use App\Models\AutomationRun;
 use App\Models\PendingUpload;
 use App\Models\Project;
 use App\Models\TestResult;
@@ -26,19 +28,21 @@ class UploadService
 {
     private const TTL_HOURS = 2;
 
-    public function __construct(private AttachmentService $attachments, private TestRunService $runs) {}
+    public function __construct(private AttachmentService $attachments, private TestRunService $runs, private ReportStore $reports) {}
 
     /** Quyền kiểm ở nơi gọi. Tên và dung lượng sai thì báo ngay, khỏi tải lên rồi mới biết. */
-    public function start(Project $project, TestResult|WorkItem $target, User $user, string $name, int $size): PendingUpload
+    public function start(Project $project, TestResult|WorkItem|AutomationRun $target, User $user, string $name, int $size): PendingUpload
     {
         $name = mb_substr(basename(str_replace('\\', '/', $name)), -255);
-        $max = (int) config('uploads.max_kb');
+        // report Allure là đường riêng: lớn hơn, và là chỗ duy nhất nhận HTML (ReportStore kiểm nội dung)
+        $isReport = $target instanceof AutomationRun;
+        $max = (int) config($isReport ? 'uploads.report_max_kb' : 'uploads.max_kb');
 
         if ($size < 1 || $size > $max * 1024) {
             throw ValidationException::withMessages(['size' => __('uploads.too_large', ['max' => SafeFile::formatMb($max)])]);
         }
 
-        if (SafeFile::hasBlockedExtension($name)) {
+        if (! $isReport && SafeFile::hasBlockedExtension($name)) {
             throw ValidationException::withMessages(['name' => __('uploads.blocked')]);
         }
 
@@ -59,11 +63,11 @@ class UploadService
      *
      * @param  resource  $stream
      */
-    public function append(PendingUpload $upload, int $offset, $stream): ?Attachment
+    public function append(PendingUpload $upload, int $offset, $stream): Attachment|AutomationRun|null
     {
         try {
             // giữ khoá dòng: hai khúc tới cùng lúc không ghi chồng lên nhau
-            return DB::transaction(function () use ($upload, $offset, $stream): ?Attachment {
+            return DB::transaction(function () use ($upload, $offset, $stream): Attachment|AutomationRun|null {
                 $upload = PendingUpload::query()->lockForUpdate()->findOrFail($upload->id);
                 abort_if($offset !== $upload->received, 409, (string) $upload->received);
                 $disk = Storage::disk(config('uploads.disk'));
@@ -111,9 +115,17 @@ class UploadService
         return $old->count();
     }
 
-    private function finish(PendingUpload $upload): Attachment
+    private function finish(PendingUpload $upload): Attachment|AutomationRun
     {
         $target = $upload->attachable;
+
+        if ($target instanceof AutomationRun) {
+            $run = $this->reports->attach($target, Storage::disk(config('uploads.disk'))->path($upload->path()), $upload->user);
+            $this->discard($upload);
+
+            return $run;
+        }
+
         abort_unless($target instanceof TestResult || $target instanceof WorkItem, 404);
         $file = new UploadedFile(Storage::disk(config('uploads.disk'))->path($upload->path()), $upload->name, null, null, true);
 

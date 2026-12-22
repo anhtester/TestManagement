@@ -1,13 +1,20 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronDown, ExternalLink, Trash2 } from 'lucide-react';
+import { Bug, ChevronDown, ExternalLink, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Fact } from '@/components/asset-browser';
 import { DeprecatedPill, PlatformLabel } from '@/components/asset-pills';
-import { FlakyPill, formatDuration } from '@/components/automation/pills';
+import {
+    FailurePill,
+    FlakyPill,
+    formatDuration,
+} from '@/components/automation/pills';
+import EditRun from '@/components/automation/edit-run';
+import ReportBar from '@/components/automation/report-bar';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FilterBar from '@/components/filter-bar';
 import { HistoryDialog } from '@/components/history-list';
+import { BugDialog } from '@/components/runs/bug-forms';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import {
@@ -15,6 +22,7 @@ import {
     OutcomeLegend,
     ResultBar,
 } from '@/components/runs/pills';
+import { ticketUrl } from '@/components/tickets/ticket-card';
 import { Button } from '@/components/ui/button';
 import { useFilters } from '@/hooks/use-filters';
 import ProjectLayout from '@/layouts/project-layout';
@@ -26,8 +34,29 @@ import type {
     AutomationStats,
 } from '@/types/automation';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import type { Member } from '@/types/ticket';
+
+const plain = (html: string | null) =>
+    (html ?? '').replace(/<br\s*\/?>/gi, '\n');
 
 const SHOW = ['', 'fail', 'flaky', 'unlinked', 'skipped', 'pass'] as const;
+
+/** Mô tả kết quả thực tế của bug: bộ dữ liệu, bước hỏng, lỗi, và chỗ xem lại */
+function bugActual(
+    r: AutomationResult,
+    run: AutomationRun,
+    project: string,
+    t: ReturnType<typeof useT>,
+): string {
+    return [
+        r.params && `**${t('automation.params')}:** ${r.params}`,
+        r.step && `**${t('automation.step')}:** ${r.step}`,
+        r.error && `\`\`\`\n${r.error}\n\`\`\``,
+        `[${run.key}](/projects/${project}/automation/${run.key})`,
+    ]
+        .filter(Boolean)
+        .join('\n\n');
+}
 
 /** Một lần chạy automation: test hỏng đứng đầu, kèm thông báo lỗi và test case mà script phủ */
 export default function AutomationShow({
@@ -37,6 +66,11 @@ export default function AutomationShow({
     stats,
     results,
     filters,
+    milestones,
+    members,
+    createBug,
+    keep,
+    reportMaxMb,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -44,6 +78,11 @@ export default function AutomationShow({
     stats: AutomationStats;
     results: Paginated<AutomationResult>;
     filters: Record<'q' | 'show', string>;
+    milestones: { id: number; slug: string; name: string }[];
+    members: Member[];
+    createBug: boolean;
+    keep: number;
+    reportMaxMb: number;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -63,6 +102,7 @@ export default function AutomationShow({
         ['automation.commit', run.commit?.slice(0, 12)],
         ['runs.build', run.build],
         ['runs.environment', run.environment],
+        ['plans.milestone', run.milestone?.name],
         ['automation.run_id', run.external_code],
         ['automation.duration', formatDuration(run.duration_ms)],
         ['runs.date', formatDateTime(run.started_at, locale)],
@@ -101,6 +141,13 @@ export default function AutomationShow({
                                 itemKey={run.key}
                             />
                             {can.manageRuns && (
+                                <EditRun
+                                    project={project.code}
+                                    run={run}
+                                    milestones={milestones}
+                                />
+                            )}
+                            {can.manageRuns && (
                                 <Button
                                     variant="ghost-danger"
                                     size="sm"
@@ -129,6 +176,13 @@ export default function AutomationShow({
                         <ResultBar stats={stats} />
                         <OutcomeLegend stats={stats} />
                     </div>
+                    <ReportBar
+                        project={project.code}
+                        run={run}
+                        keep={keep}
+                        maxMb={reportMaxMb}
+                        canManage={can.manageRuns}
+                    />
                     <dl className="facts facts-roomy">
                         {facts.map(([label, value]) => (
                             <Fact key={label} label={t(label)}>
@@ -206,6 +260,12 @@ export default function AutomationShow({
                                                     {r.key}
                                                 </span>
                                             ))}
+                                        {r.result === 'fail' &&
+                                            r.failure_type && (
+                                                <FailurePill
+                                                    type={r.failure_type}
+                                                />
+                                            )}
                                         {r.is_flaky && <FlakyPill />}
                                         {r.deprecated && <DeprecatedPill />}
                                         {r.key && !r.known && (
@@ -227,11 +287,27 @@ export default function AutomationShow({
                                     <strong className="[overflow-wrap:anywhere]">
                                         {r.title}
                                     </strong>
+                                    {r.params && (
+                                        <span className="[overflow-wrap:anywhere]">
+                                            <span className="text-[var(--muted)]">
+                                                {t('automation.params')}:{' '}
+                                            </span>
+                                            {r.params}
+                                        </span>
+                                    )}
                                     {(r.file ?? r.variant) && (
                                         <span className="font-mono [overflow-wrap:anywhere] text-[var(--muted)]">
                                             {[r.file, r.variant]
                                                 .filter(Boolean)
                                                 .join(' · ')}
+                                        </span>
+                                    )}
+                                    {r.step && (
+                                        <span className="[overflow-wrap:anywhere]">
+                                            <span className="text-[var(--muted)]">
+                                                {t('automation.step')}:{' '}
+                                            </span>
+                                            {r.step}
                                         </span>
                                     )}
                                     {r.error && (
@@ -245,10 +321,88 @@ export default function AutomationShow({
                                             </summary>
                                             <div className="accordion__body">
                                                 <pre className="m-0 max-h-96 overflow-auto font-mono [overflow-wrap:anywhere] whitespace-pre-wrap">
-                                                    {r.error}
+                                                    {[r.error, r.trace]
+                                                        .filter(Boolean)
+                                                        .join('\n\n')}
                                                 </pre>
                                             </div>
                                         </details>
+                                    )}
+                                    {(r.bugs.length > 0 ||
+                                        (r.case && createBug)) && (
+                                        <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                            {r.bugs.map((bug) => (
+                                                <Link
+                                                    key={bug.key}
+                                                    className="flex min-w-0 items-center gap-2"
+                                                    href={ticketUrl(
+                                                        project.code,
+                                                        bug.number,
+                                                    )}
+                                                    title={bug.title}
+                                                >
+                                                    <Bug
+                                                        className="size-4 shrink-0 text-[var(--fail)]"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span className="code-chip">
+                                                        {bug.key}
+                                                    </span>
+                                                </Link>
+                                            ))}
+                                            {r.case && createBug && (
+                                                <BugDialog
+                                                    project={project.code}
+                                                    members={members}
+                                                    draft={{
+                                                        title: r.scenario
+                                                            ? r.scenario
+                                                            : r.title,
+                                                        priority:
+                                                            r.case.priority ??
+                                                            'medium',
+                                                        environment: [
+                                                            run.environment,
+                                                            r.variant,
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(' | '),
+                                                        build: run.build ?? '',
+                                                        steps: plain(
+                                                            r.case.steps,
+                                                        ),
+                                                        expected: plain(
+                                                            r.case.expected,
+                                                        ),
+                                                        actual: bugActual(
+                                                            r,
+                                                            run,
+                                                            project.code,
+                                                            t,
+                                                        ),
+                                                        platform: run.platform,
+                                                        test_case_id: r.case.id,
+                                                    }}
+                                                    trigger={
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            data-test="create-bug"
+                                                        >
+                                                            <Bug />
+                                                            {t('bugs.create')}
+                                                        </Button>
+                                                    }
+                                                />
+                                            )}
+                                            {r.case &&
+                                                createBug &&
+                                                r.bugs.length > 0 && (
+                                                    <span className="muted">
+                                                        {t('bugs.already_open')}
+                                                    </span>
+                                                )}
+                                        </span>
                                     )}
                                 </li>
                             ))}

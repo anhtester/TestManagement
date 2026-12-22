@@ -130,10 +130,10 @@ Ba điểm then chốt:
 | 6 | Thực thi | Test run theo nền tảng, phân công, chạy tay từng bước, PASS / FAIL / BLOCKED / SKIPPED, ảnh và video evidence, retest |
 | 7 | Bug | **Bug là ticket loại Bug** (hạng mục 13), dùng chung trạng thái, comment, Kanban. Phần riêng của bug: gắn TC + REQ + run + kết quả FAIL, severity, môi trường, bước tái hiện, expected / actual, lịch sử retest. FAIL trong test run → người xác nhận → thành ticket Bug |
 | 8 | Runner & Job | Đăng ký runner, hàng đợi job, chọn agent, theo dõi tiến độ trực tiếp, huỷ job, nhật ký chạy |
-| 9 | Automation | Nhận kết quả từ CI, trạng thái automate của từng TC, phát hiện flaky qua nhiều lần chạy |
+| 9 | Automation | Nhận kết quả từ CI, trạng thái automate của từng TC, phát hiện flaky qua nhiều lần chạy, lưu và mở report Allure (mục 4.2) |
 | 10 | Truy vết & báo cáo | Chuỗi `Epic → Story → REQ → TC → run → Bug`, RTM tính trực tiếp (6 mức của repo skills: 🔴 chưa có TC · 🟠 chỉ checklist · 🟡 thủ công · 🟣 automate một phần · ✅ đã automate · ⏭️ loại trừ), dashboard tiến độ, báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi |
 | 11 | Cổng AI | **Thành phần lõi.** REST API và MCP server nhận dữ liệu AI đẩy **tự động, liên tục**: ghi theo lô, idempotent theo TC ID / REQ ID, kết quả từng dòng, giới hạn tần suất, quét bí mật. Token theo phạm vi, token "tin cậy". **Ghi thẳng + hoàn tác theo lô**; thao tác nguy hiểm vào hàng chờ duyệt. Màn danh sách lô, nhật ký hoạt động của agent |
-| 12 | Vận hành | Trình cài đặt web cho cPanel, sao lưu, cấu hình lưu trữ, thông báo email / Telegram / Slack |
+| 12 | Vận hành | Trình cài đặt web cho cPanel, sao lưu, dọn dẹp dữ liệu (mục 4.2), cấu hình lưu trữ, thông báo email / Telegram / Slack |
 | 13 | Quản lý công việc | Ticket Epic / User Story / Task / Subtask / Bug, comment, backlog, Kanban. Chi tiết ở mục 4.1 |
 
 ### 4.1. Quản lý công việc
@@ -179,6 +179,20 @@ Ba điểm then chốt:
 | Nối Slack | Mỗi người dán Incoming Webhook của mình (`https://hooks.slack.com/…`); hệ thống gửi thử trước khi lưu |
 | Gửi | Hàng đợi `database`, cron mỗi phút chạy `queue:work --stop-when-empty` (shared hosting không có worker). Kênh lỗi chỉ ghi log, không chặn kênh khác |
 | Bảo mật | Token bot, chat id, webhook mã hoá bằng `APP_KEY`, không trả ra trình duyệt; chỉ gửi tới `api.telegram.org` và `hooks.slack.com` |
+
+### 4.2. Report Allure và dung lượng lưu trữ
+
+Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi lần chạy automation:
+
+| Phần | Lưu gì | Giữ bao lâu |
+|---|---|---|
+| Kết quả từng test | TC ID, bộ dữ liệu, kết quả, loại lỗi (`failed` sai kết quả / `broken` hỏng script), bước hỏng, đầu stack trace, thời lượng | Luôn giữ; là nguồn của báo cáo, flaky, go / no-go |
+| Report Allure | Một file HTML (`allure generate --single-file`) có đủ từng bước, ảnh, video | 20 lần chạy gần nhất mỗi dự án (Admin đổi được); lần chạy gắn mốc release giữ luôn |
+
+- **Đường vào**: nút tải lên ở trang lần chạy, `tm allure push` ở dự án automation, hoặc REST API trên CI. Report nằm ở nơi khác (GitHub Pages) thì chỉ lưu link.
+- **Mở an toàn**: report là HTML có script nên chỉ chạy trong khung cách ly (`CSP: sandbox`, không `allow-same-origin`), không đọc được cookie hay phiên đăng nhập. Tải lên thường (evidence, đính kèm) vẫn cấm HTML.
+- **Bí mật**: `tm` dò giá trị trong `.env` ở cả phần base64 của report, thấy thì dừng trước khi gửi.
+- **Dọn dẹp dữ liệu** (Quản trị, chỉ Admin): dung lượng theo nhóm (report, ảnh, video, evidence khác, đính kèm của ticket đã đóng, thùng rác, file rác, nhật ký lỗi phần mềm), lọc theo dự án và tuổi file, hỏi lại rồi **xoá hẳn**. Chỉ xoá file; dữ liệu, lịch sử, nhật ký hoạt động còn nguyên. Luôn giữ evidence của bug đang mở và đính kèm của ticket chưa đóng. Mỗi lần dọn ghi một dòng nhật ký.
 
 ## 5. Mô hình dữ liệu chính
 

@@ -10,7 +10,7 @@ use ZipArchive;
  * Đọc file kết quả của CI thành danh sách test: JUnit XML, Playwright JSON (--reporter=json), Allure (thư mục allure-results
  * nén .zip hoặc từng file *-result.json). Nhận theo nội dung, không theo tên file.
  *
- * @phpstan-type Test array{tc_key: string|null, title: string, file: string|null, variant: string|null, result: string, retries: int, is_flaky: bool, duration_ms: int, error: string|null, at: int|null}
+ * @phpstan-type Test array{tc_key: string|null, title: string, file: string|null, variant: string|null, result: string, retries: int, is_flaky: bool, duration_ms: int, error: string|null, at: int|null, params: string|null, dataset: string|null, failure_type: string|null, step: string|null, trace: string|null}
  */
 class ReportFile
 {
@@ -20,6 +20,12 @@ class ReportFile
     private const MAX_ENTRIES = 20000;
 
     public const MAX_TESTS = 20000;
+
+    /** Phần đầu của stack trace đem lưu; đọc hết thì mở report */
+    private const TRACE_LINES = 15;
+
+    /** Giá trị mặc định của các cột chỉ vài định dạng có */
+    private const EXTRA = ['params' => null, 'dataset' => null, 'failure_type' => null, 'step' => null, 'trace' => null];
 
     /** @var list<Test> */
     public array $tests = [];
@@ -152,6 +158,8 @@ class ReportFile
                 'retries' => $retried + count($case->rerunFailure) + count($case->rerunError), 'is_flaky' => $retried > 0 && $problem === null,
                 'duration_ms' => (int) round(1000 * (float) str_replace(',', '', (string) $case['time'])),
                 'error' => $problem === null ? null : trim((string) $problem['message']."\n".$problem), 'at' => $at,
+                // JUnit: <failure> là assert sai, <error> là script gãy
+                'failure_type' => $problem === null ? null : ($problem->getName() === 'error' ? 'broken' : 'failed'),
             ], [implode(' ', $properties), $name, $class]);
         }
 
@@ -192,6 +200,7 @@ class ReportFile
                 $last = $attempts === [] ? [] : $attempts[count($attempts) - 1];
                 $status = (string) ($test['status'] ?? '');
                 $failed = array_values(array_filter($attempts, fn ($a) => isset($a['error']['message'])));
+                $bad = $failed === [] || $status === 'expected' ? null : end($failed);
                 $notes = array_map(fn ($a) => ($a['type'] ?? '').' '.($a['description'] ?? ''), (array) ($test['annotations'] ?? []));
 
                 $this->add([
@@ -202,7 +211,11 @@ class ReportFile
                     },
                     'retries' => max(0, count($attempts) - 1), 'is_flaky' => $status === 'flaky',
                     'duration_ms' => (int) array_sum(array_column($attempts, 'duration')),
-                    'error' => $failed === [] || $status === 'expected' ? null : (string) end($failed)['error']['message'],
+                    'error' => $bad === null ? null : (string) $bad['error']['message'],
+                    // hết giờ, bị ngắt: script gãy, chưa chắc sản phẩm sai
+                    'failure_type' => $bad === null ? null : (in_array($bad['status'] ?? '', ['timedOut', 'interrupted'], true) ? 'broken' : 'failed'),
+                    'step' => $bad === null ? null : self::failedStep((array) ($bad['steps'] ?? []), 'title', fn (array $s): bool => isset($s['error'])),
+                    'trace' => $bad === null ? null : (string) ($bad['error']['stack'] ?? ''),
                     'at' => ($at = strtotime((string) ($last['startTime'] ?? ''))) === false ? null : $at * 1000,
                 ], [implode(' ', $notes), $this->allureMessages($attempts), implode(' ', (array) ($spec['tags'] ?? [])), (string) ($spec['title'] ?? ''), implode(' ', $path)]);
             }
@@ -251,18 +264,101 @@ class ReportFile
             }
 
             $status = (string) $r['status'];
+            $bad = in_array($status, ['failed', 'broken'], true);
+            [$project, $params, $dataset] = $this->parameters((array) ($r['parameters'] ?? []));
             $this->add([
                 'title' => (string) ($r['name'] ?? $r['fullName'] ?? ''), 'file' => (string) ($r['fullName'] ?? '') ?: ($labels['suite'][0] ?? null),
-                'variant' => $labels['browser'][0] ?? $labels['host'][0] ?? null,
+                // tên máy chỉ dùng khi không còn gì khác: mỗi lượt CI là một máy mới
+                'variant' => $labels['browser'][0] ?? $project ?? $labels['host'][0] ?? null,
                 'result' => match ($status) {
                     'passed' => 'pass', 'skipped', 'unknown' => 'skipped', default => 'fail'
                 },
                 'retries' => 0, 'is_flaky' => ($r['statusDetails']['flaky'] ?? false) === true && $status === 'passed',
                 'duration_ms' => max(0, (int) ($r['stop'] ?? 0) - (int) ($r['start'] ?? 0)),
                 'error' => $status === 'passed' ? null : ((string) ($r['statusDetails']['message'] ?? '') ?: null),
-                'at' => isset($r['start']) ? (int) $r['start'] : null,
+                'at' => isset($r['start']) ? (int) $r['start'] : null, 'params' => $params, 'dataset' => $dataset, 'failure_type' => $bad ? $status : null,
+                'step' => $bad ? self::failedStep((array) ($r['steps'] ?? []), 'name', fn (array $s): bool => in_array($s['status'] ?? '', ['failed', 'broken'], true)) : null,
+                'trace' => $bad ? (string) ($r['statusDetails']['trace'] ?? '') : null,
             ], [implode(' ', $labels['testId'] ?? []), implode(' ', $labels['tag'] ?? []), (string) ($r['name'] ?? ''), (string) ($r['fullName'] ?? '')]);
         }
+    }
+
+    /**
+     * Tham số của test: bộ dữ liệu khác nhau là test khác nhau. Tham số có cờ excluded (Retry, TC ID…) thì Allure cũng không tính
+     * vào định danh; "Project" là tên project của Playwright. Giá trị bị che (masked, hidden) chỉ dùng để phân biệt, không hiện.
+     *
+     * @param  array<mixed, mixed>  $parameters
+     * @return array{0: string|null, 1: string|null, 2: string|null} tên project, chữ hiển thị, giá trị để phân biệt
+     */
+    private function parameters(array $parameters): array
+    {
+        $project = null;
+        $shown = $all = [];
+
+        foreach ($parameters as $p) {
+            $name = trim((string) ($p['name'] ?? ''));
+            $value = is_scalar($p['value'] ?? null) ? trim((string) $p['value']) : '';
+
+            if ($name === '' || ($p['excluded'] ?? false) === true) {
+                continue;
+            }
+
+            if ($name === 'Project') {
+                $project = $value ?: null;
+
+                continue;
+            }
+
+            $all[] = [$name, $value];
+            $mode = $p['mode'] ?? 'default';
+
+            if ($mode !== 'hidden') {
+                $shown[] = $name.': '.($mode === 'masked' ? '***' : $value);
+            }
+        }
+
+        sort($all);
+
+        return [$project, $shown === [] ? null : implode(' · ', $shown), $all === [] ? null : (string) json_encode($all, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)];
+    }
+
+    /**
+     * Bước hỏng, đi theo nhánh tới bước trong cùng: "Đăng nhập › Bấm nút Login".
+     *
+     * @param  array<mixed, mixed>  $steps
+     * @param  callable(array<string, mixed>): bool  $isBad
+     */
+    private static function failedStep(array $steps, string $name, callable $isBad): ?string
+    {
+        foreach ($steps as $step) {
+            if ($isBad((array) $step)) {
+                return implode(' › ', array_filter([(string) ($step[$name] ?? ''), self::failedStep((array) ($step['steps'] ?? []), $name, $isBad)])) ?: null;
+            }
+        }
+
+        return null;
+    }
+
+    /** Bỏ mã màu của terminal, ký tự hỏng */
+    private static function plain(?string $text, int $max): ?string
+    {
+        $text = $text === null ? '' : trim(mb_scrub((string) preg_replace('/\x1B\[[0-9;]*[A-Za-z]/', '', $text)));
+
+        return $text === '' ? null : mb_substr($text, 0, $max);
+    }
+
+    /** Stack trace không kèm lại thông báo lỗi đã có ở cột error */
+    private static function trace(?string $trace, ?string $error): ?string
+    {
+        $trace = self::plain($trace, 20000);
+
+        if ($trace === null) {
+            return null;
+        }
+
+        $trace = $error !== null && str_starts_with($trace, $error) ? ltrim(mb_substr($trace, mb_strlen($error)), "\n\r") : $trace;
+
+        return self::plain(implode("\n", array_slice((array) preg_split('/\R/', $trace), 0, self::TRACE_LINES)), 3000);
     }
 
     /**
@@ -286,8 +382,11 @@ class ReportFile
         $test['title'] = mb_substr($test['title'] !== '' ? $test['title'] : $this->name, 0, 500);
         $test['file'] = $test['file'] === null ? null : mb_substr($test['file'], 0, 500);
         $test['variant'] = $test['variant'] === null ? null : mb_substr($test['variant'], 0, 100);
-        // mã màu của terminal lẫn trong thông báo lỗi
-        $test['error'] = $test['error'] === null ? null : mb_substr(mb_scrub(trim((string) preg_replace('/\x1B\[[0-9;]*[A-Za-z]/', '', $test['error']))), 0, 4000);
+        $test = [...self::EXTRA, ...$test];
+        $test['error'] = self::plain($test['error'], 4000);
+        $test['trace'] = self::trace($test['trace'], $test['error']);
+        $test['step'] = self::plain($test['step'], 500);
+        $test['params'] = self::plain($test['params'], 500);
 
         foreach ($keys ?: [null] as $key) {
             /** @var Test $row */

@@ -254,12 +254,27 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
 ```
 
 - `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), or a `.zip` of an `allure-results` folder or several JUnit files. Up to 11 MB.
-- Optional fields: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`.
+- Optional fields: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`, `report_url` (link to a report hosted elsewhere), `milestone` (release milestone slug, such as `release-1-0`).
 - Files with the same `run_id` are merged into one run (`CRM-A12`), which suits sharded CI jobs. If a test is already in the run, the later result replaces the earlier one; if they differ, the test is marked flaky.
 - Tests are linked to test cases by **TC ID**: an Allure `testId` label, JUnit `properties`, an annotation, a tag, or a TC ID in the test name. Tests without a TC ID are still accepted and listed under "Not linked".
 - The response has the run key, a link to open it, and the count of each result. An unreadable file returns `422`.
 
+- A test that runs with several data sets (Allure parameters) gives one result per data set. Failures keep their type (`failed` is a wrong result, `broken` is a script or environment problem), the failed step and the start of the stack trace.
+
 Automation numbers are never added to manual results.
+
+### Allure report
+
+Test results are read from `allure-results`. The full report (every step, image and video) is one HTML file, stored with the run and opened right on the web.
+
+1. Build the file: `allure generate --single-file allure-results -o allure-one`.
+2. `POST /projects/{code}/automation/{run key}/report` with `{"size": <bytes>}`. The response has `url` and `chunk`.
+3. `PUT` pieces of at most `chunk` bytes to `url`, adding `&offset=<bytes already sent>`. The link expires and needs no token.
+
+On a machine with the skills repo, one command does it all: `node scripts/test-management/tm.mjs allure push`. On CI, copy the commands from **Automation → Connect CI → Allure**.
+
+- Each project keeps the reports of its 20 latest runs (an Admin can change this under **Data cleanup**). Runs in a release milestone always keep theirs. Results stay when a report is dropped.
+- A report holds everything the script printed, including passwords typed into forms. The `tm` command looks for secret values from `.env` before sending; when you call the API yourself, check it yourself.
 
 ## Bugs
 
@@ -638,6 +653,9 @@ The ticket list returns 100 items per page by default, other lists 50. `code` is
       "build": null,
       "environment": "Staging",
       "ci_url": null,
+      "report_url": null,
+      "has_report": true,
+      "milestone": "release-1-0",
       "duration_ms": 84200,
       "source": "api",
       "key": "CRM-A12",

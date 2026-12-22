@@ -3059,7 +3059,10 @@
                         "total": 43,
                         "flaky": 1,
                         "unlinked": 3
-                      }
+                      },
+                      "report_url": null,
+                      "has_report": true,
+                      "milestone": "release-1-0"
                     }
                   ],
                   "meta": {
@@ -3155,6 +3158,16 @@
                     "type": "string",
                     "maxLength": 500,
                     "format": "uri"
+                  },
+                  "report_url": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "format": "uri",
+                    "description": "Link report nằm ở nơi khác"
+                  },
+                  "milestone": {
+                    "type": "string",
+                    "description": "Mã (slug) của mốc release"
                   }
                 }
               }
@@ -3223,6 +3236,125 @@
           },
           "409": {
             "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          }
+        }
+      }
+    },
+    "/projects/{project}/automation/{key}/report": {
+      "post": {
+        "tags": [
+          "Automation"
+        ],
+        "summary": "Xin link tải report Allure của một lần chạy",
+        "description": "Report là một file HTML (`allure generate --single-file`). Gửi file bằng PUT tới link nhận được, từng khúc theo `chunk`, thêm `&offset=<byte đã gửi>`.",
+        "operationId": "postAutomationReport",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/project"
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "CRM-A12"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "size"
+                ],
+                "properties": {
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Số byte của file"
+                  }
+                }
+              },
+              "example": {
+                "size": 2815004
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "method",
+                        "url",
+                        "expires_at",
+                        "chunk",
+                        "report"
+                      ],
+                      "properties": {
+                        "method": {
+                          "type": "string",
+                          "example": "PUT"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "chunk": {
+                          "type": "integer",
+                          "description": "Số byte tối đa của mỗi khúc"
+                        },
+                        "report": {
+                          "type": "string",
+                          "description": "Trang xem report sau khi tải xong"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "method": "PUT",
+                    "url": "https://tm.example.com/api/v1/uploads/01jfk3t8z6q2m4n5p6r7s8t9va?expires=1798100000&signature=…",
+                    "expires_at": "2026-12-21T09:30:00+00:00",
+                    "chunk": 1048576,
+                    "report": "https://tm.example.com/projects/CRM/automation/CRM-A12/report"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
           },
           "422": {
             "$ref": "#/components/responses/E422"
@@ -5537,7 +5669,10 @@
           "key",
           "platform",
           "started_at",
-          "stats"
+          "stats",
+          "report_url",
+          "has_report",
+          "milestone"
         ],
         "properties": {
           "external_code": {
@@ -5607,6 +5742,20 @@
           },
           "stats": {
             "$ref": "#/components/schemas/AutomationStats"
+          },
+          "report_url": {
+            "type": "string",
+            "description": "Link report nằm ở nơi khác",
+            "nullable": true
+          },
+          "has_report": {
+            "type": "boolean",
+            "description": "Có report Allure lưu trong hệ thống"
+          },
+          "milestone": {
+            "type": "string",
+            "description": "Mã (slug) của mốc release",
+            "nullable": true
           }
         }
       },

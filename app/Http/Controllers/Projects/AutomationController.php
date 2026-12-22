@@ -5,13 +5,19 @@ namespace App\Http\Controllers\Projects;
 use App\Automation\AutomationService;
 use App\Automation\AutomationStatus;
 use App\Automation\ReportFile;
+use App\Automation\ReportStore;
+use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\TestCase;
+use App\Models\WorkItem;
 use App\Queries\AutomationQuery;
+use App\WorkItems\Mentions;
+use App\WorkItems\Statuses;
+use App\WorkItems\WorkItemAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,7 +33,7 @@ class AutomationController extends Controller
     {
         $this->authorize('viewRuns', $project);
         $filters = $this->filters($request, AutomationQuery::runRules());
-        $page = AutomationQuery::runs($project, $filters)->with('creator')->paginate(self::PER_PAGE)->withQueryString();
+        $page = AutomationQuery::runs($project, $filters)->with(['creator', 'milestone'])->paginate(self::PER_PAGE)->withQueryString();
         $stats = AutomationStatus::stats(array_values(array_map(fn (AutomationRun $r) => $r->id, $page->items())));
 
         return Inertia::render('projects/automation/index', [
@@ -53,7 +59,7 @@ class AutomationController extends Controller
     public function show(Request $request, Project $project, int $number): Response
     {
         $this->authorize('viewRuns', $project);
-        $run = $this->find($project, $number)->load('creator');
+        $run = $this->find($project, $number)->load(['creator', 'milestone']);
         $filters = $this->filters($request, [
             'show' => ['nullable', Rule::in(['fail', 'flaky', 'unlinked', 'skipped', 'pass'])], 'q' => ['nullable', 'string', 'max:100'],
         ]);
@@ -67,15 +73,21 @@ class AutomationController extends Controller
             ->paginate(50)->withQueryString();
         $keys = array_values(array_filter(array_map(fn (AutomationResult $r) => $r->tc_key, $page->items())));
         $cases = TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', $keys)->get()->keyBy('tc_id');
+        $access = new WorkItemAccess($request->user(), $project);
+        $bugs = $this->openBugs($project, array_values(array_map(intval(...), $cases->modelKeys())));
 
         return Inertia::render('projects/automation/show', [
             ...$this->shared($request, $project), 'filters' => $filters, 'run' => self::runProps($run), 'stats' => AutomationStatus::stats([$run->id])[$run->id],
-            'results' => $page->through(function (AutomationResult $r) use ($cases): array {
+            'milestones' => fn () => PlanController::openMilestones($project, $run->milestone_id), 'reportMaxMb' => intdiv((int) config('uploads.report_max_kb'), 1024),
+            'members' => fn () => Mentions::options($project), 'createBug' => $access->create(WorkItemType::Bug), 'keep' => ReportStore::keep(),
+            'results' => $page->through(function (AutomationResult $r) use ($cases, $bugs): array {
                 $case = $r->tc_key === null ? null : $cases->get($r->tc_key);
 
                 return [
-                    ...$r->only(['id', 'title', 'file', 'variant', 'result', 'retries', 'is_flaky', 'duration_ms', 'error']), 'key' => $r->tc_key,
+                    ...$r->only(['id', 'title', 'file', 'variant', 'params', 'result', 'failure_type', 'retries', 'is_flaky', 'duration_ms', 'error', 'step', 'trace']), 'key' => $r->tc_key,
                     'known' => $case !== null, 'scenario' => $case?->scenario, 'deprecated' => $case !== null && $case->is_deprecated,
+                    'case' => $case === null || $r->result !== 'fail' ? null : ['id' => $case->id, 'priority' => $case->priority?->value, 'steps' => $case->steps, 'expected' => $case->expected_result],
+                    'bugs' => $case === null ? [] : $bugs[$case->id] ?? [],
                 ];
             }),
         ]);
@@ -99,6 +111,21 @@ class AutomationController extends Controller
         return redirect("/projects/{$project->code}/automation/{$done['run']->key()}");
     }
 
+    /** Gắn mốc release, link report nằm ở nơi khác */
+    public function update(Request $request, Project $project, int $number): RedirectResponse
+    {
+        $this->authorize('manageRuns', $project);
+        $run = $this->find($project, $number);
+        $data = $request->validate([
+            'milestone_id' => ['sometimes', 'nullable', 'integer', Rule::exists('milestones', 'id')->where('project_id', $project->id)->whereNull('deleted_at')],
+            'report_url' => ['sometimes', 'nullable', 'url:http,https', 'max:500'],
+        ]);
+        $run->fill($data)->forceFill(['updated_by' => $request->user()->id])->save();
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('automation.toast.saved', ['key' => $run->key()])]);
+
+        return back();
+    }
+
     public function destroy(Request $request, Project $project, int $number): RedirectResponse
     {
         $this->authorize('manageRuns', $project);
@@ -113,9 +140,31 @@ class AutomationController extends Controller
     public static function runProps(AutomationRun $r): array
     {
         return [
-            ...$r->only(['id', 'number', 'external_code', 'name', 'format', 'branch', 'commit', 'build', 'environment', 'ci_url', 'duration_ms', 'source']),
-            'key' => $r->key(), 'platform' => $r->platform?->value, 'creator' => $r->creator?->name, 'started_at' => $r->started_at->toIso8601String(),
+            ...$r->only(['id', 'number', 'external_code', 'name', 'format', 'branch', 'commit', 'build', 'environment', 'ci_url', 'report_url', 'report_size', 'duration_ms', 'source']),
+            'key' => $r->key(), 'platform' => $r->platform?->value, 'creator' => $r->creator?->name,
+            'has_report' => $r->report_path !== null, 'report_pruned' => $r->report_path === null && $r->report_pruned_at !== null,
+            'milestone' => $r->milestone === null ? null : $r->milestone->only(['id', 'slug', 'name']), 'started_at' => $r->started_at->toIso8601String(),
         ];
+    }
+
+    /**
+     * Bug đang mở của các test case, để không mở trùng.
+     *
+     * @param  list<int>  $caseIds
+     * @return array<int, list<array{number: int, key: string, title: string}>>
+     */
+    private function openBugs(Project $project, array $caseIds): array
+    {
+        $bugs = [];
+        $query = WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)
+            ->whereHas('bug', fn ($q) => $q->whereIn('test_case_id', $caseIds))->with('bug')->orderByDesc('number');
+        Statuses::whereClosed($query, false);
+
+        foreach ($query->limit(200)->get() as $bug) {
+            $bugs[(int) $bug->bug?->test_case_id][] = ['number' => $bug->number, 'key' => "{$project->code}-{$bug->number}", 'title' => $bug->title];
+        }
+
+        return $bugs;
     }
 
     private function find(Project $project, int $number): AutomationRun
