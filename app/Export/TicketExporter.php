@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Export;
+
+use App\Models\Label;
+use App\Models\Project;
+use App\Models\WorkItem;
+use App\Support\Csv;
+use Illuminate\Database\Eloquent\Builder;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
+use ZipArchive;
+
+/**
+ * Xuất ticket theo bộ lọc đang xem (người dùng yêu cầu 22-12-2026: "export ngược lại đầy đủ").
+ * - xlsx, csv: mọi loại ticket, để xem, báo cáo, đưa sang công cụ khác. Ticket làm trên web nên không nhập lại.
+ * - md: riêng Bug, mỗi bug một file BUG_*.md kèm danh mục, đúng cây docs/bugs/ của repo skills; nhập lại được.
+ */
+final class TicketExporter
+{
+    public const FORMATS = ['xlsx', 'csv', 'md'];
+
+    public const COLUMNS = [
+        'Mã', 'Loại', 'Tiêu đề', 'Trạng thái', 'Priority', 'Severity', 'Người phụ trách', 'Người báo', 'Epic / ticket cha', 'Module',
+        'Nhãn', 'Hạn', 'Test case', 'Mã bug', 'Tạo lúc', 'Cập nhật lúc', 'Xong lúc', 'Mô tả',
+    ];
+
+    public function __construct(private readonly Project $project) {}
+
+    /**
+     * @param  Builder<WorkItem>  $query  đã lọc theo quyền xem và bộ lọc
+     * @param  array<string, string>  $filters
+     */
+    public function download(Builder $query, string $format, array $filters): Response
+    {
+        $code = strtolower($this->project->code);
+        $with = ['parent', 'module', 'assignee', 'reporter', 'labels', 'bug.testCase.module', 'bug.testResult.run', 'retests.testResult.run'];
+
+        if ($format === 'md') {
+            $bugs = (clone $query)->where('type', 'bug')->with($with)->orderBy('number')->get();
+            $this->log('md', $bugs->count(), $filters);
+            $files = ['docs/bugs/README.md' => BugMarkdown::index($bugs)];
+
+            foreach ($bugs as $bug) {
+                $files[BugMarkdown::path($bug)] = BugMarkdown::render($this->project, $bug);
+            }
+
+            return $this->zip($files, "bugs_{$code}");
+        }
+
+        $items = $query->with($with)->orderBy('number')->get();
+        $this->log($format, $items->count(), $filters);
+        $rows = $items->map(fn (WorkItem $w) => $this->row($w));
+
+        return $format === 'csv'
+            ? Csv::download("tickets_{$code}.csv", self::COLUMNS, $rows->map(fn (array $r) => ExcelFile::lines($r)))
+            : response()->streamDownload(fn () => print (ExcelFile::content('Tickets', self::COLUMNS, $rows)), "tickets_{$code}.xlsx", ['Content-Type' => ExcelFile::MIME, 'Cache-Control' => 'no-store']);
+    }
+
+    /** @return list<string> */
+    private function row(WorkItem $w): array
+    {
+        $date = fn ($d) => $d?->format('d-m-Y') ?? '';
+        $time = fn ($d) => $d?->format('d-m-Y H:i') ?? '';
+
+        return [
+            $w->key(), __("tickets.type.{$w->type->value}", [], 'vi'), (string) $w->title,
+            (string) $w->statuses()->get($w->status)?->label(), (string) $w->priority?->value, (string) $w->bug?->severity?->value,
+            (string) $w->assignee?->name, (string) $w->reporter?->name, $w->parent ? $w->parent->key().' · '.$w->parent->title : '',
+            (string) $w->module?->name, $w->labels->map(fn (Label $l) => $l->name)->implode(', '), $date($w->due_date),
+            (string) $w->bug?->testCase?->tc_id, $w->type->value === 'bug' ? BugMarkdown::code($w) : '',
+            $time($w->created_at), $time($w->updated_at), $time($w->resolved_at), (string) $w->description,
+        ];
+    }
+
+    /** @param  array<string, string>  $filters */
+    private function log(string $format, int $rows, array $filters): void
+    {
+        activity('work_item')->performedOn($this->project)->event('exported')
+            ->withProperties(['format' => $format, 'rows' => $rows, 'filters' => array_filter($filters, fn ($v) => $v !== '')])->log('exported');
+    }
+
+    /** @param  array<string, string>  $files */
+    private function zip(array $files, string $name): Response
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'tm-');
+        $zip = new ZipArchive;
+
+        if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('Không tạo được file zip.');
+        }
+
+        foreach ($files as $entry => $content) {
+            $zip->addFromString($entry, $content);
+        }
+
+        $zip->close();
+
+        return (new BinaryFileResponse($path, 200, ['Content-Type' => 'application/zip', 'Cache-Control' => 'no-store']))
+            ->setContentDisposition('attachment', "{$name}.zip")->deleteFileAfterSend();
+    }
+}

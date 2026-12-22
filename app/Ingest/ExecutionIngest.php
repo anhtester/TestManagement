@@ -4,6 +4,7 @@ namespace App\Ingest;
 
 use App\Enums\Priority;
 use App\Enums\RetestResult;
+use App\Export\BugMarkdown;
 use App\Models\BugRetest;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
@@ -153,7 +154,11 @@ class ExecutionIngest
     {
         return array_map(function (array $entry) use ($statuses): array {
             $row = $this->row('work_item', $entry['key'], $entry['line'], $entry['title']);
-            $ticket = WorkItem::withTrashed()->where('project_id', $this->project->id)->where('external_code', $entry['key'])->first();
+            $ticket = WorkItem::withTrashed()->where('project_id', $this->project->id)->where('external_code', $entry['key'])->first()
+                // bug tạo trên web rồi xuất ra file: khớp theo mã ticket ghi trong file
+                ?? (($entry['ticket']['code'] ?? null) === $this->project->code
+                    ? WorkItem::withTrashed()->where('project_id', $this->project->id)->where('type', 'bug')->whereNull('external_code')->where('number', $entry['ticket']['number'])->first()
+                    : null);
             [$secret, $suspect] = $this->secret([$entry['title'], ...array_values($entry['attributes']), ...array_column($entry['retests'], 'note')]);
             $trashed = $ticket?->deleted_at !== null;
             $message = match (true) {
@@ -216,7 +221,8 @@ class ExecutionIngest
     private function updateBug(array $row, WorkItem $ticket, array $data, array $retests, bool $trashed): array
     {
         $ticket->setRelation('project', $this->project);
-        $known = $ticket->retests()->pluck('fingerprint')->filter()->all();
+        // retest ghi trên web không có dấu vân tay: tính như khi xuất ra file, để nhập lại không thành lần retest mới
+        $known = $ticket->retests()->with('testResult.run')->get()->map(BugMarkdown::fingerprint(...))->all();
         $new = array_values(array_filter($retests, fn (array $r) => ! in_array($r['fingerprint'], $known, true)));
         $data = array_intersect_key($data, array_flip(self::BUG_CONTENT));
 

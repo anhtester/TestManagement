@@ -14,7 +14,7 @@ use App\Enums\Platform;
  * @phpstan-type Entry array{type: string, key: string, line: int, title: string, story: string|null, attributes: array<string, mixed>, error: string|null, warnings: list<string>, required: list<string>}
  * @phpstan-type RunInfo array{code: string, line: int, name: string, attributes: array<string, string|null>, error: string|null, checklist?: string|null}
  * @phpstan-type ResultEntry array{key: string, line: int, title: string, attributes: array<string, string|null>, error: string|null}
- * @phpstan-type BugEntry array{key: string, line: int, title: string, tc_id: string|null, runs: list<string>, attributes: array<string, string|null>, retests: list<array<string, string|null>>, error: string|null}
+ * @phpstan-type BugEntry array{key: string, line: int, title: string, tc_id: string|null, runs: list<string>, attributes: array<string, string|null>, retests: list<array<string, string|null>>, error: string|null, ticket?: array{code: string, number: int}|null}
  * @phpstan-type Change array{line: int, module: string|null, title: string, attributes: array<string, string|null>, error: string|null}
  */
 abstract class Document

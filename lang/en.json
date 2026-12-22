@@ -2199,5 +2199,11 @@
     "trash.search": "ID, name, deleted by",
     "trash.filter_type": "Type",
     "trash.filter_by": "Deleted by",
-    "trash.none_match": "No item matches the filters."
+    "trash.none_match": "No item matches the filters.",
+    "export.tickets.xlsx": "Excel (.xlsx)",
+    "export.tickets.xlsx_help": "Every filtered ticket with all columns: status, assignee, labels, due date, description",
+    "export.tickets.csv": "CSV",
+    "export.tickets.csv_help": "Like Excel, for other tools",
+    "export.tickets.md": "Bugs as Markdown (.md)",
+    "export.tickets.md_help": "One `BUG_*.md` file per bug in the skills repo format, with an index; imports back"
 }

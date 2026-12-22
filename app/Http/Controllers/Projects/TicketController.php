@@ -8,6 +8,7 @@ use App\Enums\Resolution;
 use App\Enums\RetestResult;
 use App\Enums\Severity;
 use App\Enums\WorkItemType;
+use App\Export\TicketExporter;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\BugRetest;
@@ -40,6 +41,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /** Ticket của project (docs/PLAN.md mục 4.1): Kanban, backlog, danh sách, chi tiết. Mọi thành viên xem được. */
 class TicketController extends Controller
@@ -100,6 +102,16 @@ class TicketController extends Controller
                 return [...$page->toArray(), 'data' => collect($page->items())->map(fn (WorkItem $i) => $cards[$i->id])->all()];
             },
         ]);
+    }
+
+    /** Xuất ticket đang lọc: Excel, CSV mọi loại; Markdown là các bug ra BUG_*.md, nhập lại được */
+    public function export(Request $request, Project $project): HttpResponse
+    {
+        [$access, $filters] = $this->open($request, $project);
+        $format = $request->validate(['format' => ['required', Rule::in(TicketExporter::FORMATS)]])['format'];
+        set_time_limit(120);
+
+        return (new TicketExporter($project))->download(WorkItemQuery::filtered($project, $access->user, $filters), $format, $filters);
     }
 
     public function show(Request $request, Project $project, int $number): Response

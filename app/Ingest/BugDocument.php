@@ -44,6 +44,8 @@ class BugDocument extends TableDocument
         $this->bugs[] = [
             'key' => mb_substr($code, 0, 120), 'line' => 1, 'title' => $title,
             'tc_id' => preg_match('/[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+/', $caseLine, $m) ? $m[0] : null,
+            // file do TestManagement xuất: mã ticket để khớp bug tạo trên web (chưa có mã BUG_… lưu sẵn)
+            'ticket' => preg_match('/\b([A-Z][A-Z0-9]*)-(\d+)\b/', $info['Ticket'] ?? '', $t) ? ['code' => $t[1], 'number' => (int) $t[2]] : null,
             'runs' => $runs,
             'attributes' => [
                 'severity' => Severity::fromCell($info['Severity'] ?? '')?->value,
@@ -161,6 +163,11 @@ class BugDocument extends TableDocument
      */
     private static function description(array $info, array $sections): ?string
     {
+        // file do TestManagement xuất: mô tả viết trên web nằm nguyên ở mục này
+        if (isset($sections['Mô tả'])) {
+            return mb_substr($sections['Mô tả'], 0, 50000);
+        }
+
         $parts = [];
 
         foreach (['REQ ID liên quan', 'Requirement', 'Test data đã dùng'] as $label) {

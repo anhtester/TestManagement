@@ -2199,5 +2199,11 @@
     "trash.search": "Mã, tên, người xoá",
     "trash.filter_type": "Loại",
     "trash.filter_by": "Người xoá",
-    "trash.none_match": "Không có mục nào khớp bộ lọc."
+    "trash.none_match": "Không có mục nào khớp bộ lọc.",
+    "export.tickets.xlsx": "Excel (.xlsx)",
+    "export.tickets.xlsx_help": "Mọi ticket đang lọc, đủ cột: trạng thái, người phụ trách, nhãn, hạn, mô tả",
+    "export.tickets.csv": "CSV",
+    "export.tickets.csv_help": "Như Excel, để đưa vào công cụ khác",
+    "export.tickets.md": "Bug ra Markdown (.md)",
+    "export.tickets.md_help": "Mỗi bug một file `BUG_*.md` đúng mẫu repo skills, kèm danh mục; nhập lại được"
 }

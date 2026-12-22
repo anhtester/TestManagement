@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FileInput, Plus, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import ExportMenu from '@/components/export-menu';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import LabelManager from '@/components/tickets/label-manager';
@@ -200,7 +201,18 @@ export default function TicketToolbar({
                         {t('tickets.mine')}
                     </Button>
                 }
-                end={end}
+                end={
+                    <>
+                        {end}
+                        <ExportMenu
+                            url={`/projects/${project}/tickets`}
+                            filters={filters}
+                            secondary
+                            formats={['xlsx', 'csv', 'md']}
+                            labels="export.tickets"
+                        />
+                    </>
+                }
             >
                 <FilterSelect
                     id="f-type"

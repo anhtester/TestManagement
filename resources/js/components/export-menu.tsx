@@ -1,4 +1,5 @@
 import { Download, FileCode2, FileSpreadsheet, FileText } from 'lucide-react';
+import CodeText from '@/components/code-text';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -8,22 +9,30 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useT } from '@/lib/i18n';
 
-const FORMATS = [
-    ['md', FileCode2],
-    ['xlsx', FileSpreadsheet],
-    ['csv', FileText],
-] as const;
+const FORMATS = {
+    md: FileCode2,
+    xlsx: FileSpreadsheet,
+    csv: FileText,
+} as const;
+
+type Format = keyof typeof FORMATS;
 
 /** Nút Xuất: ba định dạng, xuất đúng những mục đang lọc */
 export default function ExportMenu({
     url,
     filters,
     secondary = false,
+    formats = ['md', 'xlsx', 'csv'],
+    labels = 'export',
 }: {
     url: string;
     filters: Record<string, string>;
     /** Màn đã có nút chính khác (Tạo): nút Xuất thành nút viền, mỗi màn một nút chính */
     secondary?: boolean;
+    /** Định dạng có ở màn này, theo thứ tự hiện */
+    formats?: Format[];
+    /** Tiền tố khoá chữ của từng định dạng: <labels>.<định dạng> và <labels>.<định dạng>_help */
+    labels?: string;
 }) {
     const t = useT();
     const href = (format: string) =>
@@ -48,25 +57,29 @@ export default function ExportMenu({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[380px] max-w-[92vw]">
-                {FORMATS.map(([format, Icon]) => (
-                    <DropdownMenuItem key={format} asChild>
-                        {/* tải file: đi thẳng tới server, không qua Inertia */}
-                        <a
-                            href={href(format)}
-                            download
-                            data-test={`export-${format}`}
-                            className="items-start text-[var(--text)] no-underline"
-                        >
-                            <Icon className="mt-1" aria-hidden="true" />
-                            <span className="grid gap-0.5">
-                                <strong>{t(`export.${format}`)}</strong>
-                                <span className="text-[var(--muted)]">
-                                    {t(`export.${format}_help`)}
+                {formats
+                    .map((format) => [format, FORMATS[format]] as const)
+                    .map(([format, Icon]) => (
+                        <DropdownMenuItem key={format} asChild>
+                            {/* tải file: đi thẳng tới server, không qua Inertia */}
+                            <a
+                                href={href(format)}
+                                download
+                                data-test={`export-${format}`}
+                                className="items-start text-[var(--text)] no-underline"
+                            >
+                                <Icon className="mt-1" aria-hidden="true" />
+                                <span className="grid gap-0.5">
+                                    <strong>{t(`${labels}.${format}`)}</strong>
+                                    <span className="text-[var(--muted)]">
+                                        <CodeText
+                                            text={t(`${labels}.${format}_help`)}
+                                        />
+                                    </span>
                                 </span>
-                            </span>
-                        </a>
-                    </DropdownMenuItem>
-                ))}
+                            </a>
+                        </DropdownMenuItem>
+                    ))}
             </DropdownMenuContent>
         </DropdownMenu>
     );

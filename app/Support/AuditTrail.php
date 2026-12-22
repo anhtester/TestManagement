@@ -49,7 +49,7 @@ class AuditTrail
         'work_item' => [
             'created', 'updated', 'deleted', 'restored', 'comment_added', 'comment_updated', 'comment_deleted',
             'attachment_added', 'attachment_removed', 'link_added', 'link_removed', 'test_case_attached', 'test_case_detached',
-            'bug_confirmed', 'bug_retested',
+            'bug_confirmed', 'bug_retested', 'exported',
         ],
         'test_run' => [
             'created', 'updated', 'deleted', 'restored', 'result_recorded', 'evidence_added', 'evidence_removed',

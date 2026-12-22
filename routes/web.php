@@ -80,6 +80,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('tickets', [TicketController::class, 'board'])->name('tickets.board');
         Route::get('tickets/backlog', [TicketController::class, 'backlog'])->name('tickets.backlog');
         Route::get('tickets/list', [TicketController::class, 'list'])->name('tickets.list');
+        Route::get('tickets/export', [TicketController::class, 'export'])->middleware('throttle:20,1')->name('tickets.export');
         Route::get('tickets/candidates', [TicketController::class, 'candidates'])->middleware('throttle:120,1')->name('tickets.candidates');
 
         Route::middleware('throttle:120,1')->group(function () {

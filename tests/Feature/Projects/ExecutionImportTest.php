@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Export\ExcelFile;
 use App\Models\BugRetest;
 use App\Models\IngestBatch;
 use App\Models\Project;
@@ -10,6 +11,7 @@ use App\Models\TestResult;
 use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
@@ -195,5 +197,75 @@ class ExecutionImportTest extends TestCase
         $files = $this->files(['a.md' => str_replace('Xem FAIL #1', 'Khoá AKIAABCDEFGHIJKLMNOP', self::REPORT)]);
         $rows = collect($this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', $files)->json('files.0.rows'))->keyBy('key');
         $this->assertSame(['blocked', 'created'], [$rows['CRM_LOGIN_TC_002']['result'], $rows['CRM_LOGIN_TC_001']['result']]);
+    }
+
+    /** @return list<array{path: string, content: string}> */
+    private function exported(string $format = 'md'): array
+    {
+        $response = $this->actingAs($this->qa)->get("/projects/CRM/tickets/export?format={$format}")->assertOk();
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($response->baseResponse->getFile()->getPathname()));
+        $files = [];
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $files[] = ['path' => (string) $zip->getNameIndex($i), 'content' => (string) $zip->getFromIndex($i)];
+        }
+
+        return $files;
+    }
+
+    /** @return array<string, int> */
+    private function previewTotals(array $files): array
+    {
+        $totals = [];
+
+        foreach ($this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', ['files' => $files])->assertOk()->json('files') as $file) {
+            $this->assertSame([], $file['errors'], $file['path']);
+
+            foreach ($file['stats'] as $key => $count) {
+                $totals[$key] = ($totals[$key] ?? 0) + $count;
+            }
+        }
+
+        return $totals;
+    }
+
+    public function test_bugs_export_to_bug_files_that_import_back_unchanged()
+    {
+        $this->actingAs($this->qa)->post('/projects/CRM/imports', $this->files([
+            'docs/bugs/login/web/BUG_login_1787226513_TC002.md' => self::BUG, 'docs/executions/login/web/run_1791925499/execution_report.md' => self::REPORT,
+        ]))->assertSessionHasNoErrors();
+
+        // bug tạo trên web: mô tả tự do, retest ghi trên web
+        $web = app(WorkItemService::class)->create($this->project, $this->qa, [
+            'type' => 'bug', 'title' => 'Nút Lưu không phản hồi', 'description' => "Bấm **Lưu** không có gì xảy ra.\n\n- Chrome\n- Edge",
+            'severity' => 'critical', 'priority' => 'high', 'platform' => 'web', 'steps' => '1. Mở form\n2. Bấm Lưu', 'actual' => 'Không phản hồi',
+            'test_case_id' => TestCaseModel::query()->where('tc_id', 'CRM_LOGIN_TC_001')->value('id'), 'found_on' => '2026-12-20',
+        ]);
+        app(WorkItemService::class)->retest($web, $this->qa, ['result' => 'not_fixed', 'build' => '1.1', 'note' => 'Vẫn lỗi', 'retested_on' => '2026-12-21']);
+
+        $files = $this->exported();
+        $paths = array_column($files, 'path');
+        $this->assertContains('docs/bugs/README.md', $paths);
+        $this->assertContains('docs/bugs/login/web/BUG_login_1787226513_TC002.md', $paths);
+        $this->assertCount(3, $files);
+        $webFile = collect($files)->first(fn ($f) => str_starts_with($f['content'], '# [BUG] Nút Lưu'));
+        $this->assertStringContainsString('- **Ticket:** CRM-'.$web->number, $webFile['content']);
+        $this->assertStringContainsString('## Mô tả', $webFile['content']);
+
+        $this->assertSame(['unchanged' => 2], array_filter($this->previewTotals($files)));
+        $count = WorkItem::count();
+        $this->actingAs($this->qa)->post('/projects/CRM/imports', ['files' => $files])->assertSessionHasNoErrors();
+        $this->assertSame([$count, 1], [WorkItem::count(), $web->retests()->count()]);
+    }
+
+    public function test_tickets_export_to_excel_and_csv()
+    {
+        app(WorkItemService::class)->create($this->project, $this->qa, ['type' => 'task', 'title' => 'Viết | test']);
+        $csv = $this->actingAs($this->qa)->get('/projects/CRM/tickets/export?format=csv')->assertOk()->streamedContent();
+        $this->assertStringContainsString('CRM-1', $csv);
+        $this->assertStringContainsString('Viết | test', $csv);
+        $this->actingAs($this->qa)->get('/projects/CRM/tickets/export?format=xlsx')->assertOk()->assertHeader('Content-Type', ExcelFile::MIME);
+        $this->actingAs($this->qa)->get('/projects/CRM/tickets/export?format=pdf')->assertSessionHasErrors('format');
     }
 }
