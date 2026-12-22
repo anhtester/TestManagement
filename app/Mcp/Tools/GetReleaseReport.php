@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('tm_get_release_report')]
-#[Description('Go / no-go figures of a release milestone: exit criteria with actual values, results per module and platform, untested areas, open bugs, coverage, automation, checklists, and risk scores. Without milestone: the list of milestones. This is a recommendation; a person decides.')]
+#[Description('Go / no-go figures of a release milestone: exit criteria with actual values, results per module and platform, untested areas, open bugs, coverage, automation, checklists, and risk scores. Each test case counts with its latest result in the milestone; the pass rate is pass / (pass + fail + blocked), untested ones are counted apart. Without milestone: the list of milestones. This is a recommendation; a person decides.')]
 #[IsReadOnly]
 class GetReleaseReport extends TmTool
 {

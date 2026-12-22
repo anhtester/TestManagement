@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
 /** Một vài file Markdown của repo skills, đọc bằng đúng bộ đọc của màn Nhập (như REST /files). Cả thư mục thì dùng tm sync push. */
 #[Name('tm_push_files')]
-#[Description('Send a few Markdown files of the skills repo as they are, read by the same importer as the web: checklist_*.md, the execution_report.md of a run or a checklist, impact_*.md (change request), BUG_*.md, requirement and test case files. Use it for files the other tools do not cover; for a whole docs folder use the `tm sync push` command. Each file is one batch. Try dry_run first and read the blocked rows. Send test case files before files that point to their TC IDs.')]
+#[Description('Send a few Markdown files of the skills repo as they are, read by the same importer as the web: checklist_*.md, the execution_report.md of a run or a checklist, impact_*.md (change request), BUG_*.md, requirement and test case files. Use it for files the other tools do not cover; for a whole docs folder use the `tm sync push` command. Each file is one batch. Try dry_run first and read the blocked rows; dry_run writes nothing, so a file that needs another file of the same call (the execution report of a new checklist) shows blocked until that file is really sent. Send test case files before files that point to their TC IDs.')]
 #[IsIdempotent]
 class PushFiles extends TmWriteTool
 {

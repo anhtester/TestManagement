@@ -19,7 +19,7 @@ class CreateRun extends TmRunTool
         return [
             'name' => $schema->string()->description('What is being run, for example "Login · Smoke".')->required(),
             'platform' => $schema->string()->enum(Platform::class)->required(),
-            'module' => $schema->string()->description('Module prefix, when the run covers one module.'),
+            'module' => $schema->string()->description('Module prefix, when the run covers one module. A label only: it does not pick test cases (use filter.module for that).'),
             'milestone' => $schema->string()->description('Release milestone code, for example release_2.0. tm_get_release_report lists them.'),
             'environment' => $schema->string()->description('For example the URL under test.'),
             'build' => $schema->string()->description('Build or version under test.'),
