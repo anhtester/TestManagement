@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  * @phpstan-import-type Entry from Document
  * @phpstan-import-type Change from Document
  *
- * @phpstan-type PlannedRow array{type: string, key: string, line: int, title: string, result: string, message: string|null, changed: list<string>, suspect: bool, warnings: list<string>}
+ * @phpstan-type PlannedRow array{type: string, key: string, line: int, title: string, result: string, message: string|null, changed: list<string>, suspect: bool, warnings: list<string>, conflict?: bool}
  * @phpstan-type FileReport array{path: string, status: string, message: string|null, platform: string|null, needs_platform: bool, stats: array<string, int>, new_modules: list<string>, errors: list<string>, rows: list<PlannedRow>, batch: string|null}
  */
 class IngestService
@@ -78,9 +78,9 @@ class IngestService
      * @param  list<Document>  $documents
      * @return list<FileReport>
      */
-    public function preview(Project $project, User $user, array $documents, bool $acceptSuspects = false): array
+    public function preview(Project $project, User $user, array $documents, bool $acceptSuspects = false, ?Origin $origin = null): array
     {
-        return $this->run($project, $user, $documents, $acceptSuspects, write: false);
+        return $this->run($project, $user, $documents, $acceptSuspects, write: false, origin: $origin);
     }
 
     /**
@@ -547,6 +547,19 @@ class IngestService
 
         if ($model->exists && ! $trashed && $changed === []) {
             return [[...$row, 'result' => 'unchanged'], ['id' => $model->id, 'module' => $module->id]];
+        }
+
+        // mục đã sửa trên web: file / API cũ không được âm thầm đè mất
+        if ($model->exists && ! $trashed && $this->origin->source !== 'web' && ! $this->origin->overwriteWeb) {
+            $clash = $model->webConflict($attributes);
+
+            if ($clash === 'keep') {
+                return [[...$row, 'result' => 'unchanged', 'warnings' => [...$row['warnings'], Message::get('kept_web')]], ['id' => $model->id, 'module' => $module->id]];
+            }
+
+            if ($clash === 'conflict') {
+                return [[...$row, 'result' => 'blocked', 'message' => Message::get('web_conflict'), 'conflict' => true], null];
+            }
         }
 
         if ($this->write) {

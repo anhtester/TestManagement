@@ -26,6 +26,8 @@ export type ImportRow = {
     changed: string[];
     /** Bị chặn vì trông như mật khẩu; người nhập xác nhận được là dữ liệu thử */
     suspect: boolean;
+    /** mục đã sửa trên web, file cũng đổi: chọn bản nào */
+    conflict?: boolean;
     warnings: string[];
 };
 

@@ -19,6 +19,8 @@ final readonly class Origin
         public ?IngestBatch $batch = null,
         /** Lô chỉ có dòng bị chặn: giữ lại để người nhập xem. Đồng bộ lặp đi lặp lại thì không, kết quả đã trả cho bên gọi */
         public bool $keepsBlocked = true,
+        /** Người nhập chọn lấy bản trong file, ghi đè cả mục đã sửa trên web (HasVersions::webConflict) */
+        public bool $overwriteWeb = false,
     ) {}
 
     /** Nguồn ghi trong lịch sử phiên bản: upload | api | mcp */

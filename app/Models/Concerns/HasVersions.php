@@ -48,6 +48,42 @@ trait HasVersions
     }
 
     /**
+     * Bản ghi đang mang bản sửa trên web mà file / API chưa biết (người dùng yêu cầu sửa được trên web, 22-12-2026).
+     * So nội dung gửi lên với phiên bản cuối cùng đến từ file / API ("bản gốc"):
+     * - keep: nguồn ngoài không đổi gì so với bản gốc → giữ bản sửa trên web, khỏi đè mất;
+     * - conflict: nguồn ngoài cũng đổi (hoặc mục tạo trên web chưa từng có trong file mà bị gửi trùng mã) → để người dùng chọn;
+     * - null: phiên bản mới nhất không phải sửa trên web, ghi như thường.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function webConflict(array $attributes): ?string
+    {
+        $versions = $this->versions()->orderByDesc('version')->get(['change_source', 'snapshot']);
+
+        if ($versions->first()?->getAttribute('change_source') !== 'web') {
+            return null;
+        }
+
+        $base = $versions->first(fn ($v) => ! in_array($v->getAttribute('change_source'), ['web', 'revert'], true));
+
+        if ($base === null) {
+            return 'conflict';
+        }
+
+        $incoming = (clone $this)->fill($attributes)->versionSnapshot();
+        $snapshot = (array) $base->getAttribute('snapshot');
+        $sent = array_intersect(static::VERSIONED_FIELDS, array_keys($attributes));
+
+        foreach ($sent as $field) {
+            if (! self::sameValue($incoming[$field], $snapshot[$field] ?? null)) {
+                return 'conflict';
+            }
+        }
+
+        return 'keep';
+    }
+
+    /**
      * Gán nội dung mới; có thay đổi thì tăng phiên bản và lưu ảnh chụp. Trả về: created | updated | unchanged.
      *
      * @param  array<string, mixed>  $attributes

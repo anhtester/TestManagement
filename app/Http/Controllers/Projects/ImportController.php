@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Ingest\ImportFiles;
 use App\Ingest\IngestService;
 use App\Ingest\MarkdownTables;
+use App\Ingest\Origin;
 use App\Ingest\PushService;
 use App\Ingest\TableDocument;
 use App\Models\IngestBatch;
@@ -103,20 +104,20 @@ class ImportController extends Controller
     public function preview(Request $request, Project $project): JsonResponse
     {
         $this->authorize('import', $project);
-        [$documents, $acceptSuspects] = $this->input($request);
+        [$documents, $acceptSuspects, $origin] = $this->input($request);
 
-        return response()->json(['files' => $this->ingest->preview($project, $request->user(), $documents, $acceptSuspects)]);
+        return response()->json(['files' => $this->ingest->preview($project, $request->user(), $documents, $acceptSuspects, $origin)]);
     }
 
     public function store(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('import', $project);
-        [$documents, $acceptSuspects] = $this->input($request);
+        [$documents, $acceptSuspects, $origin] = $this->input($request);
         set_time_limit(300); // vài nghìn dòng trên shared hosting
 
         $stats = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'blocked' => 0];
 
-        foreach ($this->ingest->apply($project, $request->user(), $documents, $acceptSuspects) as $report) {
+        foreach ($this->ingest->apply($project, $request->user(), $documents, $acceptSuspects, $origin) as $report) {
             foreach ($report['stats'] as $key => $count) {
                 $stats[$key] += $count;
             }
@@ -204,13 +205,13 @@ class ImportController extends Controller
     }
 
     /**
-     * @return array{0: list<TableDocument>, 1: bool}
+     * @return array{0: list<TableDocument>, 1: bool, 2: Origin}
      */
     private function input(Request $request): array
     {
-        $data = $request->validate([...ImportFiles::rules(excel: true), 'accept_suspects' => ['boolean']]);
+        $data = $request->validate([...ImportFiles::rules(excel: true), 'accept_suspects' => ['boolean'], 'overwrite_web' => ['boolean']]);
 
-        return [ImportFiles::read(array_values($data['files'])), (bool) ($data['accept_suspects'] ?? false)];
+        return [ImportFiles::read(array_values($data['files'])), (bool) ($data['accept_suspects'] ?? false), new Origin(overwriteWeb: (bool) ($data['overwrite_web'] ?? false))];
     }
 
     /** @return array<string, mixed> */

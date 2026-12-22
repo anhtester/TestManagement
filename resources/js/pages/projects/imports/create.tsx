@@ -63,6 +63,9 @@ export default function ImportCreate({
     const [accept, setAccept] = useState(false);
     // mục bị chặn vì trông như mật khẩu, ghi lại lúc chưa xác nhận để ô xác nhận không biến mất
     const [suspects, setSuspects] = useState(0);
+    // mục đã sửa trên web mà file cũng đổi; mặc định giữ bản web
+    const [overwrite, setOverwrite] = useState(false);
+    const [conflicts, setConflicts] = useState(0);
     const [filter, setFilter] = useState<ImportResult | null>(null);
     const [busy, setBusy] = useState<'read' | 'save' | null>(null);
     const [error, setError] = useState<string>();
@@ -73,18 +76,28 @@ export default function ImportCreate({
         setSkipped({});
         setAccept(false);
         setSuspects(0);
+        setOverwrite(false);
+        setConflicts(0);
         setFilter(null);
         setError(undefined);
     };
 
-    const preview = async (list: ImportFile[], acceptSuspects: boolean) => {
+    const preview = async (
+        list: ImportFile[],
+        acceptSuspects: boolean,
+        overwriteWeb = overwrite,
+    ) => {
         setBusy('read');
         setError(undefined);
 
         try {
             const res = await postJson<{ files: FileReport[] }>(
                 `${base}/preview`,
-                { files: list, accept_suspects: acceptSuspects },
+                {
+                    files: list,
+                    accept_suspects: acceptSuspects,
+                    overwrite_web: overwriteWeb,
+                },
             );
 
             if (!res.ok) {
@@ -106,6 +119,13 @@ export default function ImportCreate({
                     s,
                 ),
             );
+
+            if (!overwriteWeb) {
+                setConflicts(
+                    used.flatMap((f) => f.rows).filter((r) => r.conflict)
+                        .length,
+                );
+            }
 
             if (!acceptSuspects) {
                 setSuspects(
@@ -190,7 +210,7 @@ export default function ImportCreate({
     const save = () =>
         router.post(
             base,
-            { files, accept_suspects: accept },
+            { files, accept_suspects: accept, overwrite_web: overwrite },
             {
                 onStart: () => setBusy('save'),
                 onFinish: () => setBusy(null),
@@ -349,6 +369,35 @@ export default function ImportCreate({
                                         </span>
                                     </label>
                                 </div>
+                            </div>
+                        )}
+
+                        {conflicts > 0 && (
+                            <div className="callout callout-amber">
+                                <TriangleAlert className="i" aria-hidden />
+                                <label className="check">
+                                    <Checkbox
+                                        data-test="overwrite-web"
+                                        checked={overwrite}
+                                        disabled={busy !== null}
+                                        onCheckedChange={(on) => {
+                                            setOverwrite(on === true);
+                                            void preview(
+                                                files,
+                                                accept,
+                                                on === true,
+                                            );
+                                        }}
+                                    />
+                                    <span>
+                                        {t('imports.overwrite_web', {
+                                            count: formatNumber(
+                                                conflicts,
+                                                locale,
+                                            ),
+                                        })}
+                                    </span>
+                                </label>
                             </div>
                         )}
 

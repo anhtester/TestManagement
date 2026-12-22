@@ -161,6 +161,7 @@ Cùng một lô còn nhận ba danh sách sau:
 - Test case ngừng dùng thì gắn tag `@Deprecated`. API không xoá được gì.
 - Module chưa có được tạo tự động nếu người tạo token có quyền quản lý module.
 - Dòng có mật khẩu, token bị chặn. Trường lạ cũng bị chặn, để gõ sai tên trường là biết ngay.
+- Mục đã sửa trên web không bị ghi đè âm thầm: gửi lại đúng nội dung cũ thì giữ bản web (`unchanged`, có cảnh báo); gửi nội dung khác thì dòng bị chặn (`blocked`, `conflict: true`). Người dùng chọn bản nào trên màn Nhập dữ liệu, hoặc Xuất Markdown bản web về repo.
 - Tối đa 500 dòng và 2 MB mỗi lô; 60 lần ghi mỗi phút cho một token. Quá thì nhận `429` kèm `Retry-After`.
 - Nên gửi header `Idempotency-Key` riêng cho mỗi lô: mất mạng rồi gửi lại cùng khoá thì nhận lại đúng kết quả cũ. Khoá cũ với nội dung khác trả `409`.
 

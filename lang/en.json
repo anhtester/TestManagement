@@ -2116,5 +2116,8 @@
     "assets.case_delete": "Delete :key",
     "assets.case_delete_help": "The test case goes to the trash for 30 days and can be restored. A test case that has runs or bugs cannot be deleted: tag it @Deprecated instead.",
     "assets.create_first": "Or create one on the web:",
-    "assets.no_modules": "The project has no modules yet. Add one on the project overview first, each with a prefix such as `LOGIN`."
+    "assets.no_modules": "The project has no modules yet. Add one on the project overview first, each with a prefix such as `LOGIN`.",
+    "ingest.kept_web": "Edited on the web and the file has not changed since the last import: kept the web version.",
+    "ingest.web_conflict": "This item was edited on the web and changed in the file too. Compare them on the Versions tab; to take the file version tick \"Use the file version\" and import again, to keep the web version export Markdown back to the repo.",
+    "imports.overwrite_web": "Use the file version for :count items edited on the web (the web version stays on the Versions tab)"
 }

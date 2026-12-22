@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Ingest\IngestService;
+use App\Ingest\JsonDocument;
+use App\Ingest\Origin;
 use App\Models\IngestBatch;
 use App\Models\Project;
 use App\Models\TestCase as TestCaseModel;
@@ -124,5 +127,47 @@ class TestCaseEditTest extends TestCase
 
         $preview = $this->actingAs($this->qa)->postJson('/projects/CRM/imports/preview', ['files' => $files])->assertOk()->json('files.0');
         $this->assertSame([[], 1], [$preview['errors'], $preview['stats']['unchanged']]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed> dòng kết quả
+     */
+    private function push(array $row, bool $overwrite = false): array
+    {
+        $report = app(IngestService::class)->apply($this->project, $this->qa, [new JsonDocument(['test_cases' => [['tc_id' => 'CRM_LOGIN_TC_001', 'platform' => 'web', ...$row]]])], false, new Origin('api', overwriteWeb: $overwrite));
+
+        return $report[0]['rows'][0];
+    }
+
+    public function test_file_and_api_do_not_silently_overwrite_web_edits()
+    {
+        $this->push(['scenario' => 'Bản trong repo']);
+        $this->actingAs($this->qa)->patch('/projects/CRM/test-cases/CRM_LOGIN_TC_001', ['platform' => 'web', 'scenario' => 'Sửa trên web'])->assertSessionHasNoErrors();
+
+        // đồng bộ lại đúng bản cũ trong repo: giữ bản web
+        $row = $this->push(['scenario' => 'Bản trong repo']);
+        $this->assertSame('unchanged', $row['result']);
+        $this->assertNotEmpty($row['warnings']);
+        $this->assertSame('Sửa trên web', TestCaseModel::sole()->scenario);
+
+        // repo cũng đổi: xung đột, chờ người dùng chọn
+        $row = $this->push(['scenario' => 'Repo sửa khác']);
+        $this->assertSame(['blocked', true], [$row['result'], $row['conflict'] ?? false]);
+        $this->assertSame('Sửa trên web', TestCaseModel::sole()->scenario);
+
+        // chọn lấy bản trong file
+        $this->assertSame('updated', $this->push(['scenario' => 'Repo sửa khác'], overwrite: true)['result']);
+        $this->assertSame('Repo sửa khác', TestCaseModel::sole()->scenario);
+        // từ giờ bản mới nhất là từ file: ghi như thường
+        $this->assertSame('updated', $this->push(['scenario' => 'Repo sửa tiếp'])['result']);
+    }
+
+    public function test_item_made_on_the_web_is_not_taken_over_by_a_file_with_the_same_id()
+    {
+        $this->create();
+        $row = $this->push(['scenario' => 'Agent sinh trùng mã']);
+        $this->assertSame(['blocked', true], [$row['result'], $row['conflict'] ?? false]);
+        $this->assertSame('Đăng nhập đúng', TestCaseModel::sole()->scenario);
     }
 }

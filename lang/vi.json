@@ -2116,5 +2116,8 @@
     "assets.case_delete": "Xoá :key",
     "assets.case_delete_help": "Test case vào thùng rác 30 ngày, phục hồi được. Test case đã chạy hoặc có bug thì không xoá được: hãy gắn @Deprecated.",
     "assets.create_first": "Hoặc tạo ngay trên web:",
-    "assets.no_modules": "Dự án chưa có module. Thêm module ở trang Tổng quan của dự án trước, mỗi module một prefix như `LOGIN`."
+    "assets.no_modules": "Dự án chưa có module. Thêm module ở trang Tổng quan của dự án trước, mỗi module một prefix như `LOGIN`.",
+    "ingest.kept_web": "Đã sửa trên web, file không đổi so với lần nhập trước: giữ bản trên web.",
+    "ingest.web_conflict": "Mục này đã sửa trên web và trong file cũng đổi. Xem hai bản ở tab Phiên bản; muốn lấy bản trong file thì tick \"Lấy bản trong file\" rồi nhập lại, muốn giữ bản web thì Xuất Markdown chép về repo.",
+    "imports.overwrite_web": "Lấy bản trong file cho :count mục đã sửa trên web (bản web vẫn còn trong tab Phiên bản)"
 }
