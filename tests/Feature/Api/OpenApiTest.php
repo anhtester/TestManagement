@@ -84,6 +84,27 @@ class OpenApiTest extends TestCase
         }
     }
 
+    /** Trang Gọi thử API điền sẵn các mẫu này: thiếu hay sai trường thì bấm gửi là lỗi */
+    public function test_samples_in_the_file_match_the_schemas()
+    {
+        foreach (['vi', 'en'] as $locale) {
+            foreach ($this->spec($locale)['paths'] as $path => $operations) {
+                foreach ($operations as $method => $operation) {
+                    $media = [
+                        'gửi' => $operation['requestBody']['content']['application/json'] ?? null,
+                        'trả về' => $operation['responses']['200']['content']['application/json'],
+                        'chờ duyệt' => $operation['responses']['202']['content']['application/json'] ?? null,
+                    ];
+
+                    foreach (array_filter($media) as $side => $content) {
+                        $this->assertArrayHasKey('example', $content, "{$locale} {$method} {$path} {$side}");
+                        $this->check($content['schema'], $content['example'], "{$locale} {$method} {$path} {$side}");
+                    }
+                }
+            }
+        }
+    }
+
     public function test_real_responses_match_the_schemas()
     {
         Storage::fake('local');
@@ -169,6 +190,10 @@ class OpenApiTest extends TestCase
         $out = [];
 
         foreach ($node as $key => $value) {
+            if ($key === 'example' && ! $isMap && is_array($value)) {
+                continue; // JSON mẫu có chữ dịch, đã đối chiếu riêng với schema
+            }
+
             if ($isMap || ! in_array($key, ['description', 'summary', 'tags'], true) || is_int($key)) {
                 $out[$key] = $this->shape($value, $key === 'properties' && ! $isMap); // trường dữ liệu tên description, tags thì giữ
             }

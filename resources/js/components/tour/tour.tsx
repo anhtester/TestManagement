@@ -461,12 +461,12 @@ export function useTour(tour: { key: TourKey; steps: TourStep[] } | null) {
             return;
         }
 
-        // đợi trang dựng xong và không có hộp thoại nào đang mở
+        // đợi trang dựng xong (data-tour-wait: phần tải sau, như trang Gọi thử API) và không có hộp thoại nào đang mở
         let timer = 0;
         const tryStart = () => {
             if (
                 document.querySelector(
-                    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
+                    '[data-tour-wait], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
                 )
             ) {
                 timer = window.setTimeout(tryStart, 500);

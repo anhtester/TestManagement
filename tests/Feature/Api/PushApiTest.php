@@ -158,6 +158,15 @@ class PushApiTest extends TestCase
         $this->assertNotNull($other->id);
     }
 
+    public function test_answers_keep_accented_text_and_slashes_readable()
+    {
+        $this->project->update(['name' => 'Bán hàng / CRM']);
+
+        $this->assertStringContainsString('Bán hàng / CRM', $this->api('GET', 'me', $this->token($this->qa))->assertOk()->getContent());
+        // cả câu báo lỗi, do bộ xử lý lỗi trả về
+        $this->assertStringNotContainsString('\\u', $this->api('GET', 'me', 'tm_khong-co-that')->assertUnauthorized()->getContent());
+    }
+
     public function test_batch_frame_is_validated()
     {
         $token = $this->token($this->qa);

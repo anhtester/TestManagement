@@ -1,0 +1,139 @@
+/*
+  Trang tra cứu API (Scalar): đổi biến của Scalar sang token UI Kit, không chép giá trị.
+  File này không nằm trong layer nên đè được mọi layer của Scalar. Chỉ nạp cùng components/api-reference.tsx.
+*/
+.scalar-app,
+.scalar-app .light-mode,
+.scalar-app .dark-mode {
+    /* .dark-mode bên trong: khung mã Scalar luôn để nền đen, ở đây theo sáng / tối của app */
+    --scalar-font: var(--font-sans);
+    --scalar-font-code: var(--font-mono);
+
+    /* không chữ nào nhỏ hơn cỡ chữ chung của app */
+    --scalar-font-size-1: var(--fs-h2);
+    --scalar-font-size-2: var(--fs-lead);
+    --scalar-font-size-3: var(--fs-body);
+    --scalar-font-size-4: var(--fs-body);
+    --scalar-font-size-5: var(--fs-body);
+    --scalar-font-size-6: var(--fs-body);
+    --scalar-font-size-7: var(--fs-body);
+    --scalar-paragraph: var(--fs-body);
+    --scalar-small: var(--fs-body);
+    --scalar-mini: var(--fs-body);
+    --scalar-micro: var(--fs-body);
+    --scalar-line-height-1: var(--lh-h2);
+    --scalar-line-height-2: var(--lh-lead);
+    --scalar-line-height-3: var(--lh-body);
+    --scalar-line-height-4: var(--lh-body);
+    --scalar-line-height-5: var(--lh-body);
+    --scalar-font-medium: var(--fw-medium);
+    --scalar-font-bold: var(--fw-semibold);
+    --scalar-radius: 6px;
+
+    --scalar-background-1: var(--surface);
+    --scalar-background-2: var(--sunken);
+    --scalar-background-3: var(--border);
+    --scalar-background-accent: var(--accent-bg);
+    --scalar-color-1: var(--text);
+    --scalar-color-2: var(--muted);
+    --scalar-color-3: var(--muted);
+    --scalar-color-accent: var(--accent);
+    --scalar-border-color: var(--border);
+    --scalar-link-color: var(--accent);
+    --scalar-link-color-hover: var(--accent);
+    --scalar-text-decoration: none;
+
+    --scalar-color-green: var(--pass);
+    --scalar-color-red: var(--fail);
+    --scalar-color-yellow: var(--block);
+    --scalar-color-blue: var(--blue-ink);
+    --scalar-color-orange: var(--orange-ink);
+    --scalar-color-purple: var(--purple-ink);
+    --scalar-color-query: var(--teal-ink);
+    --scalar-color-danger: var(--fail);
+    --scalar-background-danger: var(--fail-bg);
+    --scalar-color-alert: var(--block);
+    --scalar-background-alert: var(--block-bg);
+
+    --scalar-button-1: var(--primary-1);
+    --scalar-button-1-hover: var(--primary-hover-1);
+    --scalar-button-1-color: var(--on-solid);
+
+    --scalar-sidebar-background-1: var(--surface);
+    --scalar-sidebar-color-1: var(--text);
+    --scalar-sidebar-color-2: var(--muted);
+    --scalar-sidebar-border-color: var(--border);
+    --scalar-sidebar-item-hover-background: var(--sunken);
+    --scalar-sidebar-item-hover-color: var(--text);
+    --scalar-sidebar-item-active-background: var(--accent-bg);
+    --scalar-sidebar-color-active: var(--accent);
+    --scalar-sidebar-search-background: var(--surface);
+    --scalar-sidebar-search-color: var(--muted);
+    --scalar-sidebar-search-border-color: var(--border-strong);
+
+    /* mã: cùng bảng màu với .hljs của app */
+    --scalar-code-keyword: var(--code-keyword);
+    --scalar-code-string: var(--code-string);
+    --scalar-code-number: var(--code-number);
+    --scalar-code-function: var(--code-key);
+    --scalar-code-builtin: var(--code-key);
+    --scalar-code-type: var(--text);
+    --scalar-code-parameter: var(--code-number);
+    --scalar-code-property: var(--code-key);
+    --scalar-code-comment: var(--code-comment);
+    --scalar-code-punctuation: var(--muted);
+
+    /* thanh trên cùng của app đứng yên, cao 64px */
+    --scalar-custom-header-height: 64px;
+}
+
+.scalar-frame {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow: clip;
+}
+
+/* các chỗ Scalar ghi thẳng 9–11px */
+.scalar-app
+    :is(
+        .sidebar-heading-type,
+        [class*='text-[9px]'],
+        [class*='text-[10px]'],
+        [class*='text-[11px]']
+    ) {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+}
+
+/* màn hình hẹp Scalar kéo nút "Hiện thêm" lên 24px, đè vào tiêu đề nhóm */
+.scalar-app .show-more.show-more {
+    top: 0;
+}
+
+/* điện thoại: nhãn application/json đang ẩn vẫn chiếm chỗ, làm câu mô tả mã trả về bị cắt */
+@media (max-width: 640px) {
+    .scalar-app .responses-list--tree .parameter-item-content-type {
+        display: none;
+    }
+}
+
+/* ô tick mặc định gần như không thấy viền */
+.scalar-app .scalar-card-checkbox .scalar-card-checkbox-checkmark {
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+/* tên lệnh dài xuống dòng thì hai dòng không dính nhau */
+.scalar-app .t-doc__sidebar :is(a, button) {
+    line-height: var(--lh-body);
+}
+
+/* mũi tên và nhãn GET / POST ngang giữa dòng chữ đầu (lề trên của mục là 8px) */
+.scalar-app .t-doc__sidebar .scalar-sidebar-button + button {
+    top: calc(8px + 0.5lh);
+}
+
+.scalar-app .scalar-sidebar-button > .sidebar-heading-type {
+    height: 1lh;
+}

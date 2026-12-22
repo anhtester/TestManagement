@@ -6,6 +6,8 @@ Dành cho AI agent, dòng lệnh và script đẩy requirement, test case, AMB, 
 
 Dùng Postman hay sinh mã thì tải [bản OpenAPI](openapi.json), nhập vào là có đủ các lệnh bên dưới.
 
+Muốn xem từng lệnh và gọi thử ngay trên web thì mở tab [Gọi thử API](#reference) ở trang Hướng dẫn kết nối.
+
 ## Token
 
 Tạo ở dự án → tab **API** → **Tạo token**. Token chỉ hiện một lần.

@@ -22,6 +22,8 @@ class GuideTest extends TestCase
                 ->component('guide')->where('guide', $name)->has('html')->has('sections.0.id'));
         }
 
+        $this->get('/guides/reference')->assertOk()->assertInertia(fn (Assert $page) => $page->component('guide-reference'));
+
         // tài liệu nội bộ của dự án không xem được ở đây
         $this->get('/guides/plan')->assertNotFound();
     }
@@ -41,6 +43,8 @@ class GuideTest extends TestCase
         }
 
         $this->assertStringContainsString('href="/guides/runner"', Guide::render('api', 'vi')['html']);
+        $this->assertStringContainsString('href="/guides/reference"', Guide::render('api', 'vi')['html']);
+        $this->assertStringContainsString('href="/guides/reference"', Guide::render('api', 'en')['html']);
         $this->assertStringContainsString(url('/').'/api/v1', Guide::render('api', 'en')['html']);
     }
 

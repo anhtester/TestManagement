@@ -64,6 +64,9 @@ class Guide
             $html = str_replace('href="'.$file.'"', 'href="/guides/'.$page.'"', $html);
         }
 
+        // trang gọi thử không có file Markdown: trong tài liệu ghi link kiểu #reference
+        $html = str_replace('href="#reference"', 'href="/guides/reference"', $html);
+
         // download: trình duyệt tải file, trang Hướng dẫn không chuyển màn (guide.tsx)
         $html = str_replace('href="'.self::OPENAPI.'"', 'href="/guides/'.self::OPENAPI.'" download', $html);
 

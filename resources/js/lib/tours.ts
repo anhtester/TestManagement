@@ -161,6 +161,7 @@ export function projectTour(): TourStep[] {
 export const PAGES = [
     'projects/index',
     'guide',
+    'guide-reference',
     'notifications',
     'audit/index',
     'admin/users',
@@ -271,6 +272,17 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="chat-composer"]',
             title: 'tour.chat.composer_title',
             text: 'tour.chat.composer_text',
+        },
+        // Hướng dẫn kết nối → Gọi thử API (các khung của Scalar)
+        {
+            el: '.scalar-frame [data-scalar-sidebar-actions] button',
+            title: 'tour.reference.search_title',
+            text: 'tour.reference.search_text',
+        },
+        {
+            el: '.scalar-frame .scalar-reference-intro-auth',
+            title: 'tour.reference.token_title',
+            text: 'tour.reference.token_text',
         },
         // Quản trị → Đăng nhập Google / GitHub
         {

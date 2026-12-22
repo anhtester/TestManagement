@@ -78,6 +78,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Hướng dẫn REST API, MCP, Runner: đọc từ docs/*.md
     Route::get('guides/{guide}', GuideController::class)->whereIn('guide', array_keys(Guide::FILES))->name('guides.show');
 
+    // tra cứu và gọi thử từng lệnh REST API (Scalar), đọc file OpenAPI bên dưới
+    Route::inertia('guides/reference', 'guide-reference')->name('guides.reference');
     // bản OpenAPI của docs/API.md, để nhập vào Postman hay sinh mã
     Route::get('guides/openapi.json', [GuideController::class, 'openapi'])->name('guides.openapi');
 

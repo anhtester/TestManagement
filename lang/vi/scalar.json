@@ -1,0 +1,360 @@
+{
+    "common": {
+        "description": "Mô tả",
+        "httpMethod": "Phương thức HTTP",
+        "path": "Đường dẫn",
+        "copyDefault": "Sao chép giá trị mặc định",
+        "copyExample": "Sao chép giá trị mẫu"
+    },
+    "search": {
+        "label": "Tìm",
+        "inputLabel": "Nhập từ khoá",
+        "open": "Mở ô tìm",
+        "placeholder": "Tìm lệnh…",
+        "clear": "Xoá từ khoá",
+        "noResults": "Không có kết quả",
+        "indexing": "Đang chuẩn bị dữ liệu tìm kiếm…",
+        "keyboardShortcut": "Phím tắt:",
+        "results": "Kết quả tìm",
+        "navigate": "Di chuyển",
+        "select": "Chọn",
+        "instructions": "Mũi tên lên / xuống để di chuyển, Enter để chọn, gõ để lọc",
+        "entryHeading": "Đề mục",
+        "entryOperation": "Lệnh",
+        "entryTag": "Nhóm",
+        "entryTagGroup": "Cụm nhóm"
+    },
+    "navigation": {
+        "introduction": "Giới thiệu",
+        "closeGroup": "Thu nhóm",
+        "closeMenu": "Đóng danh mục",
+        "openGroup": "Mở nhóm",
+        "openMenu": "Mở danh mục",
+        "operations": "Các lệnh",
+        "endpoints": "Các lệnh của {name}",
+        "showAllEndpoints": "Hiện mọi lệnh của {name}",
+        "sidebarFor": "Danh mục của {name}",
+        "mainContent": "Tài liệu {name}",
+        "collapsed": "Đang thu gọn"
+    },
+    "server": {
+        "label": "Địa chỉ",
+        "select": "Chọn địa chỉ"
+    },
+    "clientLibraries": {
+        "searchLabel": "Tìm ngôn ngữ, công cụ",
+        "changeClient": "Đổi ngôn ngữ của lệnh mẫu",
+        "heading": "Lệnh mẫu",
+        "more": "Khác",
+        "selectAll": "Chọn trong mọi ngôn ngữ"
+    },
+    "operation": {
+        "codeSampleUnavailable": "Lệnh này chưa có mã mẫu.",
+        "codeSample": "Mã mẫu",
+        "body": "Nội dung gửi",
+        "cookies": "Cookie",
+        "headers": "Header",
+        "pathParameters": "Tham số trên đường dẫn",
+        "queryParameters": "Tham số lọc",
+        "request": "Yêu cầu",
+        "requestExample": "Yêu cầu mẫu",
+        "requestBody": "Nội dung gửi",
+        "responses": "Kết quả trả về",
+        "test": "Gọi thử",
+        "testRequest": "Gọi thử",
+        "selectedContentType": "Kiểu nội dung đang chọn",
+        "testRequestLoading": "Đang mở khung gọi thử…",
+        "testRequestLoadFailed": "Không mở được khung gọi thử. Tải lại trang rồi thử lại."
+    },
+    "response": {
+        "links": "Liên kết",
+        "exampleResponses": "Kết quả mẫu",
+        "noBody": "Không có nội dung",
+        "showSchema": "Hiện cấu trúc",
+        "status": "Trạng thái"
+    },
+    "schema": {
+        "requiredProperties": "Trường bắt buộc: {names}",
+        "noAllowedValues": "Không có giá trị nào hợp lệ.",
+        "example": "Ví dụ",
+        "examples": "Ví dụ",
+        "default": "Mặc định",
+        "schema": "Cấu trúc",
+        "emptyObject": "Đối tượng rỗng",
+        "showAdditionalProperties": "Hiện các trường khác",
+        "showOneMoreProperty": "Hiện thêm 1 trường",
+        "showMoreProperties": "Hiện thêm {count} trường",
+        "forName": "của {name}",
+        "showSchemaDetails": "Hiện chi tiết cấu trúc",
+        "oneOf": "Một trong",
+        "variants": "Các dạng",
+        "anyOf": "Bất kỳ",
+        "allOf": "Tất cả",
+        "not": "Không phải",
+        "unknownType": "chưa rõ kiểu",
+        "propertyCount": "Số trường: {count}",
+        "headerCount": "Số header: {count}",
+        "recursiveReference": "Lặp lại cấu trúc {name}",
+        "recursive": "lặp lại",
+        "additionalProperties": "các trường khác",
+        "deprecated": "ngừng dùng",
+        "enum": "giá trị nhận",
+        "format": "Định dạng",
+        "greaterThan": "lớn hơn",
+        "keys": "khoá",
+        "lessThan": "nhỏ hơn",
+        "max": "lớn nhất",
+        "min": "nhỏ nhất",
+        "maxLength": "dài nhất",
+        "minLength": "ngắn nhất",
+        "multipleOf": "bội số của",
+        "nullable": "có thể null",
+        "propertyNames": "tên trường",
+        "pattern": "Mẫu",
+        "copyPattern": "Sao chép mẫu",
+        "readOnly": "chỉ đọc",
+        "required": "bắt buộc",
+        "hideValues": "Ẩn các giá trị",
+        "showAllValues": "Hiện mọi giá trị",
+        "type": "Kiểu",
+        "unique": "không trùng",
+        "values": "giá trị",
+        "writeOnly": "chỉ ghi",
+        "typeInteger": "Số nguyên.",
+        "formatDate": "Ngày theo RFC 3339, ví dụ 2026-12-21",
+        "formatDateTime": "Ngày giờ theo RFC 3339, ví dụ 2026-12-21T09:30:00Z",
+        "formatBinary": "Nội dung file"
+    },
+    "externalExample": {
+        "loading": "Đang tải ví dụ…",
+        "loadFailed": "Không tải được ví dụ này.",
+        "retry": "Thử lại"
+    },
+    "download": {
+        "openapi": "Tải file OpenAPI"
+    },
+    "models": {
+        "label": "Cấu trúc dữ liệu"
+    },
+    "actions": {
+        "copyAsMarkdown": "Sao chép dạng Markdown",
+        "copied": "Đã sao chép",
+        "copyMarkdownFailed": "Không sao chép được Markdown",
+        "preparingMarkdown": "Đang tạo Markdown…",
+        "copyLink": "Sao chép link",
+        "copyEndpointUrl": "Sao chép địa chỉ lệnh",
+        "copyEndpointUrlFailed": "Không sao chép được địa chỉ lệnh",
+        "copyLinkTo": "Sao chép link tới {name}",
+        "copyToClipboard": "Sao chép link",
+        "showMore": "Hiện thêm"
+    },
+    "footer": {
+        "poweredByScalar": "Dùng Scalar"
+    },
+    "authentication": {
+        "detailsRequired": "Cần token",
+        "detailsOptional": "Token không bắt buộc",
+        "accepts": "Nhận",
+        "allOf": "tất cả:",
+        "optional": "Không bắt buộc",
+        "oneOf": "một trong:",
+        "required": "Cần token",
+        "requires": "Cần",
+        "title": "Xác thực",
+        "authentication": "xác thực"
+    },
+    "apiClient": {
+        "serverVariablesSelect": { "selected": "Đang chọn:" },
+        "serverVariablesTextbox": { "value": "giá trị" },
+        "requestBlock": {
+            "authentication": "Xác thực",
+            "variables": "Tham số đường dẫn",
+            "cookies": "Cookie",
+            "headers": "Header",
+            "queryParameters": "Tham số lọc",
+            "requestBody": "Nội dung gửi",
+            "requestName": "Tên yêu cầu",
+            "label": "Yêu cầu: {name}",
+            "requestLabel": "Yêu cầu"
+        },
+        "responseBlock": {
+            "requestFailed": "Gọi không được",
+            "networkErrorHelp": "Có thể do mất mạng hoặc máy chủ không trả lời. Xem thêm ở Console của trình duyệt.",
+            "response": "Kết quả",
+            "requestHeaders": "Header gửi đi",
+            "responseHeaders": "Header trả về",
+            "body": "Nội dung"
+        },
+        "codeInput": {
+            "required": "Bắt buộc",
+            "exitHint": "Bấm {escape} rồi {tab} để ra khỏi ô"
+        },
+        "codeInputLite": { "required": "Bắt buộc" },
+        "dataTableInput": {
+            "clearValue": "Xoá giá trị",
+            "resetValue": "Về mặc định",
+            "showPassword": "Hiện token",
+            "hidePassword": "Ẩn token"
+        },
+        "dataTableInputSelect": { "value": "Giá trị", "addValue": "Thêm giá trị" },
+        "confirmationForm": { "cancel": "Huỷ", "save": "Lưu" },
+        "collapsibleSection": { "collapsed": "(Đang thu gọn)", "item": "mục", "items": "mục" },
+        "modalClientContainer": { "label": "Khung gọi thử" },
+        "serverDropdown": {
+            "server": "Địa chỉ:",
+            "addServer": "Thêm địa chỉ",
+            "updateServers": "Sửa địa chỉ",
+            "unknownServer": "Chưa rõ địa chỉ"
+        },
+        "sidebar": { "search": "Tìm" },
+        "sidebarToggle": { "hide": "Ẩn danh mục", "show": "Hiện danh mục" },
+        "operation": { "selectAnOperationToViewDetails": "Chọn một lệnh để xem chi tiết" },
+        "header": { "operationSettings": "Cài đặt lệnh", "closeClient": "Đóng khung gọi thử" },
+        "requestBody": {
+            "restoreOriginalBody": "Khôi phục nội dung ban đầu",
+            "bodyType": "Kiểu nội dung",
+            "nestedBodyTypes": "Các kiểu nội dung",
+            "selectType": "Chọn kiểu",
+            "searchTypes": "Tìm theo tên hoặc kiểu…",
+            "noMatchingTypes": "Không có kiểu phù hợp",
+            "typeCount": "{count} kiểu",
+            "undo": "Hoàn tác",
+            "undoTypeChange": "Hoàn tác đổi kiểu",
+            "replaceEditedValues": "Thay nội dung đã sửa?",
+            "replaceBodyTypeDescription": "Đổi sang {type} thì nội dung gửi được thay bằng ví dụ tạo sẵn.",
+            "replaceFieldTypeDescription": "Đổi sang {type} thì giá trị của {field} được thay bằng ví dụ tạo sẵn.",
+            "keepEdits": "Giữ bản đang sửa",
+            "replaceValues": "Thay nội dung",
+            "createExampleFromSchema": "Tạo ví dụ từ cấu trúc",
+            "noBody": "Không có nội dung",
+            "delete": "Xoá",
+            "selectFile": "Chọn file",
+            "addPart": "Thêm phần",
+            "part": "Phần {number}",
+            "invalidPart": "Phần này phải là JSON hợp lệ.",
+            "binaryFile": "File",
+            "other": "Khác",
+            "none": "Không có"
+        },
+        "requestBodyStructured": { "body": "Nội dung" },
+        "requestBodyViewToggle": {
+            "schema": "Cấu trúc",
+            "form": "Biểu mẫu",
+            "raw": "JSON",
+            "fixBody": "Sửa nội dung cho đúng rồi mới xem dạng biểu mẫu được"
+        },
+        "requestCodeSnippet": {
+            "unavailable": "Lệnh này chưa có mã mẫu.",
+            "codeSnippet": "Mã mẫu"
+        },
+        "requestTable": { "enabled": "Gửi kèm", "key": "Tên", "value": "Giá trị" },
+        "requestTableRow": {
+            "key": "Tên",
+            "value": "Giá trị",
+            "delete": "Xoá",
+            "selectFile": "Chọn file",
+            "selectFiles": "Chọn các file",
+            "addFiles": "Thêm file",
+            "uploadFor": "{action} cho {name}",
+            "removeFile": "Bỏ {name} khỏi {field}",
+            "readOnlyHint": "Dòng này do hệ thống tạo nên không sửa được. Muốn đổi thì thêm dòng cùng tên, hoặc bỏ dấu tích để không gửi.",
+            "include": "Gửi kèm {name}",
+            "keyLabel": "Tên của {name}",
+            "valueLabel": "Giá trị của {name}",
+            "deleteRow": "Xoá {name}",
+            "row": "dòng"
+        },
+        "requestTableTooltip": {
+            "min": "nhỏ nhất:",
+            "max": "lớn nhất:",
+            "default": "mặc định:",
+            "invalid": "Giá trị không hợp lệ",
+            "moreInformation": "Xem thêm"
+        },
+        "headers": { "headerKey": "Tên header", "headerValue": "Giá trị header", "noHeaders": "Không có header" },
+        "responseBody": { "binaryFile": "File" },
+        "responseBodyPreview": { "previewUnavailable": "Không xem trước được" },
+        "responseBodyStreaming": {
+            "body": "Nội dung",
+            "received": "Đã nhận {size}",
+            "copyText": "Sao chép",
+            "downloadText": "Tải về",
+            "listening": "Đang nhận…",
+            "cancel": "Huỷ"
+        },
+        "responseBodyToggle": { "preview": "Xem trước", "raw": "Nguyên bản" },
+        "responseBodyVirtual": {
+            "body": "Nội dung",
+            "largeBodyHint": "Nội dung quá dài nên không tô màu."
+        },
+        "responseCookies": {
+            "cookies": "Cookie",
+            "cookieName": "Tên cookie",
+            "cookieValue": "Giá trị cookie",
+            "noCookies": "Không có cookie"
+        },
+        "responseEmpty": { "sendRequest": "Gửi" },
+        "responseLoadingOverlay": { "cancel": "Huỷ" },
+        "addressBar": {
+            "path": "Đường dẫn",
+            "copyUrl": "Sao chép địa chỉ",
+            "openInBrowser": "Mở trong trình duyệt",
+            "openInBrowserHint": "Mở tab mới bằng cookie của trình duyệt, không kèm header và nội dung gửi.",
+            "send": "Gửi",
+            "sendRequest": "Gửi {method} tới {url}",
+            "urlPlaceholder": "Nhập địa chỉ"
+        },
+        "addressBarHistory": { "requestHistory": "Các lần đã gọi" },
+        "requestAuthDataTable": { "noauthenticationSelected": "Chưa chọn cách xác thực" },
+        "requestAuthTab": {
+            "token": "Token",
+            "bearerToken": "Token",
+            "name": "Tên",
+            "value": "Giá trị",
+            "cancel": "Huỷ"
+        },
+        "sectionFilter": {
+            "all": "Tất cả",
+            "auth": "Xác thực",
+            "variables": "Tham số đường dẫn",
+            "cookies": "Cookie",
+            "headers": "Header",
+            "query": "Tham số lọc",
+            "body": "Nội dung"
+        },
+        "requestParams": {
+            "addParameter": "Thêm tham số",
+            "searchParameters": "Tìm tham số",
+            "noParametersFound": "Không có tham số phù hợp",
+            "clearAll": "Xoá hết {title}",
+            "clear": "Xoá",
+            "clearOptionalParameters": "Bỏ các tham số không bắt buộc"
+        },
+        "responseBodyDownload": {
+            "download": "Tải nội dung trả về",
+            "label": "Tải về",
+            "body": "Nội dung trả về"
+        },
+        "responseMetaInformation": {
+            "duration": "Thời gian:",
+            "size": ", Dung lượng:",
+            "status": ", Trạng thái:"
+        },
+        "authSelector": {
+            "selectedType": "Cách xác thực: {type}",
+            "multipleTypes": "Đang chọn nhiều cách xác thực",
+            "selectType": "Chọn cách xác thực",
+            "optional": "Không bắt buộc",
+            "required": "Bắt buộc",
+            "deleteScheme": "Xoá {name}",
+            "requiredGroup": "Bắt buộc",
+            "availableGroup": "Dùng được",
+            "addGroup": "Thêm cách xác thực"
+        },
+        "operationBlock": {
+            "pathParametersRequired": "Tham số trên đường dẫn phải có giá trị."
+        },
+        "dataTableCheckbox": { "toggle": "Bật / tắt" },
+        "environment": { "active": "Đang dùng" }
+    }
+}

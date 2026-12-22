@@ -1,19 +1,13 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { Bot, Code, MessagesSquare, MonitorCog } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
 import { useMemo } from 'react';
 import type { MouseEvent } from 'react';
+import GuideTabs from '@/components/guide-tabs';
+import type { GuideTab } from '@/components/guide-tabs';
 import Heading from '@/components/heading';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { useScrollSpy } from '@/hooks/use-scroll-spy';
 import { highlightHtml } from '@/lib/highlight';
 import { useT } from '@/lib/i18n';
-
-const GUIDES = [
-    ['api', Code],
-    ['mcp', Bot],
-    ['runner', MonitorCog],
-    ['chat', MessagesSquare],
-] as const;
 
 /** Hướng dẫn kết nối, xem ngay trong app. Nội dung là các file docs/*.md, server đổi sang HTML (App\Support\Guide). */
 export default function Guide({
@@ -21,7 +15,7 @@ export default function Guide({
     html,
     sections,
 }: {
-    guide: (typeof GUIDES)[number][0];
+    guide: Exclude<GuideTab, 'reference'>;
     html: string;
     sections: { id: string; title: string }[];
 }) {
@@ -67,26 +61,7 @@ export default function Guide({
                     description={t('guide.description')}
                 />
                 <div className="grid gap-4">
-                    <nav
-                        className="seg justify-self-start"
-                        aria-label={t('nav.guide')}
-                    >
-                        {GUIDES.map(([name, Icon]) => (
-                            <Link
-                                key={name}
-                                href={`/guides/${name}`}
-                                aria-current={
-                                    guide === name ? 'page' : undefined
-                                }
-                            >
-                                <Icon
-                                    className="size-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                {t(`guide.${name}`)}
-                            </Link>
-                        ))}
-                    </nav>
+                    <GuideTabs current={guide} />
                     <div className="doc-layout">
                         <nav
                             className="card doc-toc"

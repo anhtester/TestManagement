@@ -6,6 +6,8 @@ For AI agents, command-line tools, and scripts that push requirements, test case
 
 For Postman or code generation, download the [OpenAPI file](openapi.json); importing it gives you all the calls below.
 
+To look up each call and try it on the web, open the [Try the API](#reference) tab of the Connection guide page.
+
 ## Token
 
 Create one in the project → **API** tab → **Create token**. The token is shown only once.

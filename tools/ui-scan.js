@@ -64,7 +64,9 @@ window.__scan = function () {
     // hai đoạn chữ đè lên nhau thật: cùng một lớp hiển thị (không phải menu, lịch, hộp thoại, thanh dính nổi đè lên trang)
     if (gap < -3 && ra.right < rb.right && !a.el.closest('.sr-only') && !b.el.closest('.sr-only') && layer(a.el) === layer(b.el) && !a.el.contains(b.el) && !b.el.contains(a.el) && !scrolledAway(a.el, ra) && !scrolledAway(b.el, rb)) out.overlap.push('"' + a.txt + '" x "' + b.txt + '" ' + gap.toFixed(1));
   }
-  const parse = c => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : null; };
+  const ctx2d = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  // oklab(), oklch(), color(): đọc thẳng số thì ra nền đen, nên vẽ một điểm ảnh để lấy RGB
+  const parse = c => { if (/^(okl|lab|lch|color)/.test(c)) { ctx2d.clearRect(0, 0, 1, 1); ctx2d.fillStyle = c; ctx2d.fillRect(0, 0, 1, 1); const d = ctx2d.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; } const m = c.match(/[\d.]+/g); return m ? m.map(Number) : null; };
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const bgOf = el => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none' && !e.matches('.chart-plot')) return 'gradient'; const c = parse(cs.backgroundColor); if (c && (c.length < 4 || c[3] > 0.5)) return c; } return [255, 255, 255]; };
   new Set(texts.map(t => t.el)).forEach(el => {

@@ -22,7 +22,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 |---|---|
 | `docs/PLAN.md` | Kế hoạch đầy đủ: mục tiêu, hợp đồng dữ liệu, kiến trúc, chức năng, dữ liệu, AI, công nghệ, bảo mật, lộ trình |
 | `docs/API.md` | Hướng dẫn gọi REST API: token, đọc, ghi theo lô, chờ duyệt, JSON mẫu |
-| `docs/openapi.json` | Bản OpenAPI của REST API (nhập Postman, sinh mã), tải ở `/guides/openapi.json`. Thêm route hay đổi trường thì sửa cả bản `docs/en/`; `OpenApiTest` đối chiếu với API thật |
+| `docs/openapi.json` | Bản OpenAPI của REST API (nhập Postman, sinh mã), tải ở `/guides/openapi.json`. Thêm route hay đổi trường thì sửa cả bản `docs/en/`; `OpenApiTest` đối chiếu với API thật. Trang Gọi thử API (`/guides/reference`, Scalar) đọc file này; chữ tiếng Việt của Scalar ở `lang/vi/scalar.json`, màu ở `resources/css/scalar.css` |
 | `docs/MCP.md` | Hướng dẫn nối AI agent qua MCP: cấu hình từng agent, danh sách công cụ |
 | `docs/RUNNER.md` | Runner: cài đặt, giao job, bảo mật, giao thức, thêm workflow |
 | `docs/en/` | Bản English của API, MCP, RUNNER; cả hai bản hiện ở trang Hướng dẫn kết nối trong app (`app/Support/Guide.php`) |
