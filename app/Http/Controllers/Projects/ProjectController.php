@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Projects;
 
 use App\Enums\ProjectRole;
+use App\Export\ProjectExporter;
 use App\Http\Controllers\Controller;
 use App\Ingest\ReviewLimits;
 use App\Models\Project;
@@ -16,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Project = hệ thống / namespace của repo skills. Tạo project và chỉ định PM: chỉ Admin. Sửa thông tin: PM. */
 class ProjectController extends Controller
@@ -75,6 +77,15 @@ class ProjectController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.created', ['code' => $project->code])]);
 
         return redirect()->route('projects.show', $project);
+    }
+
+    /** Xuất cả dự án thành một file zip, đúng cây docs/ của repo skills (đợt 2) */
+    public function export(Request $request, Project $project): BinaryFileResponse
+    {
+        $this->authorize('view', $project);
+        set_time_limit(300);
+
+        return (new ProjectExporter($project))->zip($request->user());
     }
 
     public function show(Request $request, Project $project): Response

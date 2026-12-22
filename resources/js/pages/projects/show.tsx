@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { tableWidth } from '@/lib/utils';
-import { Boxes, Pencil, Plus } from 'lucide-react';
+import { Boxes, Download, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
@@ -211,7 +211,23 @@ export default function ProjectShow({
     return (
         <>
             <Head title={`${project.code} · ${project.name}`} />
-            <ProjectLayout project={project} can={can}>
+            <ProjectLayout
+                project={project}
+                can={can}
+                action={
+                    // xuất cả dự án: một file zip đúng cây docs/ của repo skills
+                    <Button variant="outline" asChild>
+                        <a
+                            href={`/projects/${project.code}/export.zip`}
+                            data-tip={t('projects.export_all_help')}
+                            data-test="export-project"
+                        >
+                            <Download />
+                            {t('projects.export_all')}
+                        </a>
+                    </Button>
+                }
+            >
                 <Progress
                     project={project.code}
                     progress={progress}

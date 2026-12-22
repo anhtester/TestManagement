@@ -2342,5 +2342,15 @@
     "reports.bugs_none_status": "—",
     "reports.bugs_none_assignee": "Chưa giao",
     "reports.bugs_none_test_case": "Không gắn test case",
-    "reports.bugs_none_requirement": "Không truy được requirement"
+    "reports.bugs_none_requirement": "Không truy được requirement",
+    "export.project_readme": "Gói xuất cả dự án lúc :date. Cây thư mục `docs/` đúng như repo skills: chép vào repo, hoặc nhập lại ở mục Nhập dữ liệu.",
+    "export.project_count.requirements": ":count requirement",
+    "export.project_count.test_cases": ":count test case",
+    "export.project_count.runs": ":count lần chạy (execution_report.md)",
+    "export.project_count.checklists": ":count checklist",
+    "export.project_count.bugs": ":count bug (BUG_*.md)",
+    "export.project_count.tickets": ":count ticket (tickets/*.xlsx, chỉ để xem)",
+    "export.project_import": "File Markdown trong `docs/` nhập lại được mà không đổi gì. File Excel ticket để xem, không nhập lại.",
+    "projects.export_all": "Xuất cả dự án",
+    "projects.export_all_help": "Tải một file zip gồm requirement, test case, AMB, RISK, lần chạy, checklist, bug theo đúng cây docs/ của repo skills."
 }

@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase as TestCaseModel;
 use App\Models\User;
+use App\TestRuns\TestRunService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -150,6 +151,30 @@ class ExportTest extends TestCase
         $this->assertStringContainsString('AMB-LOGIN-01,"Khoá sau mấy lần?",—,Elevated,—,"Answered Đã trả lời 19-09-2026","5 | 10"', $csv);
         $this->assertStringContainsString('RISK-LOGIN-01', $this->get('/projects/CRM/requirements/risks/export?format=csv')->streamedContent());
         $this->get('/projects/CRM/requirements/risks/export?format=md')->assertSessionHasErrors('format');
+    }
+
+    /** Xuất cả dự án: một zip theo cây docs/ của repo skills, phần Markdown nhập lại không đổi */
+    public function test_whole_project_exports_to_one_zip_that_imports_back_unchanged()
+    {
+        $files = $this->files($this->get('/projects/CRM/export.zip'));
+        $paths = array_keys($files);
+        $this->assertSame('README.md', $paths[0]);
+        foreach (['docs/requirements/login/web/requirements_login_web.md', 'docs/testcases/login/web/test_cases_login_web.md', 'docs/bugs/README.md', 'tickets/tickets_crm.xlsx'] as $path) {
+            $this->assertContains($path, $paths);
+        }
+        $this->assertStringContainsString('requirement', $files['README.md']);
+        // hai lần chạy tạo cùng một lúc vẫn là hai thư mục riêng
+        $service = app(TestRunService::class);
+        foreach ([1, 2] as $i) {
+            $service->create($this->project, $this->member($this->project, ['qa']), ['name' => "R{$i}", 'platform' => 'web'], [TestCaseModel::query()->value('id')]);
+        }
+        $reports = preg_grep('#^docs/executions/.+/execution_report\.md$#', array_keys($this->files($this->get('/projects/CRM/export.zip'))));
+        $this->assertCount(2, $reports);
+
+        $docs = array_filter($files, fn ($path) => preg_match('#^docs/(requirements|testcases)/#', $path), ARRAY_FILTER_USE_KEY);
+        $totals = $this->totals($docs);
+        $this->assertSame([0, 0, 0], [$totals['created'], $totals['updated'], $totals['blocked']]);
+        $this->assertGreaterThan(0, $totals['unchanged']);
     }
 
     public function test_export_follows_filters_and_permission()

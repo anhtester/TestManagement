@@ -2342,5 +2342,15 @@
     "reports.bugs_none_status": "—",
     "reports.bugs_none_assignee": "Unassigned",
     "reports.bugs_none_test_case": "No test case",
-    "reports.bugs_none_requirement": "No traceable requirement"
+    "reports.bugs_none_requirement": "No traceable requirement",
+    "export.project_readme": "Whole-project export made :date. The `docs/` tree matches the skills repo: copy it into the repo, or import it again under Import data.",
+    "export.project_count.requirements": ":count requirements",
+    "export.project_count.test_cases": ":count test cases",
+    "export.project_count.runs": ":count runs (execution_report.md)",
+    "export.project_count.checklists": ":count checklists",
+    "export.project_count.bugs": ":count bugs (BUG_*.md)",
+    "export.project_count.tickets": ":count tickets (tickets/*.xlsx, for reading only)",
+    "export.project_import": "Markdown files under `docs/` import back unchanged. The ticket spreadsheet is for reading and is not imported.",
+    "projects.export_all": "Export whole project",
+    "projects.export_all_help": "Download one zip with requirements, test cases, AMB, RISK, runs, checklists, and bugs in the skills repo docs/ tree."
 }

@@ -26,6 +26,9 @@ final class TicketExporter
         'Nhãn', 'Hạn', 'Test case', 'Mã bug', 'Tạo lúc', 'Cập nhật lúc', 'Xong lúc', 'Mô tả',
     ];
 
+    /** Quan hệ cần nạp để dựng một dòng hoặc một BUG_*.md */
+    public const WITH = ['parent', 'module', 'assignee', 'reporter', 'labels', 'bug.testCase.module', 'bug.testResult.run', 'retests.testResult.run'];
+
     public function __construct(private readonly Project $project) {}
 
     /**
@@ -35,7 +38,7 @@ final class TicketExporter
     public function download(Builder $query, string $format, array $filters): Response
     {
         $code = strtolower($this->project->code);
-        $with = ['parent', 'module', 'assignee', 'reporter', 'labels', 'bug.testCase.module', 'bug.testResult.run', 'retests.testResult.run'];
+        $with = self::WITH;
 
         if ($format === 'md') {
             $bugs = (clone $query)->where('type', 'bug')->with($with)->orderBy('number')->get();
@@ -51,7 +54,7 @@ final class TicketExporter
 
         $items = $query->with($with)->orderBy('number')->get();
         $this->log($format, $items->count(), $filters);
-        $rows = $items->map(fn (WorkItem $w) => $this->row($w));
+        $rows = $items->map(fn (WorkItem $w) => self::row($w));
 
         return $format === 'csv'
             ? Csv::download("tickets_{$code}.csv", self::COLUMNS, $rows->map(fn (array $r) => ExcelFile::lines($r)))
@@ -59,7 +62,7 @@ final class TicketExporter
     }
 
     /** @return list<string> */
-    private function row(WorkItem $w): array
+    public static function row(WorkItem $w): array
     {
         $date = fn ($d) => $d?->format('d-m-Y') ?? '';
         $time = fn ($d) => $d?->format('d-m-Y H:i') ?? '';

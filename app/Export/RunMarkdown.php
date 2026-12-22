@@ -19,7 +19,8 @@ final class RunMarkdown
     public static function code(TestRun $run): string
     {
         return $run->external_code !== null && preg_match('/^(?:run|retest)_\w+$/', $run->external_code)
-            ? $run->external_code : 'run_'.($run->created_at?->getTimestamp() ?? $run->id);
+            // tạo trên web: ngày giờ tạo theo giờ của đội kèm số lần chạy, để nhiều lần chạy tạo cùng lúc không trùng thư mục
+            ? $run->external_code : 'run_'.($run->created_at?->copy()->setTimezone((string) config('app.local_timezone'))->format('Ymd_Hi') ?? 'web').'_r'.$run->number;
     }
 
     public static function path(TestRun $run): string

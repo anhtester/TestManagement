@@ -298,7 +298,7 @@ const ITEMS=[
 {p:7,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo TestRail (Comparison for Cases). Tab So sánh lần chạy ở Báo cáo, nút So sánh ở trang lần chạy; lần A tự chọn là lần trước gần nhất có chung test case',t:'So sánh hai lần chạy: test case nào đổi kết quả'},
 {p:7,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo TestRail (Defects Summary). Tab Tổng hợp bug ở Báo cáo; thêm nhóm theo trạng thái, người phụ trách; bấm tên nhóm mở danh sách ticket đã lọc',t:'Tổng hợp bug theo module, mức độ nghiêm trọng, test case, requirement'},
 {p:7,g:4,s:'done',d:'22-12-2026',n:'Sót lại từ đợt 2. Nút Xuất ở trang AMB, RISK theo bộ lọc; mức độ, trạng thái ghi bằng chữ; nhập lại không đổi gì',t:'Xuất AMB và RISK ra Excel / CSV'},
-{p:7,g:4,s:'todo',n:'Sót lại từ đợt 2 (xuất ngược)',t:'Xuất cả dự án thành một file zip'},
+{p:7,g:4,s:'done',d:'22-12-2026',n:'Sót lại từ đợt 2. Nút Xuất cả dự án ở Tổng quan dự án; cây docs/ của repo skills (requirement kèm AMB, RISK, nhật ký thay đổi; test case; execution_report; checklist; BUG_*.md) và Excel ticket; phần Markdown nhập lại không đổi',t:'Xuất cả dự án thành một file zip'},
 {p:7,g:13,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026',t:'Comment: dán ảnh nằm ngay trong nội dung; trả lời theo luồng hai cấp, nút Trả lời khi rê chuột; nhiều thì Xem thêm'},
 {p:7,g:13,s:'todo',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
 {p:7,g:13,s:'done',d:'22-12-2026',t:'Trạng thái và cột Kanban tuỳ biến theo project: thêm, đổi tên, màu, nhóm, kéo sắp xếp, xoá cột'},
@@ -374,7 +374,8 @@ const LOG=[
 {d:'22-12-2026',t:'Nút thoát toàn màn hình thu còn một icon nhỏ ở góc. Khung có thanh cuộn riêng (cây module, chi tiết, dropdown, hộp thoại, mục lục…) cuộn tới cuối thì dừng, không kéo cột bên cạnh hay cả trang cuộn theo.'},
 {d:'22-12-2026',t:'Nhãn của mọi ô bôi đen, copy được. Ô Requirement, Tags trong hộp thoại test case: bấm vào là hiện danh sách mã có sẵn, gõ để lọc, danh sách nổi trên hộp thoại không bị cắt. Hộp thoại bỏ lớp làm mờ phía sau cho nhẹ khi cuộn. Nhãn trạng thái tốt màu xanh lá, tag màu xám.'},
 {d:'22-12-2026',t:'Đợt 5: trang Truy vết có bốn chỉ số requirement (có test case, đã duyệt, đã chạy, đạt) cộng dồn lên Story, Epic, module, và lọc theo mốc release, môi trường. Nút Quay lại ở trang con của dự án về Tổng quan dự án.'},
-{d:'22-12-2026',t:'Xong đợt 5: So sánh hai lần chạy (hỏng đi, đạt lại, đổi kết quả, chỉ có ở một lần) và Tổng hợp bug (theo module, mức độ, trạng thái, người phụ trách, test case, requirement). Còn lại: hai việc xuất sót của đợt 2.'}
+{d:'22-12-2026',t:'Xong đợt 5: So sánh hai lần chạy (hỏng đi, đạt lại, đổi kết quả, chỉ có ở một lần) và Tổng hợp bug (theo module, mức độ, trạng thái, người phụ trách, test case, requirement). Còn lại: hai việc xuất sót của đợt 2.'},
+{d:'22-12-2026',t:'Xong hai việc xuất còn sót của đợt 2: AMB / RISK ra Excel, CSV (nhập lại không đổi), và Xuất cả dự án thành một file zip theo cây docs/ của repo skills. Tooltip vẽ nổi trên cùng, không còn bị khung bảng cắt. Kế hoạch đợt 1–5 đã xong hết.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
