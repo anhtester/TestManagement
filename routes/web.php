@@ -229,6 +229,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('projects/{project}/assets/{kind}/{key}', [RequirementEditController::class, 'destroy'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.destroy');
     Route::patch('projects/{project}/test-cases/{tcId}/review', [TestCaseController::class, 'review'])->name('projects.test-cases.review');
     Route::post('projects/{project}/test-cases', [TestCaseController::class, 'store'])->name('projects.test-cases.store');
+    Route::post('projects/{project}/test-cases/bulk', [TestCaseController::class, 'bulk'])->middleware('throttle:30,1')->name('projects.test-cases.bulk');
     Route::patch('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'update'])->name('projects.test-cases.update');
     Route::patch('projects/{project}/test-cases/{tcId}/deprecate', [TestCaseController::class, 'deprecate'])->name('projects.test-cases.deprecate');
     Route::delete('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'destroy'])->name('projects.test-cases.destroy');

@@ -25,6 +25,7 @@ import {
     Tags,
 } from '@/components/asset-pills';
 import { CaseActionPill, NeedsReviewPill } from '@/components/change-pills';
+import TestCaseBulk from '@/components/assets/test-case-bulk';
 import TestCaseDialog, {
     CreateCaseButton,
 } from '@/components/assets/test-case-dialog';
@@ -36,7 +37,7 @@ import { CaseHistory } from '@/components/runs/run-item';
 import { Button } from '@/components/ui/button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
-import { useLocale, useT } from '@/lib/i18n';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type {
     AssetFilters,
     AutomationValue,
@@ -424,6 +425,7 @@ export default function TestCases({
     requirementOptions: { key: string; title: string | null }[];
 }) {
     const t = useT();
+    const locale = useLocale();
     const edit: EditContext = {
         can,
         modules: tree.map(({ prefix, name }) => ({ prefix, name })),
@@ -451,6 +453,26 @@ export default function TestCases({
                     template="test_cases"
                     exportable
                     canImport={can.import}
+                    bulk={
+                        can.editTestCases || can.deleteTestCases || canReview
+                            ? {
+                                  selected: (count) =>
+                                      t('assets.bulk.selected', {
+                                          count: formatNumber(count, locale),
+                                      }),
+                                  actions: (keys, clear) => (
+                                      <TestCaseBulk
+                                          url={url}
+                                          keys={keys}
+                                          tags={tags}
+                                          can={can}
+                                          canReview={canReview}
+                                          onDone={clear}
+                                      />
+                                  ),
+                              }
+                            : undefined
+                    }
                     create={
                         can.editTestCases && (
                             <CreateCaseButton

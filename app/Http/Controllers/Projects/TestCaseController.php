@@ -21,7 +21,9 @@ use App\Queries\TestCaseQuery;
 use App\Support\Undo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -100,6 +102,95 @@ class TestCaseController extends Controller
         Undo::flash(__('assets.trashed', ['key' => $case->tc_id]), $project, 'test_case', $case->id);
 
         return redirect("/projects/{$project->code}/test-cases?".http_build_query(['module' => $case->module?->prefix]));
+    }
+
+    /** Số mục tối đa mỗi lượt sửa hàng loạt */
+    public const BULK_MAX = 500;
+
+    /**
+     * Sửa hàng loạt các test case đã tích (đợt 4): priority, thêm / bỏ tag, Deprecated, trạng thái duyệt, xoá.
+     * Thay đổi nội dung ghi thành một lô qua cổng nhập nên hoàn tác được cả lô; mỗi mục một phiên bản mới.
+     */
+    public function bulk(Request $request, Project $project, AssetEditor $editor): RedirectResponse
+    {
+        $data = $request->validate([
+            'keys' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX],
+            'keys.*' => ['string', 'max:60'],
+            'action' => ['required', Rule::in(['priority', 'add_tag', 'remove_tag', 'deprecate', 'restore', 'review', 'delete'])],
+            'value' => ['nullable', 'string', 'max:100'],
+        ]);
+        $action = $data['action'];
+        $this->authorize(match ($action) {
+            'review' => 'reviewTestCases',
+            'delete' => 'deleteTestCases',
+            default => 'editTestCases',
+        }, $project);
+        $value = (string) ($data['value'] ?? '');
+        $request->validate(['value' => match ($action) {
+            'priority' => ['required', Rule::enum(Priority::class)],
+            'review' => ['required', Rule::enum(ReviewStatus::class)],
+            default => ['nullable'],
+        }]);
+
+        // tag theo đúng luật của ô Tags khi sửa từng test case (câu lỗi nói rõ dạng đúng)
+        if (in_array($action, ['add_tag', 'remove_tag'], true)) {
+            $rules = ['tags.*' => ['required', 'string', 'max:100', 'regex:/^@[\p{L}\d_-]+$/u']];
+            validator(['tags' => [$value]], $rules)->validate();
+        }
+        $cases = TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', array_unique($data['keys']))->get(['id', 'tc_id', 'tags']);
+
+        if ($cases->isEmpty()) {
+            throw ValidationException::withMessages(['keys' => __('assets.not_found')]);
+        }
+
+        if ($action === 'review') {
+            // trường quản lý, không phải nội dung: đổi thẳng như từng mục, audit log ghi lại
+            $changed = 0;
+            DB::transaction(function () use ($cases, $value, &$changed): void {
+                foreach (TestCase::query()->whereIn('id', $cases->pluck('id'))->get() as $case) {
+                    if ($case->review_status->value !== $value) {
+                        $case->update(['review_status' => $value]);
+                        $changed++;
+                    }
+                }
+            });
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.bulk.done', ['updated' => $changed, 'unchanged' => $cases->count() - $changed])]);
+
+            return back();
+        }
+
+        $done = $action === 'delete'
+            ? $editor->trashMany($project, $request->user(), array_values(array_map(strval(...), $cases->pluck('tc_id')->all())))
+            : $editor->updateMany($project, $request->user(), 'test_case', array_values($cases->map(fn (TestCase $c): array => ['tc_id' => $c->tc_id, ...$this->bulkChange($c, $action, $value)])->all()));
+        $stats = $done['stats'];
+        $message = $action === 'delete'
+            ? __('assets.bulk.trashed', ['count' => $stats['deleted'] ?? 0, 'blocked' => $stats['blocked'] ?? 0])
+            : __('assets.bulk.done', ['updated' => $stats['updated'] ?? 0, 'unchanged' => $stats['unchanged'] ?? 0]);
+        $message .= $done['message'] === null ? '' : ' '.__('assets.bulk.blocked', ['count' => $stats['blocked'] ?? 0, 'reason' => $done['message']]);
+        $type = ($stats['blocked'] ?? 0) > 0 ? 'warning' : 'success';
+        $worked = ($stats['updated'] ?? 0) + ($stats['deleted'] ?? 0) > 0;
+        $worked && $done['batch'] !== null ? Undo::batch($message, $project, $done['batch'], $type) : Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+
+        return back();
+    }
+
+    /**
+     * Trường đổi của một test case theo thao tác hàng loạt
+     *
+     * @return array<string, mixed>
+     */
+    private function bulkChange(TestCase $case, string $action, string $value): array
+    {
+        $tags = $case->tags ?? [];
+        $without = fn (string $tag) => array_values(array_filter($tags, fn (string $t) => strcasecmp($t, $tag) !== 0));
+
+        return match ($action) {
+            'priority' => ['priority' => $value],
+            'add_tag' => ['tags' => [...$without($value), $value]],
+            'remove_tag' => ['tags' => $without($value) ?: null],
+            'deprecate' => ['tags' => [...$without('@Deprecated'), '@Deprecated']],
+            default => ['tags' => $without('@Deprecated') ?: null], // restore
+        };
     }
 
     /** Đổi trạng thái review. Là trường quản lý, không phải nội dung, nên không tạo phiên bản; audit log ghi lại. */

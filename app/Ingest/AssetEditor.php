@@ -50,6 +50,40 @@ final class AssetEditor
         return $this->write($project, $user, $kind, [self::KEYS[$kind] => $key, ...$row], $acceptSuspects);
     }
 
+    /**
+     * Sửa hàng loạt (đợt 4, tham khảo TestRail, Xray): mọi dòng vào **một lô** để hoàn tác được cả lô.
+     * Dòng bị chặn (nghi bí mật, không đủ quyền…) không làm hỏng các dòng khác; báo lại số lượng.
+     *
+     * @param  list<array<string, mixed>>  $rows  mỗi dòng có mã và các trường cần đổi
+     * @return array{stats: array<string, int>, batch: string|null, message: string|null}
+     */
+    public function updateMany(Project $project, User $user, string $kind, array $rows): array
+    {
+        $file = $this->ingest->apply($project, $user, [new JsonDocument([self::LISTS[$kind] => $rows])], false, new Origin('web'))[0];
+
+        if ($file['errors'] !== []) {
+            throw ValidationException::withMessages(['form' => implode(' ', $file['errors'])]);
+        }
+
+        $blocked = array_values(array_filter($file['rows'], fn (array $r) => $r['result'] === 'blocked'));
+
+        return ['stats' => $file['stats'], 'batch' => $file['batch'], 'message' => $blocked === [] ? null : "{$blocked[0]['key']}: {$blocked[0]['message']}"];
+    }
+
+    /**
+     * Đưa nhiều mục vào thùng rác trong một lô. Mục bị chặn (test case đã chạy…) giữ nguyên, báo lại lý do đầu tiên.
+     *
+     * @param  list<string>  $keys
+     * @return array{stats: array<string, int>, batch: string|null, message: string|null}
+     */
+    public function trashMany(Project $project, User $user, array $keys): array
+    {
+        $report = $this->trash->apply($project, $user, $keys, new Origin('web'));
+        $blocked = array_values(array_filter($report['rows'], fn (array $r) => $r['result'] !== 'deleted'));
+
+        return ['stats' => $report['stats'], 'batch' => $report['batch'], 'message' => $blocked === [] ? null : "{$blocked[0]['key']}: {$blocked[0]['message']}"];
+    }
+
     /** Đưa vào thùng rác 30 ngày, ghi thành lô để hoàn tác được. Lý do bị chặn (test case đã chạy…) báo lại cho người dùng. */
     public function trash(Project $project, User $user, string $key): void
     {

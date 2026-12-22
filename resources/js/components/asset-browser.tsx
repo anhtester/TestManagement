@@ -13,6 +13,7 @@ import { ModuleSelects, ModuleTree } from '@/components/module-tree';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import VersionCompare from '@/components/version-compare';
 import TemplateLinks from '@/components/template-links';
 import type { TemplateKind } from '@/components/template-links';
@@ -74,6 +75,7 @@ export default function AssetBrowser<T extends Row>({
     canImport,
     exportable = false,
     create,
+    bulk,
 }: {
     url: string;
     filters: AssetFilters;
@@ -104,6 +106,14 @@ export default function AssetBrowser<T extends Row>({
     exportable?: boolean;
     /** Nút tạo mục mới ngay trên web: cạnh nút Xuất, và trong khung trống */
     create?: ReactNode;
+    /**
+     * Có thì mỗi dòng có ô tích để sửa hàng loạt (đợt 4): selected là câu "Đã chọn N …", actions là thanh thao tác.
+     * Mục đã tích giữ nguyên khi sang trang khác hay đổi bộ lọc, tới khi Bỏ chọn hoặc áp dụng xong.
+     */
+    bulk?: {
+        selected: (count: number) => string;
+        actions: (keys: string[], clear: () => void) => ReactNode;
+    };
 }) {
     const t = useT();
     const locale = useLocale();
@@ -111,6 +121,17 @@ export default function AssetBrowser<T extends Row>({
     const active = filterKeys.filter((k) => filters[k] !== '').length;
     const list = useRef<HTMLDivElement>(null);
     const hasDetail = detail !== null;
+    const [picked, setPicked] = useState<Set<string>>(() => new Set());
+    const clearPicked = () => setPicked(new Set());
+    const pick = (keys: string[], on: boolean) =>
+        setPicked((old) => {
+            const next = new Set(old);
+            keys.forEach((k) => (on ? next.add(k) : next.delete(k)));
+
+            return next;
+        });
+    const pageKeys = items.data.map((row) => row.key);
+    const pagePicked = pageKeys.filter((k) => picked.has(k)).length;
 
     const apply = (next: Record<string, string>) =>
         router.get(url, query({ ...filters, q, ...next }), {
@@ -202,21 +223,36 @@ export default function AssetBrowser<T extends Row>({
             label: labels.item,
             className: 'w-full',
             cell: (row) => (
-                <Link
-                    href={openUrl(row.key)}
-                    only={['filters', 'item']}
-                    preserveState
-                    preserveScroll
-                    replace={hasDetail}
-                    data-key={row.key}
-                    className="grid gap-1 text-[var(--text)] no-underline"
-                >
-                    <span className="flex flex-wrap items-center gap-2">
-                        <span className="code-chip">{row.key}</span>
-                        {badges?.(row)}
-                    </span>
-                    <Markdown inline text={row.title} />
-                </Link>
+                <span className="flex items-start gap-3">
+                    {bulk && (
+                        <Checkbox
+                            className="mt-1 flex-none"
+                            checked={picked.has(row.key)}
+                            aria-label={t('assets.bulk.select', {
+                                key: row.key,
+                            })}
+                            data-test="pick-row"
+                            onCheckedChange={(on) =>
+                                pick([row.key], on === true)
+                            }
+                        />
+                    )}
+                    <Link
+                        href={openUrl(row.key)}
+                        only={['filters', 'item']}
+                        preserveState
+                        preserveScroll
+                        replace={hasDetail}
+                        data-key={row.key}
+                        className="grid gap-1 text-[var(--text)] no-underline"
+                    >
+                        <span className="flex flex-wrap items-center gap-2">
+                            <span className="code-chip">{row.key}</span>
+                            {badges?.(row)}
+                        </span>
+                        <Markdown inline text={row.title} />
+                    </Link>
+                </span>
             ),
         },
         ...extra.map((c, i) => ({
@@ -315,12 +351,50 @@ export default function AssetBrowser<T extends Row>({
                         {filterKeys.length > 0 && filterFields(apply)}
                     </FilterBar>
                     <ModuleSelects {...treeProps} groupTitle={labels.group} />
-                    <p className="muted" data-test="summary" aria-live="polite">
-                        {t('assets.total', {
-                            count: formatNumber(items.total, locale),
-                        })}
-                        {summary}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {bulk && items.data.length > 0 && (
+                            <label className="check">
+                                <Checkbox
+                                    checked={
+                                        pagePicked === 0
+                                            ? false
+                                            : pagePicked === pageKeys.length
+                                              ? true
+                                              : 'indeterminate'
+                                    }
+                                    data-test="pick-page"
+                                    onCheckedChange={() =>
+                                        pick(
+                                            pageKeys,
+                                            pagePicked !== pageKeys.length,
+                                        )
+                                    }
+                                />
+                                {t('assets.bulk.select_page')}
+                            </label>
+                        )}
+                        <p
+                            className="muted"
+                            data-test="summary"
+                            aria-live="polite"
+                        >
+                            {t('assets.total', {
+                                count: formatNumber(items.total, locale),
+                            })}
+                            {summary}
+                        </p>
+                    </div>
+                    {bulk && picked.size > 0 && (
+                        <div
+                            className="bulk-bar"
+                            role="region"
+                            aria-label={bulk.selected(picked.size)}
+                            data-test="bulk-bar"
+                        >
+                            <strong>{bulk.selected(picked.size)}</strong>
+                            {bulk.actions([...picked], clearPicked)}
+                        </div>
+                    )}
 
                     {items.data.length === 0 ? (
                         <div className="empty">
@@ -352,7 +426,7 @@ export default function AssetBrowser<T extends Row>({
                                         // link tự xử lý (kể cả mở tab mới); phần còn lại của dòng cũng mở mục
                                         if (
                                             !(e.target as HTMLElement).closest(
-                                                'a',
+                                                'a, button, label',
                                             )
                                         ) {
                                             open(row.key);
