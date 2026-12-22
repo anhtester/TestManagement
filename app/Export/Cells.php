@@ -19,12 +19,17 @@ class Cells
         ];
     }
 
-    /** @return list<string> */
-    public static function requirement(Requirement $r): array
+    /**
+     * text: Excel, CSV ghi trạng thái bằng chữ (Active, Changed…) vì Excel vẽ 🟢 🟡 🔴 thành chấm tròn xám, không đọc được
+     * (người dùng báo 22-12-2026). Markdown giữ ký hiệu đúng quy ước repo skills. Nhập lại hiểu cả hai dạng.
+     *
+     * @return list<string>
+     */
+    public static function requirement(Requirement $r, bool $text = false): array
     {
         return [
             $r->req_id, (string) $r->title, (string) $r->description, (string) $r->acceptance_criteria,
-            $r->status->emoji(), $r->status_note ?? '—', (string) $r->source,
+            $text ? ucfirst($r->status->value) : $r->status->emoji(), $r->status_note ?? '—', (string) $r->source,
         ];
     }
 

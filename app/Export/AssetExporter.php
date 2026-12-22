@@ -61,11 +61,11 @@ class AssetExporter
         $this->log('requirement', $format, $requirements->count(), $filters);
 
         if ($format === 'csv') {
-            return Csv::download("requirements_{$code}.csv", TableDocument::REQUIREMENT_COLUMNS, $requirements->map(fn (Requirement $r) => ExcelFile::lines(Cells::requirement($r))));
+            return Csv::download("requirements_{$code}.csv", TableDocument::REQUIREMENT_COLUMNS, $requirements->map(fn (Requirement $r) => ExcelFile::lines(Cells::requirement($r, text: true))));
         }
 
         if ($format === 'xlsx') {
-            return $this->download(["requirements_{$code}.xlsx" => ExcelFile::content('Requirements', TableDocument::REQUIREMENT_COLUMNS, $requirements->map(Cells::requirement(...)))], '');
+            return $this->download(["requirements_{$code}.xlsx" => ExcelFile::content('Requirements', TableDocument::REQUIREMENT_COLUMNS, $requirements->map(fn (Requirement $r) => Cells::requirement($r, text: true)))], '');
         }
 
         // không lọc gì ngoài module: xuất trọn tài liệu của module, kèm Story, AMB, RISK, nhật ký thay đổi

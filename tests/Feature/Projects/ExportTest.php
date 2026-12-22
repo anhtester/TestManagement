@@ -125,10 +125,15 @@ class ExportTest extends TestCase
         $this->assertEqualsCanonicalizing(['test_cases_crm_web.xlsx', 'test_cases_crm_api.xlsx'], array_keys($excel));
         $this->assertSame(3, $this->totals($excel)['unchanged']);
         $this->assertSame(3, $this->totals($this->files($this->get('/projects/CRM/requirements/export?format=xlsx')))['unchanged']);
+        // Excel, CSV ghi trạng thái bằng chữ (Excel vẽ 🟢 thành chấm xám); Markdown giữ ký hiệu
+        $csv = $this->get('/projects/CRM/requirements/export?format=csv')->streamedContent();
+        $this->assertMatchesRegularExpression('/,Active,/', $csv);
+        $this->assertDoesNotMatchRegularExpression('/🟢|🟡|🔴|⚪/u', $csv);
+        $this->assertStringContainsString('| 🟢 |', implode("\n", $this->files($this->get('/projects/CRM/requirements/export?format=md'))));
 
         $log = DB::table('activity_log')->where('event', 'exported')->where('log_name', 'test_case')->orderBy('id')->first();
         $this->assertSame(['md', 3], [json_decode($log->properties, true)['format'], json_decode($log->properties, true)['rows']]);
-        $this->get('/projects/CRM/audit?event=exported')->assertOk()->assertInertia(fn ($p) => $p->has('logs.data', 4));
+        $this->get('/projects/CRM/audit?event=exported')->assertOk()->assertInertia(fn ($p) => $p->has('logs.data', 6)); // thêm hai lượt xuất CSV, Markdown để kiểm cột trạng thái
     }
 
     public function test_export_follows_filters_and_permission()
