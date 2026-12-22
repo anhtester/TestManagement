@@ -18,6 +18,12 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    // Chat AI (docs/AI-CHAT.md): đổi cho GitHub Enterprise
+    'github' => [
+        'api' => env('GITHUB_API_URL', 'https://api.github.com'),
+        'web' => env('GITHUB_WEB_URL', 'https://github.com'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

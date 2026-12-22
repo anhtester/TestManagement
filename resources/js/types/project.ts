@@ -20,6 +20,8 @@ export type ProjectAbilities = {
     managePlans: boolean;
     manageRunners: boolean;
     runJobs: boolean;
+    viewChats: boolean;
+    chatAi: boolean;
     viewAudit: boolean;
     import: boolean;
     tokens: boolean;

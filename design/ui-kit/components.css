@@ -1008,6 +1008,40 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .ticket { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1280px) { .ticket { grid-template-columns: minmax(0, 1fr) 360px; } }
 
+/* Chat AI (trang projects/chat): danh sách hội thoại bên trái, luồng tin bên phải; hẹp thì xếp chồng */
+.chat { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .chat { grid-template-columns: 320px minmax(0, 1fr); } }
+.chat-repo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--muted); }
+.chat-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-2); }
+@media (min-width: 1024px) { .chat-list { position: sticky; top: 88px; max-height: calc(100vh - 120px); overflow-y: auto; } }
+.chat-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.chat-list__item { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-sm); color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
+.chat-list__item:hover { background: var(--sunken); }
+.chat-list__item[aria-current="page"] { background: var(--accent-bg); border-left-color: var(--accent); }
+.chat-list__title { font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+.chat-list__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--muted); }
+.chat-list__empty { margin: 0; padding: var(--space-4); color: var(--muted); }
+.chat-main { display: grid; gap: var(--space-4); align-content: start; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5); box-shadow: var(--shadow); }
+.chat-head { display: grid; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+.chat-head__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.chat-head__title h2 { overflow-wrap: anywhere; }
+.chat-head__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chat-thread { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.chat-msg { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); min-width: 0; }
+.chat-msg--mine { background: var(--accent-bg); border-color: var(--accent-line); }
+.chat-msg--bot { background: var(--sunken); }
+.chat-msg__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.chat-msg__avatar { width: var(--control-sm); height: var(--control-sm); flex: none; display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--accent-bg); color: var(--accent); font-weight: var(--fw-bold); }
+.chat-msg__avatar svg { width: var(--icon-sm); height: var(--icon-sm); }
+.chat-msg__avatar--bot { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.chat-msg__body { min-width: 0; overflow-wrap: anywhere; }
+.chat-composer { display: grid; gap: var(--space-2); }
+.chat-composer__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.chat-composer__foot .help { margin: 0; }
+.chat-suggest { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chat-steps { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-2); }
+.chat-steps li { padding-left: var(--space-1); }
+
 .bell__count { position: absolute; top: 0; right: -4px; min-width: 24px; padding: 0 6px; border-radius: var(--radius-full); background: var(--danger-1); color: #FFFFFF; font: var(--fw-semibold) var(--fs-body)/var(--lh-body) var(--font-sans); text-align: center; }
 .notices { list-style: none; margin: 0; padding: 0; max-height: min(480px, 60vh); overflow-y: auto; display: grid; gap: 2px; }
 .notice { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
@@ -1168,7 +1202,7 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
    (người dùng báo 22-12-2026: cuộn hết cột chi tiết thì cột danh sách bị cuộn theo). Rê chuột vào đâu chỉ chỗ đó cuộn.
    Chỉ cột bên, danh sách nổi và hộp thoại. Không đặt cho khung nằm bên trong vùng cuộn khác (ô soạn thảo, danh sách trong
    hộp thoại): khung đó chưa đầy thì vẫn chặn, rê chuột lên ô nhập sẽ không cuộn được hộp thoại (người dùng báo 22-12-2026). */
-.split__tree, .split__detail, .doc-toc, .token__list, .dropdown__list, .palette__list, .colmenu, .notices,
+.split__tree, .split__detail, .doc-toc, .token__list, .dropdown__list, .palette__list, .colmenu, .notices, .chat-list,
 [data-slot="dialog-content"], [data-slot="sheet-content"] { overscroll-behavior: contain; }
 .editor__content { padding: 12px 14px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor__content:focus-visible { box-shadow: none; }

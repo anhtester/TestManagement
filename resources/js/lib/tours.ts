@@ -205,6 +205,7 @@ export const PAGES = [
     'projects/agents/job',
     'projects/agents/runners',
     'projects/agents/activity',
+    'projects/chat',
     'projects/members',
     'projects/imports/index',
     'projects/imports/create',
@@ -252,6 +253,22 @@ function pageTour(component: string): TourStep[] {
             el: '[data-test="export"]',
             title: 'tour.common.export_title',
             text: 'tour.common.export_text',
+        },
+        // Chat AI
+        {
+            el: '[data-tour="chat-connect"]',
+            title: 'tour.chat.connect_title',
+            text: 'tour.chat.connect_text',
+        },
+        {
+            el: '.chat-list',
+            title: 'tour.chat.list_title',
+            text: 'tour.chat.list_text',
+        },
+        {
+            el: '[data-tour="chat-composer"]',
+            title: 'tour.chat.composer_title',
+            text: 'tour.chat.composer_text',
         },
     ];
 }

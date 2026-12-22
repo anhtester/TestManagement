@@ -391,7 +391,16 @@ Cài đặt, bảo mật từng lớp, giao thức: [RUNNER.md](RUNNER.md). Lu�
 
 **Runner là của từng người** (22-12-2026): mặc định chỉ chủ máy giao job được, vì agent chạy bằng tài khoản AI của họ. Chủ máy bật dùng chung được khi agent dùng API key của tổ chức.
 
-### 6.5. Việc cần làm ở repo skills
+### 6.5. Chat AI qua GitHub Actions
+
+Người dùng chốt 22-12-2026. Hướng dẫn cài đặt: [AI-CHAT.md](AI-CHAT.md).
+
+- Trang **Chat AI** của dự án ra lệnh cho Claude Code làm trên repo skills. Tin đầu mở **issue** `@claude`, tin sau thành comment; workflow `claude.yml` (claude-code-action `@v1`) trong repo skills chạy agent, đẩy nhánh `claude/…`, rồi `tm sync push` đưa kết quả về hệ thống. Merge PR thì `tm-sync.yml` đẩy lại `docs/` của nhánh chính.
+- **Agent không chạy trên server, server không giữ khoá AI**: khoá nằm ở GitHub Secrets. Server chỉ giữ fine-grained token GitHub của dự án (Issues: đọc / ghi), mã hoá bằng `APP_KEY`, bảng riêng `ai_chat_settings` để token không lọt vào activity log của project.
+- Trả lời về bằng cách trình duyệt hỏi định kỳ, server đọc comment qua REST của GitHub (không cần webhook hay websocket, chạy được trên shared hosting). Trạng thái tính từ comment theo dõi của agent: chờ nhận, đang làm, đã trả lời, lỗi, chưa thấy trả lời.
+- **Ngoại lệ có chủ đích** của quy tắc "không nhận prompt tự do từ web" (mục 9): lệnh tự do chỉ đi tới GitHub, không tới runner trên máy tester. Bù lại: quyền riêng `ai.chat`, audit log ghi nội dung lệnh, chặn bí mật trước khi gửi, kết quả vào hệ thống thành lô hoàn tác được và nội dung vào repo qua PR.
+
+### 6.6. Việc cần làm ở repo skills
 
 - Đã có (21-12-2026): skill nền tảng `skills-test-management-sync`, workflow `/sync-test-management`, lệnh `scripts/test-management/tm.mjs`.
 - Đã có (22-12-2026): `tm-runner`; `AGENTS.md` trỏ về `CLAUDE.md`; `.agents/skills/` gồm 45 file ngắn **trỏ về** `.claude/skills/`, sinh bằng `scripts/agent-skills/build.mjs`. Không chép nội dung để hai bản không lệch nhau, không dùng symlink vì Antigravity bỏ qua junction của Windows.
@@ -488,6 +497,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 - **Phân quyền**: **Admin** là quyền cao nhất toàn hệ thống; trong từng project có bốn vai trò **Project Manager, QA (Tester), Developer, BA** (người dùng chốt 21-12-2026, thay cho Admin / Lead / Tester / Viewer và "Super Admin"). Kiểm tra ở tầng policy cho cả web, REST và MCP. Ma trận quyền ở mục 9.1.
 - **Token**: chỉ lưu bản băm, có phạm vi (project, quyền đọc / ghi / runner), có hạn dùng, thu hồi được, hiện lần dùng cuối.
 - **Runner**: token riêng, chỉ nhận job của project mình; job chỉ chọn workflow trong danh sách cho phép, không nhận prompt tự do từ web.
+- **Chat AI** (mục 6.5): lệnh tự do từ web chỉ tới GitHub Actions của repo skills, không tới runner. Cần quyền `ai.chat`, ghi audit kèm nội dung lệnh, chặn bí mật; token GitHub của dự án mã hoá, không trả ra trình duyệt.
 - **Nội dung gửi cho agent là dữ liệu, không phải lệnh**: trả về có đánh dấu nguồn, **kể cả mô tả ticket và comment**.
 - **Cổng ghi** (file, REST, MCP; mục 6.2): cùng một bộ kiểm tra; quyền của token không vượt quyền của người sở hữu trong project; mỗi lần ghi là một lô trong `ingest_batches`, có phiên bản, cờ nguồn gốc (agent, model, token, người sở hữu token) và audit log.
   - **Ghi thường: ghi thẳng, hoàn tác được theo lô.** Thao tác nguy hiểm (xoá, Deprecated hàng loạt, thay đổi vượt ngưỡng) của token thường vào **hàng chờ duyệt**.
@@ -555,6 +565,7 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Kế hoạch | Tạo, sửa mốc release, tiêu chí exit, bộ test, checklist; chấm tiêu chí riêng | ✔ | ✔ | — | — |
 | Kế hoạch | Quyết định go / no-go, duyệt ngoại lệ tiêu chí | ✔ | — | — | — |
 | Runner | Đăng ký runner của mình; giao job cho agent (cần cả quyền chấm kết quả); xem job và nhật ký chạy thì theo quyền xem test case | ✔ | ✔ | — | — |
+| Chat AI | Ra lệnh cho Claude làm trên repo skills qua GitHub (mục 6.5); xem hội thoại theo quyền xem test case; nối repo GitHub là việc của Project Manager | ✔ | ✔ | — | ✔ |
 | Runner | Gỡ runner, dừng job của người khác (theo quyền quản lý token) | ✔ | — | — | — |
 | Token API / MCP | Tạo, thu hồi token của mình (quyền không vượt vai trò của mình) | ✔ | ✔ | ✔ | ✔ |
 | Token API / MCP | Đánh dấu "tin cậy"; thu hồi token của người khác | ✔ | — | — | — |
@@ -575,7 +586,7 @@ Bộ vai trò người dùng chốt 21-12-2026:
 - Người không thuộc project thì không thấy project đó. Không còn vai trò chỉ xem (Viewer cũ): xem mục 11.
 - Xoá vĩnh viễn trước hạn: không ai làm trên giao diện, kể cả Admin; chỉ lệnh `trash:purge` theo hạn 30 ngày.
 - Token mang quyền của vai trò người sở hữu tại thời điểm gọi: người bị gỡ khỏi project thì token hết tác dụng với project đó.
-- Tên quyền trong mã: `project.manage`, `module.manage`, `member.manage`, `epic_story.edit|delete`, `task.create|edit_any|delete_any`, `bug.create|edit|close|delete`, `work_item.transition_any`, `comment.create|moderate`, `requirement.view|edit|import|delete`, `test_case.view|edit|import|delete|review`, `test_run.manage`, `runner.manage`, `token.create|trust`, `batch.review|revert_any`, `audit.view`, `trash.restore_any`. Các quyền ◐ không cần tên riêng: policy so `created_by`, `assignee_id`, `deleted_by`, chủ token.
+- Tên quyền trong mã: `project.manage`, `module.manage`, `member.manage`, `epic_story.edit|delete`, `task.create|edit_any|delete_any`, `bug.create|edit|close|delete`, `work_item.transition_any`, `comment.create|moderate`, `requirement.view|edit|import|delete`, `test_case.view|edit|import|delete|review`, `test_run.manage`, `runner.manage`, `ai.chat`, `token.create|trust`, `batch.review|revert_any`, `audit.view`, `trash.restore_any`. Các quyền ◐ không cần tên riêng: policy so `created_by`, `assignee_id`, `deleted_by`, chủ token.
 
 **Quản lý người dùng** (người dùng chốt 21-12-2026):
 

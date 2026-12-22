@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AgentJob;
+use App\Models\AiChat;
 use App\Models\ApiToken;
 use App\Models\AuditLog;
 use App\Models\AutomationRun;
@@ -68,6 +69,7 @@ class AuditTrail
             'runner_created', 'runner_updated', 'runner_token_renewed', 'runner_revoked',
             'job_created', 'job_started', 'job_finished', 'job_cancelled',
         ],
+        'ai_chat' => ['chat_connected', 'chat_settings_updated', 'chat_disconnected', 'chat_started', 'chat_message_sent', 'chat_closed'],
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted'],
         'audit' => ['exported'],
     ];
@@ -103,7 +105,7 @@ class AuditTrail
             $q->orWhere(fn ($w) => $w->where('subject_type', IngestBatch::class)
                 ->whereIn('subject_id', IngestBatch::query()->where('project_id', $project->id)->select('id')));
 
-            foreach ([ApiToken::class, Runner::class, AgentJob::class] as $model) {
+            foreach ([ApiToken::class, Runner::class, AgentJob::class, AiChat::class] as $model) {
                 $q->orWhere(fn ($w) => $w->where('subject_type', $model)
                     ->whereIn('subject_id', $model::query()->where('project_id', $project->id)->select('id')));
             }
@@ -263,6 +265,7 @@ class AuditTrail
             ApiToken::class => 'token',
             Runner::class => 'runner',
             AgentJob::class => 'agent_job',
+            AiChat::class => 'ai_chat',
             default => null,
         };
     }
@@ -291,6 +294,7 @@ class AuditTrail
             $subject instanceof IngestBatch => $subject->file_name !== null ? basename($subject->file_name) : $subject->code,
             $subject instanceof ApiToken, $subject instanceof Runner => $subject->name,
             $subject instanceof AgentJob => $subject->key(),
+            $subject instanceof AiChat => '#'.$subject->issue_number.' '.$subject->title,
             // vai trò đã xoá: lấy tên đã ghi trong nhật ký; tài khoản đã xoá hẳn: chỉ còn số
             default => (string) ($log->properties->get('name') ?? $log->properties->get('role') ?? '#'.$log->subject_id),
         };

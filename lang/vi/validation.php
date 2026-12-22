@@ -169,6 +169,9 @@ return [
     'uuid' => 'Trường :attribute phải là UUID hợp lệ.',
 
     'custom' => [
+        'branch' => [
+            'regex' => 'Tên nhánh chỉ gồm chữ không dấu, số và các dấu `-` `_` `.` `/`, VD `main` hoặc `release/1.0`.',
+        ],
         'key' => [
             'regex' => 'Mã hướng dẫn chỉ gồm chữ thường không dấu, số, dấu gạch và dấu `/`, VD `projects/test-cases`.',
         ],
@@ -254,6 +257,7 @@ return [
     ],
 
     'attributes' => [
+        'repo' => 'repo trên GitHub',
         'admin_email' => 'email Admin',
         'admin_name' => 'họ tên Admin',
         'admin_password' => 'mật khẩu Admin',

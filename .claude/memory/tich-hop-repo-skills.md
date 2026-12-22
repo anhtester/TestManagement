@@ -1,6 +1,6 @@
 ---
 name: tich-hop-repo-skills
-description: Mọi dữ liệu, tính năng phải đi qua đường tích hợp giữa UI hệ thống và repo skills ở máy local (token, tm sync push / pull, REST, MCP), không ghi thẳng database; ý tưởng trang Chat AI đang chờ chốt
+description: Mọi dữ liệu, tính năng phải đi qua đường tích hợp giữa UI hệ thống và repo skills ở máy local (token, tm sync push / pull, REST, MCP), không ghi thẳng database; trang Chat AI đi qua GitHub Actions (đã làm 22-12-2026)
 metadata:
   type: feedback
 ---
@@ -14,4 +14,6 @@ Người dùng nhấn mạnh ngày 22-12-2026: "Tinh thần của cả hệ th�
 - Tính năng mới phải nghĩ cả hai chiều: web sửa thì về được repo (`tm sync pull`), repo đổi thì lên được web.
 - Thử `tm sync pull` trên **bản sao** repo skills trong thư mục tạm, không ghi vào `docs/` thật; xong thì trả mục đã sửa trên web về như cũ.
 
-**Đề xuất chờ chốt (22-12-2026):** người dùng muốn trang Chat AI trên hệ thống ra lệnh cho AI làm trên repo skills đưa lên GitHub. Claude đề xuất: chat → issue / comment `@claude` trên GitHub → GitHub Actions chạy agent, mở PR, `tm sync push` về hệ thống; khoá AI ở GitHub Secrets, không trên server; cần đổi quy tắc "job không nhận prompt tự do từ web" (quyền riêng, audit, chỉ sửa `docs/` qua PR). Mục ở lộ trình giai đoạn 7.
+**Chat AI (người dùng chốt "Làm theo đề xuất" 22-12-2026, đã làm):** chat trên web → issue / comment `@claude` trên repo skills → workflow `claude.yml` chạy Claude Code trên GitHub Actions → `tm sync push` về hệ thống. Thiết kế ở `docs/PLAN.md` mục 6.5, hướng dẫn `docs/AI-CHAT.md`.
+- Repo skills `anhtester/claude-testing-skills-new` là **private**. Chưa chạy thật: cần người dùng tự thêm secret `CLAUDE_CODE_OAUTH_TOKEN` (hoặc `ANTHROPIC_API_KEY`), cài Claude GitHub App, tạo fine-grained token GitHub cho dự án. Bước đẩy về cần `TM_URL` mở được từ Internet: app ở `localhost` thì phải có tunnel (máy có sẵn `ngrok`, `cloudflared`), hỏi người dùng trước khi mở ra ngoài.
+- Thử giao diện không đụng GitHub thật: máy chủ GitHub giả (`php -S` một router nhỏ) và chạy app ở cổng khác với biến `GITHUB_API_URL` trỏ tới nó.

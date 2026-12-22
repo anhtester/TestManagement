@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 class Guide
 {
     /** tên trên địa chỉ => file */
-    public const FILES = ['api' => 'API.md', 'mcp' => 'MCP.md', 'runner' => 'RUNNER.md'];
+    public const FILES = ['api' => 'API.md', 'mcp' => 'MCP.md', 'runner' => 'RUNNER.md', 'chat' => 'AI-CHAT.md'];
 
     /** Tên hiện ở đầu khung mã; ngôn ngữ khác thì viết hoa (JSON, TOML). Giống languageLabel() trong resources/js/lib/highlight.ts */
     private const LABELS = ['' => '', 'bash' => 'Bash', 'ini' => '.env'];

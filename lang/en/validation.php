@@ -181,6 +181,9 @@ return [
     */
 
     'custom' => [
+        'branch' => [
+            'regex' => 'A branch name may only contain letters, digits and `-` `_` `.` `/`, e.g. `main` or `release/1.0`.',
+        ],
         'key' => [
             'regex' => 'The tour key may only use lowercase letters, numbers, dashes and `/`, e.g. `projects/test-cases`.',
         ],
@@ -277,6 +280,7 @@ return [
     */
 
     'attributes' => [
+        'repo' => 'GitHub repo',
         'admin_email' => 'Admin email',
         'admin_name' => 'Admin full name',
         'admin_password' => 'Admin password',

@@ -163,6 +163,8 @@ class ProjectController extends Controller
             'managePlans' => $user->can('managePlans', $project),
             'manageRunners' => $user->can('manageRunners', $project),
             'runJobs' => $user->can('runJobs', $project),
+            'viewChats' => $user->can('viewChats', $project),
+            'chatAi' => $user->can('chatAi', $project),
             'viewAudit' => $user->can('viewAudit', $project),
             'import' => $user->can('import', $project),
             'tokens' => $user->can('createToken', $project) || $user->can('trustToken', $project),

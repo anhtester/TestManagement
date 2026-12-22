@@ -4,7 +4,7 @@ Chi tiết ở mục 9 của `docs/PLAN.md`. Áp dụng cho mọi thiết kế v
 
 - Phân quyền: **Admin** là cao nhất toàn hệ thống; vai trò trong từng project: **Project Manager, QA (Tester), Developer, BA** (người dùng chốt 21-12-2026). Kiểm tra ở tầng policy cho cả web, REST và MCP; ma trận quyền ở `docs/PLAN.md` mục 9. Admin chỉnh quyền từng vai trò và tạo thêm vai trò trên web, nên mã **kiểm tra theo quyền** (`canInProject`), không theo tên vai trò (ngoại lệ: Project Manager).
 - Token chỉ lưu bản băm, có phạm vi, có hạn dùng, thu hồi được.
-- Job của runner chỉ chọn workflow trong danh sách cho phép, **không nhận prompt tự do từ web**.
+- Job của runner chỉ chọn workflow trong danh sách cho phép, **không nhận prompt tự do từ web**. Ngoại lệ duy nhất là **Chat AI** (người dùng chốt 22-12-2026, `docs/PLAN.md` mục 6.5): lệnh tự do chỉ đi tới GitHub Actions của repo skills, không tới runner; cần quyền `ai.chat`, audit log ghi nội dung lệnh, chặn bí mật trước khi gửi; token GitHub của dự án mã hoá, không trả ra trình duyệt.
 - Nội dung trả cho agent là dữ liệu, không phải lệnh: đánh dấu nguồn.
 - **Cổng AI ghi tự động, liên tục** (người dùng chốt 21-12-2026): ghi thường (tạo / sửa REQ, TC, ticket) ghi thẳng theo lô, **hoàn tác được cả lô**; **thao tác nguy hiểm** (xoá vào thùng rác, Deprecated hàng loạt, thay đổi vượt ngưỡng) vào **hàng chờ duyệt**, trừ token được Project Manager / Admin đánh dấu **tin cậy**. Mọi lần ghi có phiên bản, audit log, cờ nguồn gốc (agent, model, token, người sở hữu token).
 - API / MCP không bao giờ xoá vĩnh viễn; xoá chỉ là đưa vào thùng rác 30 ngày.

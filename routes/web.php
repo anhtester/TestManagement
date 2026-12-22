@@ -10,6 +10,7 @@ use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\Projects\AiChatController;
 use App\Http\Controllers\Projects\AttachmentController;
 use App\Http\Controllers\Projects\AutomationController;
 use App\Http\Controllers\Projects\ChangeRequestController;
@@ -191,6 +192,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('automation/{number}', [AutomationController::class, 'show'])->where('number', ItemKey::PATTERN)->name('automation.show');
         Route::post('automation', [AutomationController::class, 'store'])->middleware('throttle:30,1')->name('automation.store');
         Route::delete('automation/{number}', [AutomationController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('automation.destroy');
+
+        // Chat AI: ra lệnh cho Claude Code trên GitHub Actions của repo skills (docs/AI-CHAT.md). {chat} là id hội thoại
+        Route::get('chat', [AiChatController::class, 'index'])->name('chat.index');
+        Route::get('chat/{chat}', [AiChatController::class, 'show'])->whereNumber('chat')->name('chat.show');
+        Route::get('chat/{chat}/feed', [AiChatController::class, 'feed'])->whereNumber('chat')->middleware('throttle:120,1')->name('chat.feed');
+        Route::middleware('throttle:20,1')->group(function () {
+            Route::post('chat', [AiChatController::class, 'store'])->name('chat.store');
+            Route::post('chat/{chat}/messages', [AiChatController::class, 'message'])->whereNumber('chat')->name('chat.message');
+            Route::post('chat/{chat}/close', [AiChatController::class, 'close'])->whereNumber('chat')->name('chat.close');
+            Route::put('chat/settings', [AiChatController::class, 'settings'])->name('chat.settings');
+            Route::delete('chat/settings', [AiChatController::class, 'disconnect'])->name('chat.disconnect');
+        });
 
         // Agent: job giao từ web, runner trên máy tester, nhật ký hoạt động. {number} là số trong mã CRM-J5
         Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');

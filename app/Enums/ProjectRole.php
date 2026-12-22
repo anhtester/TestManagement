@@ -31,7 +31,7 @@ enum ProjectRole: string
     /** Quyền cần cân nhắc khi cấp: xoá dữ liệu, đụng tới việc của người khác, bỏ bước duyệt. Màn hình tô đỏ. */
     public const DANGEROUS = [
         'epic_story.delete', 'task.delete_any', 'bug.delete', 'comment.moderate',
-        'requirement.delete', 'test_case.delete', 'token.trust', 'batch.revert_any',
+        'requirement.delete', 'test_case.delete', 'token.trust', 'batch.revert_any', 'ai.chat',
     ];
 
     /** Nhóm quyền trên màn Vai trò và quyền (nhãn: perm.group.*) */
@@ -45,7 +45,7 @@ enum ProjectRole: string
         'requirement' => ['requirement.view', 'requirement.edit', 'requirement.import', 'requirement.delete'],
         'test_case' => ['test_case.view', 'test_case.edit', 'test_case.import', 'test_case.delete', 'test_case.review'],
         'execution' => ['test_run.manage', 'runner.manage', 'plan.manage', 'release.decide'],
-        'ai' => ['token.create', 'token.trust', 'batch.review', 'batch.revert_any'],
+        'ai' => ['token.create', 'token.trust', 'batch.review', 'batch.revert_any', 'ai.chat'],
         'control' => ['audit.view', 'trash.restore_any'],
     ];
 
@@ -60,12 +60,12 @@ enum ProjectRole: string
                 ...$common, 'work_item.transition_any', 'bug.edit', 'bug.close', 'bug.delete',
                 'requirement.edit', 'requirement.import', 'requirement.delete',
                 'test_case.edit', 'test_case.import', 'test_case.delete', 'test_case.review',
-                'test_run.manage', 'runner.manage', 'plan.manage',
+                'test_run.manage', 'runner.manage', 'plan.manage', 'ai.chat',
             ],
             self::Developer => $common,
             self::Ba => [
                 ...$common, 'epic_story.edit', 'work_item.transition_any',
-                'requirement.edit', 'requirement.import', 'requirement.delete', 'test_case.review',
+                'requirement.edit', 'requirement.import', 'requirement.delete', 'test_case.review', 'ai.chat',
             ],
         };
     }
@@ -87,7 +87,7 @@ enum ProjectRole: string
             'requirement.edit', 'requirement.import', 'requirement.delete',
             'test_case.edit', 'test_case.import', 'test_case.delete', 'test_case.review',
             'test_run.manage', 'runner.manage', 'plan.manage', 'release.decide', 'token.create', 'token.trust',
-            'batch.review', 'batch.revert_any', 'audit.view', 'trash.restore_any',
+            'batch.review', 'batch.revert_any', 'ai.chat', 'audit.view', 'trash.restore_any',
         ];
     }
 

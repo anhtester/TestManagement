@@ -4,12 +4,13 @@
     browser_run_code_unsafe với filename = tools/ui-scan-project.js
   Dự án: dự án của trang đang mở (mở /projects/BK trước để dò BK), không có thì CRM. Mặc định 4 bề rộng × (sáng / VI,
   tối / EN). Xong thì trả cài đặt giao diện như cũ.
+  Chỉ dò vài trang: globalThis.TM_SCAN = { only: ['/chat'], base: 'http://127.0.0.1:8001' } trước khi chạy.
   Trả về { data: tóm tắt số liệu từng trang ở tổ hợp đầu, problems: lỗi } để đối chiếu với cơ sở dữ liệu.
 */
 async (page) => {
-  const BASE = 'http://127.0.0.1:8000';
-  const SCAN = 'D:/ANHTESTER/TestManagement/tools/ui-scan.js'; // đường dẫn trên máy này
   const cfg = globalThis.TM_SCAN ?? {};
+  const BASE = cfg.base ?? 'http://127.0.0.1:8000';
+  const SCAN = 'D:/ANHTESTER/TestManagement/tools/ui-scan.js'; // đường dẫn trên máy này
   const P = cfg.project ?? page.url().match(/\/projects\/([A-Z][A-Z0-9]*)/)?.[1] ?? 'CRM'; // dự án của trang đang mở
   const combos = cfg.combos ?? [['light', 'vi', 1829], ['light', 'vi', 1024], ['light', 'vi', 768], ['light', 'vi', 360],
     ['dark', 'en', 1829], ['dark', 'en', 1024], ['dark', 'en', 768], ['dark', 'en', 360]];
@@ -38,6 +39,7 @@ async (page) => {
   const batch = await first(`/projects/${P}/imports`, (p) => list(p, 'batches')[0]?.code);
   const tickets = await first(`/projects/${P}/tickets/list`, (p) => list(p, 'items').concat(list(p, 'tickets')));
   const ticket = (type) => tickets?.find((t) => t.type === type)?.number;
+  const chat = await first(`/projects/${P}/chat`, (p) => list(p, 'chats')[0]?.id);
   const tc = await first(`/projects/${P}/test-cases`, (p) => list(p, 'items')[0]?.key ?? list(p, 'testCases')[0]?.key);
 
   const urls = [
@@ -52,9 +54,11 @@ async (page) => {
     '/runs', '/runs/new', run && `/run/${run}`,
     '/automation', '/automation/cases', auto && `/automation/${auto}`,
     '/reports', '/reports/bugs', '/reports/compare', '/reports/risk', '/reports/select', '/reports/trends',
-    '/jobs', '/jobs/runners', '/jobs/activity',
+    '/jobs', '/jobs/runners', '/jobs/activity', '/chat', chat && `/chat/${chat}`,
     '/members', '/imports', '/imports/new', batch && `/imports/${batch}`, '/tokens', '/audit', '/trash',
-  ].filter((u) => u !== null && u !== undefined && u !== false).map((u) => `/projects/${P}${u}`);
+  ].filter((u) => u !== null && u !== undefined && u !== false)
+    .filter((u) => !cfg.only || cfg.only.some((o) => u === o || u.startsWith(`${o}/`)))
+    .map((u) => `/projects/${P}${u}`);
 
   const setPrefs = (prefs) => page.evaluate(async (prefs) => {
     const m = document.cookie.match(/XSRF-TOKEN=([^;]+)/);

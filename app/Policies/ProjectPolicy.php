@@ -110,6 +110,18 @@ class ProjectPolicy
         return $this->manageRunners($user, $project) && $this->manageRuns($user, $project);
     }
 
+    /** Xem hội thoại Chat AI của dự án: agent làm trên repo test case nên cần xem được test case */
+    public function viewChats(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'test_case.view');
+    }
+
+    /** Ra lệnh cho agent trên repo skills qua GitHub (docs/AI-CHAT.md) */
+    public function chatAi(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'ai.chat') && $this->viewChats($user, $project);
+    }
+
     public function editRequirements(User $user, Project $project): bool
     {
         return $user->canInProject($project, 'requirement.edit');

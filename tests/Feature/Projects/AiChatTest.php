@@ -1,0 +1,198 @@
+<?php
+
+namespace Tests\Feature\Projects;
+
+use App\AiChat\ChatService;
+use App\Models\AiChat;
+use App\Models\AiChatMessage;
+use App\Models\AiChatSetting;
+use App\Models\AuditLog;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\Concerns\ProjectFixtures;
+use Tests\TestCase;
+
+/** Chat AI: nối repo GitHub, mở issue @claude, đọc trả lời của agent về (GitHub được giả bằng Http::fake). */
+class AiChatTest extends TestCase
+{
+    use ProjectFixtures, RefreshDatabase;
+
+    private const API = 'https://api.github.com';
+
+    private const TOKEN = 'github_pat_FAKE0000000000000000000000000000000000000000000000';
+
+    private Project $project;
+
+    private User $pm;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->project = $this->project();
+        $this->pm = $this->member($this->project, ['project_manager']);
+    }
+
+    /** @param  array<string, mixed>  $repo */
+    private function fakeRepo(array $repo = [], bool $workflow = true): void
+    {
+        Http::fake([
+            self::API.'/user' => Http::response(['login' => 'tester-bot']),
+            self::API.'/repos/acme/skills/contents/*' => Http::response($workflow ? ['name' => 'claude.yml'] : ['message' => 'Not Found'], $workflow ? 200 : 404),
+            self::API.'/repos/acme/skills' => Http::response(['full_name' => 'acme/skills', 'private' => true, 'has_issues' => true, 'permissions' => ['push' => true], ...$repo]),
+        ]);
+    }
+
+    private function connect(): void
+    {
+        AiChatSetting::query()->create([
+            'project_id' => $this->project->id, 'repo' => 'acme/skills', 'token' => self::TOKEN,
+            'token_hint' => '…0000', 'github_login' => 'tester-bot', 'updated_by' => $this->pm->id,
+        ]);
+    }
+
+    public function test_project_manager_connects_the_repo_and_the_token_never_leaves_the_server()
+    {
+        $this->fakeRepo(workflow: false);
+        $qa = $this->member($this->project, ['qa']);
+        $this->actingAs($qa)->put('/projects/CRM/chat/settings', ['repo' => 'acme/skills', 'token' => self::TOKEN])->assertForbidden();
+
+        $this->actingAs($this->pm)->put('/projects/CRM/chat/settings', ['repo' => 'https://github.com/acme/skills.git', 'token' => self::TOKEN])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('warning', session('inertia.flash_data.toast.type'));
+
+        $setting = AiChatSetting::sole();
+        $this->assertSame('acme/skills', $setting->repo);
+        $this->assertSame(self::TOKEN, $setting->token);
+        $this->assertStringNotContainsString(self::TOKEN, (string) DB::table('ai_chat_settings')->value('token'));
+        $this->assertTrue(AuditLog::query()->where('event', 'chat_connected')->exists());
+
+        $page = $this->get('/projects/CRM/chat')->assertOk();
+        $this->assertStringNotContainsString(self::TOKEN, (string) $page->getContent());
+        $page->assertInertia(fn ($p) => $p->component('projects/chat')->where('setting.repo', 'acme/skills')->where('setting.login', 'tester-bot')->where('can.configureChat', true));
+
+        // để trống token: giữ token cũ
+        $this->put('/projects/CRM/chat/settings', ['repo' => 'acme/skills', 'branch' => 'main'])->assertSessionHasNoErrors();
+        $this->assertSame(self::TOKEN, AiChatSetting::sole()->token);
+        $this->assertSame('main', AiChatSetting::sole()->branch);
+
+        $this->put('/projects/CRM/chat/settings', ['repo' => 'not a repo', 'token' => 'x'])->assertSessionHasErrors('repo');
+        $this->put('/projects/CRM/chat/settings', ['repo' => 'acme/skills', 'branch' => 'bad branch'])->assertSessionHasErrors('branch');
+    }
+
+    public function test_a_read_only_token_is_refused()
+    {
+        $this->fakeRepo(['permissions' => ['push' => false]]);
+        $this->actingAs($this->pm)->put('/projects/CRM/chat/settings', ['repo' => 'acme/skills', 'token' => self::TOKEN])->assertSessionHasErrors('token');
+        $this->assertSame(0, AiChatSetting::count());
+    }
+
+    public function test_an_expired_token_says_how_to_make_a_new_one()
+    {
+        Http::fake([self::API.'/*' => Http::response(['message' => 'Bad credentials'], 401)]);
+        $this->actingAs($this->pm)->put('/projects/CRM/chat/settings', ['repo' => 'acme/skills', 'token' => self::TOKEN])->assertSessionHasErrors(['token' => __('ai_chat.error.token_invalid')]);
+    }
+
+    public function test_a_command_opens_an_issue_and_replies_become_comments()
+    {
+        $this->connect();
+        Http::fake([
+            self::API.'/repos/acme/skills/issues' => Http::response(['number' => 7, 'user' => ['login' => 'tester-bot']], 201),
+            self::API.'/repos/acme/skills/issues/7/comments' => Http::response(['id' => 501, 'user' => ['login' => 'tester-bot']], 201),
+        ]);
+        $qa = $this->member($this->project, ['qa']);
+
+        $this->actingAs($this->member($this->project, ['developer']))->post('/projects/CRM/chat', ['body' => 'Viết test case'])->assertForbidden();
+        $this->actingAs($qa)->post('/projects/CRM/chat', ['body' => "Viết test case cho module Đăng nhập\nưu tiên Smoke"])
+            ->assertRedirect('/projects/CRM/chat/'.AiChat::sole()->id);
+
+        $chat = AiChat::sole();
+        $this->assertSame(7, $chat->issue_number);
+        $this->assertSame('Viết test case cho module Đăng nhập', $chat->title);
+        Http::assertSent(fn (Request $r) => $r->url() === self::API.'/repos/acme/skills/issues'
+            && str_starts_with($r['body'], '@claude Viết test case')
+            && str_contains($r['body'], '`docs/`')
+            && str_contains($r['body'], $qa->name)
+            && $r->hasHeader('Authorization', 'Bearer '.self::TOKEN));
+
+        $this->post("/projects/CRM/chat/{$chat->id}/messages", ['body' => 'Thêm case cho iOS'])->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/issues/7/comments') && $r['body'] !== null && str_starts_with($r['body'], '@claude Thêm case cho iOS'));
+        $this->assertSame(['Viết test case cho module Đăng nhập'."\nưu tiên Smoke", 'Thêm case cho iOS'], $chat->messages()->pluck('body')->all());
+        $this->assertSame(2, AuditLog::query()->whereIn('event', ['chat_started', 'chat_message_sent'])->count());
+    }
+
+    public function test_secrets_are_not_posted_to_github()
+    {
+        $this->connect();
+        Http::fake();
+
+        $this->actingAs($this->pm)->post('/projects/CRM/chat', ['body' => 'Đăng nhập bằng token ghp_abcdefghijklmnopqrstuvwxyz0123456789AB'])->assertSessionHasErrors('body');
+        Http::assertNothingSent();
+        $this->assertSame(0, AiChat::count());
+    }
+
+    public function test_sync_reads_the_agent_reply_its_branch_and_pull_request()
+    {
+        $this->connect();
+        $chat = AiChat::query()->create(['project_id' => $this->project->id, 'user_id' => $this->pm->id, 'title' => 'Viết', 'repo' => 'acme/skills', 'issue_number' => 7, 'last_message_at' => now()->subMinute()]);
+        $chat->messages()->create(['user_id' => $this->pm->id, 'author' => 'tester-bot', 'body' => 'Viết test case', 'posted_at' => now()->subMinute()]);
+        $mine = $chat->messages()->create(['github_id' => 501, 'user_id' => $this->pm->id, 'author' => 'tester-bot', 'body' => 'Thêm iOS', 'posted_at' => now()->subSeconds(50)]);
+
+        $comment = fn (string $body, string $edited) => [
+            'id' => 900, 'user' => ['login' => 'claude[bot]', 'type' => 'Bot'], 'body' => $body,
+            'created_at' => now()->subSeconds(40)->toIso8601String(), 'updated_at' => $edited,
+        ];
+        $working = $comment('**Claude Code is working…** <img src="spinner.gif" />', now()->subSeconds(40)->toIso8601String());
+        Http::fake([
+            self::API.'/repos/acme/skills/issues/7' => Http::response(['state' => 'open']),
+            self::API.'/repos/acme/skills/issues/7/comments*' => Http::sequence()
+                ->push([['id' => 501, 'user' => ['login' => 'tester-bot', 'type' => 'User'], 'body' => '@claude Thêm iOS\n\n---\n<sub>…</sub>', 'created_at' => now()->toIso8601String()], $working])
+                ->push([$comment('**Claude finished @tester-bot\'s task in 1m 2s** —— [View job](https://github.com/acme/skills/actions/runs/1) • [`claude/issue-7`](https://github.com/acme/skills/tree/claude/issue-7) • [Create PR ➔](https://github.com/acme/skills/compare/main...claude/issue-7?quick_pull=1) [lạ](https://github.com/other/repo/pull/3)', now()->toIso8601String())]),
+        ]);
+
+        $this->actingAs($this->pm)->getJson("/projects/CRM/chat/{$chat->id}/feed")->assertOk()
+            ->assertJsonPath('status', 'working')->assertJsonPath('messages.2.is_bot', true)->assertJsonPath('messages.1.body', 'Thêm iOS');
+        $this->assertSame('Thêm iOS', $mine->refresh()->body);
+
+        // hỏi dồn trong vài giây: không gọi lại GitHub
+        $this->getJson("/projects/CRM/chat/{$chat->id}/feed")->assertJsonPath('status', 'working');
+        $this->travel(ChatService::SYNC_EVERY + 1)->seconds();
+
+        $this->getJson("/projects/CRM/chat/{$chat->id}/feed")->assertOk()
+            ->assertJsonPath('status', 'done')
+            ->assertJsonPath('branch_url', 'https://github.com/acme/skills/tree/claude/issue-7')
+            ->assertJsonPath('pr_url', 'https://github.com/acme/skills/compare/main...claude/issue-7?quick_pull=1');
+        $this->assertSame(3, AiChatMessage::count());
+
+        // người không thuộc dự án không xem được
+        $this->actingAs(User::factory()->create())->getJson("/projects/CRM/chat/{$chat->id}/feed")->assertForbidden();
+    }
+
+    public function test_status_tells_waiting_from_silence()
+    {
+        $chat = new AiChat(['state' => 'open']);
+        $ask = fn (int $ago) => new AiChatMessage(['is_bot' => false, 'body' => 'x', 'posted_at' => now()->subMinutes($ago)]);
+        $reply = fn (string $body) => new AiChatMessage(['is_bot' => true, 'body' => $body, 'posted_at' => now()]);
+
+        $this->assertSame('queued', ChatService::status($chat, collect([$ask(1)])));
+        $this->assertSame('no_reply', ChatService::status($chat, collect([$ask(ChatService::NO_REPLY_MINUTES + 1)])));
+        $this->assertSame('failed', ChatService::status($chat, collect([$ask(2), $reply('**Claude encountered an error after 12s**')])));
+        $this->assertSame('done', ChatService::status($chat, collect([$ask(2), $reply('Xong rồi')])));
+        $this->assertSame('closed', ChatService::status(new AiChat(['state' => 'closed']), collect([$ask(1)])));
+    }
+
+    public function test_closing_closes_the_issue()
+    {
+        $this->connect();
+        $chat = AiChat::query()->create(['project_id' => $this->project->id, 'title' => 'Viết', 'repo' => 'acme/skills', 'issue_number' => 7]);
+        Http::fake([self::API.'/repos/acme/skills/issues/7' => Http::response(['state' => 'closed'])]);
+
+        $this->actingAs($this->pm)->post("/projects/CRM/chat/{$chat->id}/close")->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && $r['state'] === 'closed');
+        $this->assertSame('closed', $chat->refresh()->state);
+        $this->post("/projects/CRM/chat/{$chat->id}/messages", ['body' => 'Tiếp'])->assertSessionHasErrors('body');
+    }
+}

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Bot, Code, MonitorCog } from 'lucide-react';
+import { Bot, Code, MessagesSquare, MonitorCog } from 'lucide-react';
 import { useMemo } from 'react';
 import type { MouseEvent } from 'react';
 import Heading from '@/components/heading';
@@ -12,6 +12,7 @@ const GUIDES = [
     ['api', Code],
     ['mcp', Bot],
     ['runner', MonitorCog],
+    ['chat', MessagesSquare],
 ] as const;
 
 /** Hướng dẫn kết nối, xem ngay trong app. Nội dung là các file docs/*.md, server đổi sang HTML (App\Support\Guide). */

@@ -1,0 +1,339 @@
+<?php
+
+namespace App\AiChat;
+
+use App\Ingest\SecretScanner;
+use App\Models\AiChat;
+use App\Models\AiChatMessage;
+use App\Models\AiChatSetting;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Chat AI (docs/AI-CHAT.md): mỗi hội thoại là một issue trên repo skills ở GitHub. Tin gửi từ web thành thân issue hoặc
+ * comment có @claude; workflow Claude Code trong repo chạy agent, trả lời bằng comment, đẩy nhánh / PR, rồi
+ * tm sync push đưa dữ liệu về hệ thống. Server chỉ mở issue và đọc comment: không chạy agent, không giữ khoá AI.
+ */
+class ChatService
+{
+    /** Cụm gọi agent của claude-code-action (trigger_phrase mặc định) */
+    public const TRIGGER = '@claude';
+
+    /** Workflow mẫu đặt trong repo skills; thiếu thì hệ thống nhắc */
+    public const WORKFLOW = '.github/workflows/claude.yml';
+
+    /** Đọc lại GitHub không dày hơn mức này, dù nhiều người cùng mở hội thoại */
+    public const SYNC_EVERY = 5;
+
+    /** Gửi rồi mà quá chừng này phút chưa thấy agent trả lời thì nhắc kiểm tra workflow */
+    public const NO_REPLY_MINUTES = 3;
+
+    public const MAX_PROMPT = 20000;
+
+    /** @var (callable(string): GitHub)|null */
+    private $factory;
+
+    /** @param  (callable(string): GitHub)|null  $factory  test đưa client giả vào đây */
+    public function __construct(?callable $factory = null)
+    {
+        $this->factory = $factory;
+    }
+
+    public function client(string $token): GitHub
+    {
+        return $this->factory ? ($this->factory)($token) : new GitHub($token);
+    }
+
+    /**
+     * Nối dự án với repo. Token để trống thì giữ token cũ. Kiểm thật với GitHub trước khi lưu.
+     *
+     * @return list<string> cảnh báo (đuôi khoá ai_chat.warn.*): lưu được nhưng agent có thể chưa chạy
+     */
+    public function configure(Project $project, User $user, string $repo, ?string $branch, ?string $token): array
+    {
+        $current = AiChatSetting::query()->where('project_id', $project->id)->first();
+        $token = $token !== null && $token !== '' ? $token : $current?->token;
+
+        if ($token === null) {
+            throw ValidationException::withMessages(['token' => __('ai_chat.error.token_required')]);
+        }
+
+        $github = $this->client($token);
+
+        try {
+            $login = (string) ($github->user()['login'] ?? '');
+            $info = $github->repo($repo);
+        } catch (GitHubError $e) {
+            throw ValidationException::withMessages([$e->reason === 'not_found' ? 'repo' : 'token' => __('ai_chat.error.'.$e->reason)]);
+        }
+
+        // claude-code-action chỉ chạy khi người mở issue / comment có quyền ghi vào repo
+        if (isset($info['permissions']) && ! ($info['permissions']['push'] ?? false)) {
+            throw ValidationException::withMessages(['token' => __('ai_chat.error.no_write', ['login' => $login])]);
+        }
+
+        if (($info['has_issues'] ?? true) === false) {
+            throw ValidationException::withMessages(['repo' => __('ai_chat.error.issues_disabled')]);
+        }
+
+        $warnings = [];
+
+        try {
+            if (! $github->hasFile($repo, self::WORKFLOW, $branch)) {
+                $warnings[] = 'workflow_missing';
+            }
+        } catch (GitHubError) {
+            $warnings[] = 'workflow_unknown';
+        }
+
+        if (($info['private'] ?? true) === false) {
+            $warnings[] = 'public_repo';
+        }
+
+        $setting = AiChatSetting::query()->updateOrCreate(['project_id' => $project->id], [
+            'repo' => (string) ($info['full_name'] ?? $repo),
+            'branch' => $branch,
+            'token' => $token,
+            'token_hint' => '…'.Str::substr($token, -4),
+            'github_login' => $login !== '' ? $login : null,
+            'updated_by' => $user->id,
+        ]);
+        $this->log($project, $user, $current ? 'chat_settings_updated' : 'chat_connected', ['repo' => $setting->repo, 'login' => $login]);
+
+        return $warnings;
+    }
+
+    public function disconnect(Project $project, User $user): void
+    {
+        $setting = AiChatSetting::query()->where('project_id', $project->id)->first();
+
+        if ($setting) {
+            $setting->delete();
+            $this->log($project, $user, 'chat_disconnected', ['repo' => $setting->repo]);
+        }
+    }
+
+    public function start(Project $project, User $user, string $prompt): AiChat
+    {
+        $setting = $this->setting($project);
+        $this->guard($prompt);
+        $title = Str::limit((string) Str::of($prompt)->trim()->explode("\n")->first(), 80, '…');
+
+        $issue = $this->call(fn () => $this->client($setting->token)->createIssue($setting->repo, $title, $this->compose($prompt, $project, $user, $setting)));
+
+        return DB::transaction(function () use ($project, $user, $setting, $issue, $title, $prompt): AiChat {
+            $chat = AiChat::query()->create([
+                'project_id' => $project->id, 'user_id' => $user->id, 'title' => $title, 'repo' => $setting->repo,
+                'issue_number' => (int) $issue['number'], 'last_message_at' => now(), 'synced_at' => now(),
+            ]);
+            $chat->messages()->create([
+                'github_id' => null, 'user_id' => $user->id, 'author' => (string) ($issue['user']['login'] ?? $setting->github_login ?? ''),
+                'body' => $prompt, 'posted_at' => now(),
+            ]);
+            $this->log($chat, $user, 'chat_started', ['issue' => $chat->issue_number, 'prompt' => $this->excerpt($prompt)]);
+
+            return $chat;
+        });
+    }
+
+    public function send(AiChat $chat, User $user, string $prompt): AiChatMessage
+    {
+        if ($chat->state !== 'open') {
+            throw ValidationException::withMessages(['body' => __('ai_chat.error.closed')]);
+        }
+
+        $setting = $this->setting($chat->project);
+        $this->guard($prompt);
+        $comment = $this->call(fn () => $this->client($setting->token)->comment($chat->repo, $chat->issue_number, $this->compose($prompt, $chat->project, $user, $setting)));
+
+        return DB::transaction(function () use ($chat, $user, $comment, $prompt): AiChatMessage {
+            $message = $chat->messages()->create([
+                'github_id' => (int) $comment['id'], 'user_id' => $user->id, 'author' => (string) ($comment['user']['login'] ?? ''),
+                'body' => $prompt, 'posted_at' => now(),
+            ]);
+            $chat->update(['last_message_at' => now()]);
+            $this->log($chat, $user, 'chat_message_sent', ['issue' => $chat->issue_number, 'prompt' => $this->excerpt($prompt)]);
+
+            return $message;
+        });
+    }
+
+    public function close(AiChat $chat, User $user): void
+    {
+        $setting = $this->setting($chat->project);
+        $this->call(fn () => $this->client($setting->token)->close($chat->repo, $chat->issue_number));
+        $chat->update(['state' => 'closed']);
+        $this->log($chat, $user, 'chat_closed', ['issue' => $chat->issue_number]);
+    }
+
+    /**
+     * Đọc trạng thái issue và comment mới về bản sao. Lỗi GitHub không làm hỏng trang: trả về lý do để hiện cảnh báo.
+     *
+     * @return string|null đuôi khoá ai_chat.error.* khi không đọc được
+     */
+    public function sync(AiChat $chat, bool $force = false): ?string
+    {
+        if (! $force && $chat->synced_at?->gt(now()->subSeconds(self::SYNC_EVERY))) {
+            return null;
+        }
+
+        $setting = AiChatSetting::query()->where('project_id', $chat->project_id)->first();
+
+        if ($setting === null) {
+            return 'not_connected';
+        }
+
+        try {
+            $github = $this->client($setting->token);
+            $issue = $github->issue($chat->repo, $chat->issue_number);
+            $comments = $github->comments($chat->repo, $chat->issue_number);
+        } catch (GitHubError $e) {
+            $chat->update(['synced_at' => now()]);
+
+            return $e->reason;
+        }
+
+        DB::transaction(function () use ($chat, $issue, $comments): void {
+            $known = $chat->messages()->whereNotNull('github_id')->get()->keyBy('github_id');
+            $links = ['pr_url' => $chat->pr_url, 'branch_url' => $chat->branch_url];
+            $last = $chat->last_message_at;
+
+            foreach ($comments as $comment) {
+                $id = (int) $comment['id'];
+                $posted = Carbon::parse((string) $comment['created_at']);
+                $edited = ($comment['updated_at'] ?? null) && $comment['updated_at'] !== $comment['created_at'] ? Carbon::parse((string) $comment['updated_at']) : null;
+                $bot = ($comment['user']['type'] ?? '') === 'Bot' || str_ends_with((string) ($comment['user']['login'] ?? ''), '[bot]');
+                /** @var AiChatMessage|null $message */
+                $message = $known->get($id);
+
+                if ($message?->user_id !== null) {
+                    continue; // tin gửi từ web: giữ chữ người dùng gõ, không thay bằng bản có @claude và chân trang
+                }
+
+                $values = [
+                    'author' => (string) ($comment['user']['login'] ?? ''), 'is_bot' => $bot,
+                    'body' => (string) ($comment['body'] ?? ''), 'posted_at' => $posted, 'edited_at' => $edited,
+                ];
+                $message ? $message->update($values) : $chat->messages()->create(['github_id' => $id, ...$values]);
+                $last = $last === null || $posted->gt($last) ? $posted : $last;
+
+                if ($bot) {
+                    $links = $this->links($chat->repo, $values['body'], $links);
+                }
+            }
+
+            $chat->update([
+                'state' => ($issue['state'] ?? 'open') === 'closed' ? 'closed' : 'open',
+                'last_message_at' => $last, 'synced_at' => now(), ...$links,
+            ]);
+        });
+
+        return null;
+    }
+
+    /**
+     * Trạng thái để hiện cho người dùng, tính từ tin cuối của agent so với tin cuối của người.
+     * queued: đã gửi, agent chưa nhận · working · done · failed · no_reply: quá lâu không thấy agent · closed
+     *
+     * @param  Collection<int, AiChatMessage>  $messages
+     */
+    public static function status(AiChat $chat, Collection $messages): string
+    {
+        if ($chat->state === 'closed') {
+            return 'closed';
+        }
+
+        $ask = $messages->reject(fn (AiChatMessage $m) => $m->is_bot)->last();
+        $reply = $messages->filter(fn (AiChatMessage $m) => $m->is_bot)->last();
+
+        if ($reply && (! $ask || $reply->posted_at->gte($ask->posted_at))) {
+            return match (true) {
+                (bool) preg_match('/\bis working\b|working…|working\.\.\./i', $reply->body) => 'working',
+                (bool) preg_match('/encountered an error|\bfailed\b/i', $reply->body) => 'failed',
+                default => 'done',
+            };
+        }
+
+        if ($ask === null) {
+            return 'done';
+        }
+
+        return $ask->posted_at->lt(now()->subMinutes(self::NO_REPLY_MINUTES)) ? 'no_reply' : 'queued';
+    }
+
+    /** Nội dung gửi lên GitHub: @claude, lời người dùng, rồi chân trang cho agent biết dự án, thư mục và người gửi */
+    public function compose(string $prompt, Project $project, User $user, AiChatSetting $setting): string
+    {
+        $folder = 'docs/'.($project->namespace ? $project->namespace.'/' : '');
+        $footer = __('ai_chat.footer', ['project' => "{$project->code} · {$project->name}", 'folder' => $folder, 'user' => $user->name]);
+        $branch = $setting->branch ? "\n".__('ai_chat.footer_branch', ['branch' => $setting->branch]) : '';
+
+        return self::TRIGGER.' '.trim($prompt)."\n\n---\n<sub>{$footer}{$branch}</sub>";
+    }
+
+    private function setting(Project $project): AiChatSetting
+    {
+        return AiChatSetting::query()->where('project_id', $project->id)->first()
+            ?? throw ValidationException::withMessages(['body' => __('ai_chat.error.not_connected')]);
+    }
+
+    /** Issue nằm trên GitHub, nhiều người đọc được: không cho gửi mật khẩu, token lên đó */
+    private function guard(string $prompt): void
+    {
+        $found = SecretScanner::scan($prompt);
+
+        if ($found !== []) {
+            throw ValidationException::withMessages(['body' => __('ai_chat.error.secret', ['hint' => $found[0]['hint']])]);
+        }
+    }
+
+    /**
+     * @param  callable(): array<string, mixed>  $call
+     * @return array<string, mixed>
+     */
+    private function call(callable $call): array
+    {
+        try {
+            return (array) ($call() ?? []);
+        } catch (GitHubError $e) {
+            throw ValidationException::withMessages(['body' => __('ai_chat.error.'.$e->reason)]);
+        }
+    }
+
+    /**
+     * Link nhánh / PR agent để lại trong comment; chỉ nhận link của đúng repo này.
+     *
+     * @param  array{pr_url: string|null, branch_url: string|null}  $links
+     * @return array{pr_url: string|null, branch_url: string|null}
+     */
+    private function links(string $repo, string $body, array $links): array
+    {
+        $base = preg_quote(rtrim((string) config('services.github.web'), '/').'/'.$repo, '~');
+
+        if (preg_match_all("~{$base}/(?:pull/\d+|compare/[^\s)\]\"'<>]+)~", $body, $m)) {
+            $links['pr_url'] = end($m[0]);
+        }
+
+        if (preg_match_all("~{$base}/tree/[^\s)\]\"'<>]+~", $body, $m)) {
+            $links['branch_url'] = end($m[0]);
+        }
+
+        return $links;
+    }
+
+    private function excerpt(string $prompt): string
+    {
+        return Str::limit(SecretScanner::redact($prompt), 2000);
+    }
+
+    /** @param  array<string, mixed>  $properties */
+    private function log(AiChat|Project $subject, User $user, string $event, array $properties): void
+    {
+        activity('ai_chat')->causedBy($user)->performedOn($subject)->event($event)->withProperties($properties)->log($event);
+    }
+}

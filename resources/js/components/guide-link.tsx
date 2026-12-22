@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n';
 export default function GuideLink({
     guide,
 }: {
-    guide: 'api' | 'mcp' | 'runner';
+    guide: 'api' | 'mcp' | 'runner' | 'chat';
 }) {
     return (
         <Button

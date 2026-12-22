@@ -11,6 +11,7 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Cỡ chữ](co-chu-trang-html.md) — phần mềm mặc định 15px (đổi từ 16px ngày 22-12-2026), ô nhập cảm ứng từ 16px; trang đọc nội dung chính 18px
 - [Canvas mockup](mockup-canvas.md) — link, riêng tư, dựng từ type, cần đăng nhập để xem
 - [Chạy app](chay-app.md) — PATH PHP hỏng, database MySQL đã migrate, chạy thử bằng SQLite tạm, bộ dò cả app
+- [Chạy test theo phạm vi](chay-test-theo-pham-vi.md) — chạy test của phần vừa sửa trước, rồi test liên quan; không chạy cả bộ mỗi lần
 - [Tự bật môi trường](tu-bat-moi-truong.md) — Claude tự bật MySQL, chạy app, mở giao diện full maximize; không nhờ người dùng bật WAMP
 - [Runner và job](runner-va-job.md) — giai đoạn 5: quyết định chờ góp ý, cách thử thật với agent, Codex / Antigravity chưa chạy thật
 - [Giai đoạn 6](giai-doan-6.md) — automation, mốc release, checklist, change request, báo cáo: quyết định chờ góp ý, cách dựng app thử với dữ liệu thật
