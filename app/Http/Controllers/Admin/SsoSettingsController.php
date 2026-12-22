@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Quản trị → Đăng nhập Google / GitHub: bật / tắt riêng từng nhà cung cấp, nhập Client ID / Secret của OAuth app,
+ * Quản trị → Đăng nhập SSO: bật / tắt riêng từng nhà cung cấp, nhập Client ID / Secret của OAuth app,
  * tên miền được tự tạo tài khoản. Mặc định tắt cả hai. Secret mã hoá, chỉ hiện đuôi để nhận ra.
  */
 class SsoSettingsController extends Controller

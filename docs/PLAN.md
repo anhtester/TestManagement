@@ -161,7 +161,7 @@ Ba điểm then chốt:
 
 | Điểm | Cách làm |
 |---|---|
-| Bật tắt | Quản trị → **Đăng nhập Google / GitHub**: bật / tắt **riêng từng nhà cung cấp**, mặc định tắt cả hai. Trang đăng nhập chỉ hiện nút của nhà cung cấp đang bật và đã có đủ Client ID / Secret |
+| Bật tắt | Quản trị → **Đăng nhập SSO**: bật / tắt **riêng từng nhà cung cấp**, mặc định tắt cả hai. Trang đăng nhập chỉ hiện nút của nhà cung cấp đang bật và đã có đủ Client ID / Secret |
 | Khoá | Client ID / Secret của OAuth app do Admin nhập trên web; Secret mã hoá, chỉ hiện đuôi. Trang hiện sẵn địa chỉ callback để dán vào Google Cloud / GitHub |
 | Ai vào được | Người đã có tài khoản: khớp **email đã xác minh** hoặc tài khoản đã nối trước. Email thuộc tên miền Admin cho phép thì tự tạo tài khoản (không quyền Admin, chưa vào dự án). Tài khoản bị khoá không vào được |
 | 2FA | Người bật 2FA vẫn phải nhập mã sau khi qua Google / GitHub |

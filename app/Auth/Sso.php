@@ -12,7 +12,7 @@ use Laravel\Socialite\Facades\Socialite;
 
 /**
  * Đăng nhập bằng Google, GitHub (OAuth, Laravel Socialite). Admin bật / tắt từng nhà cung cấp và nhập Client ID /
- * Secret ở Quản trị → Đăng nhập Google / GitHub; Secret mã hoá, không trả ra trình duyệt.
+ * Secret ở Quản trị → Đăng nhập SSO; Secret mã hoá, không trả ra trình duyệt.
  *
  * Chỉ người đã có tài khoản mới vào được (khớp email đã xác minh hoặc đã nối trước), trừ email thuộc tên miền Admin
  * cho phép tự tạo tài khoản. Tài khoản bị khoá không vào được; người bật 2FA vẫn phải nhập mã.
