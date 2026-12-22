@@ -165,7 +165,7 @@ function Description({ row }: { row: LogRow }) {
     }
 
     const main = [
-        ...changeLines(row.changes, t, locale),
+        ...changeLines(row.changes, t, locale, row.log),
         ...propertyLines(
             row.log === 'auth' || email === undefined
                 ? rest

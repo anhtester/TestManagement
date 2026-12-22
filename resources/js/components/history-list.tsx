@@ -82,7 +82,9 @@ export function HistoryList({ projectCode, type, id }: HistoryProps) {
                             {formatDateTime(row.created_at, locale)}
                         </time>
                     </span>
-                    <AuditLines lines={changeLines(row.changes, t, locale)} />
+                    <AuditLines
+                        lines={changeLines(row.changes, t, locale, row.log)}
+                    />
                 </li>
             ))}
         </ol>

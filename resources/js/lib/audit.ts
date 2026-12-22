@@ -57,11 +57,25 @@ const VALUES: Record<string, string[]> = {
     retest: ['bugs.retest'],
 };
 
+/**
+ * Trường trùng tên nhưng khác nghĩa theo đối tượng: trạng thái của lần chạy, mốc release, job… tra đúng bộ chữ của nó
+ * trước, không thì lần chạy đang mở hiện "Chờ trả lời" (chữ của AMB).
+ */
+const VALUES_BY_LOG: Record<string, Record<string, string[]>> = {
+    test_run: { status: ['runs.status'] },
+    work_item: { status: ['tickets.status'] },
+    milestone: { status: ['plans.status'] },
+    runner: { status: ['jobs.status'] },
+    change_request: { status: ['changes.status'] },
+    checklist: { type: ['checklists.type'] },
+};
+
 function show(
     field: string,
     value: unknown,
     t: Translate,
     locale: Locale,
+    log?: string,
 ): string {
     if (value === null || value === undefined || value === '') {
         return t('audit.value.empty');
@@ -73,13 +87,13 @@ function show(
 
     if (Array.isArray(value)) {
         return value.length
-            ? value.map((v) => show(field, v, t, locale)).join(', ')
+            ? value.map((v) => show(field, v, t, locale, log)).join(', ')
             : t('audit.value.empty');
     }
 
     if (typeof value === 'object') {
         return Object.entries(value)
-            .map(([k, v]) => `${label(k, t)} = ${show(k, v, t, locale)}`)
+            .map(([k, v]) => `${label(k, t)} = ${show(k, v, t, locale, log)}`)
             .join(', ');
     }
 
@@ -94,7 +108,10 @@ function show(
     }
 
     // giá trị có tên hiển thị: vai trò, quyền, trạng thái, nhóm và thao tác trong bộ lọc đã xuất
-    for (const group of VALUES[field] ?? []) {
+    for (const group of [
+        ...((log ? VALUES_BY_LOG[log]?.[field] : undefined) ?? []),
+        ...(VALUES[field] ?? []),
+    ]) {
         if (t(`${group}.${text}`) !== `${group}.${text}`) {
             return t(`${group}.${text}`);
         }
@@ -121,21 +138,23 @@ function describe(
     old: Record<string, unknown> | undefined,
     t: Translate,
     locale: Locale,
+    log?: string,
 ): Omit<AuditLine, 'label'> {
     return {
         old:
             old && field in old
-                ? show(field, old[field], t, locale)
+                ? show(field, old[field], t, locale, log)
                 : undefined,
-        value: show(field, value, t, locale),
+        value: show(field, value, t, locale, log),
     };
 }
 
-/** Các trường đã đổi. Lúc mới tạo chỉ liệt kê trường có giá trị. */
+/** Các trường đã đổi. Lúc mới tạo chỉ liệt kê trường có giá trị. log: nhóm nhật ký, để đọc đúng nghĩa của trường trùng tên. */
 export function changeLines(
     changes: AuditChanges,
     t: Translate,
     locale: Locale,
+    log?: string,
 ): AuditLine[] {
     const old = changes?.old;
 
@@ -150,7 +169,7 @@ export function changeLines(
             // đường dẫn file ảnh không giúp gì cho người đọc
             ...(field === 'avatar_path' && value
                 ? { value: t('audit.value.changed') }
-                : describe(field, value, old, t, locale)),
+                : describe(field, value, old, t, locale, log)),
         }));
 }
 /** Thông tin kèm theo: thay đổi vai trò / quyền của thành viên, email, IP… */
