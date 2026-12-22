@@ -293,7 +293,8 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .prio-medium::before { background: var(--blue-ink); }
 .prio-low::before { background: var(--muted); }
 
-.tag { display: inline-flex; vertical-align: top; padding: 0 10px; border-radius: var(--radius-full); background: var(--blue-bg); color: var(--blue-ink); font-weight: var(--fw-semibold); white-space: nowrap; }
+/* Tag: xám nhạt cho khỏi loè mắt khi một dòng có nhiều tag (người dùng chốt 22-12-2026) */
+.tag { display: inline-flex; vertical-align: top; padding: 0 10px; border-radius: var(--radius-full); background: var(--sunken); color: var(--muted); font-weight: var(--fw-medium); white-space: nowrap; }
 
 .chip {
   display: inline-flex; align-items: center; gap: var(--space-2);
