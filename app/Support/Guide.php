@@ -13,6 +13,9 @@ class Guide
     /** tên trên địa chỉ => file */
     public const FILES = ['api' => 'API.md', 'mcp' => 'MCP.md', 'runner' => 'RUNNER.md', 'chat' => 'AI-CHAT.md'];
 
+    /** Tải về ở /guides/openapi.json, không hiện thành trang */
+    public const OPENAPI = 'openapi.json';
+
     /** Tên hiện ở đầu khung mã; ngôn ngữ khác thì viết hoa (JSON, TOML). Giống languageLabel() trong resources/js/lib/highlight.ts */
     private const LABELS = ['' => '', 'bash' => 'Bash', 'ini' => '.env'];
 
@@ -21,7 +24,17 @@ class Guide
 
     public static function path(string $name, string $locale): string
     {
-        $file = self::FILES[$name];
+        return self::file(self::FILES[$name], $locale);
+    }
+
+    /** Bản OpenAPI của REST API, địa chỉ mẫu đã thay bằng địa chỉ thật */
+    public static function openApi(string $locale): string
+    {
+        return str_replace(self::SAMPLE_URLS[0], rtrim(url('/'), '/'), (string) file_get_contents(self::file(self::OPENAPI, $locale)));
+    }
+
+    private static function file(string $file, string $locale): string
+    {
         $translated = base_path("docs/{$locale}/{$file}");
 
         return $locale !== 'vi' && is_file($translated) ? $translated : base_path("docs/{$file}");
@@ -50,6 +63,9 @@ class Guide
         foreach (self::FILES as $page => $file) {
             $html = str_replace('href="'.$file.'"', 'href="/guides/'.$page.'"', $html);
         }
+
+        // download: trình duyệt tải file, trang Hướng dẫn không chuyển màn (guide.tsx)
+        $html = str_replace('href="'.self::OPENAPI.'"', 'href="/guides/'.self::OPENAPI.'" download', $html);
 
         $copy = '<button type="button" class="codebox__copy" data-copy><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>'.e(__('common.copy')).'</span></button>';
         $html = (string) preg_replace_callback(

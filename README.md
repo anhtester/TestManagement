@@ -5,7 +5,7 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 **Trạng thái:** đã dùng được: requirement, test case, ticket và Kanban, chạy test, bug, cổng AI (REST, MCP), giao lần chạy cho agent qua runner, automation, mốc release, báo cáo. Đã xong giai đoạn 1 đến 6; đang ở giai đoạn 7 (mở rộng).
 
 - Kế hoạch đầy đủ: [docs/PLAN.md](docs/PLAN.md)
-- Giao việc cho AI agent: [docs/RUNNER.md](docs/RUNNER.md) · nối agent qua MCP: [docs/MCP.md](docs/MCP.md) · REST API: [docs/API.md](docs/API.md)
+- Giao việc cho AI agent: [docs/RUNNER.md](docs/RUNNER.md) · nối agent qua MCP: [docs/MCP.md](docs/MCP.md) · REST API: [docs/API.md](docs/API.md), [OpenAPI](docs/openapi.json)
 - Mockup giao diện: [design/mockup/](design/mockup/README.md)
 - Ngữ cảnh cho Claude Code: [CLAUDE.md](CLAUDE.md), cùng rule, skill và memory trong [.claude/](.claude/)
 

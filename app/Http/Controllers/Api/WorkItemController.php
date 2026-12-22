@@ -6,9 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Ingest\Payload;
 use App\Ingest\TicketPushService;
 use App\Models\IngestBatch;
+use App\Models\Label;
 use App\Models\Project;
+use App\Models\TicketStatus;
+use App\Models\User;
 use App\Models\WorkItem;
 use App\Queries\WorkItemQuery;
+use App\WorkItems\Mentions;
+use App\WorkItems\Statuses;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -34,6 +39,16 @@ class WorkItemController extends Controller
     public function show(Request $request, Project $project, string $key): JsonResponse
     {
         return response()->json(['data' => Payload::ticketDetail($this->find($project, $key), $project, $request->user()), 'meta' => ['notice' => self::NOTICE]]);
+    }
+
+    /** Giá trị dùng được cho ticket của dự án: cột Kanban, thành viên, nhãn (như tm_list_modules của MCP) */
+    public function options(Project $project): JsonResponse
+    {
+        return response()->json(['data' => [
+            'statuses' => Statuses::for($project)->all->map(fn (TicketStatus $s) => ['key' => $s->key, 'name' => $s->label(), 'group' => $s->category])->values(),
+            'members' => Mentions::members($project)->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name]),
+            'labels' => Label::query()->where('project_id', $project->id)->orderBy('name')->get()->map(fn (Label $l) => ['id' => $l->id, 'name' => $l->name]),
+        ], 'meta' => ['notice' => self::NOTICE]]);
     }
 
     public function store(Request $request, Project $project): JsonResponse

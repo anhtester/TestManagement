@@ -34,7 +34,9 @@ export default function Guide({
     const onClick = (e: MouseEvent<HTMLElement>) => {
         const target = e.target as HTMLElement;
         const button = target.closest<HTMLButtonElement>('[data-copy]');
-        const link = target.closest<HTMLAnchorElement>('a[href^="/guides/"]');
+        const link = target.closest<HTMLAnchorElement>(
+            'a[href^="/guides/"]:not([download])',
+        );
 
         if (button) {
             const text =

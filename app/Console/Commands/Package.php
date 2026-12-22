@@ -26,7 +26,7 @@ class Package extends Command
     /** Thư mục và file cần để chạy; còn lại (test, mã nguồn giao diện, công cụ, ngữ cảnh Claude) không vào gói */
     private const INCLUDE = [
         'app/', 'bootstrap/', 'config/', 'database/', 'lang/', 'public/', 'resources/views/', 'resources/templates/', 'routes/', 'storage/',
-        'docs/API.md', 'docs/MCP.md', 'docs/RUNNER.md', 'docs/INSTALL.md', 'docs/en/', 'artisan', 'composer.json', 'composer.lock', '.env.install',
+        'docs/API.md', 'docs/openapi.json', 'docs/MCP.md', 'docs/RUNNER.md', 'docs/INSTALL.md', 'docs/en/', 'artisan', 'composer.json', 'composer.lock', '.env.install',
     ];
 
     public function handle(): int
