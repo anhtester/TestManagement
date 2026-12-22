@@ -1162,9 +1162,11 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 .editor__table { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--border); }
 .editor__body { max-height: 60vh; overflow-y: auto; }
 /* Khung có thanh cuộn riêng: cuộn tới cuối thì dừng ở đó, không đẩy trang hay cột bên cạnh cuộn theo
-   (người dùng báo 22-12-2026: cuộn hết cột chi tiết thì cột danh sách bị cuộn theo). Rê chuột vào đâu chỉ chỗ đó cuộn. */
-.split__tree, .split__detail, .doc-toc, .token__list, .dropdown__list, .palette__list, .colmenu, .notices, .run__list, .pick-list, .runlog,
-.editor__body, .editor__raw, [class*="overflow-y-auto"], [class*="overflow-auto"] { overscroll-behavior: contain; }
+   (người dùng báo 22-12-2026: cuộn hết cột chi tiết thì cột danh sách bị cuộn theo). Rê chuột vào đâu chỉ chỗ đó cuộn.
+   Chỉ cột bên, danh sách nổi và hộp thoại. Không đặt cho khung nằm bên trong vùng cuộn khác (ô soạn thảo, danh sách trong
+   hộp thoại): khung đó chưa đầy thì vẫn chặn, rê chuột lên ô nhập sẽ không cuộn được hộp thoại (người dùng báo 22-12-2026). */
+.split__tree, .split__detail, .doc-toc, .token__list, .dropdown__list, .palette__list, .colmenu, .notices,
+[data-slot="dialog-content"], [data-slot="sheet-content"] { overscroll-behavior: contain; }
 .editor__content { padding: 12px 14px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
 .editor__content:focus-visible { box-shadow: none; }
 .editor__content .is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--muted); pointer-events: none; }
