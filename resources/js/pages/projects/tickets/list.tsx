@@ -1,5 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { LevelDot } from '@/components/asset-pills';
+import BulkActions from '@/components/bulk-actions';
+import type { BulkAction } from '@/components/bulk-actions';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
 import Pager from '@/components/pager';
@@ -10,14 +13,104 @@ import {
     PersonLabel,
     TicketStatusPill,
     TypePill,
+    useStatus,
 } from '@/components/tickets/pills';
 import { BugMeta, ticketUrl } from '@/components/tickets/ticket-card';
 import TicketToolbar from '@/components/tickets/toolbar';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { Card, TicketContext } from '@/types/ticket';
+
+/**
+ * Sửa hàng loạt ticket đã tích (đợt 4): trạng thái, người phụ trách, priority, nhãn, xoá.
+ * Máy chủ xét quyền từng ticket theo loại, ticket không đủ quyền thì bỏ qua và báo lại.
+ */
+function TicketBulk({
+    project,
+    keys,
+    context,
+    onDone,
+}: {
+    project: string;
+    keys: number[];
+    context: TicketContext;
+    onDone: () => void;
+}) {
+    const t = useT();
+    const status = useStatus();
+    const count = formatNumber(keys.length, useLocale());
+    const label = (a: string) => t(`tickets.bulk.action.${a}`);
+    const labels = context.labels.map((l) => ({
+        value: String(l.id),
+        label: l.name,
+    }));
+    const actions: BulkAction[] = [
+        {
+            value: 'status',
+            label: label('status'),
+            input: 'select',
+            placeholder: t('audit.field.status'),
+            options: context.statuses.map((s) => ({
+                value: s.key,
+                label: status(s.key).name,
+            })),
+        },
+        {
+            value: 'assignee',
+            label: label('assignee'),
+            input: 'select',
+            optional: true,
+            placeholder: t('audit.field.assignee_id'),
+            options: context.members.map((m) => personOption(m, t)),
+        },
+        {
+            value: 'priority',
+            label: label('priority'),
+            input: 'select',
+            optional: true,
+            placeholder: t('audit.field.priority'),
+            options: ['critical', 'high', 'medium', 'low'].map((v) => ({
+                value: v,
+                label: t(`assets.level.${v}`),
+            })),
+        },
+        ...(labels.length > 0
+            ? [
+                  {
+                      value: 'add_label',
+                      label: label('add_label'),
+                      input: 'select' as const,
+                      options: labels,
+                  },
+                  {
+                      value: 'remove_label',
+                      label: label('remove_label'),
+                      input: 'select' as const,
+                      options: labels,
+                  },
+              ]
+            : []),
+        {
+            value: 'delete',
+            label: label('delete'),
+            danger: true,
+            confirm: t('tickets.bulk.confirm.delete', { count }),
+        },
+    ];
+
+    return (
+        <BulkActions
+            url={`/projects/${project}/tickets/bulk`}
+            keys={keys}
+            actions={actions}
+            onDone={onDone}
+        />
+    );
+}
 
 export default function TicketList({
     project,
@@ -31,6 +124,17 @@ export default function TicketList({
 }) {
     const t = useT();
     const locale = useLocale();
+    // ticket đã tích để sửa hàng loạt; giữ khi sang trang khác, tới khi Bỏ chọn hoặc áp dụng xong
+    const [picked, setPicked] = useState<Set<number>>(() => new Set());
+    const pick = (numbers: number[], on: boolean) =>
+        setPicked((old) => {
+            const next = new Set(old);
+            numbers.forEach((n) => (on ? next.add(n) : next.delete(n)));
+
+            return next;
+        });
+    const pageNumbers = items.data.map((card) => card.number);
+    const pagePicked = pageNumbers.filter((n) => picked.has(n)).length;
 
     // điện thoại: chỉ còn cột Ticket, trạng thái nằm cạnh mã
     const side = 'hidden md:table-cell';
@@ -40,32 +144,43 @@ export default function TicketList({
             label: 'Ticket',
             className: 'w-full',
             cell: (card) => (
-                <Link
-                    href={ticketUrl(project.code, card.number)}
-                    className="grid gap-1 text-[var(--text)] no-underline"
-                >
-                    <span className="flex flex-wrap items-center gap-2">
-                        <TypePill type={card.type} />
-                        <span className="code-chip">{card.key}</span>
-                        <BugMeta card={card} />
-                        {card.labels.map((l) => (
-                            <LabelPill
-                                key={l.id}
-                                name={l.name}
-                                color={l.color}
-                            />
-                        ))}
-                        <span className="md:hidden">
-                            <TicketStatusPill status={card.status} />
+                <span className="flex items-start gap-3">
+                    <Checkbox
+                        className="mt-1 flex-none"
+                        checked={picked.has(card.number)}
+                        aria-label={t('tickets.bulk.select', { key: card.key })}
+                        data-test="pick-row"
+                        onCheckedChange={(on) =>
+                            pick([card.number], on === true)
+                        }
+                    />
+                    <Link
+                        href={ticketUrl(project.code, card.number)}
+                        className="grid gap-1 text-[var(--text)] no-underline"
+                    >
+                        <span className="flex flex-wrap items-center gap-2">
+                            <TypePill type={card.type} />
+                            <span className="code-chip">{card.key}</span>
+                            <BugMeta card={card} />
+                            {card.labels.map((l) => (
+                                <LabelPill
+                                    key={l.id}
+                                    name={l.name}
+                                    color={l.color}
+                                />
+                            ))}
+                            <span className="md:hidden">
+                                <TicketStatusPill status={card.status} />
+                            </span>
                         </span>
-                    </span>
-                    <span className="break-words">{card.title}</span>
-                    {card.parent && (
-                        <span className="text-[var(--muted)]">
-                            {card.parent.key} · {card.parent.title}
-                        </span>
-                    )}
-                </Link>
+                        <span className="break-words">{card.title}</span>
+                        {card.parent && (
+                            <span className="text-[var(--muted)]">
+                                {card.parent.key} · {card.parent.title}
+                            </span>
+                        )}
+                    </Link>
+                </span>
             ),
         },
         {
@@ -111,11 +226,60 @@ export default function TicketList({
                     end={<ColumnMenu columns={columns} />}
                 />
                 <section className="card grid gap-4">
-                    <p className="muted" aria-live="polite" data-test="summary">
-                        {t('tickets.total', {
-                            count: formatNumber(items.total, locale),
-                        })}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {items.data.length > 0 && (
+                            <label className="check">
+                                <Checkbox
+                                    checked={
+                                        pagePicked === 0
+                                            ? false
+                                            : pagePicked === pageNumbers.length
+                                              ? true
+                                              : 'indeterminate'
+                                    }
+                                    data-test="pick-page"
+                                    onCheckedChange={() =>
+                                        pick(
+                                            pageNumbers,
+                                            pagePicked !== pageNumbers.length,
+                                        )
+                                    }
+                                />
+                                {t('assets.bulk.select_page')}
+                            </label>
+                        )}
+                        <p
+                            className="muted"
+                            aria-live="polite"
+                            data-test="summary"
+                        >
+                            {t('tickets.total', {
+                                count: formatNumber(items.total, locale),
+                            })}
+                        </p>
+                    </div>
+                    {picked.size > 0 && (
+                        <div
+                            className="bulk-bar"
+                            role="region"
+                            aria-label={t('tickets.bulk.selected', {
+                                count: formatNumber(picked.size, locale),
+                            })}
+                            data-test="bulk-bar"
+                        >
+                            <strong>
+                                {t('tickets.bulk.selected', {
+                                    count: formatNumber(picked.size, locale),
+                                })}
+                            </strong>
+                            <TicketBulk
+                                project={project.code}
+                                keys={[...picked]}
+                                context={context}
+                                onDone={() => setPicked(new Set())}
+                            />
+                        </div>
+                    )}
                     {items.data.length === 0 ? (
                         <div className="empty">{t('assets.no_match')}</div>
                     ) : (
@@ -129,7 +293,9 @@ export default function TicketList({
                                 onClick: (e) => {
                                     // link tự xử lý, kể cả mở tab mới
                                     if (
-                                        !(e.target as HTMLElement).closest('a')
+                                        !(e.target as HTMLElement).closest(
+                                            'a, button, label',
+                                        )
                                     ) {
                                         router.visit(
                                             ticketUrl(

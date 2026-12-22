@@ -87,6 +87,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::middleware('throttle:120,1')->group(function () {
             Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
+            Route::post('tickets/bulk', [TicketController::class, 'bulk'])->middleware('throttle:30,1')->name('tickets.bulk');
             Route::patch('ticket/{number}', [TicketController::class, 'update'])->where('number', ItemKey::PATTERN)->name('tickets.update');
             Route::post('ticket/{number}/move', [TicketController::class, 'move'])->where('number', ItemKey::PATTERN)->name('tickets.move');
             Route::delete('ticket/{number}', [TicketController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('tickets.destroy');
@@ -225,6 +226,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('projects/{project}/test-cases', [TestCaseController::class, 'index'])->name('projects.test-cases.index');
     Route::patch('projects/{project}/requirements/{reqId}/story', [RequirementController::class, 'story'])->name('projects.requirements.story');
+    Route::post('projects/{project}/requirements/bulk', [RequirementController::class, 'bulk'])->middleware('throttle:30,1')->name('projects.requirements.bulk');
     Route::post('projects/{project}/assets/{kind}', [RequirementEditController::class, 'store'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.store');
     Route::patch('projects/{project}/assets/{kind}/{key}', [RequirementEditController::class, 'update'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.update');
     Route::delete('projects/{project}/assets/{kind}/{key}', [RequirementEditController::class, 'destroy'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.destroy');

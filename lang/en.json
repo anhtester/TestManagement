@@ -2261,5 +2261,21 @@
     "runs.duplicate": "Duplicate",
     "runs.copy_name": "Copy: :name",
     "runs.error.nothing_to_copy": "This run has no active test cases left to duplicate.",
-    "suites.duplicate": "Duplicate the :name suite"
+    "suites.duplicate": "Duplicate the :name suite",
+    "assets.bulk.none": "Leave empty",
+    "assets.bulk.selected_requirements": ":count requirements selected",
+    "assets.bulk.action.status": "Change status",
+    "assets.bulk.action.story": "Link to a Story",
+    "assets.bulk.confirm.delete_requirements": "Move :count requirements to the trash for 30 days. Their test cases stay; click Undo right after to bring the whole batch back.",
+    "tickets.bulk.selected": ":count tickets selected",
+    "tickets.bulk.select": "Select :key",
+    "tickets.bulk.action.status": "Change status",
+    "tickets.bulk.action.assignee": "Assign to",
+    "tickets.bulk.action.priority": "Change priority",
+    "tickets.bulk.action.add_label": "Add label",
+    "tickets.bulk.action.remove_label": "Remove label",
+    "tickets.bulk.action.delete": "Move to trash",
+    "tickets.bulk.confirm.delete": "Move :count tickets to the trash for 30 days, with their subtasks. Restore them from the Trash.",
+    "tickets.bulk.done": "Updated :count tickets.",
+    "tickets.bulk.skipped": "Skipped :count tickets you may not edit: :keys."
 }

@@ -18,6 +18,7 @@ use App\Models\TestCase;
 use App\Models\User;
 use App\Queries\LatestResults;
 use App\Queries\TestCaseQuery;
+use App\Support\BulkResult;
 use App\Support\Undo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -162,14 +163,7 @@ class TestCaseController extends Controller
         $done = $action === 'delete'
             ? $editor->trashMany($project, $request->user(), array_values(array_map(strval(...), $cases->pluck('tc_id')->all())))
             : $editor->updateMany($project, $request->user(), 'test_case', array_values($cases->map(fn (TestCase $c): array => ['tc_id' => $c->tc_id, ...$this->bulkChange($c, $action, $value)])->all()));
-        $stats = $done['stats'];
-        $message = $action === 'delete'
-            ? __('assets.bulk.trashed', ['count' => $stats['deleted'] ?? 0, 'blocked' => $stats['blocked'] ?? 0])
-            : __('assets.bulk.done', ['updated' => $stats['updated'] ?? 0, 'unchanged' => $stats['unchanged'] ?? 0]);
-        $message .= $done['message'] === null ? '' : ' '.__('assets.bulk.blocked', ['count' => $stats['blocked'] ?? 0, 'reason' => $done['message']]);
-        $type = ($stats['blocked'] ?? 0) > 0 ? 'warning' : 'success';
-        $worked = ($stats['updated'] ?? 0) + ($stats['deleted'] ?? 0) > 0;
-        $worked && $done['batch'] !== null ? Undo::batch($message, $project, $done['batch'], $type) : Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+        BulkResult::flash($project, $done, $action === 'delete');
 
         return back();
     }

@@ -6,6 +6,7 @@ use App\Enums\Platform;
 use App\Enums\RequirementStatus;
 use App\Export\AssetExporter;
 use App\Http\Controllers\Controller;
+use App\Ingest\AssetEditor;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -13,9 +14,12 @@ use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Queries\RequirementQuery;
+use App\Support\BulkResult;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -46,6 +50,56 @@ class RequirementController extends Controller
      * Gắn requirement vào User Story, hoặc gỡ ra. Là trường quản lý nên sửa được trên web; tạo phiên bản mới nguồn web.
      * Lần nhập sau có ghi Story cho requirement này thì theo file.
      */
+    /**
+     * Sửa hàng loạt requirement đã tích (đợt 4): trạng thái, Story, xoá. Trạng thái và xoá ghi thành một lô qua cổng nhập
+     * nên hoàn tác được cả lô; Story là liên kết quản lý, đổi từng mục có phiên bản như khi chọn ở chi tiết.
+     */
+    public function bulk(Request $request, Project $project, AssetEditor $editor): RedirectResponse
+    {
+        $data = $request->validate([
+            'keys' => ['required', 'array', 'min:1', 'max:'.TestCaseController::BULK_MAX],
+            'keys.*' => ['string', 'max:60'],
+            'action' => ['required', Rule::in(['status', 'story', 'delete'])],
+        ]);
+        $action = $data['action'];
+        $this->authorize($action === 'delete' ? 'deleteRequirements' : 'editRequirements', $project);
+        $value = $request->validate(['value' => match ($action) {
+            'status' => ['required', Rule::enum(RequirementStatus::class)],
+            'story' => ['nullable', 'integer', Rule::exists('work_items', 'id')->where('project_id', $project->id)->where('type', 'story')->whereNull('deleted_at')],
+            default => ['nullable'],
+        }])['value'] ?? null;
+        $rows = Requirement::query()->where('project_id', $project->id)->whereIn('req_id', array_unique($data['keys']))->get();
+
+        if ($rows->isEmpty()) {
+            throw ValidationException::withMessages(['keys' => __('assets.not_found')]);
+        }
+
+        if ($action === 'story') {
+            $changed = 0;
+            DB::transaction(function () use ($rows, $value, $request, &$changed): void {
+                foreach ($rows as $r) {
+                    $story = $value === null ? null : (int) $value;
+
+                    if ($r->story_id !== $story) {
+                        $r->applyVersioned(['story_id' => $story], 'web', $request->user());
+                        $changed++;
+                    }
+                }
+            });
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.bulk.done', ['updated' => $changed, 'unchanged' => $rows->count() - $changed])]);
+
+            return back();
+        }
+
+        $keys = array_values(array_map(strval(...), $rows->pluck('req_id')->all()));
+        $done = $action === 'delete'
+            ? $editor->trashMany($project, $request->user(), $keys)
+            : $editor->updateMany($project, $request->user(), 'requirement', array_map(fn (string $k): array => ['req_id' => $k, 'status' => $value], $keys));
+        BulkResult::flash($project, $done, $action === 'delete');
+
+        return back();
+    }
+
     public function story(Request $request, Project $project, string $reqId): RedirectResponse
     {
         $this->authorize('editRequirements', $project);

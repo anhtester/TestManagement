@@ -2261,5 +2261,21 @@
     "runs.duplicate": "Nhân bản",
     "runs.copy_name": "Bản sao: :name",
     "runs.error.nothing_to_copy": "Lần chạy không còn test case nào đang dùng để nhân bản.",
-    "suites.duplicate": "Nhân bản bộ test :name"
+    "suites.duplicate": "Nhân bản bộ test :name",
+    "assets.bulk.none": "Để trống",
+    "assets.bulk.selected_requirements": "Đã chọn :count requirement",
+    "assets.bulk.action.status": "Đổi trạng thái",
+    "assets.bulk.action.story": "Gắn vào Story",
+    "assets.bulk.confirm.delete_requirements": "Đưa :count requirement vào thùng rác 30 ngày. Test case không bị xoá theo; bấm Hoàn tác ngay sau đó để lấy cả lô ra.",
+    "tickets.bulk.selected": "Đã chọn :count ticket",
+    "tickets.bulk.select": "Chọn :key",
+    "tickets.bulk.action.status": "Đổi trạng thái",
+    "tickets.bulk.action.assignee": "Giao cho",
+    "tickets.bulk.action.priority": "Đổi Priority",
+    "tickets.bulk.action.add_label": "Thêm nhãn",
+    "tickets.bulk.action.remove_label": "Bỏ nhãn",
+    "tickets.bulk.action.delete": "Đưa vào thùng rác",
+    "tickets.bulk.confirm.delete": "Đưa :count ticket vào thùng rác 30 ngày, kèm các Subtask của chúng. Phục hồi ở mục Thùng rác.",
+    "tickets.bulk.done": "Đã cập nhật :count ticket.",
+    "tickets.bulk.skipped": "Bỏ qua :count ticket bạn không có quyền sửa: :keys."
 }

@@ -209,6 +209,72 @@ class TicketController extends Controller
         return back();
     }
 
+    /** Số ticket tối đa mỗi lượt sửa hàng loạt */
+    public const BULK_MAX = 200;
+
+    /**
+     * Sửa hàng loạt ticket đã tích ở trang Danh sách (đợt 4): trạng thái, người phụ trách, priority, thêm / bỏ nhãn, xoá.
+     * Quyền xét từng ticket theo loại (WorkItemAccess): ticket không đủ quyền bị bỏ qua và được báo lại.
+     */
+    public function bulk(Request $request, Project $project): RedirectResponse
+    {
+        $access = $this->access($request, $project);
+        $data = $request->validate([
+            'keys' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX],
+            'keys.*' => ['integer'],
+            'action' => ['required', Rule::in(['status', 'assignee', 'priority', 'add_label', 'remove_label', 'delete'])],
+        ]);
+        $action = $data['action'];
+        $value = $request->validate(['value' => match ($action) {
+            'status' => ['required', 'string', Rule::in(Statuses::for($project)->keys())],
+            'assignee' => ['nullable', 'integer'],
+            'priority' => ['nullable', Rule::enum(Priority::class)],
+            'add_label', 'remove_label' => ['required', 'integer', Rule::exists('labels', 'id')->where('project_id', $project->id)],
+            default => ['nullable'],
+        }])['value'] ?? null;
+        $items = WorkItem::query()->where('project_id', $project->id)->whereIn('number', array_unique($data['keys']))->with('labels')->get();
+        [$changed, $skipped] = [0, []];
+
+        DB::transaction(function () use ($items, $action, $value, $access, $request, &$changed, &$skipped): void {
+            foreach ($items as $item) {
+                $allowed = match ($action) {
+                    'status' => $access->transition($item, (string) $value),
+                    'delete' => $access->delete($item),
+                    default => $access->edit($item),
+                };
+
+                if (! $allowed) {
+                    $skipped[] = $item->key();
+
+                    continue;
+                }
+
+                if ($action === 'delete') {
+                    $item->trashWithSubtasks($request->user());
+                    $changed++;
+
+                    continue;
+                }
+
+                $labels = $item->labels->pluck('id')->map(fn ($id): int => (int) $id)->all();
+                $change = match ($action) {
+                    'status' => ['status' => (string) $value],
+                    'assignee' => ['assignee_id' => $value === null ? null : (int) $value],
+                    'priority' => ['priority' => $value],
+                    'add_label' => ['labels' => array_values(array_unique([...$labels, (int) $value]))],
+                    default => ['labels' => array_values(array_diff($labels, [(int) $value]))],
+                };
+                $changed += $this->tickets->update($item, $request->user(), $change) === [] ? 0 : 1;
+            }
+        });
+
+        $message = __($action === 'delete' ? 'assets.bulk.trashed' : 'tickets.bulk.done', ['count' => $changed]);
+        $message .= $skipped === [] ? '' : ' '.__('tickets.bulk.skipped', ['count' => count($skipped), 'keys' => implode(', ', array_slice($skipped, 0, 5))]);
+        Inertia::flash('toast', ['type' => $skipped === [] ? 'success' : 'warning', 'message' => $message]);
+
+        return back();
+    }
+
     public function destroy(Request $request, Project $project, int $number): RedirectResponse
     {
         $access = $this->access($request, $project);

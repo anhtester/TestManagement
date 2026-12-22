@@ -1,5 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
+import BulkActions from '@/components/bulk-actions';
+import type { BulkAction } from '@/components/bulk-actions';
 import AssetBrowser, {
     AssetDetail,
     assetUrl,
@@ -255,6 +257,64 @@ function Detail({
     );
 }
 
+/** Sửa hàng loạt requirement đã tích (đợt 4): trạng thái và xoá thành một lô hoàn tác được; gắn Story */
+function RequirementBulk({
+    url,
+    keys,
+    can,
+    stories,
+    onDone,
+}: {
+    url: string;
+    keys: string[];
+    can: ProjectAbilities;
+    stories: StoryRef[] | null;
+    onDone: () => void;
+}) {
+    const t = useT();
+    const count = formatNumber(keys.length, useLocale());
+    const actions: BulkAction[] = [];
+
+    if (can.editRequirements) {
+        actions.push({
+            value: 'status',
+            label: t('assets.bulk.action.status'),
+            input: 'select',
+            placeholder: t('audit.field.status'),
+            options: ['active', 'changed', 'deprecated', 'unverified'].map(
+                (v) => ({ value: v, label: t(`audit.value.${v}`) }),
+            ),
+        });
+
+        if (stories) {
+            actions.push({
+                value: 'story',
+                label: t('assets.bulk.action.story'),
+                input: 'select',
+                optional: true,
+                placeholder: 'Story',
+                options: stories.map((st) => ({
+                    value: String(st.id),
+                    label: `${st.code} · ${st.title}`,
+                })),
+            });
+        }
+    }
+
+    if (can.deleteRequirements) {
+        actions.push({
+            value: 'delete',
+            label: t('assets.bulk.action.delete'),
+            danger: true,
+            confirm: t('assets.bulk.confirm.delete_requirements', { count }),
+        });
+    }
+
+    return (
+        <BulkActions url={url} keys={keys} actions={actions} onDone={onDone} />
+    );
+}
+
 export default function Requirements({
     project,
     can,
@@ -294,6 +354,25 @@ export default function Requirements({
                     template="requirements"
                     exportable
                     canImport={can.import}
+                    bulk={
+                        can.editRequirements || can.deleteRequirements
+                            ? {
+                                  selected: (count) =>
+                                      t('assets.bulk.selected_requirements', {
+                                          count: formatNumber(count, locale),
+                                      }),
+                                  actions: (keys, clear) => (
+                                      <RequirementBulk
+                                          url={`${url}/bulk`}
+                                          keys={keys}
+                                          can={can}
+                                          stories={stories}
+                                          onDone={clear}
+                                      />
+                                  ),
+                              }
+                            : undefined
+                    }
                     create={
                         can.editRequirements && (
                             <CreateAssetButton
