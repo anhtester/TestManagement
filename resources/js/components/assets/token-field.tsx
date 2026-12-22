@@ -83,27 +83,6 @@ export default function TokenField({
 
     return (
         <div className="grid gap-2">
-            {value.length > 0 && (
-                <ul className="flex flex-wrap gap-2" aria-label={placeholder}>
-                    {value.map((v) => (
-                        <li key={v} className="pill pill-no-dot pill-accent">
-                            <span className="font-mono">{v}</span>
-                            <button
-                                type="button"
-                                className="token__remove"
-                                aria-label={t('common.remove_item', {
-                                    name: v,
-                                })}
-                                onClick={() =>
-                                    onChange(value.filter((x) => x !== v))
-                                }
-                            >
-                                <X className="size-4" aria-hidden="true" />
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
             <PopoverPrimitive.Root open={open}>
                 <PopoverPrimitive.Anchor asChild>
                     <Input
@@ -184,6 +163,28 @@ export default function TokenField({
                     </PopoverPrimitive.Content>
                 </PopoverPrimitive.Portal>
             </PopoverPrimitive.Root>
+            {/* mã đã chọn nằm dưới ô: chọn thêm không đẩy ô nhập xuống (người dùng báo 22-12-2026) */}
+            {value.length > 0 && (
+                <ul className="flex flex-wrap gap-2" aria-label={placeholder}>
+                    {value.map((v) => (
+                        <li key={v} className="pill pill-no-dot pill-accent">
+                            <span className="font-mono">{v}</span>
+                            <button
+                                type="button"
+                                className="token__remove"
+                                aria-label={t('common.remove_item', {
+                                    name: v,
+                                })}
+                                onClick={() =>
+                                    onChange(value.filter((x) => x !== v))
+                                }
+                            >
+                                <X className="size-4" aria-hidden="true" />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }
