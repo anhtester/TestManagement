@@ -5,6 +5,7 @@ import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { Button } from '@/components/ui/button';
+import { useStickyFit } from '@/hooks/use-sticky-fit';
 import { useStored } from '@/hooks/use-stored';
 import { useT } from '@/lib/i18n';
 import type { AppLayoutProps } from '@/types';
@@ -25,6 +26,7 @@ export default function AppSidebarLayout({
     const [stored, setStored] = useStored('fullscreen');
     const full = stored === true;
     const toggle = () => setStored(full ? null : true);
+    useStickyFit();
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {

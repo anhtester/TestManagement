@@ -881,7 +881,8 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
   .split:not(.has-detail) .split__tree { display: block; }
   .split:not(.has-detail) .split__compact { display: none; }
   .split.has-detail { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .split__tree, .split__detail { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; }
+  /* --fit-top: chỗ cột đang đứng (hooks/use-sticky-fit.ts); trang chưa cuộn thì cột nằm thấp hơn mức dính, đáy cột vẫn phải trong màn hình */
+  .split__tree, .split__detail { position: sticky; top: 80px; max-height: calc(100vh - var(--fit-top, 80px) - 16px); overflow-y: auto; }
 }
 @media (min-width: 1640px) {
   .split.has-detail { grid-template-columns: 270px minmax(0, 2fr) minmax(0, 3fr); }
@@ -1013,7 +1014,7 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 @media (min-width: 1024px) { .chat { grid-template-columns: 320px minmax(0, 1fr); } }
 .chat-repo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--muted); }
 .chat-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-2); }
-@media (min-width: 1024px) { .chat-list { position: sticky; top: 88px; max-height: calc(100vh - 120px); overflow-y: auto; } }
+@media (min-width: 1024px) { .chat-list { position: sticky; top: 88px; max-height: calc(100vh - var(--fit-top, 88px) - 32px); overflow-y: auto; } }
 .chat-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .chat-list__item { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-sm); color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
 .chat-list__item:hover { background: var(--sunken); }
@@ -1179,7 +1180,7 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 .doc-toc a[aria-current] { background: var(--accent-bg); color: var(--accent); font-weight: var(--fw-semibold); }   /* mục đang đọc, sáng theo khi cuộn */
 @media (min-width: 1180px) {
   .doc-layout { grid-template-columns: minmax(0, 1fr) 280px; }
-  .doc-toc { order: 2; position: sticky; top: 88px; max-height: calc(100vh - 112px); overflow-y: auto; }
+  .doc-toc { order: 2; position: sticky; top: 88px; max-height: calc(100vh - var(--fit-top, 88px) - 24px); overflow-y: auto; }
   .doc-toc ul { display: grid; }
 }
 
