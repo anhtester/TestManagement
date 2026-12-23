@@ -8,6 +8,7 @@ use App\Models\AiChatMessage;
 use App\Models\AiChatSetting;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\FailureLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -124,7 +125,7 @@ class ChatService
         $this->guard($prompt);
         $title = Str::limit((string) Str::of($prompt)->trim()->explode("\n")->first(), 80, '…');
 
-        $issue = $this->call(fn () => $this->client($setting->token)->createIssue($setting->repo, $title, $this->compose($prompt, $project, $user, $setting)));
+        $issue = $this->call(fn () => $this->client($setting->token)->createIssue($setting->repo, $title, $this->compose($prompt, $project, $user, $setting)), $project, $user);
 
         return DB::transaction(function () use ($project, $user, $setting, $issue, $title, $prompt): AiChat {
             $chat = AiChat::query()->create([
@@ -149,7 +150,7 @@ class ChatService
 
         $setting = $this->setting($chat->project);
         $this->guard($prompt);
-        $comment = $this->call(fn () => $this->client($setting->token)->comment($chat->repo, $chat->issue_number, $this->compose($prompt, $chat->project, $user, $setting)));
+        $comment = $this->call(fn () => $this->client($setting->token)->comment($chat->repo, $chat->issue_number, $this->compose($prompt, $chat->project, $user, $setting)), $chat, $user);
 
         return DB::transaction(function () use ($chat, $user, $comment, $prompt): AiChatMessage {
             $message = $chat->messages()->create([
@@ -170,7 +171,7 @@ class ChatService
             $this->client($setting->token)->close($chat->repo, $chat->issue_number);
 
             return [];
-        });
+        }, $chat, $user);
         $chat->update(['state' => 'closed']);
         $this->log($chat, $user, 'chat_closed', ['issue' => $chat->issue_number]);
     }
@@ -316,11 +317,13 @@ class ChatService
      * @param  callable(): array<string, mixed>  $call
      * @return array<string, mixed>
      */
-    private function call(callable $call): array
+    private function call(callable $call, AiChat|Project $subject, User $user): array
     {
         try {
             return $call();
         } catch (GitHubError $e) {
+            FailureLog::record('ai_chat', 'chat_failed', ['reason' => $e->reason], $subject, $user);
+
             throw ValidationException::withMessages(['body' => __('ai_chat.error.'.$e->reason)]);
         }
     }

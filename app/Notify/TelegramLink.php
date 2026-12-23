@@ -68,6 +68,8 @@ final class TelegramLink
                 'linked_at' => now(), 'link_code' => null, 'link_expires_at' => null,
             ])->save();
             $linked++;
+            activity('notify')->causedBy($row->user)->performedOn($row->user)->event('channel_linked')
+                ->withProperties(['channel' => 'telegram'])->log('channel_linked');
 
             Deliver::inLocale($row->user, function () use ($bot, $row): void {
                 try {

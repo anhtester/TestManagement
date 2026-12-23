@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Backup\BackupStore;
 use App\Http\Controllers\Controller;
+use App\Support\FailureLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Sao lưu cơ sở dữ liệu: tạo, tải về, xoá. Chỉ Admin hệ thống, vì file chứa dữ liệu của mọi dự án và mật khẩu đã băm.
@@ -30,7 +32,16 @@ class BackupController extends Controller
     {
         $this->adminOnly($request);
         set_time_limit(600);
-        $name = $this->backups->create();
+
+        try {
+            $name = $this->backups->create();
+        } catch (Throwable $e) {
+            report($e);
+            FailureLog::record('backup', 'backup_failed', ['reason' => FailureLog::reason($e)]);
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('admin.backups.failed')]);
+
+            return back();
+        }
 
         if ($name === null) {
             Inertia::flash('toast', ['type' => 'warning', 'message' => __('admin.backups.busy')]);

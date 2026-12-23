@@ -181,6 +181,9 @@ return [
         'webhook' => [
             'regex' => 'Webhook phải là địa chỉ Slack bắt đầu bằng `https://hooks.slack.com/`, VD `https://hooks.slack.com/services/T000/B000/XXXX`.',
         ],
+        'mail_host' => [
+            'regex' => 'Máy chủ SMTP là tên máy không kèm `http://`, VD `smtp.gmail.com`.',
+        ],
         'telegram_token' => [
             'regex' => 'Token bot có dạng `<số>:<chuỗi>`, VD `123456789:AAH…` (lấy ở @BotFather).',
         ],
@@ -280,6 +283,13 @@ return [
         'domains' => 'tên miền được tự tạo tài khoản',
         'webhook' => 'Slack webhook',
         'telegram_token' => 'token Telegram bot',
+        'mail_host' => 'máy chủ SMTP',
+        'mail_port' => 'cổng',
+        'mail_encryption' => 'mã hoá',
+        'mail_username' => 'tài khoản gửi mail',
+        'mail_password' => 'mật khẩu gửi mail',
+        'mail_from' => 'địa chỉ gửi',
+        'mail_from_name' => 'tên người gửi',
         'repo' => 'repo trên GitHub',
         'admin_email' => 'email Admin',
         'admin_name' => 'họ tên Admin',

@@ -22,6 +22,8 @@ class RunEnvironmentController extends Controller
 
         RunEnvironment::create([...$data, 'name' => trim($data['name']), 'project_id' => $project->id,
             'position' => (int) RunEnvironment::query()->where('project_id', $project->id)->max('position') + 1]);
+        activity('project')->causedBy($request->user())->performedOn($project)->event('environment_added')
+            ->withProperties(['kind' => $data['kind'], 'name' => trim($data['name'])])->log('environment_added');
 
         return back();
     }
@@ -32,6 +34,8 @@ class RunEnvironmentController extends Controller
         abort_unless($environment->project_id === $project->id, 404);
         // chỉ là gợi ý để chọn nhanh: lần chạy đã tạo vẫn giữ chữ của nó
         $environment->delete();
+        activity('project')->causedBy($request->user())->performedOn($project)->event('environment_removed')
+            ->withProperties(['kind' => $environment->kind, 'name' => $environment->name])->log('environment_removed');
 
         return back();
     }

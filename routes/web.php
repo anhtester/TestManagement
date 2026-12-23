@@ -350,7 +350,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('notifications', [NotificationChannelController::class, 'index'])->name('notifications.index');
         Route::put('notifications', [NotificationChannelController::class, 'update'])->middleware('throttle:20,1')->name('notifications.update');
         Route::delete('notifications/telegram', [NotificationChannelController::class, 'removeTelegram'])->name('notifications.telegram.remove');
-        Route::post('notifications/test-email', [NotificationChannelController::class, 'testEmail'])->middleware('throttle:6,1')->name('notifications.test-email');
+        Route::delete('notifications/mail', [NotificationChannelController::class, 'removeMail'])->name('notifications.mail.remove');
+        Route::post('notifications/test-email', [NotificationChannelController::class, 'testEmail'])->middleware('throttle:6,1,mail-test')->name('notifications.test-email');
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('audit/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit.export');
     });

@@ -4,6 +4,7 @@ namespace App\Notify;
 
 use App\Models\User;
 use App\Notifications\ChannelMailNotification;
+use App\Support\FailureLog;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -30,14 +31,24 @@ final class Deliver
                 $result[$channel] = null;
             } catch (NotifyError $e) {
                 $result[$channel] = $e->reason;
+                self::failed($user, $channel, $e->reason);
                 Log::warning("notify {$channel} failed", ['user' => $user->id, 'reason' => $e->reason]);
             } catch (Throwable $e) {
                 $result[$channel] = 'failed';
+                self::failed($user, $channel, FailureLog::reason($e));
                 Log::warning("notify {$channel} failed", ['user' => $user->id, 'error' => $e->getMessage()]);
             }
         }
 
         return $result;
+    }
+
+    /** Email hỏng đã được ghi ở AppServiceProvider (NotificationFailed) */
+    private static function failed(User $user, string $channel, string $reason): void
+    {
+        if ($channel !== 'email') {
+            FailureLog::record('notify', 'notify_failed', ['channel' => $channel, 'recipient' => $user->email, 'reason' => $reason]);
+        }
     }
 
     /** Chạy trong ngôn ngữ của người nhận */

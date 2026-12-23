@@ -103,7 +103,10 @@ class NotificationSettingsController extends Controller
 
     public function telegramUnlink(Request $request): RedirectResponse
     {
-        $request->user()->channels()->where('channel', 'telegram')->delete();
+        if ($request->user()->channels()->where('channel', 'telegram')->delete() > 0) {
+            $this->logChannel($request->user(), 'channel_unlinked', 'telegram');
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('notify.telegram.unlinked')]);
 
         return back();
@@ -128,6 +131,7 @@ class NotificationSettingsController extends Controller
             'address' => $data['webhook'], 'label' => '…'.substr($data['webhook'], -6), 'linked_at' => now(),
             'link_code' => null, 'link_expires_at' => null,
         ]);
+        $this->logChannel($user, 'channel_linked', 'slack');
         Inertia::flash('toast', ['type' => 'success', 'message' => __('notify.slack.linked')]);
 
         return back();
@@ -135,7 +139,10 @@ class NotificationSettingsController extends Controller
 
     public function slackUnlink(Request $request): RedirectResponse
     {
-        $request->user()->channels()->where('channel', 'slack')->delete();
+        if ($request->user()->channels()->where('channel', 'slack')->delete() > 0) {
+            $this->logChannel($request->user(), 'channel_unlinked', 'slack');
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('notify.slack.unlinked')]);
 
         return back();
@@ -165,5 +172,11 @@ class NotificationSettingsController extends Controller
             : ['type' => 'error', 'message' => __("notify.error.{$error}")]);
 
         return back();
+    }
+
+    /** Đổi nơi nhận thông báo là việc liên quan bảo mật: ghi lại, không ghi địa chỉ */
+    private function logChannel(User $user, string $event, string $channel): void
+    {
+        activity('notify')->causedBy($user)->performedOn($user)->event($event)->withProperties(['channel' => $channel])->log($event);
     }
 }

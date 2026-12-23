@@ -331,6 +331,12 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.sso.accounts_title',
             text: 'tour.sso.accounts_text',
         },
+        // Quản trị → Kênh thông báo
+        {
+            el: '[data-tour="notify-mail"]',
+            title: 'tour.notify.mail_title',
+            text: 'tour.notify.mail_text',
+        },
         // Cài đặt → Thông báo
         {
             el: '[data-tour="notify-channels"]',

@@ -81,6 +81,55 @@ class NotificationChannelsTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/admin/notifications')->assertForbidden();
     }
 
+    public function test_admin_enters_the_mail_server_and_the_password_stays_on_the_server()
+    {
+        $admin = $this->admin();
+        $channels = ['email' => true, 'telegram' => false, 'slack' => false];
+        $server = [
+            'mail_host' => 'smtp.example.test', 'mail_port' => '', 'mail_encryption' => 'tls', 'mail_username' => 'tm@example.test',
+            'mail_password' => 'fake-app-password', 'mail_from' => 'tm@example.test', 'mail_from_name' => '',
+        ];
+
+        // chỉ bật tắt kênh, ô máy chủ để trống: vẫn dùng .env
+        $this->actingAs($admin)->put('/admin/notifications', [...$channels, ...array_fill_keys(array_keys($server), ''), 'mail_encryption' => 'tls'])->assertSessionHasNoErrors();
+        $this->assertNull(SystemSetting::get('mail.host'));
+
+        $this->put('/admin/notifications', [...$channels, ...$server, 'mail_host' => 'http://smtp.example.test'])->assertSessionHasErrors('mail_host');
+        $this->put('/admin/notifications', [...$channels, ...$server, 'mail_password' => ''])->assertSessionHasErrors('mail_password');
+        $this->put('/admin/notifications', [...$channels, ...$server])->assertSessionHasNoErrors();
+        $this->assertSame('fake-app-password', SystemSetting::secret('mail.password'));
+        $this->assertNotSame('fake-app-password', DB::table('system_settings')->where('key', 'mail.password')->value('value'));
+
+        $page = $this->get('/admin/notifications')->assertInertia(fn ($p) => $p->where('email.server.host', 'smtp.example.test')
+            ->where('email.server.port', 587)->where('email.server.has_password', true)->where('email.sends', true));
+        $this->assertStringNotContainsString('fake-app-password', $page->getContent());
+
+        // mọi email của hệ thống đi qua máy chủ vừa nhập
+        app()->forgetInstance('mail.manager');
+        app('mail.manager');
+        $this->assertSame(['smtp', 'smtp.example.test', 'fake-app-password', 'tm@example.test'], [
+            config('mail.default'), config('mail.mailers.smtp.host'), config('mail.mailers.smtp.password'), config('mail.from.address'),
+        ]);
+
+        // để trống mật khẩu là giữ nguyên; đổi máy chủ thì phải nhập lại, không gửi mật khẩu cũ sang chỗ khác
+        $this->put('/admin/notifications', [...$channels, ...$server, 'mail_port' => '587', 'mail_password' => ''])->assertSessionHasNoErrors();
+        $this->assertSame('fake-app-password', SystemSetting::secret('mail.password'));
+        $this->put('/admin/notifications', [...$channels, ...$server, 'mail_host' => 'other.example.test', 'mail_password' => ''])->assertSessionHasErrors('mail_password');
+
+        // gửi thử không tới được máy chủ: báo lý do, không lộ mật khẩu
+        $this->put('/admin/notifications', [...$channels, ...$server, 'mail_host' => '127.0.0.1', 'mail_port' => '1'])->assertSessionHasNoErrors();
+        $this->post('/admin/notifications/test-email')->assertRedirect();
+        $toast = session('inertia.flash_data.toast') ?? [];
+        $this->assertSame('error', $toast['type'] ?? null);
+        $this->assertStringContainsString('127.0.0.1', $toast['message']);
+        $this->assertStringNotContainsString('fake-app-password', $toast['message']);
+
+        $this->actingAs(User::factory()->create())->delete('/admin/notifications/mail')->assertForbidden();
+        $this->actingAs($admin)->delete('/admin/notifications/mail')->assertRedirect();
+        $this->assertSame(0, DB::table('system_settings')->where('key', 'like', 'mail.%')->count());
+        $this->assertDatabaseHas('activity_log', ['event' => 'notify_mail_removed', 'causer_id' => $admin->id]);
+    }
+
     public function test_an_assigned_ticket_reaches_email_telegram_and_slack()
     {
         $this->turnOn('email', 'telegram', 'slack');

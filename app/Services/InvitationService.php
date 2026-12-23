@@ -7,6 +7,7 @@ use App\Models\UserInvitation;
 use App\Notifications\InvitationNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Email mời đặt mật khẩu (docs/PLAN.md mục 9.1), dùng khi Admin không đặt sẵn mật khẩu: người được mời tự đặt mật khẩu,
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
  */
 class InvitationService
 {
-    public function send(User $user, ?User $by): UserInvitation
+    public function send(User $user, ?User $by): bool
     {
         $token = Str::random(64);
 
@@ -33,13 +34,20 @@ class InvitationService
             ]);
         });
 
-        $user->notify((new InvitationNotification($token, $by))->locale($user->preferences['lang'] ?? config('app.locale')));
+        try {
+            $user->notify((new InvitationNotification($token, $by))->locale($user->preferences['lang'] ?? config('app.locale')));
+        } catch (Throwable $e) {
+            // đã ghi nhật ký (mail_failed); tài khoản vẫn còn, Admin sửa máy chủ mail rồi bấm Gửi lại
+            report($e);
+
+            return false;
+        }
 
         activity('user')->causedBy($by)->performedOn($user)->event('invited')
             ->withProperties(['email' => $user->email, 'expires_at' => $invitation->expires_at->toIso8601String()])
             ->log('invited');
 
-        return $invitation;
+        return true;
     }
 
     public function find(string $token): ?UserInvitation

@@ -48,7 +48,14 @@ function label(field: string, t: Translate): string {
 /** Trạng thái và loại ticket dùng chung tên trường với requirement, test case nên dò theo giá trị */
 const VALUES: Record<string, string[]> = {
     status: ['audit.value', 'tickets.status', 'runs.status', 'jobs.status'],
-    reason: ['jobs.error'],
+    reason: ['jobs.error', 'notify.error', 'ai_chat.error', 'sso.error'],
+    channel: ['notify.channel'],
+    channels_on: ['notify.channel'],
+    channels_off: ['notify.channel'],
+    mail_server: ['audit.field'],
+    mail_kind: ['audit.mail'],
+    changed: ['audit.sso'],
+    kind: ['audit.kind'],
     type: ['tickets.type'],
     priority: ['assets.level'],
     result: ['runs.outcome'],

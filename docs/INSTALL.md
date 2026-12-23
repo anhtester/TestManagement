@@ -39,7 +39,7 @@ Cài xong thì trang `/install` không còn tồn tại.
 | Bấm Cài đặt | Thử kết nối MySQL; từ chối database đã có dữ liệu TestManagement; ghi địa chỉ, database, email vào `.env`; tạo bảng; tạo Admin |
 | Xong | Đặt `APP_INSTALLER=false`, đăng nhập Admin, hiện dòng cron |
 
-Phiên đăng nhập và cache nằm trên đĩa (`storage/`), hàng đợi nằm trong MySQL. Muốn sửa cấu hình sau này (email, giới hạn API) thì sửa file `.env` bằng `File Manager`.
+Phiên đăng nhập và cache nằm trên đĩa (`storage/`), hàng đợi nằm trong MySQL. Máy chủ gửi mail sửa ngay trong app ở **Quản trị → Kênh thông báo**. Muốn sửa cấu hình khác (giới hạn API…) thì sửa file `.env` bằng `File Manager`.
 
 ## Nâng cấp lên bản mới
 

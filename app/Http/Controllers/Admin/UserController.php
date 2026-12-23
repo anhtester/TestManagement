@@ -103,8 +103,7 @@ class UserController extends Controller
             return back();
         }
 
-        $this->invitations->send($user, $request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.invited', ['email' => $user->email])]);
+        $this->invite($user, $request->user());
 
         return back();
     }
@@ -114,10 +113,17 @@ class UserController extends Controller
         $this->authorize('update', $user);
         abort_if($user->invitation_accepted_at !== null || $user->invited_at === null, 422);
 
-        $this->invitations->send($user, $request->user());
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.invited', ['email' => $user->email])]);
+        $this->invite($user, $request->user());
 
         return back();
+    }
+
+    private function invite(User $user, User $by): void
+    {
+        $sent = $this->invitations->send($user, $by);
+        Inertia::flash('toast', $sent
+            ? ['type' => 'success', 'message' => __('admin.users.invited', ['email' => $user->email])]
+            : ['type' => 'error', 'message' => __('admin.users.invite_failed', ['email' => $user->email])]);
     }
 
     public function toggleDisabled(Request $request, User $user): RedirectResponse

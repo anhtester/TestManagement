@@ -8,10 +8,28 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '@/lib/i18n';
+
+type MailServer = {
+    host: string | null;
+    port: number | null;
+    encryption: 'tls' | 'ssl';
+    username: string | null;
+    from: string | null;
+    from_name: string | null;
+    has_password: boolean;
+};
 
 type Props = {
     email: {
@@ -20,6 +38,7 @@ type Props = {
         host: string | null;
         from: string | null;
         sends: boolean;
+        server: MailServer;
     };
     telegram: {
         on: boolean;
@@ -32,21 +51,69 @@ type Props = {
 
 const URL = '/admin/notifications';
 
-/** Quản trị → Kênh thông báo: bật / tắt email, Telegram, Slack cho cả hệ thống */
-export default function NotificationChannels({
-    email,
-    telegram,
-    slack,
-}: Props) {
-    const t = useT();
-    const form = useForm({
+const MAIL_FIELDS = [
+    'mail_host',
+    'mail_port',
+    'mail_encryption',
+    'mail_username',
+    'mail_password',
+    'mail_from',
+    'mail_from_name',
+] as const;
+
+/** Giá trị form theo dữ liệu đang lưu; mật khẩu, token luôn để trống */
+function values({ email, telegram, slack }: Props) {
+    return {
         email: email.on,
         telegram: telegram.on,
         slack: slack.on,
         telegram_token: '',
-    });
+        mail_host: email.server.host ?? '',
+        mail_port: email.server.port ? String(email.server.port) : '',
+        mail_encryption: email.server.encryption,
+        mail_username: email.server.username ?? '',
+        mail_password: '',
+        mail_from: email.server.from ?? '',
+        mail_from_name: email.server.from_name ?? '',
+    };
+}
+
+/** Quản trị → Kênh thông báo: bật / tắt email, Telegram, Slack cho cả hệ thống */
+export default function NotificationChannels(props: Props) {
+    const { email, telegram, slack } = props;
+    const t = useT();
+    const form = useForm(values(props));
     const [testing, setTesting] = useState(false);
     const [removing, setRemoving] = useState(false);
+    const [removingMail, setRemovingMail] = useState(false);
+    const saved = values(props);
+    const mailDirty = MAIL_FIELDS.some((key) => form.data[key] !== saved[key]);
+
+    // lưu hay gỡ xong thì form theo đúng dữ liệu máy chủ trả về (cổng mặc định, mật khẩu để trống)
+    const sync = (next: Props) => {
+        form.setDefaults(values(next));
+        form.setData(values(next));
+    };
+
+    const field = (
+        key: (typeof MAIL_FIELDS)[number],
+        label: string,
+        extra: React.ComponentProps<typeof Input> = {},
+    ) => (
+        <div className="field">
+            <Label htmlFor={key}>{label}</Label>
+            <Input
+                id={key}
+                data-test={key}
+                autoComplete="off"
+                spellCheck={false}
+                value={form.data[key]}
+                onChange={(e) => form.setData(key, e.target.value)}
+                {...extra}
+            />
+            <InputError message={form.errors[key]} />
+        </div>
+    );
 
     return (
         <>
@@ -63,7 +130,8 @@ export default function NotificationChannels({
                         e.preventDefault();
                         form.put(URL, {
                             preserveScroll: true,
-                            onSuccess: () => form.reset('telegram_token'),
+                            onSuccess: (page) =>
+                                sync(page.props as unknown as Props),
                         });
                     }}
                 >
@@ -88,46 +156,157 @@ export default function NotificationChannels({
                             label={t('notify.admin.email_switch')}
                             onChange={(on) => form.setData('email', on)}
                         />
-                        <dl className="notify-facts">
-                            <dt>{t('notify.admin.mailer')}</dt>
-                            <dd>
-                                <span className="code-chip">
-                                    {email.mailer}
-                                </span>
-                                {email.host && (
-                                    <span className="code-chip">
-                                        {email.host}
+                        <div
+                            className="grid max-w-4xl gap-4"
+                            data-tour="notify-mail"
+                        >
+                            <h3 className="font-semibold">
+                                {t('notify.admin.server_title')}
+                            </h3>
+                            {!email.sends && (
+                                <div className="callout callout-amber">
+                                    <TriangleAlert
+                                        className="i"
+                                        aria-hidden="true"
+                                    />
+                                    <span>
+                                        <CodeText
+                                            text={t('notify.admin.mail_log', {
+                                                mailer: email.mailer,
+                                            })}
+                                        />
                                     </span>
-                                )}
-                            </dd>
-                            <dt>{t('notify.admin.from')}</dt>
-                            <dd>
-                                <span className="code-chip">
-                                    {email.from ?? '—'}
-                                </span>
-                            </dd>
-                        </dl>
-                        {!email.sends && (
-                            <div className="callout callout-amber">
-                                <TriangleAlert
-                                    className="i"
-                                    aria-hidden="true"
-                                />
-                                <span>
+                                </div>
+                            )}
+                            {email.sends && !email.server.host && (
+                                <span className="help">
                                     <CodeText
-                                        text={t('notify.admin.mail_log', {
-                                            mailer: email.mailer,
+                                        text={t('notify.admin.from_env', {
+                                            mailer: [email.mailer, email.host]
+                                                .filter(Boolean)
+                                                .join(' · '),
                                         })}
                                     />
                                 </span>
+                            )}
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {field(
+                                    'mail_host',
+                                    t('notify.admin.mail_host'),
+                                    {
+                                        placeholder: 'smtp.gmail.com',
+                                    },
+                                )}
+                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start gap-4">
+                                    {field(
+                                        'mail_port',
+                                        t('notify.admin.mail_port'),
+                                        {
+                                            inputMode: 'numeric',
+                                            placeholder:
+                                                form.data.mail_encryption ===
+                                                'ssl'
+                                                    ? '465'
+                                                    : '587',
+                                        },
+                                    )}
+                                    <div className="field">
+                                        <Label htmlFor="mail_encryption">
+                                            {t('notify.admin.mail_encryption')}
+                                        </Label>
+                                        <Select
+                                            value={form.data.mail_encryption}
+                                            onValueChange={(v) =>
+                                                form.setData(
+                                                    'mail_encryption',
+                                                    v as 'tls' | 'ssl',
+                                                )
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                id="mail_encryption"
+                                                data-test="mail_encryption"
+                                                className="w-full"
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="tls">
+                                                    {t('notify.admin.mail_tls')}
+                                                </SelectItem>
+                                                <SelectItem value="ssl">
+                                                    {t('notify.admin.mail_ssl')}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                        <InputError
+                                            message={
+                                                form.errors.mail_encryption
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                                {field(
+                                    'mail_username',
+                                    t('notify.admin.mail_username'),
+                                    { placeholder: 'ten@congty.vn' },
+                                )}
+                                <div className="field">
+                                    <Label htmlFor="mail_password">
+                                        {t('notify.admin.mail_password')}
+                                    </Label>
+                                    {/* new-password: trình duyệt không tự điền mật khẩu đăng nhập của Admin */}
+                                    <PasswordInput
+                                        id="mail_password"
+                                        data-test="mail_password"
+                                        autoComplete="new-password"
+                                        spellCheck={false}
+                                        value={form.data.mail_password}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'mail_password',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                    {email.server.has_password && (
+                                        <span className="help">
+                                            {t('notify.admin.password_keep')}
+                                        </span>
+                                    )}
+                                    <InputError
+                                        message={form.errors.mail_password}
+                                    />
+                                </div>
+                                {field(
+                                    'mail_from',
+                                    t('notify.admin.mail_from'),
+                                    {
+                                        type: 'email',
+                                        placeholder: email.from ?? '',
+                                    },
+                                )}
+                                {field(
+                                    'mail_from_name',
+                                    t('notify.admin.mail_from_name'),
+                                )}
                             </div>
-                        )}
-                        <div>
+                            <span className="help">
+                                <CodeText text={t('notify.admin.mail_gmail')} />{' '}
+                                <ExternalLink
+                                    href="https://myaccount.google.com/apppasswords"
+                                    test="link-app-password"
+                                >
+                                    {t('link.google_app_password')}
+                                </ExternalLink>
+                            </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                disabled={testing}
+                                disabled={testing || mailDirty}
                                 data-test="test-email"
                                 onClick={() =>
                                     router.post(
@@ -144,6 +323,23 @@ export default function NotificationChannels({
                                 {testing && <Spinner />}
                                 {t('notify.admin.test_email')}
                             </Button>
+                            {mailDirty && (
+                                <span className="help">
+                                    {t('notify.admin.test_unsaved')}
+                                </span>
+                            )}
+                            {email.server.host && (
+                                <Button
+                                    type="button"
+                                    variant="ghost-danger"
+                                    size="sm"
+                                    className="ml-auto"
+                                    data-test="remove-mail"
+                                    onClick={() => setRemovingMail(true)}
+                                >
+                                    {t('notify.admin.remove_mail')}
+                                </Button>
+                            )}
                         </div>
                     </section>
 
@@ -260,6 +456,23 @@ export default function NotificationChannels({
                     </div>
                 </form>
             </div>
+            {removingMail && (
+                <ConfirmDialog
+                    title={t('notify.admin.remove_mail_title')}
+                    description={t('notify.admin.remove_mail_body')}
+                    confirm={t('notify.admin.remove_mail')}
+                    onClose={() => setRemovingMail(false)}
+                    onConfirm={() =>
+                        router.delete(`${URL}/mail`, {
+                            preserveScroll: true,
+                            onSuccess: (page) => {
+                                sync(page.props as unknown as Props);
+                                setRemovingMail(false);
+                            },
+                        })
+                    }
+                />
+            )}
             {removing && (
                 <ConfirmDialog
                     title={t('notify.admin.remove_bot_title')}

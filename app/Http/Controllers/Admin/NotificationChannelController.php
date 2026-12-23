@@ -5,18 +5,24 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\SystemSetting;
 use App\Models\UserChannel;
+use App\Notifications\ChannelMailNotification;
 use App\Notify\Deliver;
+use App\Notify\MailServer;
 use App\Notify\NotifyError;
 use App\Notify\Telegram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
- * Quản trị → Kênh thông báo: Admin bật / tắt email, Telegram, Slack cho cả hệ thống và nhập token Telegram bot.
- * Token mã hoá, không trả ra trình duyệt. Máy chủ gửi mail lấy từ .env (trình cài đặt ghi lúc cài).
+ * Quản trị → Kênh thông báo: Admin bật / tắt email, Telegram, Slack cho cả hệ thống, nhập máy chủ gửi mail và token
+ * Telegram bot. Mật khẩu, token mã hoá, không trả ra trình duyệt. Chưa nhập máy chủ mail thì dùng MAIL_* của .env.
  */
 class NotificationChannelController extends Controller
 {
@@ -26,6 +32,7 @@ class NotificationChannelController extends Controller
     {
         $this->adminOnly($request);
         $linked = UserChannel::query()->whereNotNull('linked_at')->selectRaw('channel, count(*) as n')->groupBy('channel')->pluck('n', 'channel');
+        MailServer::apply();
         $mailer = (string) config('mail.default');
 
         return Inertia::render('admin/notifications', [
@@ -35,6 +42,7 @@ class NotificationChannelController extends Controller
                 'host' => $mailer === 'smtp' ? config('mail.mailers.smtp.host') : null,
                 'from' => config('mail.from.address'),
                 'sends' => ! in_array($mailer, ['log', 'array'], true),
+                'server' => MailServer::form(),
             ],
             'telegram' => [
                 'on' => SystemSetting::flag('notify.telegram'),
@@ -56,6 +64,7 @@ class NotificationChannelController extends Controller
             'email' => ['required', 'boolean'], 'telegram' => ['required', 'boolean'], 'slack' => ['required', 'boolean'],
             'telegram_token' => ['nullable', 'string', 'max:200', 'regex:~^\d{5,}:[A-Za-z0-9_-]{30,}$~'],
         ]);
+        $mail = $this->mailData($request);
 
         if (! empty($data['telegram_token'])) {
             try {
@@ -74,21 +83,38 @@ class NotificationChannelController extends Controller
             throw ValidationException::withMessages(['telegram_token' => __('notify.error.token_required')]);
         }
 
+        $mailChanged = [];
+
+        if ($mail !== null) {
+            $before = MailServer::form();
+            MailServer::save($mail['server'], $mail['password']);
+            $fields = array_keys(array_diff_assoc(MailServer::form(), $before));
+            $fields = array_diff($fields, ['has_password']);
+
+            if ($mail['password'] !== null) {
+                $fields[] = 'password';
+            }
+
+            // tên khoá trùng audit.field.* để Nhật ký hoạt động đọc được
+            $mailChanged = array_values(array_map(fn (string $field) => "mail_{$field}", $fields));
+        }
+
         $changed = [];
 
         foreach (self::CHANNELS as $channel) {
             $old = SystemSetting::flag("notify.{$channel}");
 
             if ($old !== (bool) $data[$channel]) {
-                $changed[$channel] = ['old' => $old, 'new' => (bool) $data[$channel]];
+                $changed[(bool) $data[$channel] ? 'channels_on' : 'channels_off'][] = $channel;
             }
 
             SystemSetting::put("notify.{$channel}", $data[$channel] ? '1' : '0');
         }
 
-        if ($changed !== [] || ! empty($data['telegram_token'])) {
+        if ($changed !== [] || ! empty($data['telegram_token']) || $mailChanged !== []) {
             activity('notify')->causedBy($request->user())->event('notify_settings_updated')
-                ->withProperties(['channels' => $changed, 'telegram_token' => ! empty($data['telegram_token'])])->log('notify_settings_updated');
+                ->withProperties(array_filter([...$changed, 'telegram_token' => ! empty($data['telegram_token']), 'mail_server' => $mailChanged]))
+                ->log('notify_settings_updated');
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('notify.admin.saved')]);
@@ -113,21 +139,80 @@ class NotificationChannelController extends Controller
         return back();
     }
 
+    /** Gỡ máy chủ mail đã nhập trên web: quay về MAIL_* của .env */
+    public function removeMail(Request $request): RedirectResponse
+    {
+        $this->adminOnly($request);
+        MailServer::remove();
+        activity('notify')->causedBy($request->user())->event('notify_mail_removed')->log('notify_mail_removed');
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('notify.admin.mail_removed')]);
+
+        return back();
+    }
+
     /** Gửi thử email tới chính Admin, ngay lúc bấm, để kiểm cấu hình máy chủ gửi mail */
     public function testEmail(Request $request): RedirectResponse
     {
         $this->adminOnly($request);
         $user = $request->user();
-        $error = Deliver::inLocale($user, fn () => Deliver::send($user, ['email'], [
-            'text' => __('notify.test.text'), 'key' => '', 'title' => __('notify.test.title', ['app' => config('app.name')]),
-            'url' => url('/admin/notifications'),
-        ])['email']);
+        MailServer::apply();
+        Mail::forgetMailers();
 
-        Inertia::flash('toast', $error === null
-            ? ['type' => 'success', 'message' => __('notify.admin.email_sent', ['email' => $user->email])]
-            : ['type' => 'error', 'message' => __('notify.error.mail_failed')]);
+        try {
+            Deliver::inLocale($user, fn () => $user->notifyNow(new ChannelMailNotification(
+                __('notify.test.text'), __('notify.test.title', ['app' => config('app.name')]), url('/admin/notifications'),
+            )));
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('notify.admin.email_sent', ['email' => $user->email])]);
+        } catch (Throwable $e) {
+            report($e);
+            // lý do máy chủ mail trả về giúp sửa đúng chỗ; không để lộ mật khẩu
+            $password = (string) config('mail.mailers.smtp.password');
+            $reason = $password === '' ? $e->getMessage() : str_replace([$password, base64_encode($password)], '***', $e->getMessage());
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('notify.error.mail_failed', ['reason' => Str::limit($reason, 200)])]);
+        }
 
         return back();
+    }
+
+    /**
+     * Phần máy chủ mail của form; null = không đổi gì (chỉ bật tắt kênh, hoặc để trống hết và đang dùng .env).
+     *
+     * @return array{server: array{host: string, port: int, encryption: string, username: string|null, from: string, from_name: string|null}, password: string|null}|null
+     */
+    private function mailData(Request $request): ?array
+    {
+        $typed = collect(['mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_from', 'mail_from_name'])
+            ->contains(fn (string $key) => $request->filled($key));
+        $sent = $request->hasAny(['mail_host', 'mail_port', 'mail_from']);
+
+        if (! $sent || (! $typed && ! MailServer::configured())) {
+            return null;
+        }
+
+        $data = $request->validate([
+            'mail_host' => ['required', 'string', 'max:200', 'regex:~^[A-Za-z0-9.-]+$~'],
+            'mail_port' => ['nullable', 'integer', 'between:1,65535'],
+            'mail_encryption' => ['required', Rule::in(MailServer::ENCRYPTIONS)],
+            'mail_username' => ['nullable', 'string', 'max:200'],
+            'mail_password' => ['nullable', 'string', 'max:500'],
+            'mail_from' => ['required', 'email', 'max:200'],
+            'mail_from_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $server = [
+            'host' => $data['mail_host'], 'port' => (int) ($data['mail_port'] ?? ($data['mail_encryption'] === 'ssl' ? 465 : 587)), 'encryption' => $data['mail_encryption'],
+            'username' => $data['mail_username'] ?? null, 'from' => $data['mail_from'], 'from_name' => $data['mail_from_name'] ?? null,
+        ];
+        $password = $data['mail_password'] ?? null;
+        $old = MailServer::form();
+
+        // đổi máy chủ hay tài khoản thì phải nhập lại mật khẩu: không gửi mật khẩu đã lưu sang máy chủ khác
+        $moved = [$old['host'], $old['port'], $old['username']] !== [$server['host'], $server['port'], $server['username']];
+
+        if ($server['username'] !== null && $password === null && ($moved || ! $old['has_password'])) {
+            throw ValidationException::withMessages(['mail_password' => __('notify.error.mail_password_required')]);
+        }
+
+        return ['server' => $server, 'password' => $password];
     }
 
     private function adminOnly(Request $request): void

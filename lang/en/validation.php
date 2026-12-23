@@ -193,6 +193,9 @@ return [
         'webhook' => [
             'regex' => 'The webhook must be a Slack address starting with `https://hooks.slack.com/`, e.g. `https://hooks.slack.com/services/T000/B000/XXXX`.',
         ],
+        'mail_host' => [
+            'regex' => 'The SMTP host is a server name without `http://`, e.g. `smtp.gmail.com`.',
+        ],
         'telegram_token' => [
             'regex' => 'A bot token looks like `<digits>:<text>`, e.g. `123456789:AAH…` (get it from @BotFather).',
         ],
@@ -303,6 +306,13 @@ return [
         'domains' => 'auto sign-up domains',
         'webhook' => 'Slack webhook',
         'telegram_token' => 'Telegram bot token',
+        'mail_host' => 'SMTP host',
+        'mail_port' => 'port',
+        'mail_encryption' => 'encryption',
+        'mail_username' => 'sending account',
+        'mail_password' => 'mail password',
+        'mail_from' => 'from address',
+        'mail_from_name' => 'sender name',
         'repo' => 'GitHub repo',
         'admin_email' => 'Admin email',
         'admin_name' => 'Admin full name',

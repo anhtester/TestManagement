@@ -6,6 +6,7 @@ use App\Enums\ProjectRole;
 use App\Support\SecureUpload;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -224,5 +225,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function wantsNotification(string $kind): bool
     {
         return ! in_array($kind, $this->muted_notifications ?? [], true);
+    }
+
+    /** Mail hỏng thì không văng lỗi 500 (lỗi 500 cũng làm lộ email nào có tài khoản); lý do nằm trong Nhật ký hoạt động */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        rescue(fn () => $this->notify(new ResetPassword($token)));
     }
 }

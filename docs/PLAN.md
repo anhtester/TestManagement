@@ -186,7 +186,7 @@ Ba điểm then chốt:
 | Điểm | Cách làm |
 |---|---|
 | Kênh | Email, Telegram, Slack, cùng một nguồn với chuông trong app: thông báo vào chuông thì đưa tiếp ra các kênh người nhận đã bật |
-| Admin | Quản trị → **Kênh thông báo**: bật / tắt từng kênh cho cả hệ thống, nhập token Telegram bot (kiểm bằng `getMe`, mã hoá), gửi email thử. Máy chủ mail lấy từ `.env` |
+| Admin | Quản trị → **Kênh thông báo**: bật / tắt từng kênh cho cả hệ thống, nhập token Telegram bot (kiểm bằng `getMe`, mã hoá), gửi email thử. Máy chủ SMTP nhập ngay trên trang (mật khẩu mã hoá, đổi máy chủ / tài khoản phải nhập lại); chưa nhập thì dùng `.env` |
 | Mỗi người | Cài đặt → **Thông báo**: bật / tắt từng kênh và chọn loại thông báo cho từng kênh (bảng loại × kênh). Email mặc định chỉ gửi việc giao cho mình, bị nhắc tên, job xong |
 | Nối Telegram | Không cần webhook: mở `t.me/<bot>?start=<mã>`, bấm Start; hệ thống đọc `getUpdates` khi trang hỏi lại hoặc cron mỗi phút. Mã dùng một lần, hết hạn 15 phút |
 | Nối Slack | Mỗi người dán Incoming Webhook của mình (`https://hooks.slack.com/…`); hệ thống gửi thử trước khi lưu |
@@ -247,7 +247,7 @@ Thêm ngày 23-12-2026 sau đợt rà tính năng, để người và AI làm c�
 | — | `api_tokens`, `activity_log` | Bảo mật và audit log (spatie/laravel-activitylog) |
 | — | `roles`, `permissions`, `model_has_roles`, `model_has_permissions` (spatie, team = project), `member_permission_denials` | Vai trò theo project là bộ quyền mặc định; quyền bật thêm và tắt bớt theo từng người (mục 9.1) |
 | — | `notifications` | Thông báo trong app (bảng chuẩn của Laravel) |
-| — | `system_settings`, `user_channels` | Kênh thông báo Admin bật cho hệ thống, token Telegram bot (mã hoá); chat Telegram, Slack webhook của từng người (mã hoá) |
+| — | `system_settings`, `user_channels` | Kênh thông báo Admin bật cho hệ thống, máy chủ SMTP, token Telegram bot (mật khẩu, token mã hoá); chat Telegram, Slack webhook của từng người (mã hoá) |
 
 ### 5.1. Bảng của mảng quản lý công việc
 
