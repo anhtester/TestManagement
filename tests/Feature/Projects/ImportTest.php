@@ -166,7 +166,7 @@ class ImportTest extends TestCase
         $this->assertSame(['Tên mới', 2], [$req->title, $req->version]);
         $this->assertSame(['title'], $req->versions()->first()->changed_fields);
         $this->assertSame(1, Requirement::query()->where('req_id', 'REQ-LOGIN-02')->sole()->version);
-        $this->assertSame(['created' => 0, 'updated' => 1, 'unchanged' => 2, 'blocked' => 0], IngestBatch::query()->latest('id')->first()->stats);
+        $this->assertEquals(['created' => 0, 'updated' => 1, 'unchanged' => 2, 'blocked' => 0], IngestBatch::query()->latest('id')->first()->stats); // MySQL tự sắp lại khoá JSON
     }
 
     public function test_preview_writes_nothing_and_matches_what_import_does()
@@ -187,7 +187,7 @@ class ImportTest extends TestCase
 
         $this->import($pm, $files);
         $batch = IngestBatch::query()->where('kind', 'test_cases')->sole();
-        $this->assertSame($reports['test_cases_login_web.md']['stats'], $batch->stats);
+        $this->assertEquals($reports['test_cases_login_web.md']['stats'], $batch->stats);
         $this->assertSame(1, TestCaseModel::query()->count()); // dòng lỗi không làm hỏng dòng đúng
     }
 

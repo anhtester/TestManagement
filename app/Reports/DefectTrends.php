@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\WorkItem;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -66,9 +67,22 @@ class DefectTrends
             ->reject(fn (WorkItem $b) => in_array($b->bug?->resolution, self::NOT_DEFECTS, true));
     }
 
+    /** Ngày phát hiện, theo giờ của đội. found_on chỉ là ngày nên giữ nguyên; giờ tạo lưu UTC thì phải đổi. */
     private static function foundOn(WorkItem $b): CarbonImmutable
     {
-        return CarbonImmutable::parse($b->bug->found_on ?? $b->created_at ?? now());
+        $day = $b->bug?->found_on;
+
+        return $day !== null ? CarbonImmutable::parse($day->format('Y-m-d'), self::timezone()) : self::local($b->created_at ?? now());
+    }
+
+    private static function local(CarbonInterface $at): CarbonImmutable
+    {
+        return CarbonImmutable::instance($at)->setTimezone(self::timezone());
+    }
+
+    private static function timezone(): string
+    {
+        return (string) config('app.local_timezone');
     }
 
     private static function isOpen(WorkItem $b): bool
@@ -86,11 +100,11 @@ class DefectTrends
     private static function months(Collection $bugs, callable $found, int $count = self::MONTHS, bool $blank = false): array
     {
         $opened = $bugs->countBy(fn (WorkItem $b) => $found($b)->format('Y-m'));
-        $closed = $bugs->filter(fn (WorkItem $b) => ! self::isOpen($b) && $b->resolved_at !== null)->countBy(fn (WorkItem $b) => CarbonImmutable::parse($b->resolved_at)->format('Y-m'));
+        $closed = $bugs->filter(fn (WorkItem $b) => ! self::isOpen($b) && $b->resolved_at !== null)->countBy(fn (WorkItem $b) => self::local($b->resolved_at)->format('Y-m'));
         $months = [];
 
         for ($i = $count - 1; $i >= 0; $i--) {
-            $month = now()->startOfMonth()->subMonths($i)->format('Y-m');
+            $month = now(self::timezone())->startOfMonth()->subMonths($i)->format('Y-m');
             $row = ['month' => $month, 'found' => (int) ($opened[$month] ?? 0), 'closed' => (int) ($closed[$month] ?? 0)];
 
             if ($blank || $months !== [] || $row['found'] + $row['closed'] > 0) {

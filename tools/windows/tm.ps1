@@ -27,6 +27,7 @@ $StatePath = Join-Path $Runtime 'state.json'
 $Helper = Join-Path $PSScriptRoot 'helper.php'
 $DataDir = Join-Path $Runtime 'data'
 $Router = Join-Path $Root 'vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php'
+$WorkerCommand = "`"$(Join-Path $Root 'artisan')`" schedule:work"
 $Curl = Join-Path $env:SystemRoot 'System32\curl.exe'
 $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 
@@ -501,6 +502,30 @@ function Start-Web([string] $Php) {
     Stop-Setup "Web không trả lời đúng ở cổng $port (mã $code)." @("Xem lỗi trong $Runtime\php.log và $Root\storage\logs", 'Chạy stop.bat rồi start.bat lại')
 }
 
+# ---------- Việc chạy nền ----------
+
+# Không có tiến trình này thì trình duyệt phải gọi việc nền qua chính web, mà php -S chỉ phục vụ một yêu cầu mỗi lúc: đang tải
+# kết quả GitHub thì mọi trang đứng chờ. Không bật được cũng không sao, trình duyệt lại làm thay.
+function Start-Worker([string] $Php) {
+    if (@(Get-OwnProcess 'php.exe' $WorkerCommand).Count -gt 0) { return }
+
+    # schedule:work gọi PHP con mỗi phút, tuỳ chọn -d không truyền xuống được: đưa qua thư mục ini phụ
+    $ini = "$Runtime\worker-ini"
+    New-Item -ItemType Directory -Force $ini | Out-Null
+    $options = @(Get-PhpServerOptions $Php | Where-Object { $_ -ne '-d' } | ForEach-Object { $_.Trim('"') -replace '^([^=]+)=(.*)$', '$1="$2"' })
+    [IO.File]::WriteAllLines("$ini\worker.ini", [string[]] $options)
+
+    $env:XDEBUG_MODE = 'off'
+    $env:PHP_INI_SCAN_DIR = $ini
+    try { Start-Process $Php -WindowStyle Hidden -WorkingDirectory $Root -ArgumentList $WorkerCommand }
+    catch { Write-Note 'Không bật được việc chạy nền riêng; phần mềm vẫn dùng được, việc nền chạy khi có người mở trình duyệt.' }
+    finally { $env:PHP_INI_SCAN_DIR = $null }
+}
+
+function Stop-Worker {
+    Get-OwnProcess 'php.exe' $WorkerCommand | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
 function Stop-Web {
     Get-OwnProcess 'php.exe' $Router | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
@@ -576,7 +601,9 @@ function Invoke-Install {
         }
     } finally { Pop-Location }
 
+    Stop-Worker
     Stop-Web # đang chạy bản cũ thì bật lại bằng mã mới
+    Start-Worker $php
     Start-Web $php
 
     if ((Invoke-Helper $php @('env-get', $EnvPath)).APP_INSTALLER -eq 'true') { Write-Host 'Bước cuối: tạo tài khoản Admin trên trang vừa mở.' -ForegroundColor Yellow }
@@ -588,9 +615,11 @@ switch ($Action) {
         $env:PHPRC = $null; $env:PHP_INI_SCAN_DIR = $null
         $php = Get-InstalledPhp
         Start-Database $php
+        Start-Worker $php
         Start-Web $php
     }
     'stop' {
+        Stop-Worker
         Stop-Web
 
         if (@(Get-OwnProcess 'mariadbd.exe' $DataDir).Count -gt 0) {

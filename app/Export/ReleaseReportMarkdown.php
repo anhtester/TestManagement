@@ -37,7 +37,7 @@ final class ReleaseReportMarkdown
             '| Dự án | '.$cell($project->code.' · '.$project->name).' |',
             '| Mốc | '.$cell($milestone->name.($milestone->version ? " ({$milestone->version})" : '')).' |',
             '| Khoảng thời gian | '.$date($milestone->starts_on).' → '.$date($milestone->due_on).' |',
-            '| Ngày xuất | '.now()->format('d-m-Y H:i').' |',
+            '| Ngày xuất | '.now((string) config('app.local_timezone'))->format('d-m-Y H:i').' |',
             '| Nguồn dữ liệu | TestManagement: kết quả mới nhất của từng test case trong mốc · bug đang mở · ma trận truy vết |',
             '', '---', '', '## 1. Khuyến nghị', '',
             '> ## '.(self::VERDICT[$r['recommendation']] ?? $r['recommendation']), '>',
@@ -46,7 +46,7 @@ final class ReleaseReportMarkdown
 
         if ($milestone->decision !== null) {
             $L[] = '>';
-            $L[] = '> Quyết định của PM: **'.(self::VERDICT[$milestone->decision] ?? $milestone->decision).'**'.($milestone->decided_at ? ' ngày '.$milestone->decided_at->format('d-m-Y') : '')
+            $L[] = '> Quyết định của PM: **'.(self::VERDICT[$milestone->decision] ?? $milestone->decision).'**'.($milestone->decided_at ? ' ngày '.$milestone->decided_at->copy()->setTimezone((string) config('app.local_timezone'))->format('d-m-Y') : '')
                 .($milestone->decision_note ? ' — '.$cell($milestone->decision_note) : '');
         }
 

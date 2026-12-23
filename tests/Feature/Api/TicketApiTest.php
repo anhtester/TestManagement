@@ -150,4 +150,11 @@ class TicketApiTest extends TestCase
         $this->getJson('/api/v1/projects/CRM/work-items/CRM-1', $headers)->assertOk()->assertJsonPath('data.comments.0.body', 'Chào');
         $this->getJson('/api/v1/projects/CRM/work-items/CRM-9', $headers)->assertNotFound();
     }
+
+    public function test_a_bug_cannot_be_created_already_closed_without_the_right_to_close()
+    {
+        $items = ['items' => [['type' => 'bug', 'title' => 'Lỗi nút', 'status' => 'done'], ['type' => 'bug', 'title' => 'Lỗi chữ', 'status' => 'in_progress']]];
+        $this->assertSame(['blocked', 'created'], array_column($this->use('tm_create_work_item', $items, $this->token($this->dev))['results'], 'result'));
+        $this->assertSame(['created', 'created'], array_column($this->use('tm_create_work_item', $items, $this->token($this->pm))['results'], 'result'));
+    }
 }

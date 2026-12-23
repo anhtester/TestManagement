@@ -142,22 +142,28 @@ class WorkItemQuery
     {
         $query->where('type', WorkItemType::Bug)
             ->whereDoesntHave('bug', fn ($b) => $b->whereIn('resolution', array_column(DefectTrends::NOT_DEFECTS, 'value')));
-        $foundOn = '(select coalesce(bug_details.found_on, work_items.created_at) from bug_details where bug_details.work_item_id = work_items.id)';
+        $tz = (string) config('app.local_timezone');
+        // ngày phát hiện là ngày theo giờ của đội; không ghi thì lấy lúc tạo, lưu giờ UTC (DefectTrends::foundOn)
+        $foundIn = fn (CarbonImmutable $from, CarbonImmutable $to) => $query->whereHas('bug', fn ($b) => $b->where(fn ($w) => $w
+            ->where(fn ($d) => $d->whereNotNull('found_on')->where('found_on', '>=', $from->toDateString())->where('found_on', '<', $to->toDateString()))
+            ->orWhere(fn ($d) => $d->whereNull('found_on')->where('work_items.created_at', '>=', $from->utc())->where('work_items.created_at', '<', $to->utc()))));
 
         if ($kind === 'old') {
-            $query->open()->whereRaw("{$foundOn} <= ?", [now()->subDays(DefectTrends::OLD_DAYS)->toDateTimeString()]);
+            $since = CarbonImmutable::now($tz)->subDays(DefectTrends::OLD_DAYS);
+            $query->open()->whereHas('bug', fn ($b) => $b->where(fn ($w) => $w->where('found_on', '<', $since->addDay()->toDateString())
+                ->orWhere(fn ($d) => $d->whereNull('found_on')->where('work_items.created_at', '<=', $since->utc()))));
         } elseif ($kind === 'not_fixed') {
             $query->whereHas('retests', fn ($r) => $r->where('result', RetestResult::NotFixed));
         }
 
         if ($found !== '') {
-            $month = CarbonImmutable::createFromFormat('!Y-m', $found);
-            $query->whereRaw("{$foundOn} >= ?", [$month->toDateString()])->whereRaw("{$foundOn} < ?", [$month->addMonth()->toDateString()]);
+            $month = CarbonImmutable::createFromFormat('!Y-m', $found, $tz);
+            $foundIn($month, $month->addMonth());
         }
 
         if ($resolved !== '') {
-            $month = CarbonImmutable::createFromFormat('!Y-m', $resolved);
-            $query->closed()->where('work_items.resolved_at', '>=', $month)->where('work_items.resolved_at', '<', $month->addMonth());
+            $month = CarbonImmutable::createFromFormat('!Y-m', $resolved, $tz);
+            $query->closed()->where('work_items.resolved_at', '>=', $month->utc())->where('work_items.resolved_at', '<', $month->addMonth()->utc());
         }
     }
 

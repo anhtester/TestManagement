@@ -300,8 +300,9 @@ class RunnerApiTest extends TestCase
         $this->assertSame(0, app(JobService::class)->sweep());
         $this->travel(2)->minutes();
         $this->artisan('jobs:sweep')->assertSuccessful();
-        $this->assertSame('runner_lost', AgentJob::sole()->error);
-        $this->runner('jobs/1/events', ['events' => []])->assertJsonPath('data.stop', true);
+        $first = AgentJob::sole();
+        $this->assertSame('runner_lost', $first->error);
+        $this->runner("jobs/{$first->number}/events", ['events' => []])->assertJsonPath('data.stop', true);
 
         // runner mở lại giữa chừng: job cũ hỏng, tiến trình cũ bị thay thế
         $this->give();
@@ -314,7 +315,7 @@ class RunnerApiTest extends TestCase
         $this->travel(25)->hours();
         $this->actingAs($this->qa)->get('/projects/CRM/jobs')->assertInertia(fn ($p) => $p->where('jobs.data.0.error', 'queue_expired'));
 
-        AgentJobEvent::insert(['agent_job_id' => 1, 'seq' => 1, 'type' => 'info', 'text' => 'x', 'at' => now()]);
+        AgentJobEvent::insert(['agent_job_id' => $first->id, 'seq' => 1, 'type' => 'info', 'text' => 'x', 'at' => now()]);
         $this->travel(91)->days();
         $this->assertSame(1, app(JobService::class)->prune());
     }
@@ -363,5 +364,19 @@ class RunnerApiTest extends TestCase
                 $this->assertArrayHasKey($key, $dict);
             }
         }
+    }
+
+    public function test_a_job_closed_from_two_places_at_once_ends_and_notifies_only_once()
+    {
+        $this->hello();
+        $this->give();
+        $this->runner('jobs/next');
+        [$first, $second] = [AgentJob::sole(), AgentJob::sole()]; // hai tiến trình cùng đọc job lúc còn đang chạy
+        $jobs = app(JobService::class);
+
+        $this->assertTrue($jobs->close($first, 'failed', 'timeout'));
+        $this->assertFalse($jobs->close($second, 'done'));
+        $this->assertSame(['failed', 'timeout'], [AgentJob::sole()->status, AgentJob::sole()->error]);
+        $this->assertSame(1, $this->qa->notifications()->count());
     }
 }

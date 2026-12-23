@@ -79,6 +79,7 @@ class TrashController extends Controller
 
     public function restore(Request $request, Project $project, string $type, int $id): RedirectResponse
     {
+        $this->authorize('view', $project);
         $problem = $this->restoreOne($request->user(), $project, $type, $id);
         Inertia::flash('toast', $problem === null
             ? ['type' => 'success', 'message' => self::text('projects.restored')]
@@ -90,6 +91,7 @@ class TrashController extends Controller
     /** Phục hồi nhiều mục một lần; mục nào không được (thiếu quyền, cha còn ở thùng rác) thì bỏ qua và báo số lượng */
     public function restoreMany(Request $request, Project $project): RedirectResponse
     {
+        $this->authorize('view', $project);
         $data = $request->validate(['items' => ['required', 'array', 'min:1', 'max:500'], 'items.*.type' => ['required', 'string', 'max:30'], 'items.*.id' => ['required', 'integer']]);
         [$done, $problems] = [0, []];
 

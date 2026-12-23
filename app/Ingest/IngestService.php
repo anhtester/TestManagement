@@ -44,7 +44,7 @@ class IngestService
         'document' => [ProjectDocument::class, 'path'],
     ];
 
-    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation, private readonly ChecklistIngest $checklists, private readonly ChangeService $changes, private readonly PlanPushService $plans) {}
+    public function __construct(private readonly TrashService $trash, private readonly TicketPushService $tickets, private readonly RunPushService $runs, private readonly ExecutionIngest $execution, private readonly AutomationService $automation, private readonly ChecklistIngest $checklists, private readonly ChangeService $changes, private readonly PlanPushService $plans, private readonly WorkItemService $items) {}
 
     private Project $project;
 
@@ -418,6 +418,13 @@ class IngestService
 
         $ticket = $this->stories[$story['code']] ?? null;
 
+        // chỉ xét khi tên này sắp được ghi: tạo mới, hoặc đổi tên theo bảng Story
+        foreach ($ticket !== null && (! $story['canonical'] || $ticket->title === $story['title']) ? [] : SecretScanner::scan($story['title']) as $secret) {
+            if ($secret['certain'] || ! $this->acceptSuspects) {
+                return [[...$row, 'result' => 'blocked', 'message' => Message::get('secret.'.$secret['kind'], ['hint' => $secret['hint']]), 'suspect' => ! $secret['certain']], null];
+            }
+        }
+
         if ($ticket !== null) {
             if ($ticket->purged_at !== null) {
                 return [[...$row, 'result' => 'blocked', 'message' => Message::get('purged')], null];
@@ -436,7 +443,7 @@ class IngestService
                 return [[...$row, 'result' => 'unchanged'], ['id' => $ticket->id, 'module' => $ticket->module_id]];
             }
 
-            $before = ['title' => $ticket->title, 'trashed' => $trashed];
+            $before = ['title' => $ticket->title, 'trashed' => $trashed, 'after' => ['title' => $rename ? $story['title'] : $ticket->title]];
 
             if ($this->write) {
                 if ($trashed) {
@@ -470,7 +477,7 @@ class IngestService
 
         $this->stories[$story['code']] = $ticket;
 
-        return [[...$row, 'result' => 'created'], ['id' => $ticket->id, 'module' => $module->id]];
+        return [[...$row, 'result' => 'created'], ['id' => $ticket->id, 'module' => $module->id, 'fields' => $this->write ? ['after' => $this->items->snapshot($ticket->fresh() ?? $ticket)] : null]];
     }
 
     /**
@@ -788,6 +795,16 @@ class IngestService
             return Message::get('revert.deleted');
         }
 
+        // lô ghi trước 24-12-2026 không lưu "after": không biết được thì hoàn tác như cũ
+        $after = (array) ($item->before['after'] ?? []);
+        $now = $this->items->snapshot($story);
+
+        foreach ($after as $field => $value) {
+            if ($now[$field] !== $value) {
+                return Message::get('revert.changed');
+            }
+        }
+
         if ($item->result === 'updated' && ! ($item->before['trashed'] ?? false)) {
             $story->forceFill(['title' => $item->before['title'] ?? $story->title, 'updated_by' => $user->id])->save();
 
@@ -796,6 +813,11 @@ class IngestService
 
         if ($story->requirements()->exists()) {
             return Message::get('revert.story_used');
+        }
+
+        // có người chia việc, bình luận hay đính kèm vào Story này rồi thì giữ lại
+        if ($after !== [] && ($story->children()->exists() || $story->comments()->exists() || $story->attachments()->exists())) {
+            return Message::get('revert.changed');
         }
 
         $story->trashWithSubtasks($user);

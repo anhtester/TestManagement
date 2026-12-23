@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\UserChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\ProjectFixtures;
@@ -405,5 +406,29 @@ class AiChatTest extends TestCase
         $body = "Claude Code is working… <img src=\"https://github.com/user-attachments/assets/x\" width=\"14px\" />\n\n<details><summary>Chi tiết</summary>\n\nĐã sửa `auth.md`<br>xong\n</details>";
 
         $this->assertSame("Claude Code is working…\n\n**Chi tiết**\n\nĐã sửa `auth.md`\nxong", ChatService::readable($body));
+    }
+
+    public function test_a_new_command_is_never_older_than_the_moment_the_wait_began()
+    {
+        $this->connect();
+        Http::fake([
+            self::API.'/repos/acme/skills/issues' => Http::response(['number' => 7, 'user' => ['login' => 'tester-bot']], 201),
+            self::API.'/repos/acme/skills/issues/7/comments' => Http::response(['id' => 501, 'user' => ['login' => 'tester-bot']], 201),
+        ]);
+        // máy chậm: mỗi lần xem giờ là đã sang giây khác
+        $clock = now()->getTimestamp();
+        Carbon::setTestNow(function () use (&$clock) {
+            return new \DateTimeImmutable('@'.$clock++);
+        });
+
+        $service = app(ChatService::class);
+        $chat = $service->start($this->project, $this->pm, 'Viết test case');
+        $sent = $chat->messages()->sole()->posted_at;
+        $this->assertTrue($sent->gte($chat->refresh()->waiting_since), 'tin đầu');
+
+        $chat->update(['waiting_since' => null]);
+        $message = $service->send($chat, $this->pm, 'Thêm iOS');
+        $this->assertTrue($message->refresh()->posted_at->gte($chat->refresh()->waiting_since), 'tin tiếp theo');
+        Carbon::setTestNow();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Ingest;
 
 use App\Export\Cells;
+use App\Export\MarkdownExport;
 use App\Models\IngestBatchItem;
 use App\Models\ModuleNote;
 use App\Models\Project;
@@ -193,20 +194,22 @@ class PullService
         $platform = $model instanceof TestCase ? $model->platform->value : null;
         $sibling = $this->query($project, $type)->whereNull('deleted_at')->where('module_id', $model->module_id)->where('source_file', 'like', 'docs/%')
             ->when($platform !== null, fn ($q) => $q->where('platform', $platform))
-            ->when($model instanceof Requirement, fn ($q) => $q->where('platforms', json_encode($model->platforms ?? [])))
-            ->orderByRaw("length({$code}) desc")->orderByDesc($code)->value('source_file');
+            ->orderByRaw("length({$code}) desc")->orderByDesc($code)
+            // cột JSON của MySQL không so bằng được với chuỗi: lọc nền tảng của requirement bằng PHP
+            ->get($model instanceof Requirement ? ['id', 'source_file', 'platforms'] : ['id', 'source_file'])
+            ->first(fn (Model $m) => ! $model instanceof Requirement || ($m->getAttribute('platforms') ?? []) === ($model->platforms ?? []))
+            ?->getAttribute('source_file');
 
         if (is_string($sibling)) {
             return $sibling;
         }
 
-        $folder = $model->module->folder ?? strtolower($model->module->prefix);
-        $dir = ($project->namespace !== null ? $project->namespace.'/' : '').$folder.'/';
+        $files = new MarkdownExport($project);
 
         return match (true) {
-            $model instanceof TestCase => "docs/testcases/{$dir}{$model->platform->value}/test_cases_{$folder}_{$model->platform->value}.md",
-            $model instanceof Requirement && count($model->platforms ?? []) === 1 => "docs/requirements/{$dir}{$model->platforms[0]}/requirements_{$folder}_{$model->platforms[0]}.md",
-            default => "docs/requirements/{$dir}REQUIREMENTS_".strtoupper(str_replace('-', '_', $folder)).'_SUMMARY.md',
+            $model instanceof TestCase => $files->testCasePath($model->module, $model->platform->value),
+            $model instanceof Requirement && count($model->platforms ?? []) === 1 => $files->requirementPath($model->module, $model->platforms[0]),
+            default => $files->requirementPath($model->module),
         };
     }
 

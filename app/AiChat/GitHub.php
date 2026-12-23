@@ -128,7 +128,8 @@ class GitHub
     /** Tải artifact (.zip) thẳng ra file, không giữ trong bộ nhớ */
     public function download(string $repo, int $artifact, string $path): void
     {
-        $this->json(fn () => $this->http()->timeout(300)->sink($path)->get("repos/{$repo}/actions/artifacts/{$artifact}/zip"));
+        // chỉ xem mã trả về: đọc thân phản hồi là kéo cả file zip vào bộ nhớ
+        $this->check($this->send(fn () => $this->http()->timeout(300)->sink($path)->get("repos/{$repo}/actions/artifacts/{$artifact}/zip")));
     }
 
     private function http(): PendingRequest
@@ -159,9 +160,15 @@ class GitHub
     private function json(Response|callable $response): array
     {
         $response = $response instanceof Response ? $response : $this->send($response);
+        $this->check($response);
 
+        return (array) $response->json();
+    }
+
+    private function check(Response $response): void
+    {
         if ($response->successful()) {
-            return (array) $response->json();
+            return;
         }
 
         $status = $response->status();

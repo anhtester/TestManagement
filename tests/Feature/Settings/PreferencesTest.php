@@ -58,7 +58,8 @@ class PreferencesTest extends TestCase
             ])
             ->assertRedirect(route('appearance.edit'));
 
-        $this->assertSame([
+        // MySQL tự sắp lại thứ tự khoá của cột JSON
+        $this->assertEquals([
             'lang' => 'en',
             'theme' => 'dark',
             'primary' => 'orange',

@@ -129,4 +129,22 @@ class BackgroundTest extends TestCase
             $this->assertStringContainsString($task['command'], $commands);
         }
     }
+
+    public function test_cron_runs_the_tasks_itself_when_the_host_forbids_new_processes()
+    {
+        Artisan::command('jobs:sweep', fn () => throw new \RuntimeException('hỏng'));
+        $schedule = new Schedule;
+        BackgroundTasks::schedule($schedule, spawn: false);
+        $this->assertCount(count(BackgroundTasks::TASKS), $schedule->events());
+
+        foreach ($schedule->events() as $event) {
+            $this->assertNull($event->command); // không gọi tiến trình con
+            $event->run($this->app);
+        }
+
+        // một việc hỏng không làm dừng việc sau
+        $this->assertFalse(BackgroundTasks::last('jobs')['ok']);
+        $this->assertTrue(BackgroundTasks::last('github')['ok']);
+        $this->assertTrue(BackgroundTasks::last('queue')['ok']);
+    }
 }

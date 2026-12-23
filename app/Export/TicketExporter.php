@@ -65,7 +65,7 @@ final class TicketExporter
     public static function row(WorkItem $w): array
     {
         $date = fn ($d) => $d?->format('d-m-Y') ?? '';
-        $time = fn ($d) => $d?->format('d-m-Y H:i') ?? '';
+        $time = fn ($d) => $d?->copy()->setTimezone((string) config('app.local_timezone'))->format('d-m-Y H:i') ?? '';
 
         return [
             $w->key(), __("tickets.type.{$w->type->value}", [], 'vi'), (string) $w->title,

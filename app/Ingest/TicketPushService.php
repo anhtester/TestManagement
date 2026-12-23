@@ -57,6 +57,7 @@ class TicketPushService extends BatchWriter
                 $data = $this->read($row, $project, ['type' => ['required', Rule::enum(WorkItemType::class)], 'title' => ['required', 'string', 'max:500']], $isBug);
                 $type = WorkItemType::from($data['type']);
                 $this->allow($access->create($type), $type->createPermission());
+                $this->allow(! $access->closesBug($type, $data['status'] ?? null), 'bug.close');
                 $item = $this->tickets->create($project, $owner, $data, origin: ['source' => 'ai', 'ingest_batch_id' => $batch->id]);
 
                 return ['key' => $item->key(), 'result' => 'created', 'id' => $item->id, 'before' => ['old' => null, 'new' => $this->tickets->snapshot($item)]];

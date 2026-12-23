@@ -115,7 +115,7 @@ class McpPlanTest extends TestCase
         $this->assertSame('created', $milestone['results'][0]['result']);
         $this->assertSame('updated', $this->use('tm_save_milestone', ['milestone' => 'release_2.0', 'status' => 'active', 'due_on' => '2027-01-15'], $token)['results'][0]['result']);
         $m = Milestone::sole();
-        $this->assertSame(['active', 'Release 2.0', [['module_id' => $this->project->modules()->value('id'), 'platform' => 'web']]], [$m->status, $m->name, $m->scope]);
+        $this->assertEquals(['active', 'Release 2.0', [['module_id' => $this->project->modules()->value('id'), 'platform' => 'web']]], [$m->status, $m->name, $m->scope]);
         $this->assertSame('blocked', $this->use('tm_save_milestone', ['milestone' => 'Release 3'], $token)['status']); // mã sai dạng, thiếu tên
         $this->assertSame('blocked', $this->use('tm_save_milestone', ['milestone' => 'release_3', 'name' => 'R3', 'scope' => [['module' => 'KHONG', 'platform' => 'web']]], $token)['status']);
 

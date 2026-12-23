@@ -3,6 +3,7 @@
 namespace App\Ingest;
 
 use App\Enums\Platform;
+use App\Enums\Resolution;
 use App\Enums\RetestResult;
 use App\Enums\Severity;
 
@@ -29,7 +30,7 @@ class BugDocument extends TableDocument
 
         $title = mb_substr(MarkdownTables::plain($m[1]), 0, 500);
         [$info, $sections] = self::split($markdown);
-        $code = preg_match('/\bBUG_\w+/', $info['ID'] ?? '', $m) ? $m[0] : (preg_match('/(BUG_\w+)\.md$/', $path, $m) ? $m[1] : '');
+        $code = self::code($info['ID'] ?? '') ?? self::code(basename($path, '.md')) ?? '';
         $this->platform = $platform ?? self::platform(preg_match('/`?(web|mobile|api)\b/i', $info['Nền tảng'] ?? '', $m) ? $m[1] : '') ?? $this->platformFromPath();
         $caseLine = $info['Test case liên quan'] ?? '';
         $runs = [];
@@ -49,6 +50,7 @@ class BugDocument extends TableDocument
             'runs' => $runs,
             // tên cột Kanban nếu file do TestManagement xuất; file của repo skills ghi kiểu khác thì theo danh mục bug
             'status' => $info['Trạng thái'] ?? null,
+            'resolution' => Resolution::tryFrom(MarkdownTables::plain($info['Kết luận'] ?? ''))?->value,
             'attributes' => [
                 'severity' => Severity::fromCell($info['Severity'] ?? '')?->value,
                 'priority' => preg_match('/\bP([1-4])\b/', $info['Priority'] ?? '', $m) ? ['critical', 'high', 'medium', 'low'][(int) $m[1] - 1] : null,
@@ -77,8 +79,8 @@ class BugDocument extends TableDocument
             foreach (array_intersect(['Mã bug', 'Trạng thái'], $table['headers']) === ['Mã bug', 'Trạng thái'] ? $table['rows'] : [] as $row) {
                 $state = mb_strtolower(MarkdownTables::plain($row['cells']['Trạng thái'] ?? ''));
 
-                if (preg_match('/\bBUG_\w+/', $row['cells']['Mã bug'], $m)) {
-                    $this->bugStatuses[$m[0]] = match (true) {
+                if (($code = self::code($row['cells']['Mã bug'])) !== null) {
+                    $this->bugStatuses[$code] = match (true) {
                         str_contains($state, 'retest') || str_contains($state, 'đã fix') => 'testing',
                         str_contains($state, 'đang mở') => 'todo',
                         str_contains($state, 'đóng') => 'done',
@@ -185,6 +187,12 @@ class BugDocument extends TableDocument
         }
 
         return $parts === [] ? null : mb_substr(implode("\n\n", $parts), 0, 50000);
+    }
+
+    /** Mã bug trong một ô. File xuất cũ có thể ghi gạch nối trong tên module (BUG_user-profile_…): đổi thành gạch dưới. */
+    private static function code(string $text): ?string
+    {
+        return preg_match('/\bBUG_\w+(?:-\w+)*/', $text, $m) ? str_replace('-', '_', $m[0]) : null;
     }
 
     private static function short(?string $value, int $max): ?string

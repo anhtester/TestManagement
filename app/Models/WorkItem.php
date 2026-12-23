@@ -298,12 +298,13 @@ class WorkItem extends Model
     public function purge(): void
     {
         $files = DB::transaction(function (): array {
-            $attachments = Attachment::query()->where(fn ($q) => $q->where('attachable_type', self::class)->where('attachable_id', $this->id))
+            // kể cả đính kèm đang ở thùng rác: xoá mềm thì dòng còn lại mãi, trỏ tới file đã mất
+            $attachments = Attachment::withTrashed()->where(fn ($q) => $q->where('attachable_type', self::class)->where('attachable_id', $this->id))
                 ->orWhere(fn ($q) => $q->where('attachable_type', WorkItemComment::class)
                     ->whereIn('attachable_id', WorkItemComment::withTrashed()->where('work_item_id', $this->id)->select('id')))->get();
             $files = $attachments->pluck('path')->all();
 
-            Attachment::query()->whereKey($attachments->modelKeys())->delete();
+            Attachment::withTrashed()->whereKey($attachments->modelKeys())->forceDelete();
             WorkItemComment::withTrashed()->where('work_item_id', $this->id)->forceDelete();
             WorkItemLink::query()->where('source_id', $this->id)->orWhere('target_id', $this->id)->delete();
             $this->labels()->detach();

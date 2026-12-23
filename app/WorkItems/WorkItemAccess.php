@@ -23,15 +23,28 @@ final class WorkItemAccess
         return $this->known[$permission] ??= $this->user->canInProject($this->project, $permission);
     }
 
-    public function create(WorkItemType $type): bool
+    /** Tạo Bug ở luôn cột nhóm Xong cũng là đóng bug, cần thêm quyền đóng */
+    public function create(WorkItemType $type, ?string $status = null): bool
     {
-        return $this->has($type->createPermission());
+        return $this->has($type->createPermission()) && ! $this->closesBug($type, $status);
+    }
+
+    /** Đưa Bug vào cột nhóm Xong mà không có quyền đóng bug */
+    public function closesBug(WorkItemType $type, ?string $status): bool
+    {
+        if ($type !== WorkItemType::Bug || $status === null || $this->has('bug.close')) {
+            return false;
+        }
+
+        $statuses = Statuses::for($this->project);
+
+        return $statuses->isClosed($statuses->resolve($status) ?? $status);
     }
 
     /** @return list<string> */
     public function creatable(): array
     {
-        return array_values(array_map(fn (WorkItemType $t) => $t->value, array_filter(WorkItemType::cases(), $this->create(...))));
+        return array_values(array_map(fn (WorkItemType $t) => $t->value, array_filter(WorkItemType::cases(), fn (WorkItemType $t) => $this->create($t))));
     }
 
     /** Sửa nội dung, giao lại, gắn nhãn, liên kết */
@@ -47,7 +60,7 @@ final class WorkItemAccess
     /** Đổi trạng thái, kéo Kanban. Đưa Bug vào cột nhóm Xong là đóng bug, cần quyền riêng. */
     public function transition(WorkItem $item, ?string $to = null): bool
     {
-        if ($item->type === WorkItemType::Bug && $to !== null && $item->statuses()->isClosed($item->statuses()->resolve($to) ?? $to) && ! $this->has('bug.close')) {
+        if ($this->closesBug($item->type, $to)) {
             return false;
         }
 

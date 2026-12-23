@@ -196,36 +196,52 @@ function useThread(base: string, initial: Thread | null) {
         }
 
         const abort = new AbortController();
-        const timer = setTimeout(
-            async () => {
-                setBusy(true);
+        let timer: ReturnType<typeof setTimeout>;
 
-                try {
-                    // tab đang hiện thì thông báo của hội thoại thành đã đọc
-                    const seen =
-                        document.visibilityState === 'visible' ? '?seen=1' : '';
-                    const res = await fetch(`${base}/${id}/feed${seen}`, {
-                        headers: { Accept: 'application/json' },
-                        signal: abort.signal,
-                    });
+        const ask = async () => {
+            let next = wait;
+            setBusy(true);
 
-                    if (res.ok) {
-                        setThread((await res.json()) as Thread);
-                    }
-                } catch {
-                    // mất mạng giây lát: lần hỏi sau thử lại
-                } finally {
-                    setBusy(false);
+            try {
+                // tab đang hiện thì thông báo của hội thoại thành đã đọc
+                const seen =
+                    document.visibilityState === 'visible' ? '?seen=1' : '';
+                const res = await fetch(`${base}/${id}/feed${seen}`, {
+                    headers: { Accept: 'application/json' },
+                    signal: abort.signal,
+                });
+
+                if (!res.ok) {
+                    throw new Error(res.statusText);
                 }
-            },
-            turn > 0 ? 0 : (wait ?? 0),
-        );
+
+                const fresh = (await res.json()) as Thread;
+                setThread(fresh);
+                next = POLL[fresh.status];
+            } catch {
+                if (abort.signal.aborted) {
+                    return;
+                }
+
+                // mất mạng giây lát: hỏi lại, thưa hơn
+                next = next === undefined ? undefined : next * 3;
+            } finally {
+                setBusy(false);
+            }
+
+            // tự hẹn lần sau, kể cả khi lần này không có gì mới; agent xong thì thôi
+            if (next !== undefined) {
+                timer = setTimeout(() => void ask(), next);
+            }
+        };
+
+        timer = setTimeout(() => void ask(), turn > 0 ? 0 : (wait ?? 0));
 
         return () => {
             abort.abort();
             clearTimeout(timer);
         };
-    }, [base, id, wait, turn, thread?.synced_at]);
+    }, [base, id, wait, turn]);
 
     return {
         thread,

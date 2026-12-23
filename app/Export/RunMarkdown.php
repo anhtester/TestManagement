@@ -10,10 +10,17 @@ use App\Models\TestRun;
 /**
  * Lần chạy ra execution_report.md đúng mẫu skills-manual-test-executor; nhập lại vào chính lần chạy đó mà không đổi gì
  * (ReportDocument, ExecutionIngest). Lần chạy tạo trên web chưa có Run ID của repo: cấp run_<thời điểm tạo>, kèm dòng
- * "Lần chạy" (mã trong hệ thống) để nhập lại khớp đúng. Xuống dòng trong ô ghi bằng <br>, bộ đọc đổi lại thành xuống dòng.
+ * "Lần chạy" (mã trong hệ thống) để nhập lại khớp đúng. Lần chạy chưa kết thúc ghi thêm trạng thái, test case chưa chạy nằm
+ * ở bảng riêng: file của repo skills không có hai phần này. Xuống dòng trong ô ghi bằng <br>, bộ đọc đổi lại thành xuống dòng.
  */
 final class RunMarkdown
 {
+    /** Dòng trạng thái ở bảng thông tin; không có là lần chạy đã kết thúc */
+    public const STATUS = 'Trạng thái lần chạy';
+
+    /** Cột chỉ có ở bảng test case chưa chạy, để bộ đọc nhận ra */
+    public const PENDING = 'Chưa chạy';
+
     private const OUTCOME = ['pass' => '✅ PASS', 'fail' => '❌ FAIL', 'blocked' => '⚠️ BLOCKED', 'skipped' => '⏭️ SKIPPED'];
 
     public static function code(TestRun $run): string
@@ -36,8 +43,9 @@ final class RunMarkdown
         $start = $run->started_at?->copy()->setTimezone($tz);
         $end = $run->finished_at?->copy()->setTimezone($tz);
         $period = $start === null ? null : $start->format('d-m-Y H:i').($end === null ? '' : ' → '.$end->format('d-m-Y H:i'));
-        $results = $run->results->filter(fn (TestResult $r) => $r->result !== null)
-            ->sortBy(fn (TestResult $r) => [strlen((string) $r->testCase?->tc_id), $r->testCase?->tc_id])->values();
+        [$results, $pending] = $run->results->sortBy(fn (TestResult $r) => [strlen((string) $r->testCase?->tc_id), $r->testCase?->tc_id])
+            ->values()->partition(fn (TestResult $r) => $r->result !== null);
+        $pending = $pending->filter(fn (TestResult $r) => $r->testCase !== null && $r->testCase->deleted_at === null);
         $counts = $results->countBy(fn (TestResult $r) => $r->result->value);
         $row = fn (string $label, ?string $value) => $value === null || trim($value) === '' ? [] : ["| {$label} | ".self::cell($value).' |'];
 
@@ -53,6 +61,7 @@ final class RunMarkdown
             ...$row('Người thực hiện', $run->executor),
             ...$row('Bắt đầu → Kết thúc', $period),
             ...$row('Phạm vi', $run->note),
+            ...$row(self::STATUS, $run->status === 'done' ? null : $run->status),
             '', '## 1. Tổng quan', '',
             '| Tổng | ✅ PASS | ❌ FAIL | ⚠️ BLOCKED | ⏭️ SKIPPED |', '|---|---|---|---|---|',
             '| '.$results->count().' | '.implode(' | ', array_map(fn ($k) => $counts[$k] ?? 0, array_keys(self::OUTCOME))).' |',
@@ -73,6 +82,14 @@ final class RunMarkdown
             foreach ($failed as $i => $r) {
                 $L = [...$L, '', '### FAIL #'.($i + 1).' — '.$r->testCase?->tc_id.' · '.self::line((string) $r->testCase?->scenario), '', '| | |', '|---|---|',
                     ...($r->failed_step ? ['| Bước fail | '.self::cell($r->failed_step).' |'] : []), '| **Actual** | '.self::cell($r->actual).' |'];
+            }
+        }
+
+        if ($pending->isNotEmpty()) {
+            $L = [...$L, '', '## '.($failed->isNotEmpty() ? '4' : '3').'. Test case chưa chạy', '', '| TC ID | Test Scenario | '.self::PENDING.' |', '|---|---|---|'];
+
+            foreach ($pending as $r) {
+                $L[] = '| '.$r->testCase?->tc_id.' | '.self::cell(self::line((string) $r->testCase?->scenario)).' | x |';
             }
         }
 

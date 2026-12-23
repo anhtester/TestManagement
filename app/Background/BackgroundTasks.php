@@ -3,6 +3,7 @@
 namespace App\Background;
 
 use App\Support\Installer;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use RuntimeException;
@@ -47,6 +48,25 @@ class BackgroundTasks
     public static function running(): bool
     {
         return self::$running;
+    }
+
+    /**
+     * Khai lịch cho cron. Bình thường mỗi việc một tiến trình riêng: việc này treo hay tốn bộ nhớ thì việc khác vẫn chạy.
+     * Hosting khoá proc_open thì không mở được tiến trình con, mọi việc sẽ lặng lẽ không chạy: chạy ngay trong tiến trình cron.
+     */
+    public static function schedule(Schedule $schedule, bool $spawn): void
+    {
+        foreach (self::TASKS as $name => $task) {
+            if (! $spawn) {
+                $schedule->call(fn () => self::attempt($name))->cron($task['cron'])->name("background:{$name}")->withoutOverlapping(30);
+
+                continue;
+            }
+
+            $schedule->command($task['command'])->cron($task['cron'])->withoutOverlapping(30)
+                ->onSuccess(fn () => self::record($name, true))
+                ->onFailure(fn () => self::record($name, false));
+        }
     }
 
     /** Admin bấm Chạy ngay: lần gọi kế tiếp chạy hết mọi việc, kể cả khi đã có cron */

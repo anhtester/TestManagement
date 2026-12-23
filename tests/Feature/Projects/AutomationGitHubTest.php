@@ -40,6 +40,9 @@ class AutomationGitHubTest extends TestCase
     /** @var array<int, string> nội dung .zip theo artifact */
     private array $zips = [];
 
+    /** @var list<int> artifact đang tải là đứt mạng */
+    private array $broken = [];
+
     /** @var int mã trả về của mọi lệnh gọi, để giả token hỏng */
     private int $status = 200;
 
@@ -66,7 +69,7 @@ class AutomationGitHubTest extends TestCase
                 str_ends_with($path, '/actions/workflows') => Http::response(['workflows' => [['name' => 'Playwright', 'path' => '.github/workflows/playwright.yml']]]),
                 preg_match('~/actions/(workflows/playwright\.yml/)?runs$~', $path) === 1 => Http::response(['workflow_runs' => array_values(array_filter($this->runs, fn ($r) => $r['created_at'] >= ltrim((string) ($request->data()['created'] ?? ''), '>=')))]),
                 preg_match('~/runs/(\d+)/artifacts$~', $path, $m) === 1 => Http::response(['artifacts' => $this->artifacts[(int) $m[1]] ?? []]),
-                preg_match('~/artifacts/(\d+)/zip$~', $path, $m) === 1 => Http::response($this->zips[(int) $m[1]]),
+                preg_match('~/artifacts/(\d+)/zip$~', $path, $m) === 1 => in_array((int) $m[1], $this->broken, true) ? Http::failedConnection() : Http::response($this->zips[(int) $m[1]]),
                 default => Http::response(['message' => 'Not Found'], 404),
             };
         });
@@ -228,5 +231,46 @@ class AutomationGitHubTest extends TestCase
         $this->status = 401;
         $send([])->assertSessionHasErrors(['token' => __('automation.github.error.token_invalid')]);
         $this->assertSame(0, AutomationSource::count());
+    }
+
+    public function test_a_run_that_cannot_be_downloaded_is_skipped_after_a_few_tries()
+    {
+        $this->connect();
+        $this->ghRun(11, ['created_at' => '2026-12-23T04:00:00Z']);
+        $this->artifact(11, 1, ['junit.xml' => $this->junit(['CRM_LOGIN_TC_001' => 'pass'])]);
+        $this->ghRun(12, ['created_at' => '2026-12-23T05:00:00Z']);
+        $this->artifact(12, 2, ['junit.xml' => $this->junit(['CRM_LOGIN_TC_001' => 'pass'])]);
+        $this->broken = [1];
+
+        // hai lần đầu còn chờ: có thể chỉ là mạng chập chờn
+        foreach ([1, 2] as $_) {
+            $this->artisan('automation:fetch')->assertSuccessful();
+            $this->assertSame('connection', AutomationSource::sole()->error);
+        }
+
+        $this->assertSame(0, AutomationRun::count());
+        $this->artisan('automation:fetch')->assertSuccessful();
+        $this->assertSame(['12-1'], AutomationRun::pluck('external_code')->all());
+        $this->assertNull(AutomationSource::sole()->error);
+        $this->assertDatabaseHas('automation_fetches', ['status' => 'failed', 'reason' => 'download']);
+
+        // mạng ổn lại, bấm Lấy ngay thì lượt cũ cũng về
+        $this->broken = [];
+        $this->post('/projects/CRM/automation/github/fetch')->assertRedirect();
+        $this->assertEqualsCanonicalizing(['11-1', '12-1'], AutomationRun::pluck('external_code')->all());
+    }
+
+    public function test_a_dead_token_never_marks_runs_as_failed()
+    {
+        $this->connect();
+        $this->ghRun(11, ['created_at' => '2026-12-23T04:00:00Z']);
+        $this->artifact(11, 1, ['junit.xml' => $this->junit(['CRM_LOGIN_TC_001' => 'pass'])]);
+        $this->status = 401;
+
+        foreach (range(1, 5) as $_) {
+            $this->artisan('automation:fetch');
+        }
+
+        $this->assertDatabaseCount('automation_fetches', 0);
     }
 }

@@ -28,6 +28,7 @@ use App\Notify\NoticePresenter;
 use App\Queries\LatestResults;
 use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
+use App\Support\ListPage;
 use App\Support\Search;
 use App\Support\Sort;
 use App\Support\Undo;
@@ -100,8 +101,8 @@ class TicketController extends Controller
         return Inertia::render('projects/tickets/list', [
             ...$this->shared($access, $filters),
             'items' => function () use ($request, $access, $filters): array {
-                $page = Sort::apply(WorkItemQuery::filtered($access->project, $access->user, $filters), $request, WorkItemQuery::sortColumns($access->project))
-                    ->orderByDesc('number')->paginate(self::PER_PAGE, ['id'])->appends($request->except('page'));
+                $page = ListPage::clamp($request, fn () => Sort::apply(WorkItemQuery::filtered($access->project, $access->user, $filters), $request, WorkItemQuery::sortColumns($access->project))
+                    ->orderByDesc('number')->paginate(self::PER_PAGE, ['id'])->appends($request->except('page')));
                 $cards = collect($this->cards(WorkItem::query()->whereKey(collect($page->items())->pluck('id')), $access))->keyBy('id');
 
                 return [...$page->toArray(), 'data' => collect($page->items())->map(fn (WorkItem $i) => $cards[$i->id])->all()];
@@ -169,7 +170,7 @@ class TicketController extends Controller
             'title' => ['required', 'string', 'max:500'],
             ...$this->rules(),
         ]);
-        abort_unless($access->create(WorkItemType::from($data['type'])), 403);
+        abort_unless($access->create(WorkItemType::from($data['type']), $data['status'] ?? null), 403);
         TicketText::check($request, array_intersect_key($data, self::TEXTS));
 
         $item = $this->tickets->create($project, $request->user(), $data, $this->mentions($request));

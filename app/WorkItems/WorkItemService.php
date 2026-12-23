@@ -369,7 +369,7 @@ class WorkItemService
             $this->bugData($item->project, array_intersect_key($data, ['test_result_id' => 1])); // kết quả phải thuộc project này
             $retest = BugRetest::create([
                 ...array_intersect_key($data, array_flip(['build', 'note', 'test_result_id'])), ...$origin,
-                'work_item_id' => $item->id, 'result' => $result, 'retested_on' => $data['retested_on'] ?? now()->toDateString(), 'retested_by' => $user->id,
+                'work_item_id' => $item->id, 'result' => $result, 'retested_on' => $data['retested_on'] ?? now((string) config('app.local_timezone'))->toDateString(), 'retested_by' => $user->id,
             ]);
             $this->log($item, $user, 'bug_retested', array_filter(['retest' => $result->value, 'build' => $retest->build, 'note' => $retest->note]));
             $changed = $this->update($item, $user, match ($result) {

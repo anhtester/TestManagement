@@ -23,6 +23,8 @@ Dùng trên máy cá nhân: clone repo về, chạy một file. Không cần cà
 | `stop.bat` | Tắt. Dữ liệu giữ nguyên |
 | `install.bat` | Cài lần đầu; chạy lại để **cập nhật** sau khi `git pull`, dữ liệu giữ nguyên |
 
+`start.bat` bật hai tiến trình PHP chạy ẩn: web và **việc chạy nền** (gửi thông báo, lấy kết quả GitHub, dọn thùng rác); `stop.bat` tắt cả hai. Trang **Quản trị → Chạy nền** cho biết việc nền có đang chạy không.
+
 Địa chỉ thường là `http://127.0.0.1:8000`. Cổng đã có phần mềm khác dùng thì bộ cài tự chọn cổng kế tiếp và in ra màn hình.
 
 ## Dữ liệu mẫu và bắt đầu lại từ đầu

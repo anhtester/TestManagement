@@ -143,9 +143,9 @@ class TestRun extends Model
     public function purge(): void
     {
         $files = DB::transaction(function (): array {
-            $attachments = Attachment::query()->where('attachable_type', TestResult::class)->whereIn('attachable_id', $this->results()->select('id'))->get();
+            $attachments = Attachment::withTrashed()->where('attachable_type', TestResult::class)->whereIn('attachable_id', $this->results()->select('id'))->get();
             $files = $attachments->pluck('path')->all();
-            Attachment::query()->whereKey($attachments->modelKeys())->delete();
+            Attachment::withTrashed()->whereKey($attachments->modelKeys())->forceDelete();
             $this->results()->delete();
             $this->purgeRun();
 

@@ -4,6 +4,7 @@ namespace App\Ingest;
 
 use App\Enums\Platform;
 use App\Enums\TestOutcome;
+use App\Export\RunMarkdown;
 
 /**
  * execution_report.md của repo skills (skills-manual-test-executor): bảng thông tin, bảng kết quả từng TC, chi tiết FAIL,
@@ -17,6 +18,8 @@ class ReportDocument extends TableDocument
         'Build' => 'build', 'Build / Version' => 'build', 'App' => 'build', 'Ứng dụng' => 'build',
     ];
 
+    private const CASE_ID = '/^[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+$/';
+
     public static function matches(string $markdown): bool
     {
         return (bool) preg_match('/^\|\s*\*{0,2}Run ID\*{0,2}\s*\|\s*`?(?:run|retest)_/mu', $markdown);
@@ -25,7 +28,7 @@ class ReportDocument extends TableDocument
     public function __construct(string $path, string $markdown, ?Platform $platform = null)
     {
         $this->path = $path;
-        $info = $details = $blocked = $lines = [];
+        $info = $details = $blocked = $lines = $pending = [];
         $tables = MarkdownTables::read($markdown);
 
         foreach ($tables as $table) {
@@ -47,6 +50,12 @@ class ReportDocument extends TableDocument
             } elseif (in_array('TC ID', $headers, true) && in_array('Nguyên nhân chặn', $headers, true)) {
                 foreach ($table['rows'] as $row) {
                     $blocked[self::caseId($row['cells']['TC ID'] ?? '')] = $row['cells'];
+                }
+            } elseif (in_array('TC ID', $headers, true) && in_array(RunMarkdown::PENDING, $headers, true)) {
+                foreach ($table['rows'] as $row) {
+                    if (preg_match(self::CASE_ID, $id = self::caseId($row['cells']['TC ID'] ?? ''))) {
+                        $pending[] = ['key' => $id, 'line' => $row['line'], 'title' => mb_substr(MarkdownTables::plain($row['cells']['Test Scenario'] ?? ''), 0, 200)];
+                    }
                 }
             }
         }
@@ -73,6 +82,9 @@ class ReportDocument extends TableDocument
             'code' => mb_substr($code, 0, 120), 'line' => $lines['run'] ?? 1,
             'name' => mb_substr(trim((string) preg_replace('/^(?:Execution|Retest) Report\s*[—–-]\s*/iu', '', $title)), 0, 255),
             'attributes' => $attributes,
+            // chỉ file do TestManagement xuất mới có: lần chạy chưa kết thúc, test case chưa chạy
+            'status' => MarkdownTables::plain($info[RunMarkdown::STATUS] ?? '') === 'open' ? 'open' : null,
+            'pending' => $pending,
             'error' => $this->platform === null ? Message::get('no_platform') : null,
         ];
 
@@ -113,7 +125,7 @@ class ReportDocument extends TableDocument
                 'note' => $note === [] ? null : implode("\n\n", $note),
             ],
             'error' => $row['error'] ?? match (true) {
-                ! preg_match($isChecklist ? '/^CL-.+-\d{2,3}$/u' : '/^[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+$/', $id) => Message::get('bad_tc_id'),
+                ! preg_match($isChecklist ? '/^CL-.+-\d{2,3}$/u' : self::CASE_ID, $id) => Message::get('bad_tc_id'),
                 $outcome === null => Message::get('bad_value', ['column' => 'Kết quả', 'value' => mb_substr($c['Kết quả'] ?? '', 0, 30)]),
                 default => null,
             },

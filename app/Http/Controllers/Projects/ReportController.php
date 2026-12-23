@@ -64,7 +64,7 @@ class ReportController extends PlanController
         $rows = array_filter(Traceability::requirements($project, null, $this->milestone($project, $filters), $filters['environment'] ?: null), fn (array $r) => ($filters['module'] === '' || ($modules[$r['module_id']] ?? '') === $filters['module']) && $this->matches($r, $filters));
         $column = fn (string $key): string => __($key);
 
-        return Csv::download("traceability_{$project->code}".($filters['module'] === '' ? '' : '_'.strtolower($filters['module'])).'_'.now()->format('Ymd').'.csv', [
+        return Csv::download("traceability_{$project->code}".($filters['module'] === '' ? '' : '_'.strtolower($filters['module'])).'_'.now((string) config('app.local_timezone'))->format('Ymd').'.csv', [
             $column('assets.module'), 'Epic', 'Story', 'REQ ID', $column('audit.field.title'), $column('reports.coverage'), 'TC ID', $column('runs.last_result'), 'Bug',
         ], (function () use ($rows, $modules) {
             foreach ($rows as $r) {

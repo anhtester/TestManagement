@@ -160,7 +160,7 @@ class ChangeService
             $this->save($change, $c['requirements'], $cases);
         }
 
-        return [[[...$row, 'result' => $before === null ? 'created' : 'updated'], ['id' => $change?->id, 'module' => $module?->id, 'fields' => ['old' => $trashed ? null : $before]]]];
+        return [[[...$row, 'result' => $before === null ? 'created' : 'updated'], ['id' => $change?->id, 'module' => $module?->id, 'fields' => ['old' => $trashed ? null : $before, 'after' => $write ? $this->content($change, []) : null]]]];
     }
 
     public function revert(IngestBatchItem $item, User $user): ?string
@@ -171,7 +171,10 @@ class ChangeService
             return Message::get('revert.deleted');
         }
 
-        if ($change->cases()->where('status', '!=', 'open')->exists()) {
+        // lô ghi trước 24-12-2026 không lưu nội dung sau khi ghi: chỉ biết được qua việc đã xử lý
+        $after = $item->before['after'] ?? null;
+
+        if ($change->cases()->where('status', '!=', 'open')->exists() || ($after !== null && ! self::sameContent($this->content($change, []), $after))) {
             return Message::get('revert.changed');
         }
 
@@ -187,6 +190,23 @@ class ChangeService
         $this->save($change, $old['requirements'], $old['cases']);
 
         return null;
+    }
+
+    /**
+     * Hoàn tác tạo lại dòng test case nên thứ tự có thể khác: so không tính thứ tự.
+     *
+     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $b
+     */
+    private static function sameContent(array $a, array $b): bool
+    {
+        $sorted = function (array $content): array {
+            usort($content['cases'], fn (array $x, array $y) => [$x['tc_key'], $x['action'], $x['requirements']] <=> [$y['tc_key'], $y['action'], $y['requirements']]);
+
+            return $content;
+        };
+
+        return $sorted($a) == $sorted($b);
     }
 
     /**

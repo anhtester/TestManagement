@@ -158,14 +158,16 @@ class ChatService
 
         $issue = $this->call(fn () => $this->client($setting->token)->createIssue($setting->repo, $title, $this->compose($prompt, $project, $user, $setting)), $project, $user);
 
-        return DB::transaction(function () use ($project, $user, $setting, $issue, $title, $prompt): AiChat {
+        $now = now(); // một mốc cho cả lần gửi: lệch một giây là tin này bị coi là gửi trước lúc bắt đầu chờ, xong không ai được báo
+
+        return DB::transaction(function () use ($project, $user, $setting, $issue, $title, $prompt, $now): AiChat {
             $chat = AiChat::query()->create([
                 'project_id' => $project->id, 'user_id' => $user->id, 'title' => $title, 'repo' => $setting->repo, 'kind' => $setting->kind,
-                'issue_number' => (int) $issue['number'], 'last_message_at' => now(), 'waiting_since' => now(), 'synced_at' => now(),
+                'issue_number' => (int) $issue['number'], 'last_message_at' => $now, 'waiting_since' => $now, 'synced_at' => $now,
             ]);
             $chat->messages()->create([
                 'github_id' => null, 'user_id' => $user->id, 'author' => (string) ($issue['user']['login'] ?? $setting->github_login ?? ''),
-                'body' => $prompt, 'posted_at' => now(),
+                'body' => $prompt, 'posted_at' => $now,
             ]);
             $this->log($chat, $user, 'chat_started', ['issue' => $chat->issue_number, 'prompt' => $this->excerpt($prompt)]);
 
@@ -183,14 +185,16 @@ class ChatService
         $this->guard($prompt);
         $comment = $this->call(fn () => $this->client($setting->token)->comment($chat->repo, $chat->issue_number, $this->compose($prompt, $chat->project, $user, $setting)), $chat, $user);
 
-        return DB::transaction(function () use ($chat, $user, $comment, $prompt): AiChatMessage {
+        $now = now(); // như start()
+
+        return DB::transaction(function () use ($chat, $user, $comment, $prompt, $now): AiChatMessage {
             $locked = AiChat::query()->lockForUpdate()->findOrFail($chat->id);
             // việc nền có thể đã đọc comment này về trước khi ghi xong ở đây
             $message = $chat->messages()->updateOrCreate(['github_id' => (int) $comment['id']], [
                 'user_id' => $user->id, 'author' => (string) ($comment['user']['login'] ?? ''), 'is_bot' => false,
-                'body' => $prompt, 'posted_at' => now(),
+                'body' => $prompt, 'posted_at' => $now,
             ]);
-            $chat->update(['last_message_at' => now(), 'waiting_since' => $locked->waiting_since ?? now()]);
+            $chat->update(['last_message_at' => $now, 'waiting_since' => $locked->waiting_since ?? $now]);
             $this->log($chat, $user, 'chat_message_sent', ['issue' => $chat->issue_number, 'prompt' => $this->excerpt($prompt)]);
 
             return $message;

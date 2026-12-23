@@ -83,7 +83,7 @@ class PushApiTest extends TestCase
             ],
         ])->assertOk();
 
-        $this->assertSame(['created' => 3, 'updated' => 0, 'unchanged' => 0, 'blocked' => 2], $response->json('data.stats'));
+        $this->assertEquals(['created' => 3, 'updated' => 0, 'unchanged' => 0, 'blocked' => 2], $response->json('data.stats')); // MySQL tự sắp lại khoá JSON
         $this->assertSame(['created', 'created', 'created', 'blocked', 'blocked'], $response->json('data.results.*.result'));
         $this->assertStringContainsString('priorty', $response->json('data.results.3.message'));
 

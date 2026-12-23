@@ -5,6 +5,7 @@ namespace App\Ingest;
 use App\Enums\Priority;
 use App\Enums\RetestResult;
 use App\Export\BugMarkdown;
+use App\Export\RunMarkdown;
 use App\Models\BugRetest;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
@@ -61,11 +62,7 @@ class ExecutionIngest
         }
 
         $head = $this->row('test_run', $d->run['code'], $d->run['line'], $d->run['name']);
-        $run = TestRun::withTrashed()->where('project_id', $this->project->id)->where('external_code', $d->run['code'])->first()
-            // lần chạy tạo trên web rồi xuất ra file: khớp theo mã lần chạy ghi trong file
-            ?? (($d->run['local']['code'] ?? null) === $this->project->code
-                ? TestRun::withTrashed()->where('project_id', $this->project->id)->whereNull('external_code')->where('number', $d->run['local']['number'])->first()
-                : null);
+        $run = $this->findRun($d->run['code']);
         $problem = match (true) {
             $d->run['error'] !== null => $d->run['error'],
             $run?->purged_at !== null => Message::get('purged'),
@@ -78,8 +75,10 @@ class ExecutionIngest
             return [[[...$head, 'message' => $problem, 'suspect' => $this->secret([$d->run['name'], ...array_values($d->run['attributes'])])[1]], null]];
         }
 
-        $cases = TestCase::withTrashed()->where('project_id', $this->project->id)->whereIn('tc_id', array_column($d->results, 'key'))->get()->keyBy('tc_id');
-        $modules = $cases->pluck('module_id')->unique();
+        // có kết quả rồi thì thôi "chưa chạy"
+        $pending = array_values(array_filter($d->run['pending'] ?? [], fn (array $p) => ! in_array($p['key'], array_column($d->results, 'key'), true)));
+        $cases = TestCase::withTrashed()->where('project_id', $this->project->id)->whereIn('tc_id', array_column([...$d->results, ...$pending], 'key'))->get()->keyBy('tc_id');
+        $modules = $cases->only(array_column($d->results, 'key'))->pluck('module_id')->unique();
         $data = [...$d->run['attributes'], 'name' => $d->run['name'], 'module_id' => $modules->count() === 1 ? $modules->first() : null];
         $trashed = $run?->deleted_at !== null;
         $isNew = $run === null;
@@ -90,7 +89,7 @@ class ExecutionIngest
 
         if ($this->write) {
             if ($run === null) {
-                $run = $this->runs->create($this->project, $this->user, [...$data, 'platform' => $d->platform, 'external_code' => $d->run['code'], 'status' => 'done'],
+                $run = $this->runs->create($this->project, $this->user, [...$data, 'platform' => $d->platform, 'external_code' => $d->run['code'], 'status' => $d->run['status'] ?? 'done'],
                     origin: ['source' => 'import', 'ingest_batch_id' => $this->batch?->id]);
             } else {
                 $run->setRelation('project', $this->project);
@@ -147,7 +146,66 @@ class ExecutionIngest
             $out[] = [[...$row, 'result' => $old === null ? 'created' : ($same ? 'unchanged' : 'updated')], ['id' => $old?->id, 'module' => $case?->module_id]];
         }
 
+        array_push($out, ...$this->pending($run, $d, $pending, $cases->all()));
+
         return $out;
+    }
+
+    /**
+     * Test case chưa chạy ghi trong file: thêm vào lần chạy nếu chưa có. Đã có thì để yên, kể cả khi trong hệ thống đã chấm.
+     *
+     * @param  list<array{key: string, line: int, title: string}>  $entries
+     * @param  array<string, TestCase>  $cases
+     * @return list<array{0: PlannedRow, 1: array<string, mixed>|null}>
+     */
+    private function pending(?TestRun $run, Document $d, array $entries, array $cases): array
+    {
+        $have = $entries === [] || $run === null ? [] : $run->results()->pluck('id', 'test_case_id')->all();
+        $out = $add = $links = [];
+
+        foreach ($entries as $entry) {
+            $row = $this->row('test_result', $entry['key'], $entry['line'], $entry['title']);
+            $case = $cases[$entry['key']] ?? null;
+            // xem trước: test case, nền tảng của nó có thể do file khác trong cùng lần nhập mang vào
+            $coming = ! $this->write && in_array('test_case:'.$entry['key'], $this->seen, true);
+
+            if ($case !== null && isset($have[$case->id])) {
+                $out[] = [...$row, 'result' => 'unchanged'];
+                $links[] = ['id' => $have[$case->id], 'module' => $case->module_id];
+
+                continue;
+            }
+
+            $message = match (true) {
+                $case === null => $coming ? null : Message::get('tc_missing'),
+                $case->purged_at !== null => Message::get('purged'),
+                $case->deleted_at !== null => Message::get('in_trash'),
+                $case->platform !== $d->platform && ! $coming => Message::get('other_platform', ['platform' => $d->platform?->value]),
+                default => null,
+            };
+
+            if ($message !== null) {
+                $out[] = [...$row, 'message' => $message];
+                $links[] = null;
+
+                continue;
+            }
+
+            $case !== null && $add[$case->id] = count($out);
+            $out[] = [...$row, 'result' => 'created'];
+            $links[] = ['id' => null, 'module' => $case?->module_id];
+        }
+
+        if ($this->write && $run !== null && $add !== []) {
+            $this->runs->addCases($run, $this->user, array_keys($add), log: false);
+
+            foreach ($run->results()->whereIn('test_case_id', array_keys($add))->get() as $result) {
+                $i = $add[$result->test_case_id];
+                $links[$i] = ['id' => $result->id, 'module' => $links[$i]['module'] ?? null, 'fields' => ['old' => null, 'new' => $this->runs->snapshot($result)]];
+            }
+        }
+
+        return array_map(null, $out, $links);
     }
 
     /**
@@ -161,7 +219,8 @@ class ExecutionIngest
             $ticket = WorkItem::withTrashed()->where('project_id', $this->project->id)->where('external_code', $entry['key'])->first()
                 // bug tạo trên web rồi xuất ra file: khớp theo mã ticket ghi trong file
                 ?? (($entry['ticket']['code'] ?? null) === $this->project->code
-                    ? WorkItem::withTrashed()->where('project_id', $this->project->id)->where('type', 'bug')->whereNull('external_code')->where('number', $entry['ticket']['number'])->first()
+                    ? WorkItem::withTrashed()->where('project_id', $this->project->id)->where('type', 'bug')->whereNull('external_code')->where('number', $entry['ticket']['number'])->get()
+                        ->first(fn (WorkItem $w) => BugMarkdown::isCodeOf($w, $entry['key']))
                     : null);
             [$secret, $suspect] = $this->secret([$entry['title'], ...array_values($entry['attributes']), ...array_column($entry['retests'], 'note')]);
             $trashed = $ticket?->deleted_at !== null;
@@ -181,7 +240,7 @@ class ExecutionIngest
             $data = array_filter([...$entry['attributes'], ...$links, 'title' => $entry['title']], fn ($value) => $value !== null);
 
             try {
-                return $ticket === null ? $this->createBug($row, $entry['key'], $data, $entry['retests'], [$entry['status'] ?? null, $statuses[$entry['key']] ?? null])
+                return $ticket === null ? $this->createBug($row, $entry['key'], $data, $entry['retests'], [$entry['status'] ?? null, $statuses[$entry['key']] ?? null], $entry['resolution'] ?? null)
                     : $this->updateBug($row, $ticket, $data, $entry['retests'], $trashed);
             } catch (ValidationException $e) {
                 return [[...$row, 'result' => 'blocked', 'message' => mb_substr($e->getMessage(), 0, 255)], null];
@@ -196,7 +255,7 @@ class ExecutionIngest
      * @param  list<string|null>  $states  trạng thái ghi trong file, rồi trong danh mục: lấy cái đầu tiên dự án này có
      * @return array{0: PlannedRow, 1: array<string, mixed>|null}
      */
-    private function createBug(array $row, string $code, array $data, array $retests, array $states): array
+    private function createBug(array $row, string $code, array $data, array $retests, array $states, ?string $resolution): array
     {
         $row['result'] = 'created';
 
@@ -210,7 +269,7 @@ class ExecutionIngest
         $status ??= $last === RetestResult::Fixed->value ? $statuses->closed() : $statuses->initial();
         $ticket = $this->tickets->create($this->project, $this->user, [
             ...$data, 'type' => 'bug', 'status' => $status, 'priority' => $data['priority'] ?? Priority::Medium->value,
-            ...($statuses->isClosed($status) ? ['resolution' => 'fixed'] : []),
+            'resolution' => $resolution ?? ($statuses->isClosed($status) ? 'fixed' : null),
         ], origin: ['source' => 'import', 'ingest_batch_id' => $this->batch?->id, 'external_code' => $code]);
         $this->addRetests($ticket, $retests);
 
@@ -267,14 +326,28 @@ class ExecutionIngest
     private function addRetests(WorkItem $ticket, array $retests): void
     {
         foreach ($retests as $r) {
-            $resultId = $r['run'] === null || $ticket->bug?->test_case_id === null ? null : TestResult::query()->where('test_case_id', $ticket->bug->test_case_id)
-                ->whereHas('run', fn ($q) => $q->where('project_id', $this->project->id)->where('external_code', $r['run']))->value('id');
+            $resultId = $r['run'] === null || $ticket->bug?->test_case_id === null ? null
+                : $this->findRun($r['run'], false)?->results()->where('test_case_id', $ticket->bug->test_case_id)->value('id');
 
             BugRetest::create([
                 ...array_diff_key($r, ['run' => 1]), 'work_item_id' => $ticket->id, 'test_result_id' => $resultId,
                 'retested_by' => $this->user->id, 'ingest_batch_id' => $this->batch?->id,
             ]);
         }
+    }
+
+    /**
+     * Lần chạy theo Run ID. Lần chạy tạo trên web không lưu mã này: tính lại từ số và giờ tạo (RunMarkdown::code), phải khớp cả
+     * hai. Chỉ khớp số thì file của dự án khác cùng mã dự án (bản cài khác) sẽ ghi đè lần chạy không liên quan.
+     */
+    private function findRun(string $code, bool $trashed = true): ?TestRun
+    {
+        $query = fn () => TestRun::query()->withTrashed($trashed)->where('project_id', $this->project->id);
+
+        return $query()->where('external_code', $code)->first()
+            ?? (preg_match('/^run_.+_r(\d+)$/', $code, $m)
+                ? $query()->where('number', (int) $m[1])->get()->first(fn (TestRun $run) => RunMarkdown::code($run) === $code)
+                : null);
     }
 
     /**
@@ -296,8 +369,7 @@ class ExecutionIngest
         }
 
         foreach ($runs as $code) {
-            $result = TestResult::query()->where('test_case_id', $caseId)
-                ->whereHas('run', fn ($q) => $q->where('project_id', $this->project->id)->where('external_code', $code))->value('id');
+            $result = $this->findRun($code, false)?->results()->where('test_case_id', $caseId)->value('id');
 
             if ($result !== null) {
                 return [['test_case_id' => (int) $caseId, 'test_result_id' => (int) $result], []];

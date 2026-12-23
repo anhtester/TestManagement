@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PDO;
 use Tests\Concerns\ProjectFixtures;
@@ -51,8 +52,7 @@ class BackupTest extends TestCase
 
         // nạp vào một cơ sở dữ liệu trống: dữ liệu giống hệt
         $sql = $this->get("/admin/backups/{$name}")->assertOk()->assertDownload($name)->streamedContent();
-        $copy = new PDO('sqlite::memory:');
-        $copy->exec($sql);
+        $copy = $this->restore($sql);
         $this->assertSame($project->name, $copy->query('select name from projects')->fetchColumn());
         $this->assertSame(User::count(), $copy->query('select count(*) from users')->fetchColumn());
         $this->assertSame(0, $copy->query('select count(*) from sessions')->fetchColumn());
@@ -61,6 +61,30 @@ class BackupTest extends TestCase
         $this->assertSame([], Storage::disk('local')->files('backups'));
         $this->assertSame(['backup_created', 'backup_downloaded', 'backup_deleted'], AuditLog::where('log_name', 'backup')->orderBy('id')->pluck('event')->all());
         $this->get("/admin/backups/{$name}")->assertNotFound();
+    }
+
+    /** Nạp file sao lưu vào một cơ sở dữ liệu trống, cùng loại với cơ sở dữ liệu đang test */
+    private function restore(string $sql): PDO
+    {
+        if (DB::getDriverName() !== 'mysql') {
+            $copy = new PDO('sqlite::memory:');
+            $copy->exec($sql);
+
+            return $copy;
+        }
+
+        // kết nối riêng: CREATE DATABASE trên kết nối đang test sẽ chốt luôn giao dịch của RefreshDatabase
+        $db = config('database.connections.mysql');
+        $name = "{$db['database']}_restore";
+        $copy = new PDO("mysql:host={$db['host']};port={$db['port']};charset=utf8mb4", $db['username'], $db['password'], [PDO::ATTR_STRINGIFY_FETCHES => false]);
+        $copy->exec("DROP DATABASE IF EXISTS `{$name}`; CREATE DATABASE `{$name}` CHARACTER SET utf8mb4; USE `{$name}`");
+        $this->beforeApplicationDestroyed(fn () => $copy->exec("DROP DATABASE IF EXISTS `{$name}`"));
+        $all = $copy->query($sql);
+
+        while ($all->nextRowset()) { // câu nào lỗi thì PDO ném ở đây
+        }
+
+        return $copy;
     }
 
     public function test_odd_names_are_refused_and_two_backups_never_run_together()

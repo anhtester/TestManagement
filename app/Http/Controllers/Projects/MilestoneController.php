@@ -88,7 +88,7 @@ class MilestoneController extends PlanController
 
         return response($markdown, 200, [
             'Content-Type' => 'text/markdown; charset=UTF-8', 'Cache-Control' => 'no-store',
-            'Content-Disposition' => 'attachment; filename="test_summary_'.$m->slug.'_'.now()->format('Ymd').'.md"',
+            'Content-Disposition' => 'attachment; filename="test_summary_'.$m->slug.'_'.now((string) config('app.local_timezone'))->format('Ymd').'.md"',
         ]);
     }
 

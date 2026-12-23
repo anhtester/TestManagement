@@ -28,7 +28,7 @@ class TrashPolicy
             return false;
         }
 
-        return $item->deleted_by === $user->id
+        return ($item->deleted_by === $user->id && $user->isMemberOf($item->project_id)) // đã rời dự án thì thôi
             || $user->canInProject($item->project_id, 'trash.restore_any');
     }
 }

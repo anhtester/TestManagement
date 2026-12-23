@@ -133,6 +133,11 @@ class PlanPushService extends BatchWriter
                     $values['scope'] = array_map(fn (array $p): array => [
                         'module_id' => (int) ($modules[$p['module']] ?? $this->fail('tickets.error.module')), 'platform' => $p['platform'],
                     ], $data['scope'] ?? []);
+
+                    // MySQL xếp lại khoá trong cột JSON: gán lại phạm vi y như cũ vẫn bị coi là đã sửa
+                    if ($old !== null && $values['scope'] == $old['scope']) {
+                        unset($values['scope']);
+                    }
                 }
 
                 $milestone ??= new Milestone(['project_id' => $project->id, 'slug' => $data['milestone'], 'status' => 'planned']);

@@ -32,7 +32,17 @@ final class BugMarkdown
         $tc = $bug->bug?->testCase?->tc_id;
         $suffix = $tc !== null && preg_match('/_(TC_?\d+)$/', $tc, $m) ? '_'.str_replace('_', '', $m[1]) : '';
 
-        return 'BUG_'.self::folder($bug).'_'.($bug->created_at?->getTimestamp() ?? $bug->id).$suffix;
+        // mã bug chỉ gồm chữ, số, gạch dưới: thư mục module có gạch nối (user-profile) phải đổi, không thì đọc lại bị cắt cụt
+        return 'BUG_'.str_replace('-', '_', self::folder($bug)).'_'.($bug->created_at?->getTimestamp() ?? $bug->id).$suffix;
+    }
+
+    /**
+     * Mã trong file có đúng là của bug tạo trên web này không. Số ticket thôi chưa đủ: dự án khác cùng mã dự án cũng có CRM-12.
+     * So thời điểm tạo, vì thư mục module và test case của bug có thể đã đổi sau khi xuất.
+     */
+    public static function isCodeOf(WorkItem $bug, string $code): bool
+    {
+        return preg_match('/_(\d+)(?:_TC\d+)?$/', $code, $m) === 1 && (int) $m[1] === ($bug->created_at?->getTimestamp() ?? $bug->id);
     }
 
     /** docs/bugs/<module>/<nền tảng>/BUG_….md như cây thư mục của repo skills */
@@ -46,23 +56,23 @@ final class BugMarkdown
     /** Ô "Retest report" của một lần retest: mã lần chạy (nếu có), không thì "—" */
     public static function report(BugRetest $retest): string
     {
-        return self::cell($retest->testResult?->run?->external_code);
+        $run = $retest->testResult?->run;
+
+        return self::cell($run === null ? null : RunMarkdown::code($run));
     }
 
     /**
      * Cùng công thức với BugDocument khi nhập, để xuất rồi nhập lại không sinh lần retest mới. Lần retest nhập từ file có hai
-     * dấu: của file gốc, và của file xuất ra (ô "Retest report" gốc không được giữ nên file xuất ghi khác).
+     * dấu: của file gốc, và của file xuất ra (ô "Retest report" gốc không được giữ nên file xuất ghi khác). File xuất trước
+     * 24-12-2026 ghi "—" khi lần chạy tạo trên web: vẫn nhận ra.
      *
      * @return list<string>
      */
     public static function fingerprints(BugRetest $retest): array
     {
-        return array_values(array_filter([$retest->fingerprint, self::exportedFingerprint($retest)]));
-    }
+        $sign = fn (string $report): string => sha1($retest->retested_on->format('Y-m-d').'|'.$retest->result->value.'|'.$report);
 
-    private static function exportedFingerprint(BugRetest $retest): string
-    {
-        return sha1(($retest->retested_on->format('Y-m-d')).'|'.$retest->result->value.'|'.self::report($retest));
+        return array_values(array_unique(array_filter([$retest->fingerprint, $sign(self::report($retest)), $sign(self::cell($retest->testResult?->run?->external_code))])));
     }
 
     public static function render(Project $project, WorkItem $bug): string
@@ -79,12 +89,13 @@ final class BugMarkdown
             ...$line('Severity', self::SEVERITY[$d?->severity->value ?? ''] ?? null),
             ...$line('Priority', self::PRIORITY[$bug->priority->value ?? ''] ?? null),
             ...$line('Trạng thái', $bug->statuses()->get($bug->status)?->label()),
+            ...$line('Kết luận', $d?->resolution ? "`{$d->resolution->value}`" : null),
             ...$line('Nền tảng', $d?->platform ? "`{$d->platform->value}`" : null),
             ...$line('Môi trường', $d?->environment),
             ...$line('Build / Version', $d?->build),
             ...$line('Test case liên quan', $case ? "`{$case->tc_id}`" : null),
             ...array_merge(...array_map(fn (string $label) => $line($label, $info[$label] ?? null), self::INFO)),
-            ...$line('Execution run', $run?->external_code ? "`{$run->external_code}`" : null),
+            ...$line('Execution run', $run ? '`'.RunMarkdown::code($run).'`' : null),
             ...$line('Ngày phát hiện', $d?->found_on?->format('d-m-Y')),
         ];
 

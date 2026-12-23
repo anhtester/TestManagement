@@ -83,6 +83,10 @@ export default function DeleteUser() {
                                     />
                                     <InputError message={errors.password} />
                                 </div>
+                                <InputError
+                                    message={errors.account}
+                                    data-test="delete-account-error"
+                                />
 
                                 <DialogFooter className="gap-2">
                                     <DialogClose asChild>

@@ -244,10 +244,21 @@ class JobService
         });
     }
 
-    /** Kết thúc job, cho token của job hết hạn, báo cho người giao. */
-    public function close(AgentJob $job, string $status, ?string $error = null, ?User $by = null, bool $log = true): void
+    /**
+     * Kết thúc job, cho token của job hết hạn, báo cho người giao. Runner báo xong đúng lúc việc nền dọn job quá hạn thì chỉ
+     * nơi tới trước được ghi: không đóng hai lần, không báo hai lần.
+     *
+     * @return bool false: job đã kết thúc từ trước
+     */
+    public function close(AgentJob $job, string $status, ?string $error = null, ?User $by = null, bool $log = true): bool
     {
-        DB::transaction(function () use ($job, $status, $error, $by, $log): void {
+        return DB::transaction(function () use ($job, $status, $error, $by, $log): bool {
+            $current = AgentJob::query()->whereKey($job->id)->lockForUpdate()->first();
+
+            if ($current === null || ! $current->isActive()) {
+                return false;
+            }
+
             $job->fill(['status' => $status, 'error' => $error, 'finished_at' => now()])->save();
             // hết hạn chứ không thu hồi: việc agent đã ghi vẫn nguyên giá trị
             $job->token?->update(['expires_at' => now()]);
@@ -261,6 +272,8 @@ class JobService
             if ($status !== 'cancelled' && $creator !== null && ! $creator->isDisabled() && $creator->wantsNotification('job_finished')) {
                 $creator->notify(new AgentJobNotification($job));
             }
+
+            return true;
         });
     }
 
@@ -274,14 +287,12 @@ class JobService
             $overdue = $job->started_at?->addMinutes($job->timeout_minutes + 10)->isPast() ?? false;
 
             if ($overdue || $job->heartbeat_at === null || $job->heartbeat_at->lessThan($lost)) {
-                $job->cancel_requested_at !== null ? $this->close($job, 'cancelled') : $this->close($job, 'failed', $overdue ? 'timeout' : 'runner_lost');
-                $count++;
+                $count += (int) ($job->cancel_requested_at !== null ? $this->close($job, 'cancelled') : $this->close($job, 'failed', $overdue ? 'timeout' : 'runner_lost'));
             }
         }
 
         foreach (AgentJob::query()->where('status', 'queued')->where('created_at', '<', now()->subHours((int) config('runner.queue_hours')))->with('creator')->get() as $job) {
-            $this->close($job, 'failed', 'queue_expired');
-            $count++;
+            $count += (int) $this->close($job, 'failed', 'queue_expired');
         }
 
         return $count;

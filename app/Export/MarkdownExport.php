@@ -19,6 +19,9 @@ class MarkdownExport
 {
     private const PLATFORM = ['web' => 'Web', 'mobile' => 'Mobile', 'api' => 'API'];
 
+    /** @var array<string, int>|null thư mục => id module giữ tên file theo thư mục đó */
+    private ?array $owners = null;
+
     public function __construct(private readonly Project $project) {}
 
     /**
@@ -63,8 +66,7 @@ class MarkdownExport
                 array_push($lines, ...$this->table([...TableDocument::TEST_CASE_COLUMNS, ...$extra], $rows->map(fn (TestCase $t) => [...Cells::testCase($t), ...Cells::extra($t, $extra)])->all()), ...['']);
             }
 
-            $folder = $this->folder($first->module);
-            $files[$this->path('testcases', $folder)."{$platform}/test_cases_{$folder}_{$platform}.md"] = implode("\n", $lines);
+            $files[$this->testCasePath($first->module, $platform)] = implode("\n", $lines);
         }
 
         return $files;
@@ -87,8 +89,6 @@ class MarkdownExport
 
         foreach ($modules as $module) {
             $rows = $byModule->get($module->id, new Collection);
-            $folder = $this->folder($module);
-            $dir = $this->path('requirements', $folder);
             $shared = [];
 
             foreach ($rows->groupBy(fn (Requirement $r) => count($r->platforms ?? []) === 1 ? $r->platforms[0] : '') as $platform => $group) {
@@ -98,7 +98,7 @@ class MarkdownExport
                     continue;
                 }
 
-                $files["{$dir}{$platform}/requirements_{$folder}_{$platform}.md"] = implode("\n", [
+                $files[$this->requirementPath($module, $platform)] = implode("\n", [
                     "# Đặc tả Yêu cầu — Module {$module->name} (`{$module->prefix}`) · Nền tảng **".self::PLATFORM[$platform].'**', '',
                     ...$this->sections($group, withPlatforms: false),
                 ]);
@@ -107,7 +107,7 @@ class MarkdownExport
             $extra = $whole ? [...$this->stories($rows), ...$this->notes($module), ...$this->changes($module)] : [];
 
             if ($shared !== [] || $extra !== []) {
-                $files[$dir.'REQUIREMENTS_'.strtoupper(str_replace('-', '_', $folder)).'_SUMMARY.md'] = implode("\n", [
+                $files[$this->requirementPath($module)] = implode("\n", [
                     "# Đặc tả Yêu cầu — Module {$module->name} (`{$module->prefix}`)", '', ...$shared, ...$extra,
                 ]);
             }
@@ -206,14 +206,35 @@ class MarkdownExport
         return [$line($columns), '|'.str_repeat('---|', count($columns)), ...array_map($line, array_values($rows))];
     }
 
-    private function folder(Module $module): string
+    public function testCasePath(Module $module, string $platform): string
     {
-        return $module->folder ?? strtolower($module->prefix);
+        return self::branch($this->project, 'testcases')."{$this->folder($module)}/{$platform}/test_cases_{$this->name($module)}_{$platform}.md";
     }
 
-    private function path(string $branch, string $folder): string
+    /** File của một nền tảng; không nêu nền tảng là file index của module */
+    public function requirementPath(Module $module, ?string $platform = null): string
     {
-        return self::branch($this->project, $branch).$folder.'/';
+        $dir = self::branch($this->project, 'requirements').$this->folder($module).'/';
+
+        return $platform !== null ? "{$dir}{$platform}/requirements_{$this->name($module)}_{$platform}.md"
+            : $dir.'REQUIREMENTS_'.strtoupper(str_replace('-', '_', $this->name($module))).'_SUMMARY.md';
+    }
+
+    private function folder(Module $module): string
+    {
+        return $module->folder ?: strtolower($module->prefix);
+    }
+
+    /**
+     * Tên module trong tên file: tên thư mục như repo skills. Nhiều module chung một thư mục thì module tạo trước giữ tên đó,
+     * module sau thêm prefix; không thì file sau đè file trước và mất dữ liệu trong gói xuất.
+     */
+    private function name(Module $module): string
+    {
+        $this->owners ??= $this->project->modules()->reorder('id')->get()->unique($this->folder(...))->mapWithKeys(fn (Module $m) => [$this->folder($m) => $m->id])->all();
+        $folder = $this->folder($module);
+
+        return ($this->owners[$folder] ?? $module->id) === $module->id ? $folder : $folder.'_'.strtolower($module->prefix);
     }
 
     /** Nhánh docs/ của dự án, kèm thư mục hệ thống (_book-api): thiếu thư mục này thì khi nhập lại file bị coi là của hệ thống khác */

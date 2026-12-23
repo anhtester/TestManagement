@@ -11,12 +11,12 @@
     },
     "quyen": {
       "about": "Vai trò, thành viên, quyền vào dự án, quản lý người dùng",
-      "tests": ["RolePermissionTest", "MemberPermissionTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
+      "tests": ["KnownBugsTest", "RolePermissionTest", "MemberPermissionTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
       "paths": ["app/Policies/", "app/Http/Controllers/Admin/", "app/Http/Middleware/", "app/Enums/ProjectRole.php"]
     },
     "nhap-xuat": {
       "about": "Nhập Markdown / Excel, đồng bộ file, kho Tài liệu, xuất file",
-      "tests": ["ImportTest", "ExecutionImportTest", "DocumentTest", "ExportTest", "PullApiTest", "PushApiTest", "IdAllocatorTest", "ItemKeyTest"],
+      "tests": ["KnownBugsTest", "ImportTest", "ExecutionImportTest", "DocumentTest", "ExportTest", "PullApiTest", "PushApiTest", "IdAllocatorTest", "ItemKeyTest"],
       "paths": ["app/Ingest/", "app/Export/", "config/formats.php", "config/ingest.php", "resources/js/pages/projects/imports/", "resources/js/pages/projects/documents.tsx"]
     },
     "requirement": {
@@ -31,12 +31,12 @@
     },
     "ticket": {
       "about": "Ticket, Kanban, comment, đính kèm",
-      "tests": ["TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest", "SortTest"],
+      "tests": ["KnownBugsTest", "TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest", "SortTest"],
       "paths": ["app/WorkItems/", "resources/js/pages/projects/tickets/", "resources/js/components/tickets/"]
     },
     "chay-test": {
       "about": "Lần chạy, chấm kết quả, evidence, bộ test, chọn test",
-      "tests": ["RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
+      "tests": ["KnownBugsTest", "RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
       "paths": ["app/TestRuns/", "resources/js/pages/projects/runs/"]
     },
     "ke-hoach": {

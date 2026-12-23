@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Notifications\TestRunNotification;
 use App\Support\SecureUpload;
 use App\WorkItems\Mentions;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -188,6 +189,15 @@ class TestRunService
                 return [];
             }
 
+            // trên web, chỉ sửa ghi chú hay actual là chữa câu chữ, không phải chạy lại: giữ người chạy, giờ chạy, thời gian.
+            // Không giữ thì lần chạy cũ bỗng thành kết quả mới nhất trong mọi báo cáo.
+            if ($origin['source'] === 'web' && $result->executed_at !== null && array_intersect($changed, ['result', 'failed_step', 'step_results']) === []) {
+                $result->save();
+                $log && $this->logResult($result, $user, $changed, $before, $after);
+
+                return $changed;
+            }
+
             $ran = $result->result !== null;
             // thời gian của lần chấm này (giây), đo trên web hoặc agent gửi; chấm lại thì thay, không cộng dồn
             $result->duration_seconds = $ran && isset($data['duration']) && (int) $data['duration'] > 0 ? min((int) $data['duration'], self::MAX_DURATION)
@@ -204,14 +214,22 @@ class TestRunService
                 $run->saveQuietly();
             }
 
-            if ($log) {
-                $fields = array_values(array_diff($changed, ['step_results']));
-                $this->log($run, $user, 'result_recorded', ['test_case' => $result->testCase?->tc_id, ...array_intersect_key($after, array_flip($fields)), 'result' => $after['result']],
-                    ['test_case' => $result->testCase?->tc_id, 'result' => $before['result']]);
-            }
+            $log && $this->logResult($result, $user, $changed, $before, $after);
 
             return $changed;
         });
+    }
+
+    /**
+     * @param  list<string>  $changed
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    private function logResult(TestResult $result, User $user, array $changed, array $before, array $after): void
+    {
+        $fields = array_values(array_diff($changed, ['step_results']));
+        $this->log($result->run, $user, 'result_recorded', ['test_case' => $result->testCase?->tc_id, ...array_intersect_key($after, array_flip($fields)), 'result' => $after['result']],
+            ['test_case' => $result->testCase?->tc_id, 'result' => $before['result']]);
     }
 
     /** Kết thúc hoặc mở lại lần chạy. Kết thúc rồi thì không chấm thêm trên web. */
@@ -225,8 +243,7 @@ class TestRunService
     /** Lần chạy mới gồm các test case Fail và Blocked của lần chạy này, cùng môi trường */
     public function retest(TestRun $run, User $user): TestRun
     {
-        $cases = $run->results()->whereIn('result', [TestOutcome::Fail, TestOutcome::Blocked])
-            ->whereHas('testCase', fn ($q) => $q->whereNull('test_cases.deleted_at'))->pluck('test_case_id');
+        $cases = $run->results()->whereIn('result', [TestOutcome::Fail, TestOutcome::Blocked])->whereHas('testCase', self::inUse(...))->pluck('test_case_id');
 
         if ($cases->isEmpty()) {
             throw ValidationException::withMessages(['run' => __('runs.error.nothing_to_retest')]);
@@ -245,8 +262,7 @@ class TestRunService
     public function duplicate(TestRun $run, User $user): TestRun
     {
         return DB::transaction(function () use ($run, $user): TestRun {
-            $assignees = $run->results()->whereHas('testCase', fn ($q) => $q->whereNull('test_cases.deleted_at'))
-                ->orderBy('id')->pluck('assignee_id', 'test_case_id');
+            $assignees = $run->results()->whereHas('testCase', self::inUse(...))->orderBy('id')->pluck('assignee_id', 'test_case_id');
 
             if ($assignees->isEmpty()) {
                 throw ValidationException::withMessages(['run' => __('runs.error.nothing_to_copy')]);
@@ -258,17 +274,29 @@ class TestRunService
             ], array_values($assignees->keys()->map(fn ($id): int => (int) $id)->all()));
 
             $byPerson = [];
+            $members = Mentions::members($run->project)->pluck('id')->all(); // người đã rời dự án hay bị khoá: để trống cho người khác nhận
 
             foreach ($assignees->filter() as $case => $assignee) {
                 $byPerson[(int) $assignee][] = (int) $case;
             }
 
-            foreach ($byPerson as $assignee => $cases) {
+            foreach (array_intersect_key($byPerson, array_flip($members)) as $assignee => $cases) {
                 $copy->results()->whereIn('test_case_id', $cases)->update(['assignee_id' => $assignee]);
+                $this->notifyAssigned($copy, $user, $assignee, count($cases));
             }
 
             return $copy;
         });
+    }
+
+    /**
+     * Test case còn dùng: không ở thùng rác, không @Deprecated, như khi tạo lần chạy từ bộ test hay bộ lọc.
+     *
+     * @param  Builder<TestCase>  $query
+     */
+    private static function inUse(Builder $query): void
+    {
+        $query->whereNull('test_cases.deleted_at')->where('is_deprecated', false);
     }
 
     /** @return array<string, mixed> */

@@ -105,6 +105,6 @@ class ProjectExporter
             $lines[] = '- '.__("export.project_count.{$key}", ['count' => $count]);
         }
 
-        return implode("\n", [...$lines, '', __('export.project_import'), '']);
+        return implode("\n", [...$lines, '', __('export.project_import'), '', __('export.project_missing'), '']);
     }
 }

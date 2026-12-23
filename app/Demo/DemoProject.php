@@ -176,7 +176,7 @@ class DemoProject
 
         $milestone = new Milestone([
             'project_id' => $this->project->id, 'slug' => 'release_1.0', 'name' => 'Release 1.0', 'version' => '1.0', 'status' => 'active',
-            'starts_on' => now()->toDateString(), 'due_on' => now()->addDays(30)->toDateString(),
+            'starts_on' => now((string) config('app.local_timezone'))->toDateString(), 'due_on' => now()->addDays(30)->toDateString(),
             'description' => 'Bản phát hành đầu tiên của cửa hàng.',
             'objectives' => "Khách hàng đăng nhập, tìm sản phẩm và đặt hàng được từ đầu đến cuối.\nKhông còn bug Critical, Major đang mở.",
             'out_of_scope' => 'Kiểm thử hiệu năng, thanh toán bằng thẻ.',
@@ -297,7 +297,7 @@ class DemoProject
                 'type' => 'bug', 'title' => $title, 'severity' => $severity, 'test_result_id' => $result->id,
                 'platform' => $result->run->platform->value, 'environment' => 'Staging', 'build' => $result->run->build,
                 'steps' => str_replace('<br>', "\n", (string) $case?->getAttribute('steps')), 'expected' => str_replace('<br>', "\n", (string) $case?->getAttribute('expected_result')),
-                'actual' => $result->actual, 'found_on' => CarbonImmutable::now()->toDateString(), ...$more,
+                'actual' => $result->actual, 'found_on' => CarbonImmutable::now((string) config('app.local_timezone'))->toDateString(), ...$more,
             ]);
         };
         $fixed = [
@@ -356,7 +356,7 @@ class DemoProject
             $requirements = ['REQ-LOGIN-03' => 'changed', 'REQ-CART-06' => 'added'];
             $change = new ChangeRequest([
                 'project_id' => $this->project->id, 'code' => 'PO-01', 'title' => 'Đổi thời gian khoá đăng nhập, thêm miễn phí vận chuyển',
-                'changed_on' => now()->toDateString(), 'description' => 'Trao đổi với PO: khoá 15 phút thay vì 10 phút. Đơn từ 500.000đ được miễn phí vận chuyển.',
+                'changed_on' => now((string) config('app.local_timezone'))->toDateString(), 'description' => 'Trao đổi với PO: khoá 15 phút thay vì 10 phút. Đơn từ 500.000đ được miễn phí vận chuyển.',
             ]);
             $change->forceFill(['created_by' => $this->owner->id])->save();
             $this->changes->save($change, $requirements, $this->changes->impact($this->project, $requirements));

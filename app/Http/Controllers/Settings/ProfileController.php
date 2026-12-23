@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\ProjectRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\Project;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,6 +55,11 @@ class ProfileController extends Controller
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
+        $problem = $this->lastKeeper($user);
+
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['account' => __(...$problem)]);
+        }
 
         Auth::logout();
 
@@ -60,5 +69,23 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    /**
+     * Admin cuối cùng, hoặc Project Manager duy nhất của một dự án, thì không tự xoá được: không còn ai cấp lại quyền.
+     *
+     * @return array{0: string, 1: array<string, string>}|null khoá ngôn ngữ của lý do
+     */
+    private function lastKeeper(User $user): ?array
+    {
+        if ($user->is_admin && User::query()->where('is_admin', true)->whereNull('disabled_at')->whereKeyNot($user->id)->doesntExist()) {
+            return ['settings.delete.last_admin', []];
+        }
+
+        $managers = fn (Project $project) => $project->members()->where('roles.name', ProjectRole::ProjectManager->value);
+        $alone = Project::query()->orderBy('code')->get()
+            ->filter(fn (Project $p) => $managers($p)->where('users.id', $user->id)->exists() && $managers($p)->where('users.id', '!=', $user->id)->doesntExist());
+
+        return $alone->isEmpty() ? null : ['settings.delete.last_manager', ['projects' => $alone->pluck('code')->implode(', ')]];
     }
 }

@@ -34,6 +34,9 @@ class GitHubFetcher
 
     private const MAX_ARTIFACTS = 20;
 
+    /** Số lần thử một lượt chạy không tải được, rồi bỏ qua để các lượt sau không phải chờ */
+    private const TRIES = 3;
+
     /** Lượt bị huỷ giữa chừng, bị bỏ qua thì không có kết quả đáng tin */
     private const FINISHED = ['success', 'failure', 'timed_out'];
 
@@ -183,7 +186,12 @@ class GitHubFetcher
         try {
             return $this->import($github, $source, $owner, $run);
         } catch (GitHubError $e) {
-            throw $e; // mạng, token, giới hạn tần suất: chưa xét xong lượt này, lần sau thử lại
+            // token, quyền, giới hạn tần suất thì lượt nào cũng hỏng: dừng, lần sau thử lại
+            if (in_array($e->reason, ['token_invalid', 'forbidden', 'rate_limited'], true) || ! $this->gaveUp($source, $run)) {
+                throw $e;
+            }
+
+            return ['status' => 'failed', 'reason' => 'download'];
         } catch (ValidationException $e) {
             return ['status' => 'failed', 'reason' => 'unreadable', 'message' => (string) collect($e->errors())->flatten()->first()];
         } catch (Throwable $e) {
@@ -191,6 +199,28 @@ class GitHubFetcher
 
             return ['status' => 'failed', 'reason' => 'crashed', 'message' => FailureLog::reason($e)];
         }
+    }
+
+    /**
+     * Đếm số lần riêng lượt này không lấy được (artifact quá lớn, mạng chậm). Đủ số lần thì bỏ qua để các lượt sau còn được
+     * lấy; người dùng bấm Lấy ngay thì thử lại từ đầu.
+     *
+     * @param  array<string, mixed>  $run
+     */
+    private function gaveUp(AutomationSource $source, array $run): bool
+    {
+        $key = "automation-fetch:tries:{$source->id}:".self::code($run);
+        $tries = (int) Cache::get($key) + 1;
+
+        if ($tries < self::TRIES) {
+            Cache::put($key, $tries, now()->addDay());
+
+            return false;
+        }
+
+        Cache::forget($key);
+
+        return true;
     }
 
     /**
