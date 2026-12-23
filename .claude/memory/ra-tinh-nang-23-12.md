@@ -19,7 +19,7 @@ Người dùng hỏi tính năng đã đủ so với kế hoạch gốc chưa ("
 
 **Chờ người dùng (repo `playwright-typescript-framework-ai`, chỉ đọc, chưa sửa gì):**
 - Workflow hằng đêm hỏng từ 19-12-2026 vì trang CRM demo đổi: tên "CRM - Anh Tester Demo", "Forgot Password?" nằm trên nút Login, admin sang tiếng Việt ("Bảng tin"). Cần chọn sửa test hay trả trang demo về như cũ.
-- Repo công khai mà workflow tải cả thư mục `reports/` lên artifact, trong đó report và trace có mật khẩu dạng chữ thường.
+- ~~Artifact test-reports chứa report và trace có mật khẩu~~: người dùng chốt 23-12-2026 **không sửa** ("khỏi sửa cũng được vì repo này public mà"). Không đề xuất lại.
 
 **Mail báo Actions hỏng**: chỉ tắt được ở github.com → Settings → Notifications → System → Actions, không có API.
 
