@@ -17,8 +17,8 @@ Người dùng hỏi tính năng đã đủ so với kế hoạch gốc chưa ("
 
 **Chưa chạy thật:** hai workflow runner mới (retest bug, review test case) với agent thật; Codex, Antigravity; lệnh gửi Allure trên một CI thật.
 
-**Chờ người dùng (repo `playwright-typescript-framework-ai`, chỉ đọc, chưa sửa gì):**
-- Workflow hằng đêm hỏng từ 19-12-2026 vì trang CRM demo đổi: tên "CRM - Anh Tester Demo", "Forgot Password?" nằm trên nút Login, admin sang tiếng Việt ("Bảng tin"). Cần chọn sửa test hay trả trang demo về như cũ.
+**Chờ người dùng (repo `playwright-typescript-framework-ai`):**
+- Test CRM hỏng từ 19-12-2026 vì CRM demo lên Perfex 3.4.2: đã sửa 23-12-2026 theo giao diện mới (người dùng chọn), nằm ở checkout D:/AI_Testing_Automation_Course/playwright-typescript-framework-ai, **chưa commit** (quy ước repo đó: agent không tự commit, push). Còn TC_019, TC_020 đỏ vì tài khoản khách hàng CRM_CUSTOMER_* không đăng nhập được nữa: người dùng phải tạo lại.
 - ~~Artifact test-reports chứa report và trace có mật khẩu~~: người dùng chốt 23-12-2026 **không sửa** ("khỏi sửa cũng được vì repo này public mà"). Đây là repo **dạy học công khai** của người dùng, nên không cảnh báo hay đề xuất lại chuyện này.
 
 **Mail báo Actions hỏng**: chỉ tắt được ở github.com → Settings → Notifications → System → Actions, không có API.
