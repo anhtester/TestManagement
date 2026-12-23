@@ -21,6 +21,7 @@ use App\Queries\LatestResults;
 use App\Queries\ResultScopes;
 use App\Queries\TestCaseQuery;
 use App\Support\BulkResult;
+use App\Support\ListPage;
 use App\Support\Undo;
 use App\WorkItems\TicketText;
 use Illuminate\Http\RedirectResponse;
@@ -75,7 +76,15 @@ class TestCaseController extends Controller
         $this->authorize('editTestCases', $project);
         $data = $this->form($request, $project, creating: true);
         $module = $project->modules()->where('prefix', $data['module'])->firstOrFail();
-        $key = $editor->create($project, $request->user(), $module, 'test_case', $this->row($data), $request->boolean('accept_suspects'));
+        $row = $this->row($data);
+        // nhân bản: cột ngoài 13 cột chuẩn không có trên form, chép thẳng từ bản gốc
+        $copy = $request->validate(['copy_of' => ['nullable', 'string', 'max:60']])['copy_of'] ?? null;
+
+        if ($copy !== null) {
+            $row['extra'] = $this->find($project, $copy)->extra;
+        }
+
+        $key = $editor->create($project, $request->user(), $module, 'test_case', $row, $request->boolean('accept_suspects'));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.created', ['key' => $key])]);
 
         return redirect("/projects/{$project->code}/test-cases?".http_build_query(['module' => $module->prefix, 'open' => $key]));
@@ -112,7 +121,9 @@ class TestCaseController extends Controller
         $editor->trash($project, $request->user(), $case->tc_id);
         Undo::flash(__('assets.trashed', ['key' => $case->tc_id]), $project, 'test_case', $case->id);
 
-        return redirect("/projects/{$project->code}/test-cases?".http_build_query(['module' => $case->module?->prefix]));
+        $list = "/projects/{$project->code}/test-cases";
+
+        return ListPage::back($list, $list.'?'.http_build_query(['module' => $case->module?->prefix]));
     }
 
     /** Số mục tối đa mỗi lượt sửa hàng loạt */
@@ -317,7 +328,7 @@ class TestCaseController extends Controller
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = TestCaseQuery::page($request, $project, $filters);
+        $page = ListPage::clamp($request, fn () => TestCaseQuery::page($request, $project, $filters));
         $rows = TestCase::query()->whereIn('id', $page->items())
             ->get(['id', 'tc_id', 'scenario', 'platform', 'priority', 'automation', 'tags', 'review_status', 'is_deprecated'])->keyBy('id');
 

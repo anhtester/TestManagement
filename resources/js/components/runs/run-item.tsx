@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { assetUrl } from '@/components/asset-browser';
 import { DeprecatedPill, LevelDot } from '@/components/asset-pills';
+import ConfirmDialog from '@/components/confirm-dialog';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
@@ -186,6 +187,7 @@ export default function RunItemPanel({
     const locale = useLocale();
     const editable = canManage && run.status === 'open';
     const url = `/projects/${project}/run/${project}-R${run.number}/results/${item.id}`;
+    const [removing, setRemoving] = useState(false);
     const [outcome, setOutcome] = useState<Outcome | null>(item.result);
     const [draft, setDraft] = useState({
         failed_step: item.failed_step ?? '',
@@ -526,12 +528,28 @@ export default function RunItemPanel({
                             disabled={busy}
                             onAccept={() => save(outcome, { accept: true })}
                         />
+                        {removing && (
+                            <ConfirmDialog
+                                title={t('runs.remove_case')}
+                                description={t('runs.remove_case_help', {
+                                    key: item.key,
+                                })}
+                                confirm={t('runs.remove_case')}
+                                onClose={() => setRemoving(false)}
+                                onConfirm={() =>
+                                    router.delete(url, {
+                                        onFinish: () => setRemoving(false),
+                                    })
+                                }
+                            />
+                        )}
                         <div className="form-actions">
                             {item.result === null ? (
                                 <Button
                                     variant="ghost-danger"
                                     className="mr-auto"
-                                    onClick={() => router.delete(url)}
+                                    data-test="remove-case"
+                                    onClick={() => setRemoving(true)}
                                 >
                                     <Trash2 />
                                     {t('runs.remove_case')}

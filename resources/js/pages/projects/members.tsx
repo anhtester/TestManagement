@@ -31,7 +31,7 @@ import { useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
-type Permission = { default: boolean; effective: boolean };
+type Permission = { default: boolean; effective: boolean; grantable: boolean };
 type Member = {
     id: number;
     name: string;
@@ -123,9 +123,17 @@ function AddMemberDialog({
     const [open, setOpen] = useState(false);
     const [userId, setUserId] = useState('');
     const [selected, setSelected] = useState<string[]>(['qa']);
+    const toggle = (next: boolean) => {
+        if (next) {
+            setUserId('');
+            setSelected(['qa']);
+        }
+
+        setOpen(next);
+    };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={toggle}>
             <DialogTrigger asChild>
                 <Button data-test="add-member">
                     <Plus />
@@ -338,6 +346,12 @@ function PermissionsDialog({
                 <DialogDescription>
                     {t('projects.permissions_help')}
                 </DialogDescription>
+                {permissions.some(
+                    (p) =>
+                        matrix[p] &&
+                        !matrix[p].effective &&
+                        !matrix[p].grantable,
+                ) && <p className="help">{t('projects.perm_locked')}</p>}
                 <div className="grid max-h-[55vh] gap-1 overflow-y-auto pr-1">
                     {permissions.map((p) => {
                         const state = matrix[p];
@@ -355,6 +369,9 @@ function PermissionsDialog({
                             >
                                 <Switch
                                     checked={state.effective}
+                                    disabled={
+                                        !state.effective && !state.grantable
+                                    }
                                     onChange={(v) => toggle(p, v)}
                                     label={t(`perm.${p}`)}
                                     data-test={`perm-${p}`}

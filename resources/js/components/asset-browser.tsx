@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     Check,
     Copy,
@@ -27,6 +27,7 @@ import TemplateLinks from '@/components/template-links';
 import type { TemplateKind } from '@/components/template-links';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { useColumns } from '@/hooks/use-columns';
+import { useSearchBox } from '@/hooks/use-search-box';
 import { useStored } from '@/hooks/use-stored';
 import type { Column } from '@/hooks/use-columns';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -37,7 +38,6 @@ import type { AssetFilters, TreeModule } from '@/types/asset';
 const NARROW = '(max-width: 1279px)';
 
 /** Chờ người dùng ngừng gõ rồi mới tìm */
-const TYPING_MS = 350;
 
 export type AssetColumn<T> = Column<T> & { wide?: boolean };
 
@@ -131,7 +131,6 @@ export default function AssetBrowser<T extends Row>({
 }) {
     const t = useT();
     const locale = useLocale();
-    const [q, setQ] = useState(filters.q);
     const active = filterKeys.filter((k) => filters[k] !== '').length;
     const list = useRef<HTMLDivElement>(null);
     const hasDetail = detail !== null;
@@ -150,28 +149,19 @@ export default function AssetBrowser<T extends Row>({
     const pageKeys = items.data.map((row) => row.key);
     const pagePicked = pageKeys.filter((k) => picked.has(k)).length;
 
-    const apply = (next: Record<string, string>) =>
-        router.get(url, query({ ...filters, q, ...next }), {
+    const visit = (next: Record<string, string>) =>
+        router.get(url, query({ ...filters, ...next }), {
             only: ['filters', 'items', 'item', 'coverage', 'waiting'],
             preserveState: true,
             preserveScroll: true,
             replace: true,
         });
-
-    // tìm sau khi ngừng gõ; bản mới nhất của apply luôn mang đủ bộ lọc hiện tại
-    const latest = useRef(apply);
-    useEffect(() => {
-        latest.current = apply;
-    });
-    useEffect(() => {
-        if (q === filters.q) {
-            return;
-        }
-
-        const timer = setTimeout(() => latest.current({ q }), TYPING_MS);
-
-        return () => clearTimeout(timer);
-    }, [q, filters.q]);
+    const search = useSearchBox(filters.q, (q) => visit({ q }));
+    const q = search.q;
+    const apply = (next: Record<string, string>) => {
+        search.send(next.q ?? q);
+        visit({ q, ...next });
+    };
 
     // đóng chi tiết ở màn hẹp: danh sách hiện lại, đưa về đúng dòng vừa xem
     const lastOpen = useRef('');
@@ -215,7 +205,14 @@ export default function AssetBrowser<T extends Row>({
     }, [filters.open]);
 
     const openUrl = (key: string) =>
-        `${url}?${new URLSearchParams(query({ ...filters, open: key }))}`;
+        `${url}?${new URLSearchParams(
+            query({
+                ...filters,
+                open: key,
+                // đang ở trang 2 trở đi thì địa chỉ giữ số trang, tải lại không về trang 1
+                page: items.current_page > 1 ? String(items.current_page) : '',
+            }),
+        )}`;
     const open = (key: string) =>
         router.get(
             openUrl(key),
@@ -313,7 +310,7 @@ export default function AssetBrowser<T extends Row>({
     ]);
     const isEmpty = tree.every((m) => m.count === 0);
     const reset = () => {
-        setQ('');
+        search.send('');
         router.get(url, query({ open: filters.open }), {
             preserveState: true,
             preserveScroll: true,
@@ -415,7 +412,7 @@ export default function AssetBrowser<T extends Row>({
                             id: 'asset-q',
                             value: q,
                             placeholder: labels.search,
-                            onChange: setQ,
+                            onChange: search.type,
                             onSubmit: () => apply({ q }),
                         }}
                         active={active}
@@ -552,7 +549,13 @@ export function AssetDetail({
         HistoryType,
         'requirement' | 'test_case' | 'module_note' | 'project_document'
     >;
-    item: { id: number; key: string; title: string | null; version: number };
+    item: {
+        id: number;
+        key: string;
+        title: string | null;
+        version: number;
+        updated_at?: string | null;
+    };
     closeUrl: string;
     badges: ReactNode;
     /** Sửa, Deprecated, Xoá */
@@ -572,6 +575,14 @@ export function AssetDetail({
     }, []);
 
     const isCopied = copied === item.key;
+    const listPage = new URLSearchParams(usePage().url.split('?')[1]).get(
+        'page',
+    );
+    const close = listPage
+        ? `${closeUrl}${closeUrl.includes('?') ? '&' : '?'}page=${listPage}`
+        : closeUrl;
+    // đổi nội dung hay trạng thái duyệt thì tab Lịch sử, Phiên bản đọc lại
+    const revision = `${item.version}:${item.updated_at ?? ''}`;
     const tabs: [Tab, string][] = [
         ['content', t('assets.tab.content')],
         ['versions', t('assets.tab.versions', { count: item.version })],
@@ -607,7 +618,7 @@ export function AssetDetail({
                         className="flex-none"
                     >
                         <Link
-                            href={closeUrl}
+                            href={close}
                             only={['filters', 'item']}
                             preserveState
                             preserveScroll
@@ -659,6 +670,7 @@ export function AssetDetail({
                 {tab === 'content' && children}
                 {tab === 'versions' && (
                     <VersionCompare
+                        key={revision}
                         projectCode={project}
                         type={type}
                         id={item.id}
@@ -666,6 +678,7 @@ export function AssetDetail({
                 )}
                 {tab === 'history' && (
                     <HistoryList
+                        key={revision}
                         projectCode={project}
                         type={type}
                         id={item.id}

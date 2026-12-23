@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notify\NoticePresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,6 +15,9 @@ use Inertia\Response;
 class NotificationController extends Controller
 {
     private const LIMIT = 50;
+
+    /** Trang xem tất cả lấy tối đa chừng này thông báo mới nhất */
+    private const PAGE_LIMIT = 2000;
 
     private const PER_PAGE = 30;
 
@@ -34,12 +38,16 @@ class NotificationController extends Controller
         /** @var User $user */
         $user = $request->user();
         $filter = $request->validate(['filter' => ['nullable', Rule::in(['unread'])]])['filter'] ?? '';
-        $page = ($filter === 'unread' ? $user->unreadNotifications() : $user->notifications())->paginate(self::PER_PAGE)->withQueryString();
+        // lọc mục đã xoá hay dự án đã rời trước rồi mới chia trang: không có trang trống khi trang sau còn thông báo
+        $rows = collect(NoticePresenter::rows($user, ($filter === 'unread' ? $user->unreadNotifications() : $user->notifications())->limit(self::PAGE_LIMIT)->get()));
+        $current = max(1, min($request->integer('page', 1), max(1, (int) ceil($rows->count() / self::PER_PAGE))));
+        $page = (new LengthAwarePaginator($rows->forPage($current, self::PER_PAGE)->values(), $rows->count(), self::PER_PAGE, $current, ['path' => $request->url()]))
+            ->appends($request->except('page'));
 
         return Inertia::render('notifications', [
             'filter' => $filter,
             'unreadCount' => NoticePresenter::unreadCount($user),
-            'notices' => [...$page->toArray(), 'data' => NoticePresenter::rows($user, collect($page->items()))],
+            'notices' => $page->toArray(),
         ]);
     }
 

@@ -301,6 +301,8 @@ return [
     */
 
     'attributes' => [
+        'criteria.*.threshold' => 'threshold',
+        'criteria.*.text' => 'custom criterion',
         'google.client_id' => 'Client ID',
         'github.client_id' => 'Client ID',
         'domains' => 'auto sign-up domains',

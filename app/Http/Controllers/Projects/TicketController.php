@@ -534,6 +534,8 @@ class TicketController extends Controller
             'due_date' => $item->due_date?->format('Y-m-d'),
             'assignee' => $this->person($item->assignee),
             'parent' => $parent === null ? null : ['id' => $parent->id, 'number' => $parent->number, 'key' => "{$code}-{$parent->number}", 'title' => $parent->title, 'type' => $parent->type->value],
+            // Epic của thẻ: cha trực tiếp, hay cha của ticket cha (Subtask)
+            'epic' => $parent === null ? null : ($parent->type === WorkItemType::Epic ? $parent->id : $parent->parent_id),
             'labels' => $item->relationLoaded('labels') ? $item->labels->map(fn (Label $l) => ['id' => $l->id, 'name' => $l->name, 'color' => $l->color])->all() : [],
             'comments' => (int) $item->getAttribute('comments_count'),
             'subtasks' => [(int) $item->getAttribute('subtasks_done'), (int) $item->getAttribute('subtasks_count')],

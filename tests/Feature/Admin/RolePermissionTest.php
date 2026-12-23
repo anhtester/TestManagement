@@ -66,8 +66,8 @@ class RolePermissionTest extends TestCase
 
         $members = $this->actingAs($pm)->get('/projects/CRM/members')->viewData('page')['props']['members'];
         $matrix = collect($members)->firstWhere('id', $dev->id)['permissions'];
-        $this->assertSame(['default' => true, 'effective' => true], $matrix['test_case.edit']);
-        $this->assertSame(['default' => true, 'effective' => false], $matrix['comment.create']);
+        $this->assertSame(['default' => true, 'effective' => true, 'grantable' => true], $matrix['test_case.edit']);
+        $this->assertSame(['default' => true, 'effective' => false, 'grantable' => true], $matrix['comment.create']);
         $this->assertFalse($dev->canInProject($project, 'comment.create'));
 
         // PM tắt riêng quyền vừa được cấp theo vai trò: phải có tác dụng thật

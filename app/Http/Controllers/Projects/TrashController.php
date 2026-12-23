@@ -99,14 +99,25 @@ class TrashController extends Controller
         $items = array_values($data['items']);
         usort($items, fn (array $a, array $b) => ($order[$a['type']] ?? 0) <=> ($order[$b['type']] ?? 0));
 
-        foreach ($items as $item) {
-            try {
-                $problem = $this->restoreOne($request->user(), $project, (string) $item['type'], (int) $item['id']);
-            } catch (HttpException) {
-                $problem = self::text('trash.cannot_restore');
+        // hai lượt: Subtask hay đính kèm đứng trước chỗ chứa nó thì lượt đầu chưa được, lượt sau mới xong
+        for ($pass = 1; $pass <= 2 && $items !== []; $pass++) {
+            [$left, $problems] = [[], []];
+
+            foreach ($items as $item) {
+                try {
+                    $problem = $this->restoreOne($request->user(), $project, (string) $item['type'], (int) $item['id']);
+                } catch (HttpException) {
+                    $problem = self::text('trash.cannot_restore');
+                }
+
+                if ($problem === null) {
+                    $done++;
+                } else {
+                    [$left[], $problems[]] = [$item, $problem];
+                }
             }
 
-            $problem === null ? $done++ : $problems[] = $problem;
+            $items = $left;
         }
 
         Inertia::flash('toast', $problems === []
@@ -125,8 +136,15 @@ class TrashController extends Controller
 
         $types = [...self::TYPES, ...self::PLAN];
         abort_unless(isset($types[$type]), 404);
-        /** @var Requirement|TestCase|WorkItem|ModuleNote|ProjectDocument|TestRun|AutomationRun|Milestone|TestSuite|Checklist|ChangeRequest $item */
-        $item = $types[$type]::query()->onlyTrashed()->where('project_id', $project->id)->findOrFail($id);
+        /** @var Requirement|TestCase|WorkItem|ModuleNote|ProjectDocument|TestRun|AutomationRun|Milestone|TestSuite|Checklist|ChangeRequest|null $item */
+        $item = $types[$type]::query()->onlyTrashed()->where('project_id', $project->id)->find($id);
+
+        // đã ra khỏi thùng rác (Subtask theo ticket cha, người khác vừa phục hồi): coi như xong
+        if ($item === null) {
+            abort_unless($types[$type]::query()->where('project_id', $project->id)->whereKey($id)->exists(), 404);
+
+            return null;
+        }
 
         // kể cả Admin cũng không phục hồi được mục đã xoá vĩnh viễn
         abort_if($item->purged_at !== null, 410);
@@ -148,11 +166,16 @@ class TrashController extends Controller
     /** Comment, đính kèm, evidence, nhãn: không có mã, phục hồi được khi chỗ chứa nó còn */
     private function restoreExtra(User $user, Project $project, string $type, int $id): ?string
     {
-        $item = match ($type) {
-            'comment' => WorkItemComment::onlyTrashed()->whereHas('workItem', fn ($q) => $q->withTrashed()->where('project_id', $project->id))->findOrFail($id),
-            'attachment' => Attachment::onlyTrashed()->where('project_id', $project->id)->findOrFail($id),
-            default => Label::onlyTrashed()->where('project_id', $project->id)->findOrFail($id),
+        $query = match ($type) {
+            'comment' => WorkItemComment::withTrashed()->whereHas('workItem', fn ($q) => $q->withTrashed()->where('project_id', $project->id)),
+            'attachment' => Attachment::withTrashed()->where('project_id', $project->id),
+            default => Label::withTrashed()->where('project_id', $project->id),
         };
+        $item = $query->findOrFail($id);
+
+        if (! $item->trashed()) {
+            return null;
+        }
         $allowed = $item->deleted_by === $user->id || $user->canInProject($project, 'trash.restore_any')
             || ($item instanceof WorkItemComment && $user->canInProject($project, 'comment.moderate'));
         abort_unless($allowed, 403);

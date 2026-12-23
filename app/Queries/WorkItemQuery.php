@@ -13,6 +13,7 @@ use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Reports\DefectTrends;
+use App\Reports\ReleaseReport;
 use App\Support\Search;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,6 +43,7 @@ class WorkItemQuery
             'severity' => ['nullable', Rule::in([self::NONE, ...array_column(Severity::cases(), 'value')])],
             'platform' => ['nullable', Rule::enum(Platform::class)],  // của bug; bug không ghi nền tảng thì tính cho mọi nền tảng
             'milestone' => ['nullable', 'string', 'max:120'],        // slug, hoặc none
+            'release' => ['nullable', 'string', 'max:120'],          // slug của mốc: bug đang mở trong phạm vi mốc đó
             'state' => ['nullable', Rule::in(['open', 'closed'])],
             'tc_id' => ['nullable', 'string', 'max:60'],             // bug của test case này
             'confirm' => ['nullable', Rule::in(['waiting'])],         // bug do AI mở, chưa ai xác nhận
@@ -86,6 +88,11 @@ class WorkItemQuery
             $module = $project->modules()->reorder()->where('prefix', $f('module'))->select('id');
             $query->where(fn ($q) => $q->whereIn('work_items.module_id', $module)
                 ->orWhere(fn ($w) => $w->whereNull('work_items.module_id')->whereHas('bug.testCase', fn ($c) => $c->whereIn('module_id', $module))));
+        }
+
+        if ($f('release') !== '') {
+            $milestone = Milestone::query()->where('project_id', $project->id)->where('slug', $f('release'))->first();
+            $query->whereIn('work_items.id', $milestone === null ? [] : ReleaseReport::openBugIds($project, $milestone));
         }
 
         if ($f('defect').$f('found').$f('resolved') !== '') {

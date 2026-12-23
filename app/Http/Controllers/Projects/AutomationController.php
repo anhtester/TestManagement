@@ -17,6 +17,7 @@ use App\Models\TestCase;
 use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
 use App\Queries\AutomationQuery;
+use App\Support\Search;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
 use App\WorkItems\WorkItemAccess;
@@ -68,12 +69,12 @@ class AutomationController extends Controller
         $filters = $this->filters($request, [
             'show' => ['nullable', Rule::in(['fail', 'flaky', 'unlinked', 'skipped', 'pass'])], 'q' => ['nullable', 'string', 'max:100'],
         ]);
-        $like = '%'.addcslashes($filters['q'], '%_\\').'%';
+        $like = Search::like($filters['q']);
         $page = $run->results()
             ->when(in_array($filters['show'], ['fail', 'pass', 'skipped'], true), fn ($q) => $q->where('result', $filters['show']))
             ->when($filters['show'] === 'flaky', fn ($q) => $q->where('is_flaky', true))
             ->when($filters['show'] === 'unlinked', fn ($q) => $q->whereNull('tc_key'))
-            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('tc_key', 'like', $like)->orWhere('file', 'like', $like)))
+            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w->whereRaw("title like ? escape '!'", [$like])->orWhereRaw("tc_key like ? escape '!'", [$like])->orWhereRaw("file like ? escape '!'", [$like])))
             ->orderByRaw("case result when 'fail' then 0 when 'pass' then 1 else 2 end")->orderByDesc('is_flaky')->orderBy('tc_key')->orderBy('id')
             ->paginate(50)->withQueryString();
         $keys = array_values(array_filter(array_map(fn (AutomationResult $r) => $r->tc_key, $page->items())));

@@ -553,7 +553,11 @@ function Children({ project, ticket, context }: Props) {
     const types: TicketType[] =
         ticket.type === 'epic' ? ['story', 'task', 'bug'] : ['subtask'];
     const creatable = types.filter((type) => context.creatable.includes(type));
-    const done = ticket.children.filter((c) => c.status === 'done').length;
+    // cột tự tạo trong nhóm Xong cũng là xong, như trên thẻ Kanban
+    const status = useStatus();
+    const done = ticket.children.filter(
+        (c) => status(c.status).category === 'done',
+    ).length;
 
     if (
         ticket.type === 'subtask' ||

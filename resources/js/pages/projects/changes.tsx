@@ -1,6 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { FileClock, FileInput, SearchX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 import { Fact } from '@/components/asset-browser';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
@@ -13,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import { useSearchBox } from '@/hooks/use-search-box';
 
 type Change = {
     id: number;
@@ -33,8 +33,6 @@ const FACTS = [
 ] as const;
 
 /** Chờ người dùng ngừng gõ rồi mới tìm */
-const TYPING_MS = 350;
-
 function ChangeEntry({ change }: { change: Change }) {
     const t = useT();
     const locale = useLocale();
@@ -76,10 +74,9 @@ export default function Changes({
 }) {
     const t = useT();
     const locale = useLocale();
-    const [q, setQ] = useState(filters.q);
 
-    const apply = (next: { module?: string; q?: string }) => {
-        const wanted = { module: filters.module, q, ...next };
+    const visit = (next: { module?: string; q?: string }) => {
+        const wanted = { ...filters, ...next };
 
         router.get(
             `/projects/${project.code}/requirements/changes`,
@@ -94,21 +91,12 @@ export default function Changes({
             },
         );
     };
-
-    // tìm sau khi ngừng gõ; bản mới nhất của apply luôn mang đủ bộ lọc hiện tại
-    const latest = useRef(apply);
-    useEffect(() => {
-        latest.current = apply;
-    });
-    useEffect(() => {
-        if (q === filters.q) {
-            return;
-        }
-
-        const timer = setTimeout(() => latest.current({ q }), TYPING_MS);
-
-        return () => clearTimeout(timer);
-    }, [q, filters.q]);
+    const search = useSearchBox(filters.q, (q) => visit({ q }));
+    const q = search.q;
+    const apply = (next: { module?: string; q?: string }) => {
+        search.send(next.q ?? q);
+        visit({ q, ...next });
+    };
 
     return (
         <>
@@ -157,14 +145,13 @@ export default function Changes({
                                 id: 'change-q',
                                 value: q,
                                 placeholder: t('notes.search_changes'),
-                                onChange: setQ,
+                                onChange: search.type,
                                 onSubmit: () => apply({ q }),
                             }}
                             active={filters.module ? 1 : 0}
                             onClear={
                                 filters.module !== '' || q !== ''
                                     ? () => {
-                                          setQ('');
                                           apply({ module: '', q: '' });
                                       }
                                     : undefined

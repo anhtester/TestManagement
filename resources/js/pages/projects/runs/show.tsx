@@ -43,6 +43,7 @@ import RunFields from '@/components/runs/run-fields';
 import type { RunValues } from '@/components/runs/run-fields';
 import RunItemPanel from '@/components/runs/run-item';
 import SecretWarning from '@/components/tickets/secret-warning';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
@@ -106,7 +107,7 @@ function EditDialog({
 }) {
     const t = useT();
     const [open, setOpen] = useState(false);
-    const form = useForm<RunValues & { milestone_id: number | null }>({
+    const saved = (): RunValues & { milestone_id: number | null } => ({
         name: run.name ?? '',
         module_id: run.module?.id ?? null,
         milestone_id: run.milestone?.id ?? null,
@@ -115,6 +116,16 @@ function EditDialog({
         device: run.device ?? '',
         note: run.note ?? '',
     });
+    const form = useForm(saved());
+    // đóng bằng Huỷ rồi mở lại: thấy dữ liệu đang lưu, không phải chữ đã huỷ
+    const toggle = (next: boolean) => {
+        if (next) {
+            form.setData(saved());
+            form.clearErrors();
+        }
+
+        setOpen(next);
+    };
     const errors = form.errors as Record<string, string | undefined>;
     const submit = (accept = false) => {
         form.transform((data) => ({
@@ -128,7 +139,7 @@ function EditDialog({
     };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={toggle}>
             <DialogTrigger asChild>
                 <Button variant="outline" data-test="edit-run">
                     <Pencil />
@@ -197,6 +208,7 @@ function AddCasesDialog({
     const t = useT();
     const [open, setOpen] = useState(false);
     const [ids, setIds] = useState<Set<number>>(new Set());
+    const [error, setError] = useState('');
 
     return (
         <Dialog
@@ -204,6 +216,7 @@ function AddCasesDialog({
             onOpenChange={(next) => {
                 setOpen(next);
                 setIds(new Set());
+                setError('');
             }}
         >
             <DialogTrigger asChild>
@@ -225,6 +238,7 @@ function AddCasesDialog({
                     value={ids}
                     onChange={setIds}
                 />
+                <InputError message={error} />
                 <DialogFooter className="gap-2">
                     <Button variant="neutral" onClick={() => setOpen(false)}>
                         {t('common.cancel')}
@@ -239,6 +253,10 @@ function AddCasesDialog({
                                     preserveScroll: true,
                                     preserveState: true,
                                     onSuccess: () => setOpen(false),
+                                    onError: (errors) =>
+                                        setError(
+                                            Object.values(errors)[0] ?? '',
+                                        ),
                                 },
                             )
                         }

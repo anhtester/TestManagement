@@ -110,6 +110,14 @@ export default function MilestoneEdit({
             'criteria',
             data.criteria.map((c) => (c.id === id ? { ...c, ...next } : c)),
         );
+    // lỗi server trả theo vị trí trong danh sách: criteria.0.threshold
+    const rowError = (id: string) => {
+        const at = data.criteria.findIndex((c) => c.id === id);
+
+        return Object.entries(errors as Record<string, string>).find(([key]) =>
+            key.startsWith(`criteria.${at}.`),
+        )?.[1];
+    };
     const defaults = data.criteria.filter((c) => c.text === null);
     const custom = data.criteria.filter((c) => c.text !== null);
     const area = (name: 'objectives' | 'out_of_scope' | 'description') => (
@@ -391,6 +399,10 @@ export default function MilestoneEdit({
                                                 : '%'}
                                         </span>
                                     </span>
+                                    <InputError
+                                        className="sm:col-span-2"
+                                        message={rowError(c.id)}
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -455,7 +467,12 @@ export default function MilestoneEdit({
                                 {t('plans.add_criterion')}
                             </Button>
                         </div>
-                        <InputError message={errors.criteria} />
+                        <InputError
+                            message={
+                                errors.criteria ??
+                                custom.map((c) => rowError(c.id)).find(Boolean)
+                            }
+                        />
                     </section>
 
                     <section className="card grid gap-5">

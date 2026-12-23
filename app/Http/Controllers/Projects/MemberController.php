@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\MembershipService;
 use App\Services\RolePermissionService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class MemberController extends Controller
         $user = $request->user();
         $canManage = $user->can('manageMembers', $project);
 
-        $members = $project->members()->orderBy('users.name')->get()->groupBy('id')->map(function ($rows) use ($project, $canManage) {
+        $members = $project->members()->orderBy('users.name')->get()->groupBy('id')->map(function ($rows) use ($project, $canManage, $user) {
             $member = $rows->first();
 
             return [
@@ -39,7 +40,9 @@ class MemberController extends Controller
                 'job_title' => $member->job_title,
                 'disabled' => $member->disabled_at !== null,
                 'roles' => $rows->pluck('project_role')->sort()->values(),
-                'permissions' => $canManage ? $this->members->permissionMatrix($project, $member) : null,
+                // grantable: không cấp được quyền mà chính người cấp không có
+                'permissions' => $canManage ? collect($this->members->permissionMatrix($project, $member))
+                    ->map(fn (array $state, string $permission) => [...$state, 'grantable' => $user->canInProject($project, $permission)]) : null,
             ];
         })->values();
 
@@ -155,7 +158,11 @@ class MemberController extends Controller
 
         if ($targetIsManager && $losesManager) {
             $managers = $project->members()->where('roles.name', ProjectRole::ProjectManager->value)->count();
-            abort_if($managers <= 1, 422, __('projects.last_manager'));
+            if ($managers <= 1) {
+                Inertia::flash('toast', ['type' => 'error', 'message' => __('projects.last_manager')]);
+
+                throw new HttpResponseException(back());
+            }
         }
     }
 }

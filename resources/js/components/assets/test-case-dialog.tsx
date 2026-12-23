@@ -78,7 +78,11 @@ type Form = {
 const cell = (text: string | null) =>
     isBlank(text) ? '' : cellToMarkdown(text ?? '');
 
-function initial(item: EditableCase | null, module: string): Form {
+function initial(
+    item: EditableCase | null,
+    module: string,
+    copy = false,
+): Form {
     return {
         module,
         platform: item?.platform ?? 'web',
@@ -94,9 +98,9 @@ function initial(item: EditableCase | null, module: string): Form {
         round: item?.round ?? '',
         group_code: item?.group?.code ?? '',
         group_name: item?.group?.name ?? '',
-        // bản sao bắt đầu như test case đang dùng
+        // bản sao bắt đầu như test case đang dùng; sửa thì giữ nguyên, kể cả @Deprecated
         tags: (item?.tags ?? []).filter(
-            (tag) => tag.toLowerCase() !== '@deprecated',
+            (tag) => !copy || tag.toLowerCase() !== '@deprecated',
         ),
         req_ids: item?.requirements.map((r) => r.key) ?? [],
     };
@@ -123,7 +127,9 @@ function CaseForm({
     onDone: () => void;
 }) {
     const t = useT();
-    const form = useForm<Form>(initial(item ?? copyOf ?? null, module));
+    const form = useForm<Form>(
+        initial(item ?? copyOf ?? null, module, !item && !!copyOf),
+    );
     const { data, errors } = form;
     const [accepted, setAccepted] = useState(false);
     const base = `/projects/${project}/test-cases`;
@@ -135,6 +141,7 @@ function CaseForm({
         setAccepted(acceptSuspects);
         form.transform((d) => ({
             ...(item ? {} : { module: d.module }),
+            ...(!item && copyOf ? { copy_of: copyOf.key } : {}),
             platform: d.platform,
             scenario: keepCell(d.scenario, item?.title),
             ...Object.fromEntries(

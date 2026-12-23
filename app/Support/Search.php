@@ -36,4 +36,12 @@ class Search
 
         return true;
     }
+
+    /**
+     * Mẫu LIKE cho chuỗi người gõ: "%" và "_" là chữ thường. Dùng kèm `escape '!'` (chạy được cả MySQL lẫn SQLite).
+     */
+    public static function like(string $term): string
+    {
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+    }
 }

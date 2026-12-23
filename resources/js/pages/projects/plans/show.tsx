@@ -5,6 +5,7 @@ import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { HistoryDialog } from '@/components/history-list';
 import InputError from '@/components/input-error';
+import SecretWarning from '@/components/tickets/secret-warning';
 import Markdown from '@/components/markdown';
 import {
     MilestoneStatusPill,
@@ -75,6 +76,21 @@ function DecideDialog({
     const [note, setNote] = useState(milestone.decision_note ?? '');
     const [finish, setFinish] = useState(milestone.status === 'done');
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const save = (accept = false) =>
+        router.post(
+            url,
+            {
+                decision,
+                note,
+                finish,
+                ...(accept ? { accept_secret: true } : {}),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: onClose,
+                onError: setErrors,
+            },
+        );
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -113,7 +129,12 @@ function DecideDialog({
                             aria-invalid={errors.note ? true : undefined}
                             onChange={(e) => setNote(e.target.value)}
                         />
-                        <InputError message={errors.note ?? errors.secret} />
+                        <InputError message={errors.note} />
+                        <SecretWarning
+                            message={errors.secret}
+                            disabled={false}
+                            onAccept={() => save(true)}
+                        />
                     </div>
                     <label className="check">
                         <Checkbox
@@ -131,17 +152,7 @@ function DecideDialog({
                         variant="success"
                         data-test="save-decision"
                         disabled={decision === null}
-                        onClick={() =>
-                            router.post(
-                                url,
-                                { decision, note, finish },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: onClose,
-                                    onError: setErrors,
-                                },
-                            )
-                        }
+                        onClick={() => save()}
                     >
                         {t('plans.decide_confirm')}
                     </Button>

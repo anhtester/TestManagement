@@ -214,7 +214,6 @@ export default function TraceabilityPage({
             onClear={
                 filters.coverage + f.q !== ''
                     ? () => {
-                          f.setQ('');
                           f.apply({ coverage: '', q: '' });
                       }
                     : undefined

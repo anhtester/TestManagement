@@ -86,6 +86,8 @@ export type Card = {
     due_date: string | null;
     assignee: Person | null;
     parent: (EpicRef & { type: TicketType }) | null;
+    /** id của Epic chứa thẻ, qua ticket cha nếu là Subtask */
+    epic: number | null;
     labels: TicketLabel[];
     comments: number;
     /** [đã xong, tổng số] */

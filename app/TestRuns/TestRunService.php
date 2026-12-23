@@ -11,6 +11,7 @@ use App\Models\TestRun;
 use App\Models\TestSuite;
 use App\Models\User;
 use App\Notifications\TestRunNotification;
+use App\Support\SecureUpload;
 use App\WorkItems\Mentions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -42,9 +43,7 @@ class TestRunService
         return DB::transaction(function () use ($project, $user, $data, $caseIds, $origin): TestRun {
             $this->checkMilestone($project, $data);
 
-            if (($data['module_id'] ?? null) !== null && ! $project->modules()->whereKey($data['module_id'])->exists()) {
-                throw ValidationException::withMessages(['module_id' => __('tickets.error.module')]);
-            }
+            $this->checkModule($project, $data);
 
             // cấp số có khoá dòng: hai người tạo cùng lúc không trùng số
             $number = (int) DB::table('projects')->where('id', $project->id)->lockForUpdate()->value('next_run_number');
@@ -65,6 +64,7 @@ class TestRunService
     /** @param  array<string, mixed>  $data */
     public function update(TestRun $run, User $user, array $data): void
     {
+        $this->checkModule($run->project, $data);
         $this->checkMilestone($run->project, $data);
         $run->fill(array_intersect_key($data, array_flip(self::FIELDS)));
 
@@ -125,10 +125,19 @@ class TestRunService
             throw ValidationException::withMessages(['result' => __('runs.error.has_result')]);
         }
 
-        DB::transaction(function () use ($result, $user): void {
+        // evidence đi theo kết quả: để lại thì file nằm trên đĩa mà không còn chỗ nào mở được
+        $files = DB::transaction(function () use ($result, $user): array {
             $this->log($result->run, $user, 'run_case_removed', [], ['test_case' => $result->testCase?->tc_id]);
+            $attachments = $result->attachments()->withTrashed()->get();
+            $attachments->each->forceDelete();
             $result->delete();
+
+            return $attachments->pluck('path')->all();
         });
+
+        foreach ($files as $path) {
+            SecureUpload::delete($path);
+        }
     }
 
     /**
@@ -330,6 +339,14 @@ class TestRunService
 
         if ($user?->wantsNotification('run_assigned')) {
             $user->notify(new TestRunNotification($run, $actor, $count));
+        }
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function checkModule(Project $project, array $data): void
+    {
+        if (($data['module_id'] ?? null) !== null && ! $project->modules()->whereKey($data['module_id'])->exists()) {
+            throw ValidationException::withMessages(['module_id' => __('tickets.error.module')]);
         }
     }
 }

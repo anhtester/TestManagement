@@ -29,6 +29,8 @@ export default function Pager({ page }: { page: Paginated<unknown> }) {
             aria-disabled={!url}
             aria-label={label}
             preserveScroll
+            // giữ trạng thái của trang, nhất là các mục đã tích để sửa hàng loạt
+            preserveState
         >
             {icon}
         </Link>

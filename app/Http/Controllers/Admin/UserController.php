@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\InvitationService;
 use App\Services\MembershipService;
 use App\Services\RolePermissionService;
+use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,9 +32,10 @@ class UserController extends Controller
         $this->authorize('viewAny', User::class);
 
         $search = trim((string) $request->query('q', ''));
-        $users = User::query()
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")))
-            ->orderByDesc('is_admin')->orderBy('name')->get();
+        // so bằng PHP như mọi ô tìm người: "dang" ra "Đặng", "%" và "_" là chữ thường
+        $words = Search::words($search);
+        $users = User::query()->orderByDesc('is_admin')->orderBy('name')->get()
+            ->filter(fn (User $u) => Search::matches($words, $u->name, $u->email))->values();
 
         $memberships = DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')

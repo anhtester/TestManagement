@@ -143,7 +143,9 @@ async function ui(bin, tmp) {
     return false;
   }
 
-  const server = spawn(bin, ['-d', 'opcache.enable=1', '-d', 'opcache.enable_cli=1', '-S', `127.0.0.1:${port}`, '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'], { cwd: join(ROOT, 'public'), env: { ...process.env, ...env }, stdio: 'ignore' });
+  // `php -S` không đưa biến môi trường vào $_ENV / $_SERVER, thiếu EGPCS thì Laravel bỏ qua LARAVEL_STORAGE_PATH và app thử
+  // dùng chung storage thật: việc nền của nó (avatars:prune) xoá mất file của người đang dùng
+  const server = spawn(bin, ['-d', 'variables_order=EGPCS', '-d', 'opcache.enable=1', '-d', 'opcache.enable_cli=1', '-S', `127.0.0.1:${port}`, '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'], { cwd: join(ROOT, 'public'), env: { ...process.env, ...env }, stdio: 'ignore' });
 
   try {
     let up = false;
@@ -155,6 +157,13 @@ async function ui(bin, tmp) {
 
     if (!up) {
       console.log('✗ Giao diện: app thử không trả lời ở trang đăng nhập.');
+
+      return false;
+    }
+
+    // mở trang đăng nhập là Laravel ghi phiên: không thấy trong thư mục tạm nghĩa là đang ghi vào storage thật, dừng ngay
+    if (readdirSync(join(storage, 'framework/sessions')).length === 0) {
+      console.log('✗ Giao diện: app thử không dùng thư mục storage riêng, dừng để khỏi đụng file thật.');
 
       return false;
     }

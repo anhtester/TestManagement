@@ -11,6 +11,7 @@ use App\Ingest\AssetEditor;
 use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
+use App\Support\ListPage;
 use App\Support\Undo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,7 +56,9 @@ class RequirementEditController extends Controller
         $editor->trash($project, $request->user(), $key);
         Undo::flash(__('assets.trashed', ['key' => $key]), $project, $kind === 'requirement' ? 'requirement' : 'module_note', $model->id);
 
-        return redirect("/projects/{$project->code}/".self::PAGES[$kind].'?'.http_build_query(['module' => $model->module?->prefix]));
+        $list = "/projects/{$project->code}/".self::PAGES[$kind];
+
+        return ListPage::back($list, $list.'?'.http_build_query(['module' => $model->module?->prefix]));
     }
 
     /** Mục đang có (không ở thùng rác) */

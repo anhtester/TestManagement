@@ -1,6 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CirclePlay, FileInput, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 import CodeText from '@/components/code-text';
 import { PlatformLabel } from '@/components/asset-pills';
 import ColumnMenu from '@/components/column-menu';
@@ -22,6 +21,7 @@ import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { Run, RunStats } from '@/types/run';
 import type { ModuleRef } from '@/types/ticket';
+import { useSearchBox } from '@/hooks/use-search-box';
 
 type Filters = Record<'q' | 'platform' | 'status' | 'module', string>;
 
@@ -41,31 +41,23 @@ export default function RunIndex({
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/runs`;
-    const [q, setQ] = useState(filters.q);
     const filtered = Object.values(filters).some((v) => v !== '');
-    const apply = (next: Partial<Filters>) =>
+    const visit = (next: Partial<Filters>) =>
         router.get(
             base,
             Object.fromEntries(
-                Object.entries({ ...filters, q, ...next }).filter(
+                Object.entries({ ...filters, ...next }).filter(
                     ([, v]) => v !== '',
                 ),
             ),
             { preserveState: true, preserveScroll: true, replace: true },
         );
-    const latest = useRef(apply);
-    useEffect(() => {
-        latest.current = apply;
-    });
-    useEffect(() => {
-        if (q === filters.q) {
-            return;
-        }
-
-        const timer = setTimeout(() => latest.current({ q }), 350);
-
-        return () => clearTimeout(timer);
-    }, [q, filters.q]);
+    const search = useSearchBox(filters.q, (q) => visit({ q }));
+    const q = search.q;
+    const apply = (next: Partial<Filters>) => {
+        search.send(next.q ?? q);
+        visit({ q, ...next });
+    };
 
     const columns = useColumns<Run & { stats: RunStats }>('runs', [
         {
@@ -177,7 +169,7 @@ export default function RunIndex({
                                 id: 'run-q',
                                 value: q,
                                 placeholder: t('runs.search'),
-                                onChange: setQ,
+                                onChange: search.type,
                                 onSubmit: () => apply({ q }),
                             }}
                             active={
@@ -190,7 +182,6 @@ export default function RunIndex({
                             onClear={
                                 filtered
                                     ? () => {
-                                          setQ('');
                                           apply({
                                               q: '',
                                               platform: '',

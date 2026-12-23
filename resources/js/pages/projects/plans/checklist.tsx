@@ -5,6 +5,7 @@ import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { HistoryDialog } from '@/components/history-list';
 import InputError from '@/components/input-error';
+import SecretWarning from '@/components/tickets/secret-warning';
 import Markdown from '@/components/markdown';
 import {
     OUTCOME,
@@ -57,6 +58,16 @@ function StartDialog({
         milestone_id: '',
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const start = (accept = false) =>
+        router.post(
+            url,
+            {
+                ...data,
+                milestone_id: data.milestone_id || null,
+                ...(accept ? { accept_secret: true } : {}),
+            },
+            { onSuccess: onClose, onError: setErrors },
+        );
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -104,25 +115,17 @@ function StartDialog({
                             />
                         </div>
                     )}
-                    <InputError message={errors.secret} />
+                    <SecretWarning
+                        message={errors.secret}
+                        disabled={false}
+                        onAccept={() => start(true)}
+                    />
                 </div>
                 <DialogFooter className="gap-2">
                     <Button variant="neutral" onClick={onClose}>
                         {t('common.cancel')}
                     </Button>
-                    <Button
-                        data-test="confirm-start"
-                        onClick={() =>
-                            router.post(
-                                url,
-                                {
-                                    ...data,
-                                    milestone_id: data.milestone_id || null,
-                                },
-                                { onSuccess: onClose, onError: setErrors },
-                            )
-                        }
-                    >
+                    <Button data-test="confirm-start" onClick={() => start()}>
                         {t('checklists.start')}
                     </Button>
                 </DialogFooter>
@@ -143,12 +146,36 @@ function Marking({
 }) {
     const t = useT();
     const [note, setNote] = useState(current?.note ?? '');
-    const save = (result: Outcome | null) =>
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    // lượt chấm vừa bị từ chối: xác nhận không phải bí mật thì gửi lại đúng lượt đó
+    const [last, setLast] = useState<Outcome | null>(null);
+    const save = (result: Outcome | null, accept = false) => {
+        // ghi chú là của Fail / Blocked / Skipped: chuyển sang Pass hay bỏ chấm thì không đem theo
+        const keep = result !== null && result !== 'pass';
+
+        setLast(result);
         router.patch(
             url,
-            { item: item.id, result, note: note || null },
-            { preserveScroll: true, preserveState: true },
+            {
+                item: item.id,
+                result,
+                note: (keep && note) || null,
+                ...(accept ? { accept_secret: true } : {}),
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    setErrors({});
+
+                    if (!keep) {
+                        setNote('');
+                    }
+                },
+                onError: setErrors,
+            },
         );
+    };
 
     return (
         <div className="grid gap-3">
@@ -195,6 +222,12 @@ function Marking({
                     }
                 />
             )}
+            <InputError message={errors.note} />
+            <SecretWarning
+                message={errors.secret}
+                disabled={false}
+                onAccept={() => save(last, true)}
+            />
         </div>
     );
 }

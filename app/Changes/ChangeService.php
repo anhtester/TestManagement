@@ -87,7 +87,8 @@ class ChangeService
                 $keep[] = $item->id;
             }
 
-            $change->cases()->whereNotIn('id', $keep)->delete();
+            // việc đã xử lý là hồ sơ: không còn tính ra từ requirement cũng giữ, cùng ghi chú và người làm
+            $change->cases()->whereNotIn('id', $keep)->where('status', 'open')->delete();
         });
     }
 
@@ -143,7 +144,7 @@ class ChangeService
 
         // tài liệu chưa kể test case nào: tính từ requirement đang có trong hệ thống
         $cases = $c['cases'] === [] ? $this->impact($project, $c['requirements']) : $c['cases'];
-        $before = $change === null ? null : $this->content($change);
+        $before = $change === null ? null : $this->content($change, $cases);
         $after = ['title' => $c['title'], 'description' => $c['description'], 'changed_on' => $c['changed_on'], 'requirements' => $c['requirements'], 'cases' => $cases];
         $trashed = $change?->deleted_at !== null;
 
@@ -188,13 +189,23 @@ class ChangeService
         return null;
     }
 
-    /** @return array{title: string, description: string|null, changed_on: string|null, requirements: array<string, string>, cases: list<CaseRow>} */
-    private function content(ChangeRequest $change): array
+    /**
+     * Nội dung đang lưu, để so với file. Việc đã xử lý mà file không còn kể (giữ lại làm hồ sơ) thì không tính, không thì
+     * mỗi lần đồng bộ lại báo "đã cập nhật".
+     *
+     * @param  list<CaseRow>  $incoming
+     * @return array{title: string, description: string|null, changed_on: string|null, requirements: array<string, string>, cases: list<CaseRow>}
+     */
+    private function content(ChangeRequest $change, array $incoming): array
     {
+        $key = fn (?string $tc, string $action, ?string $requirements): string => $tc ?? "{$action}|{$requirements}";
+        $listed = array_map(fn (array $c) => $key($c['tc_key'], $c['action'], $c['requirements']), $incoming);
+        $cases = $change->cases()->get()->reject(fn (ChangeRequestCase $c) => $c->status !== 'open' && ! in_array($key($c->tc_key, $c->action, $c->requirements), $listed, true));
+
         return [
             'title' => $change->title, 'description' => $change->description, 'changed_on' => $change->changed_on?->format('Y-m-d'),
             'requirements' => $change->requirements()->get()->mapWithKeys(fn (ChangeRequestRequirement $r) => [$r->req_key => $r->kind])->all(),
-            'cases' => array_values($change->cases()->get()->map(fn (ChangeRequestCase $c) => ['tc_key' => $c->tc_key, 'action' => $c->action, 'requirements' => $c->requirements, 'reason' => $c->reason])->all()),
+            'cases' => array_values($cases->map(fn (ChangeRequestCase $c) => ['tc_key' => $c->tc_key, 'action' => $c->action, 'requirements' => $c->requirements, 'reason' => $c->reason])->all()),
         ];
     }
 }

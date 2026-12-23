@@ -151,17 +151,24 @@ class AuditTrail
      */
     private static function search(Builder $query, string $term): void
     {
-        $like = "%{$term}%";
-        $people = User::query()->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like))->select('id');
+        // "%" và "_" là chữ thường; cột JSON được CSDL so theo từng byte nên phải lower() cả hai phía
+        $like = Search::like($term);
+        $json = Search::like(mb_strtolower($term));
+        $has = fn (string ...$columns) => fn ($q) => $q->where(function ($w) use ($columns, $like): void {
+            foreach ($columns as $column) {
+                $w->orWhereRaw("{$column} like ? escape '!'", [$like]);
+            }
+        });
+        $people = User::query()->where($has('name', 'email'))->select('id');
 
         $subjects = [
             User::class => $people,
-            Project::class => Project::withTrashed()->where('code', 'like', $like)->select('id'),
-            Module::class => Module::withTrashed()->where('prefix', 'like', $like)->select('id'),
-            Requirement::class => Requirement::withTrashed()->where('req_id', 'like', $like)->select('id'),
-            TestCase::class => TestCase::withTrashed()->where('tc_id', 'like', $like)->select('id'),
-            ModuleNote::class => ModuleNote::withTrashed()->where('code', 'like', $like)->select('id'),
-            ProjectDocument::class => ProjectDocument::withTrashed()->where(fn ($q) => $q->where('path', 'like', $like)->orWhere('title', 'like', $like))->select('id'),
+            Project::class => Project::withTrashed()->where($has('code'))->select('id'),
+            Module::class => Module::withTrashed()->where($has('prefix'))->select('id'),
+            Requirement::class => Requirement::withTrashed()->where($has('req_id'))->select('id'),
+            TestCase::class => TestCase::withTrashed()->where($has('tc_id'))->select('id'),
+            ModuleNote::class => ModuleNote::withTrashed()->where($has('code'))->select('id'),
+            ProjectDocument::class => ProjectDocument::withTrashed()->where($has('path', 'title'))->select('id'),
         ];
 
         // mã ticket ghép từ mã project và số thứ tự
@@ -185,9 +192,9 @@ class AuditTrail
                 ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
         }
 
-        $query->where(function (Builder $q) use ($like, $people, $subjects): void {
-            $q->where('event', 'like', $like)
-                ->orWhere('properties', 'like', $like)
+        $query->where(function (Builder $q) use ($like, $json, $people, $subjects): void {
+            $q->whereRaw("event like ? escape '!'", [$like])
+                ->orWhereRaw("lower(properties) like ? escape '!'", [$json])
                 ->orWhere(fn ($w) => $w->where('causer_type', User::class)->whereIn('causer_id', $people));
 
             foreach ($subjects as $type => $ids) {

@@ -8,6 +8,7 @@ use App\Models\Module;
 use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Queries\DocumentQuery;
+use App\Support\ListPage;
 use App\Support\Undo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,9 @@ class DocumentController extends Controller
         $editor->trash($project, $request->user(), $item->path);
         Undo::flash(__('assets.trashed', ['key' => (string) $item->title]), $project, 'project_document', $item->id);
 
-        return redirect("/projects/{$project->code}/requirements/documents");
+        $list = "/projects/{$project->code}/requirements/documents";
+
+        return ListPage::back($list, $list);
     }
 
     /** Tải nguyên văn file .md */
@@ -114,7 +117,7 @@ class DocumentController extends Controller
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = DocumentQuery::page($request, $project, $filters);
+        $page = ListPage::clamp($request, fn () => DocumentQuery::page($request, $project, $filters));
         $rows = ProjectDocument::query()->whereIn('id', $page->items())->with('module')->get(['id', 'path', 'title', 'module_id', 'updated_at'])->keyBy('id');
 
         return DocumentQuery::present($page, fn (int $id) => [

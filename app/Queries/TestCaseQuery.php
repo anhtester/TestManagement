@@ -114,11 +114,12 @@ class TestCaseQuery extends AssetQuery
         }
 
         // báo cáo không tính Deprecated: lọc theo số liệu của báo cáo thì cũng vậy, trừ khi người dùng chọn rõ trạng thái
-        if ($filters['state'] === '' && $filters['result'].$filters['trend'].$filters['script'].$filters['linked'] !== '') {
+        if ($filters['state'] === '' && $filters['result'].$filters['milestone'].$filters['environment'].$filters['trend'].$filters['script'].$filters['linked'] !== '') {
             $query->where('test_cases.is_deprecated', false);
         }
 
-        if ($filters['result'] !== '') {
+        // chọn riêng mốc release hay môi trường cũng là lọc: những test case đã chạy ở đó
+        if ($filters['result'].$filters['milestone'].$filters['environment'] !== '') {
             self::byResult($query, $project, $filters);
         }
 
@@ -163,7 +164,7 @@ class TestCaseQuery extends AssetQuery
     {
         $milestone = $filters['milestone'] === '' ? null : Milestone::query()->where('project_id', $project->id)->where('slug', $filters['milestone'])->first();
         $latest = LatestResults::for($project, null, $milestone, environment: $filters['environment'] ?: null);
-        $wanted = $filters['result'];
+        $wanted = $filters['result'] ?: 'ran';
         $ids = in_array($wanted, ['ran', 'untested'], true) ? $latest->keys() : $latest->where('result', $wanted)->keys();
         $query->whereIn('test_cases.id', $ids->all(), not: $wanted === 'untested');
     }

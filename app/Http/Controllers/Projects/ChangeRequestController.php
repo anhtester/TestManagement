@@ -158,7 +158,8 @@ class ChangeRequestController extends PlanController
                 ?? throw ValidationException::withMessages(['ticket' => __('changes.error.ticket', ['code' => $project->code])]);
         }
 
-        $unknown = array_diff(array_keys($data['requirements']), Requirement::query()->where('project_id', $project->id)->whereIn('req_id', array_keys($data['requirements']))->pluck('req_id')->all());
+        // requirement đã gắn từ trước thì giữ, kể cả khi nay nằm trong thùng rác: chỉ kiểm mã mới thêm
+        $unknown = array_diff(array_keys($data['requirements']), $change->requirements()->pluck('req_key')->all(), Requirement::query()->where('project_id', $project->id)->whereIn('req_id', array_keys($data['requirements']))->pluck('req_id')->all());
 
         if ($unknown !== []) {
             throw ValidationException::withMessages(['requirements' => __('changes.error.requirements', ['ids' => implode(', ', array_slice($unknown, 0, 10))])]);

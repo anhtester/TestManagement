@@ -484,7 +484,10 @@ export default function NotificationChannels(props: Props) {
                     onConfirm={() =>
                         router.delete(`${URL}/telegram`, {
                             preserveScroll: true,
-                            onSuccess: () => setRemoving(false),
+                            onSuccess: (page) => {
+                                sync(page.props as unknown as Props);
+                                setRemoving(false);
+                            },
                         })
                     }
                 />

@@ -63,8 +63,17 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
         [users, search],
     );
 
+    const toggle = (next: boolean) => {
+        if (next) {
+            setManagers([]);
+            setSearch('');
+        }
+
+        setOpen(next);
+    };
+
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={toggle}>
             <DialogTrigger asChild>
                 <Button data-test="create-project">
                     <Plus />

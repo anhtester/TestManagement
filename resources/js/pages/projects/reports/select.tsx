@@ -163,6 +163,8 @@ export default function SelectPage({
             },
             {
                 preserveScroll: true,
+                // không giữ thì trang dựng lại: lỗi không hiện, giá trị vừa nhập mất
+                preserveState: true,
                 onStart: () => setErrors({}),
                 onError: setErrors,
             },

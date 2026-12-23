@@ -13,6 +13,7 @@ use App\Models\TestCase;
 use App\Models\WorkItem;
 use App\Planning\ExitCriteria;
 use App\Queries\LatestResults;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -122,15 +123,28 @@ class ReleaseReport
     }
 
     /**
-     * Bug đang mở trong phạm vi. Bug không ghi module hay nền tảng vẫn tính: thiếu dữ liệu không phải là an toàn.
+     * Bug đang mở trong phạm vi của mốc: bộ lọc "Phạm vi mốc" của danh sách ticket, khớp số ở báo cáo.
+     *
+     * @return list<int>
+     */
+    public static function openBugIds(Project $project, Milestone $milestone): array
+    {
+        $cases = TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->toBase()->get(['module_id', 'platform']);
+
+        return array_values(self::scopedBugs($project, self::scope($milestone, $cases))->modelKeys());
+    }
+
+    /**
+     * Bug không ghi module hay nền tảng vẫn tính: thiếu dữ liệu không phải là an toàn.
      *
      * @param  array<string, array{module_id: int, platform: string}>  $scope
-     * @return array{total: int, severity: array<string, int>, unrated: int, items: list<array<string, mixed>>}
+     * @return EloquentCollection<int, WorkItem>
      */
-    private static function bugs(Project $project, array $scope): array
+    private static function scopedBugs(Project $project, array $scope): EloquentCollection
     {
         $inScope = array_flip(array_column($scope, 'module_id'));
-        $bugs = WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)->open()
+
+        return WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)->open()
             ->with(['bug.testCase', 'module'])->orderByDesc('number')->get()
             ->filter(function (WorkItem $b) use ($scope, $inScope): bool {
                 $module = $b->module_id ?? $b->bug?->testCase?->module_id;
@@ -139,6 +153,17 @@ class ReleaseReport
 
                 return $module === null || ($platform === null ? isset($inScope[$module]) : isset($scope["{$module}|{$platform}"]));
             });
+    }
+
+    /**
+     * Bug đang mở trong phạm vi. Bug không ghi module hay nền tảng vẫn tính: thiếu dữ liệu không phải là an toàn.
+     *
+     * @param  array<string, array{module_id: int, platform: string}>  $scope
+     * @return array{total: int, severity: array<string, int>, unrated: int, items: list<array<string, mixed>>}
+     */
+    private static function bugs(Project $project, array $scope): array
+    {
+        $bugs = self::scopedBugs($project, $scope);
         $order = ['critical' => 0, 'major' => 1, 'minor' => 2, 'trivial' => 3];
         $severity = fn (WorkItem $b): ?string => $b->bug?->severity?->value;
 

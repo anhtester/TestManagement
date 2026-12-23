@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { PlatformLabel } from '@/components/asset-pills';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
+import SecretWarning from '@/components/tickets/secret-warning';
 import { CriterionPill, RECOMMENDATION } from '@/components/plans/pills';
 import { OutcomeLegend, ResultBar, SeverityDot } from '@/components/runs/pills';
 import { TicketStatusPill } from '@/components/tickets/pills';
@@ -89,6 +90,17 @@ function WaiveDialog({
     const t = useT();
     const [note, setNote] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const waive = (accept = false) =>
+        router.post(
+            url,
+            {
+                id: criterion.id,
+                action: 'waive',
+                note,
+                ...(accept ? { accept_secret: true } : {}),
+            },
+            { preserveScroll: true, onSuccess: onClose, onError: setErrors },
+        );
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -112,7 +124,12 @@ function WaiveDialog({
                         aria-invalid={errors.note ? true : undefined}
                         onChange={(e) => setNote(e.target.value)}
                     />
-                    <InputError message={errors.note ?? errors.secret} />
+                    <InputError message={errors.note} />
+                    <SecretWarning
+                        message={errors.secret}
+                        disabled={false}
+                        onAccept={() => waive(true)}
+                    />
                 </div>
                 <DialogFooter className="gap-2">
                     <Button variant="neutral" onClick={onClose}>
@@ -121,17 +138,7 @@ function WaiveDialog({
                     <Button
                         variant="success"
                         data-test="confirm-waive"
-                        onClick={() =>
-                            router.post(
-                                url,
-                                { id: criterion.id, action: 'waive', note },
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: onClose,
-                                    onError: setErrors,
-                                },
-                            )
-                        }
+                        onClick={() => waive()}
                     >
                         {t('plans.waive_confirm')}
                     </Button>
@@ -550,7 +557,7 @@ export default function ReleaseReport({
                         {report.bugs.total > report.bugs.items.length && (
                             <NumberLink
                                 className="text-[var(--muted)]"
-                                href={`${root}/tickets/list?type=bug&state=open`}
+                                href={`${root}/tickets/list?type=bug&state=open&release=${slug}`}
                             >
                                 {t('reports.bugs_more', {
                                     count: n(

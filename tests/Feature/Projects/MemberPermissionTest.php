@@ -86,7 +86,8 @@ class MemberPermissionTest extends TestCase
 
         $admin = $this->admin();
         $this->actingAs($admin)->delete("/projects/CRM/members/{$pm2->id}")->assertRedirect();
-        $this->actingAs($admin)->delete("/projects/CRM/members/{$pm->id}")->assertStatus(422); // PM cuối cùng
+        $this->actingAs($admin)->delete("/projects/CRM/members/{$pm->id}")->assertSessionHas('inertia.flash_data.toast.type', 'error'); // PM cuối cùng
+        $this->assertTrue($pm->fresh()->isMemberOf($project));
     }
 
     public function test_removed_member_loses_access_and_overrides()

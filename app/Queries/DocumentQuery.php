@@ -35,7 +35,7 @@ class DocumentQuery extends AssetQuery
 
         if ($words !== []) {
             // nội dung dài: để CSDL tìm, chỉ lấy id về
-            $inText = $query->where('content', 'like', '%'.addcslashes(trim($filters['q']), '%_\\').'%')->pluck('id')->flip();
+            $inText = $query->whereRaw("content like ? escape '!'", [Search::like(trim($filters['q']))])->pluck('id')->flip();
             [$named, $rest] = $rows->partition(fn ($row) => Search::matches($words, $row->path, $row->title));
             $rows = $named->concat($rest->filter(fn ($row) => $inText->has($row->id)))->values();
         }

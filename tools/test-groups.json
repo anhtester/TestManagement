@@ -11,7 +11,7 @@
     },
     "quyen": {
       "about": "Vai trò, thành viên, quyền vào dự án, quản lý người dùng",
-      "tests": ["RolePermissionTest", "MemberPermissionTest", "ProjectAccessTest", "UserManagementTest"],
+      "tests": ["RolePermissionTest", "MemberPermissionTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
       "paths": ["app/Policies/", "app/Http/Controllers/Admin/", "app/Http/Middleware/", "app/Enums/ProjectRole.php"]
     },
     "nhap-xuat": {
@@ -21,27 +21,27 @@
     },
     "requirement": {
       "about": "Requirement, AMB, RISK, change request",
-      "tests": ["RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest"],
+      "tests": ["RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest", "BugSweepTest"],
       "paths": ["app/Changes/", "app/Queries/", "resources/js/pages/projects/requirements.tsx", "resources/js/pages/projects/notes.tsx", "resources/js/pages/projects/change-requests/"]
     },
     "test-case": {
       "about": "Test case: soạn, sửa hàng loạt, nhân bản, duyệt",
-      "tests": ["TestCaseEditTest", "TestCaseBulkTest", "BulkEditTest", "DuplicateTest", "ReviewTriageTest", "AssetViewTest"],
+      "tests": ["TestCaseEditTest", "TestCaseBulkTest", "BulkEditTest", "DuplicateTest", "ReviewTriageTest", "AssetViewTest", "BugSweepTest"],
       "paths": ["resources/js/pages/projects/test-cases.tsx", "resources/js/components/assets/", "resources/js/components/asset-browser.tsx"]
     },
     "ticket": {
       "about": "Ticket, Kanban, comment, đính kèm",
-      "tests": ["TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest"],
+      "tests": ["TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest"],
       "paths": ["app/WorkItems/", "resources/js/pages/projects/tickets/", "resources/js/components/tickets/"]
     },
     "chay-test": {
       "about": "Lần chạy, chấm kết quả, evidence, bộ test, chọn test",
-      "tests": ["RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest"],
+      "tests": ["RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest"],
       "paths": ["app/TestRuns/", "resources/js/pages/projects/runs/"]
     },
     "ke-hoach": {
       "about": "Mốc release, bộ test, checklist, báo cáo",
-      "tests": ["PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest"],
+      "tests": ["PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest", "BugSweepTest"],
       "paths": ["app/Planning/", "app/Reports/", "resources/js/pages/projects/plans/", "resources/js/pages/projects/reports/"]
     },
     "automation": {
@@ -56,7 +56,7 @@
     },
     "thong-bao": {
       "about": "Thông báo trong app, email, Telegram, Slack",
-      "tests": ["NotificationPageTest", "NotificationSettingsTest", "NotificationChannelsTest", "FailureLogTest"],
+      "tests": ["NotificationPageTest", "NotificationSettingsTest", "NotificationChannelsTest", "FailureLogTest", "BugSweepTest"],
       "paths": ["app/Notify/", "app/Notifications/", "resources/js/pages/notifications.tsx"]
     },
     "quan-tri": {

@@ -11,6 +11,7 @@ import {
     UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
 import FilterBar from '@/components/filter-bar';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -40,6 +41,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useInitials } from '@/hooks/use-initials';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
+import { useSearchBox } from '@/hooks/use-search-box';
 
 type UserRow = {
     id: number;
@@ -291,9 +293,21 @@ export default function AdminUsers({
     const t = useT();
     const locale = useLocale();
     const getInitials = useInitials();
-    const [q, setQ] = useState(filters.q);
+    const visit = (q: string) =>
+        router.get('/admin/users', q === '' ? {} : { q }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    const search = useSearchBox(filters.q, visit);
+    const q = search.q;
     const post = (url: string) =>
         router.post(url, {}, { preserveScroll: true });
+    // cấp, gỡ quyền Admin và khoá tài khoản tác động ngay: hỏi lại trước
+    const [confirming, setConfirming] = useState<{
+        action: 'make_admin' | 'remove_admin' | 'disable';
+        user: (typeof users)[number];
+    } | null>(null);
 
     return (
         <>
@@ -322,13 +336,11 @@ export default function AdminUsers({
                             id: 'user-q',
                             value: q,
                             placeholder: t('common.search_people'),
-                            onChange: setQ,
-                            onSubmit: () =>
-                                router.get(
-                                    '/admin/users',
-                                    { q },
-                                    { preserveState: true, replace: true },
-                                ),
+                            onChange: search.type,
+                            onSubmit: () => {
+                                search.send(q);
+                                visit(q);
+                            },
                         }}
                     />
                     <div className="table-wrap">
@@ -467,9 +479,12 @@ export default function AdminUsers({
                                                         )}
                                                         <DropdownMenuItem
                                                             onSelect={() =>
-                                                                post(
-                                                                    `/admin/users/${u.id}/toggle-admin`,
-                                                                )
+                                                                setConfirming({
+                                                                    action: u.is_admin
+                                                                        ? 'remove_admin'
+                                                                        : 'make_admin',
+                                                                    user: u,
+                                                                })
                                                             }
                                                         >
                                                             {u.is_admin ? (
@@ -491,9 +506,17 @@ export default function AdminUsers({
                                                                     : 'destructive'
                                                             }
                                                             onSelect={() =>
-                                                                post(
-                                                                    `/admin/users/${u.id}/toggle-disabled`,
-                                                                )
+                                                                u.status ===
+                                                                'disabled'
+                                                                    ? post(
+                                                                          `/admin/users/${u.id}/toggle-disabled`,
+                                                                      )
+                                                                    : setConfirming(
+                                                                          {
+                                                                              action: 'disable',
+                                                                              user: u,
+                                                                          },
+                                                                      )
                                                             }
                                                         >
                                                             {u.status ===
@@ -515,11 +538,41 @@ export default function AdminUsers({
                                         </td>
                                     </tr>
                                 ))}
+                                {users.length === 0 && (
+                                    <tr>
+                                        <td colSpan={4}>
+                                            <div className="empty">
+                                                {t('common.no_results')}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )}
                             </tbody>
                         </table>
                     </div>
                 </section>
             </div>
+            {confirming && (
+                <ConfirmDialog
+                    title={t(`admin.users.${confirming.action}`)}
+                    description={t(`admin.users.${confirming.action}_confirm`, {
+                        email: confirming.user.email,
+                    })}
+                    confirm={t(`admin.users.${confirming.action}`)}
+                    variant={
+                        confirming.action === 'make_admin'
+                            ? 'success'
+                            : 'destructive'
+                    }
+                    onClose={() => setConfirming(null)}
+                    onConfirm={() => {
+                        post(
+                            `/admin/users/${confirming.user.id}/toggle-${confirming.action === 'disable' ? 'disabled' : 'admin'}`,
+                        );
+                        setConfirming(null);
+                    }}
+                />
+            )}
         </>
     );
 }

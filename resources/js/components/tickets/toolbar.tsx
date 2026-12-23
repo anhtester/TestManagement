@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FileInput, Plus, UserRound } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import ExportMenu from '@/components/export-menu';
 import FilterBar from '@/components/filter-bar';
@@ -19,10 +19,9 @@ import type { ProjectAbilities } from '@/types/project';
 import { SEVERITIES } from '@/types/run';
 import { PRIORITIES, TICKET_TYPES } from '@/types/ticket';
 import type { TicketContext } from '@/types/ticket';
+import { useSearchBox } from '@/hooks/use-search-box';
 
 /** Chờ người dùng ngừng gõ rồi mới tìm */
-const TYPING_MS = 350;
-
 /** 12 tháng gần đây, mới trước: 2026-12, 2026-11… */
 const recentMonths = (count: number) => {
     const now = new Date();
@@ -68,7 +67,6 @@ export default function TicketToolbar({
     const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const { filters } = context;
     const bugFiles = useRef<HTMLInputElement>(null);
-    const [q, setQ] = useState(filters.q);
     const keys = [
         'type',
         ...(showStatus ? ['status'] : []),
@@ -78,6 +76,7 @@ export default function TicketToolbar({
         'label',
         'module',
         'milestone',
+        'release',
         'state',
         'severity',
         'confirm',
@@ -97,33 +96,22 @@ export default function TicketToolbar({
         ]),
     ].map((value) => ({ value, label: value.split('-').reverse().join('/') }));
     const active = keys.filter((k) => filters[k] !== '').length;
-    const query = (next: Record<string, string>) =>
-        Object.fromEntries(
-            Object.entries({ ...filters, q, ...next }).filter(
-                ([, v]) => v !== '',
-            ),
-        );
-    const apply = (next: Record<string, string>) =>
-        router.get(currentUrl, query(next), {
+    const only = (values: Record<string, string>) =>
+        Object.fromEntries(Object.entries(values).filter(([, v]) => v !== ''));
+    const visit = (next: Record<string, string>) =>
+        router.get(currentUrl, only({ ...filters, ...next }), {
             preserveState: true,
             preserveScroll: true,
             replace: true,
         });
-
-    // tìm sau khi ngừng gõ; bản mới nhất của apply luôn mang đủ bộ lọc hiện tại
-    const latest = useRef(apply);
-    useEffect(() => {
-        latest.current = apply;
-    });
-    useEffect(() => {
-        if (q === filters.q) {
-            return;
-        }
-
-        const timer = setTimeout(() => latest.current({ q }), TYPING_MS);
-
-        return () => clearTimeout(timer);
-    }, [q, filters.q]);
+    const search = useSearchBox(filters.q, (q) => visit({ q }));
+    const q = search.q;
+    const query = (next: Record<string, string>) =>
+        only({ ...filters, q, ...next });
+    const apply = (next: Record<string, string>) => {
+        search.send(next.q ?? q);
+        visit({ q, ...next });
+    };
 
     const kept = new URLSearchParams(query({ status: '' })).toString();
     const mine = filters.assignee === 'me';
@@ -210,14 +198,13 @@ export default function TicketToolbar({
                     id: 'ticket-q',
                     value: q,
                     placeholder: t('tickets.search'),
-                    onChange: setQ,
+                    onChange: search.type,
                     onSubmit: () => apply({ q }),
                 }}
                 active={active}
                 onClear={
                     active > 0 || q !== ''
                         ? () => {
-                              setQ('');
                               apply({
                                   q: '',
                                   ...Object.fromEntries(
@@ -348,6 +335,18 @@ export default function TicketToolbar({
                             })),
                         ]}
                         onChange={(milestone) => apply({ milestone })}
+                    />
+                )}
+                {filters.release !== '' && (
+                    <FilterSelect
+                        id="f-release"
+                        label={t('tickets.release_scope')}
+                        value={filters.release}
+                        options={context.milestones.map((m) => ({
+                            value: m.slug,
+                            label: m.name,
+                        }))}
+                        onChange={(release) => apply({ release })}
                     />
                 )}
                 {shows('state') && (

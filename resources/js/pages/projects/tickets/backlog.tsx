@@ -9,6 +9,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import SecretWarning from '@/components/tickets/secret-warning';
 import {
     LabelPill,
     PersonLabel,
@@ -87,21 +88,26 @@ function QuickCreate({
     const errors = form.errors as Record<string, string | undefined>;
     const id = `quick-${epic?.number ?? 'none'}`;
 
+    const create = (accept = false) => {
+        form.transform((data) => ({
+            ...data,
+            parent_id: epic?.id ?? null,
+            stay: true,
+            ...(accept ? { accept_secret: true } : {}),
+        }));
+        form.post(`/projects/${project}/tickets`, {
+            preserveScroll: true,
+            onSuccess: () => form.reset('title'),
+        });
+    };
+
     return (
         <form
             noValidate
             className="grid gap-2 p-3"
             onSubmit={(e) => {
                 e.preventDefault();
-                form.transform((data) => ({
-                    ...data,
-                    parent_id: epic?.id ?? null,
-                    stay: true,
-                }));
-                form.post(`/projects/${project}/tickets`, {
-                    preserveScroll: true,
-                    onSuccess: () => form.reset('title'),
-                });
+                create();
             }}
         >
             <div className="flex flex-wrap gap-2">
@@ -137,7 +143,12 @@ function QuickCreate({
                     {t('tickets.add')}
                 </Button>
             </div>
-            <InputError message={errors.title ?? errors.secret} />
+            <InputError message={errors.title} />
+            <SecretWarning
+                message={errors.secret}
+                disabled={form.processing}
+                onAccept={() => create(true)}
+            />
         </form>
     );
 }
@@ -169,18 +180,11 @@ export default function TicketBacklog({
     const types = context.creatable.filter(
         (type) => type !== 'epic' && type !== 'subtask',
     );
-    // Subtask nằm cùng nhóm với ticket cha của nó
-    const epicOf = (card: Card): number | null =>
-        card.parent === null
-            ? null
-            : card.parent.type === 'epic'
-              ? card.parent.id
-              : (cards.find((c) => c.id === card.parent?.id)?.parent?.id ??
-                null);
     const groups = [...context.epics, null]
         .map((epic) => ({
             epic,
-            rows: view.order.filter((c) => epicOf(c) === (epic?.id ?? null)),
+            // Subtask nằm cùng nhóm với ticket cha của nó, kể cả khi ticket cha không có trong danh sách
+            rows: view.order.filter((c) => c.epic === (epic?.id ?? null)),
         }))
         // Epic trống vẫn hiện để tạo ticket vào đó, trừ khi đang lọc
         .filter(

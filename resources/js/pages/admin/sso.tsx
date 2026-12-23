@@ -39,22 +39,20 @@ const LINKS: Record<SsoProvider, string> = {
     github: 'https://github.com/settings/developers',
 };
 
+function values({ providers, domains }: Props) {
+    const of = (p: SsoProvider) => ({
+        on: providers[p].on,
+        client_id: providers[p].client_id ?? '',
+        secret: '',
+    });
+
+    return { google: of('google'), github: of('github'), domains };
+}
+
 /** Quản trị → Đăng nhập Google / GitHub: bật / tắt riêng từng nhà cung cấp, nhập khoá OAuth */
 export default function SsoSettings({ providers, domains }: Props) {
     const t = useT();
-    const form = useForm({
-        google: {
-            on: providers.google.on,
-            client_id: providers.google.client_id ?? '',
-            secret: '',
-        },
-        github: {
-            on: providers.github.on,
-            client_id: providers.github.client_id ?? '',
-            secret: '',
-        },
-        domains,
-    });
+    const form = useForm(values({ providers, domains }));
     const [forget, setForget] = useState<SsoProvider | null>(null);
     const errors = form.errors as Record<string, string | undefined>;
     const set = (
@@ -257,7 +255,15 @@ export default function SsoSettings({ providers, domains }: Props) {
                     onConfirm={() =>
                         router.delete(`${URL}/${forget}`, {
                             preserveScroll: true,
-                            onSuccess: () => setForget(null),
+                            // form theo dữ liệu mới, không lưu lại khoá vừa xoá
+                            onSuccess: (page) => {
+                                const next = values(
+                                    page.props as unknown as Props,
+                                );
+                                form.setDefaults(next);
+                                form.setData(next);
+                                setForget(null);
+                            },
                         })
                     }
                 />

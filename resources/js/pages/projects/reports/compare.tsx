@@ -87,7 +87,14 @@ export default function ComparePage({
     const locale = useLocale();
     const root = `/projects/${project.code}`;
     const url = `${root}/reports/compare`;
-    const [only, setOnly] = useState<Change | ''>('');
+    const [picked, setOnly] = useState<Change | ''>('');
+    // đổi cặp lần chạy mà loại đang chọn không còn mục nào (chip biến mất) thì về Tất cả
+    const only =
+        picked !== '' &&
+        (counts?.[picked] ?? 0) > 0 &&
+        (show === 'all' || picked !== 'same')
+            ? picked
+            : '';
     const go = (next: Record<string, string>) =>
         router.get(
             url,

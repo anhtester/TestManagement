@@ -196,7 +196,9 @@ class MilestoneController extends PlanController
         $m->forceFill([
             'decision' => $decision, 'decision_note' => $decision === null ? null : $data['note'], 'decided_by' => $decision === null ? null : $request->user()->id,
             'decided_at' => $decision === null ? null : now(), 'decision_snapshot' => $decision === null ? null : self::summary(ReleaseReport::build($project, $m)),
-            'updated_by' => $request->user()->id, ...(($data['finish'] ?? false) ? ['status' => 'done'] : []),
+            'updated_by' => $request->user()->id,
+            // ô kết thúc mốc: tick là Xong, bỏ tick ở mốc đã xong là mở lại
+            ...(($data['finish'] ?? false) ? ['status' => 'done'] : (array_key_exists('finish', $data) && $m->status === 'done' ? ['status' => 'active'] : [])),
         ])->save();
         $this->toast('plans.toast.saved', ['name' => $m->name]);
 

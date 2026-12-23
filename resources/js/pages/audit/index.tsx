@@ -8,7 +8,6 @@ import {
     Tablet,
     Terminal,
 } from 'lucide-react';
-import { useState } from 'react';
 import AuditEvent, {
     AuditGroup,
     eventName,
@@ -32,6 +31,7 @@ import type { AuditChanges } from '@/lib/audit';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import { useSearchBox } from '@/hooks/use-search-box';
 
 type LogRow = {
     id: number;
@@ -314,14 +314,19 @@ export default function AuditIndex({
 }) {
     const t = useT();
     const locale = useLocale();
-    const [q, setQ] = useState(filters.q);
     const url = project ? `/projects/${project.code}/audit` : '/admin/audit';
-    const apply = (next: Partial<Filters>) =>
-        router.get(url, toQuery({ ...filters, q, ...next }), {
+    const visit = (next: Partial<Filters>) =>
+        router.get(url, toQuery({ ...filters, ...next }), {
             preserveState: true,
             preserveScroll: true,
             replace: true,
         });
+    const search = useSearchBox(filters.q, (q) => visit({ q }));
+    const q = search.q;
+    const apply = (next: Partial<Filters>) => {
+        search.send(next.q ?? q);
+        visit({ q, ...next });
+    };
 
     const filtered = Object.values(filters).some((v) => v !== '');
     // chọn nhóm thì chỉ còn thao tác của nhóm đó
@@ -415,9 +420,8 @@ export default function AuditIndex({
                     id: 'audit-q',
                     value: q,
                     placeholder: t('audit.search_placeholder'),
-                    onChange: setQ,
+                    onChange: search.type,
                     onSubmit: () => apply({ q }),
-                    onBlur: () => q !== filters.q && apply({ q }),
                 }}
                 active={
                     [
@@ -431,7 +435,6 @@ export default function AuditIndex({
                 onClear={
                     filtered
                         ? () => {
-                              setQ('');
                               apply(NO_FILTERS);
                           }
                         : undefined
@@ -442,7 +445,7 @@ export default function AuditIndex({
                         <Button asChild>
                             {/* tải file: đi thẳng tới server, không qua Inertia */}
                             <a
-                                href={`${url}/export?${new URLSearchParams(toQuery(filters))}`}
+                                href={`${url}/export?${new URLSearchParams(toQuery({ ...filters, q }))}`}
                                 data-test="audit-export"
                             >
                                 <Download />

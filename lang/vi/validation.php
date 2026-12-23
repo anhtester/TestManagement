@@ -278,6 +278,8 @@ return [
     ],
 
     'attributes' => [
+        'criteria.*.threshold' => 'ngưỡng',
+        'criteria.*.text' => 'tiêu chí riêng',
         'google.client_id' => 'Client ID',
         'github.client_id' => 'Client ID',
         'domains' => 'tên miền được tự tạo tài khoản',
