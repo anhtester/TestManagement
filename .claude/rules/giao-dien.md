@@ -68,6 +68,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Con số trong báo cáo bấm được và khớp danh sách** (người dùng yêu cầu 23-12-2026): số nào cũng mở đúng danh sách tạo ra nó (`components/number-link.tsx`, `lib/list-url.ts`), số dòng của danh sách bằng đúng con số; danh sách chưa lọc được thì thêm bộ lọc (kèm ô chọn trên màn hình), dùng chung lớp đếm ở server. Số mới thì thêm vào `ReportNumbersTest`. Số gộp nhiều dự án (trang Tổng quan) dùng `components/split-link.tsx`: bấm ra menu chọn dự án rồi mới mở danh sách; dữ liệu đếm ở `App\Queries\OverviewQuery`. Tỉ lệ Pass ở mọi trang = Pass / (Pass + Fail + Blocked); phần trăm làm tròn xuống (`lib/percent.ts`).
 - **Menu của dự án nằm dọc trong sidebar**, dưới mục "Dự án" (`components/nav-project.tsx`; người dùng chốt 22-12-2026, bỏ hàng tab ngang vì phải cuộn mới thấy hết). Tiêu đề trang là tên mục, dòng dưới là tên dự án. Thu gọn sidebar thì chỉ còn icon kèm tooltip.
 - **Loại ticket luôn có nhãn màu kèm chữ** (`TypePill`): Bug đỏ, Epic tím, User Story xanh ngọc, Task xanh dương, Subtask chàm (người dùng yêu cầu 22-12-2026).
+- **Thẻ số liệu tối đa 4 thẻ một hàng** (người dùng yêu cầu 23-12-2026), thẻ thừa xuống hàng dưới; `.stats` tự lo, không đặt số cột riêng.
 - **Thẻ cùng hàng phải thẳng nhau** (người dùng yêu cầu 22-12-2026): dòng phụ, cụm số nằm sát đáy thẻ (`margin-top: auto`), để nhãn dài xuống dòng không đẩy lệch thẻ bên cạnh.
 - Bố cục hai ngăn cho danh sách / chi tiết; bàn phím là chính (Ctrl+K, phím P / F / B / S khi chạy test); mật độ chỉnh được.
 

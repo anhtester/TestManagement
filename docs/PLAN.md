@@ -480,6 +480,7 @@ Người dùng chốt 22-12-2026. Hướng dẫn cài đặt: [AI-CHAT.md](AI-CH
 - Trang **Chat AI** của dự án ra lệnh cho Claude Code làm trên repo skills. Tin đầu mở **issue** `@claude`, tin sau thành comment; workflow `claude.yml` (claude-code-action `@v1`) trong repo skills chạy agent, đẩy nhánh `claude/…`, rồi `tm sync push` đưa kết quả về hệ thống. Merge PR thì `tm-sync.yml` đẩy lại `docs/` của nhánh chính.
 - **Agent không chạy trên server, server không giữ khoá AI**: khoá nằm ở GitHub Secrets. Server chỉ giữ fine-grained token GitHub của dự án (Issues: đọc / ghi), mã hoá bằng `APP_KEY`, bảng riêng `ai_chat_settings` để token không lọt vào activity log của project.
 - Trả lời về bằng cách trình duyệt hỏi định kỳ, server đọc comment qua REST của GitHub (không cần webhook hay websocket, chạy được trên shared hosting). Trạng thái tính từ comment theo dõi của agent: chờ nhận, đang làm, đã trả lời, lỗi, chưa thấy trả lời.
+- **Tự báo khi agent xong** (người dùng giao 23-12-2026): việc nền `chat:poll` mỗi phút chỉ hỏi GitHub về hội thoại đang chờ (`ai_chats.waiting_since`), xong / lỗi / quá 90 phút thì báo một lần cho những người đã gửi lệnh, qua mọi kênh thông báo.
 - **Ngoại lệ có chủ đích** của quy tắc "không nhận prompt tự do từ web" (mục 9): lệnh tự do chỉ đi tới GitHub, không tới runner trên máy tester. Bù lại: quyền riêng `ai.chat`, audit log ghi nội dung lệnh, chặn bí mật trước khi gửi, kết quả vào hệ thống thành lô hoàn tác được và nội dung vào repo qua PR.
 
 ### 6.6. Việc cần làm ở repo skills

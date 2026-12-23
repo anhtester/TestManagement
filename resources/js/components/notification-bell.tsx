@@ -23,7 +23,10 @@ export type Notice = {
         | 'run_assigned'
         | 'job_done'
         | 'job_failed'
-        | 'automation_failed';
+        | 'automation_failed'
+        | 'chat_done'
+        | 'chat_failed'
+        | 'chat_no_reply';
     /** số test case được giao */
     count?: number;
     /** null: do hệ thống báo, không có người làm */

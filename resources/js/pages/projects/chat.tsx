@@ -169,7 +169,10 @@ function useThread(base: string, initial: Thread | null) {
                 setBusy(true);
 
                 try {
-                    const res = await fetch(`${base}/${id}/feed`, {
+                    // tab đang hiện thì thông báo của hội thoại thành đã đọc
+                    const seen =
+                        document.visibilityState === 'visible' ? '?seen=1' : '';
+                    const res = await fetch(`${base}/${id}/feed${seen}`, {
                         headers: { Accept: 'application/json' },
                         signal: abort.signal,
                     });

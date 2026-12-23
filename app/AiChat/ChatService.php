@@ -8,9 +8,11 @@ use App\Models\AiChatMessage;
 use App\Models\AiChatSetting;
 use App\Models\Project;
 use App\Models\User;
+use App\Notifications\ChatFinishedNotification;
 use App\Support\FailureLog;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +35,9 @@ class ChatService
 
     /** Gửi rồi mà quá chừng này phút chưa thấy agent trả lời thì nhắc kiểm tra workflow */
     public const NO_REPLY_MINUTES = 3;
+
+    /** Im lặng quá chừng này phút thì thôi chờ và báo người gửi. Dài hơn timeout-minutes (60) của workflow mẫu */
+    public const GIVE_UP_MINUTES = 90;
 
     public const MAX_PROMPT = 20000;
 
@@ -130,7 +135,7 @@ class ChatService
         return DB::transaction(function () use ($project, $user, $setting, $issue, $title, $prompt): AiChat {
             $chat = AiChat::query()->create([
                 'project_id' => $project->id, 'user_id' => $user->id, 'title' => $title, 'repo' => $setting->repo,
-                'issue_number' => (int) $issue['number'], 'last_message_at' => now(), 'synced_at' => now(),
+                'issue_number' => (int) $issue['number'], 'last_message_at' => now(), 'waiting_since' => now(), 'synced_at' => now(),
             ]);
             $chat->messages()->create([
                 'github_id' => null, 'user_id' => $user->id, 'author' => (string) ($issue['user']['login'] ?? $setting->github_login ?? ''),
@@ -153,11 +158,13 @@ class ChatService
         $comment = $this->call(fn () => $this->client($setting->token)->comment($chat->repo, $chat->issue_number, $this->compose($prompt, $chat->project, $user, $setting)), $chat, $user);
 
         return DB::transaction(function () use ($chat, $user, $comment, $prompt): AiChatMessage {
-            $message = $chat->messages()->create([
-                'github_id' => (int) $comment['id'], 'user_id' => $user->id, 'author' => (string) ($comment['user']['login'] ?? ''),
+            $locked = AiChat::query()->lockForUpdate()->findOrFail($chat->id);
+            // việc nền có thể đã đọc comment này về trước khi ghi xong ở đây
+            $message = $chat->messages()->updateOrCreate(['github_id' => (int) $comment['id']], [
+                'user_id' => $user->id, 'author' => (string) ($comment['user']['login'] ?? ''), 'is_bot' => false,
                 'body' => $prompt, 'posted_at' => now(),
             ]);
-            $chat->update(['last_message_at' => now()]);
+            $chat->update(['last_message_at' => now(), 'waiting_since' => $locked->waiting_since ?? now()]);
             $this->log($chat, $user, 'chat_message_sent', ['issue' => $chat->issue_number, 'prompt' => $this->excerpt($prompt)]);
 
             return $message;
@@ -172,12 +179,13 @@ class ChatService
 
             return [];
         }, $chat, $user);
-        $chat->update(['state' => 'closed']);
+        $chat->update(['state' => 'closed', 'waiting_since' => null]);
         $this->log($chat, $user, 'chat_closed', ['issue' => $chat->issue_number]);
     }
 
     /**
-     * Đọc trạng thái issue và comment mới về bản sao. Lỗi GitHub không làm hỏng trang: trả về lý do để hiện cảnh báo.
+     * Đọc trạng thái issue và comment mới về bản sao, agent xong thì báo người gửi. Lỗi GitHub không làm hỏng trang: trả về
+     * lý do để hiện cảnh báo. Trang đang mở và việc nền cùng gọi vào đây, nên mỗi lúc một hội thoại chỉ một nơi đọc.
      *
      * @return string|null đuôi khoá ai_chat.error.* khi không đọc được
      */
@@ -187,6 +195,25 @@ class ChatService
             return null;
         }
 
+        $lock = Cache::lock("ai-chat:sync:{$chat->id}", 120);
+
+        if (! $lock->get()) {
+            return null;
+        }
+
+        try {
+            $error = $this->read($chat);
+            $this->settle($chat, $error);
+
+            return $error;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @return string|null đuôi khoá ai_chat.error.* khi không đọc được */
+    private function read(AiChat $chat): ?string
+    {
         $setting = AiChatSetting::query()->where('project_id', $chat->project_id)->first();
 
         if ($setting === null) {
@@ -241,6 +268,52 @@ class ChatService
         return null;
     }
 
+    /** Hội thoại đang chờ mà agent đã xong, báo lỗi hoặc im lặng quá lâu: thôi chờ và báo một lần cho những người đã gửi lệnh */
+    private function settle(AiChat $chat, ?string $error): void
+    {
+        $sent = DB::transaction(function () use ($chat): ?array {
+            // khoá dòng: người dùng gửi thêm lệnh đúng lúc này thì lệnh đó không bị coi là đã trả lời
+            $row = AiChat::query()->lockForUpdate()->find($chat->id);
+
+            if ($row === null || $row->waiting_since === null) {
+                return null;
+            }
+
+            $messages = $row->messages()->with('user')->get();
+            $outcome = self::outcome($messages);
+
+            if ($outcome === null && $row->state !== 'closed') {
+                $last = $messages->map(fn (AiChatMessage $m) => $m->edited_at ?? $m->posted_at)->push($row->waiting_since)->max();
+
+                if ($last->gt(now()->subMinutes(self::GIVE_UP_MINUTES))) {
+                    return null;
+                }
+
+                $outcome = 'no_reply';
+            }
+
+            $since = $row->waiting_since;
+            $row->update(['waiting_since' => null]);
+            $users = $messages->filter(fn (AiChatMessage $m) => $m->user !== null && $m->posted_at->gte($since))->pluck('user')->unique('id')->values();
+
+            // issue bị đóng khi chưa có trả lời: người đóng đã biết, không báo
+            return $outcome === null ? null : [$outcome, $users];
+        });
+
+        if ($sent === null) {
+            return;
+        }
+
+        [$outcome, $users] = $sent;
+        $chat->refresh();
+
+        if ($outcome === 'no_reply') {
+            FailureLog::record('ai_chat', 'chat_failed', ['reason' => $error ?? 'no_reply'], $chat);
+        }
+
+        ChatFinishedNotification::send($chat, $users, $outcome);
+    }
+
     /**
      * Comment của agent có HTML GitHub dùng để trang trí (icon xoay `<img>`, `<details>` thu gọn, `<br>`). Trang
      * không hiện HTML thô, nên đổi về Markdown: bỏ ảnh, tiêu đề `<summary>` thành chữ đậm, bỏ thẻ bọc.
@@ -269,15 +342,11 @@ class ChatService
             return 'closed';
         }
 
-        $ask = $messages->reject(fn (AiChatMessage $m) => $m->is_bot)->last();
-        $reply = $messages->filter(fn (AiChatMessage $m) => $m->is_bot)->last();
+        $ask = self::ask($messages);
+        $reply = self::reply($messages);
 
-        if ($reply && (! $ask || $reply->posted_at->gte($ask->posted_at))) {
-            return match (true) {
-                (bool) preg_match('/\bis working\b|working…|working\.\.\./i', $reply->body) => 'working',
-                (bool) preg_match('/encountered an error|\bfailed\b/i', $reply->body) => 'failed',
-                default => 'done',
-            };
+        if ($reply !== null) {
+            return self::outcome($messages) ?? 'working';
         }
 
         if ($ask === null) {
@@ -285,6 +354,50 @@ class ChatService
         }
 
         return $ask->posted_at->lt(now()->subMinutes(self::NO_REPLY_MINUTES)) ? 'no_reply' : 'queued';
+    }
+
+    /**
+     * Kết quả của lệnh gần nhất, null khi agent chưa trả lời hoặc còn đang làm.
+     *
+     * @param  Collection<int, AiChatMessage>  $messages
+     * @return 'done'|'failed'|null
+     */
+    private static function outcome(Collection $messages): ?string
+    {
+        $body = self::reply($messages)?->body;
+
+        return match (true) {
+            $body === null => null,
+            // dòng đầu do claude-code-action viết là chắc nhất: bài trả lời có thể nhắc "2 tests failed", "login is working"
+            (bool) preg_match('/^\W*Claude finished\b/iu', $body) => 'done',
+            (bool) preg_match('/^\W*Claude encountered an error\b/iu', $body) => 'failed',
+            (bool) preg_match('/\bis working\b|working…|working\.\.\./iu', $body) => null,
+            (bool) preg_match('/encountered an error|\bfailed\b/iu', $body) => 'failed',
+            default => 'done',
+        };
+    }
+
+    /**
+     * Lệnh gần nhất. Người khác viết thẳng trên GitHub mà không gọi agent thì không phải lệnh, không có gì để chờ.
+     *
+     * @param  Collection<int, AiChatMessage>  $messages
+     */
+    private static function ask(Collection $messages): ?AiChatMessage
+    {
+        return $messages->filter(fn (AiChatMessage $m) => ! $m->is_bot && ($m->user_id !== null || str_contains($m->body, self::TRIGGER)))->last();
+    }
+
+    /**
+     * Trả lời của agent cho lệnh gần nhất.
+     *
+     * @param  Collection<int, AiChatMessage>  $messages
+     */
+    private static function reply(Collection $messages): ?AiChatMessage
+    {
+        $ask = self::ask($messages);
+        $reply = $messages->filter(fn (AiChatMessage $m) => $m->is_bot)->last();
+
+        return $reply && (! $ask || $reply->posted_at->gte($ask->posted_at)) ? $reply : null;
     }
 
     /** Nội dung gửi lên GitHub: @claude, lời người dùng, rồi chân trang cho agent biết dự án, thư mục và người gửi */

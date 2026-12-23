@@ -9,6 +9,7 @@ use App\Models\AiChatMessage;
 use App\Models\AiChatSetting;
 use App\Models\Project;
 use App\Models\User;
+use App\Notify\NoticePresenter;
 use App\Support\GitHubRepo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +37,7 @@ class AiChatController extends Controller
         $this->authorize('viewChats', $project);
         $found = $this->find($project, $chat);
         $error = $this->chats->sync($found);
+        NoticePresenter::markSeen($request->user(), 'ai_chat_id', $found->id);
 
         return $this->page($request, $project, $found, $error);
     }
@@ -46,6 +48,11 @@ class AiChatController extends Controller
         $this->authorize('viewChats', $project);
         $found = $this->find($project, $chat);
         $error = $this->chats->sync($found);
+
+        // tab đang hiện trên màn hình thì coi như đã xem; tab mở mà bỏ đó thì chuông vẫn giữ số
+        if ($request->boolean('seen')) {
+            NoticePresenter::markSeen($request->user(), 'ai_chat_id', $found->id);
+        }
 
         return response()->json([...$this->thread($request->user(), $found->refresh()), 'error' => $error]);
     }

@@ -12,8 +12,16 @@ Give Claude Code work on the skills repo straight from the system: write or fix 
 | 2 | GitHub Actions | The `claude.yml` workflow runs Claude Code: it reads the repo, edits `docs/`, pushes a `claude/…` branch and answers with a comment |
 | 3 | GitHub Actions | With the `TM_URL` secret set, the workflow runs `tm sync push` on that branch: the result arrives in the system as one import batch |
 | 4 | System | The AI chat page reads new comments by itself; **Create PR** / **Open PR** take you to GitHub to review and merge |
+| 5 | System | When the agent is done, **the people who sent the command are told** on the bell and by email, Telegram, Slack; the page does not have to be open |
 
 Batches pushed by the agent show up under **Import** and can be undone as a whole like any other batch. The PR is where content is reviewed before it reaches the main branch; once merged, the `tm-sync.yml` workflow pushes the main branch's `docs/` again (content already there reports "unchanged").
+
+## Being told when the agent is done
+
+The `chat:poll` background task reads waiting chats every minute. Each command is reported once, as one of three kinds: finished, reported an error, or no answer after 90 minutes (the reason is in the **Activity log**).
+
+- Pick the channels in **Settings → Notifications**, row **AI chat replies**. Email, Telegram and Slack are sent only when an Admin has turned that channel on.
+- With **cron** on the server you are told around the clock. Without cron it only runs while someone has the system open: if you send commands from a phone and close the page, add cron (**Administration → Background tasks** shows how).
 
 ## Prepare the repo on GitHub
 

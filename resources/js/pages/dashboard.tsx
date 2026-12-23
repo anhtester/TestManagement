@@ -3,6 +3,7 @@ import {
     Bot,
     Bug,
     CalendarClock,
+    CircleDashed,
     CircleHelp,
     CircleX,
     FileText,
@@ -513,6 +514,7 @@ export default function Dashboard({
     const result = (kind: keyof RunStats) =>
         split((p) => p.cases?.[kind], 'test-cases', { result: kind });
     const passed = result('pass');
+    const untested = result('untested');
     const counted = sum(passed) + sum(result('fail')) + sum(result('blocked'));
     const ran = split(
         (p) => p.cases && p.cases.total - p.cases.untested,
@@ -658,15 +660,20 @@ export default function Dashboard({
                                     value={n(sum(cases))}
                                     label={t('dashboard.stat.test_cases')}
                                     parts={cases}
+                                />
+                                <Stat
+                                    icon={Bot}
+                                    tone="tone-purple"
+                                    value={n(sum(automated))}
+                                    label={t('dashboard.stat.automated')}
+                                    parts={automated}
                                 >
-                                    <SplitLink parts={automated}>
-                                        {t('dashboard.automated', {
-                                            percent: percent(
-                                                sum(automated),
-                                                sum(cases),
-                                            ),
-                                        })}
-                                    </SplitLink>
+                                    {t('dashboard.of_cases', {
+                                        percent: percent(
+                                            sum(automated),
+                                            sum(cases),
+                                        ),
+                                    })}
                                 </Stat>
                                 <Stat
                                     icon={Percent}
@@ -685,6 +692,20 @@ export default function Dashboard({
                                             total: n(sum(cases)),
                                         })}
                                     </SplitLink>
+                                </Stat>
+                                <Stat
+                                    icon={CircleDashed}
+                                    tone="tone-orange"
+                                    value={n(sum(untested))}
+                                    label={t('dashboard.stat.untested')}
+                                    parts={untested}
+                                >
+                                    {t('dashboard.of_cases', {
+                                        percent: percent(
+                                            sum(untested),
+                                            sum(cases),
+                                        ),
+                                    })}
                                 </Stat>
                                 <Stat
                                     icon={Play}

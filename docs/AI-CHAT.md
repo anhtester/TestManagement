@@ -12,8 +12,16 @@ Ra lệnh cho Claude Code làm trên repo skills ngay từ hệ thống: viết,
 | 2 | GitHub Actions | Workflow `claude.yml` chạy Claude Code: đọc repo, sửa `docs/`, đẩy nhánh `claude/…`, trả lời bằng comment |
 | 3 | GitHub Actions | Có secret `TM_URL` thì workflow chạy `tm sync push` trên nhánh đó: kết quả về hệ thống thành một lô nhập |
 | 4 | Hệ thống | Trang Chat AI tự đọc comment mới; nút **Tạo PR** / **Mở PR** dẫn sang GitHub để review và merge |
+| 5 | Hệ thống | Agent xong thì **báo người đã gửi lệnh** qua chuông và email, Telegram, Slack; không cần mở sẵn trang |
 
 Lô do agent đẩy về hiện ở **Nhập dữ liệu**, hoàn tác được cả lô như mọi lô khác. PR là chỗ duyệt nội dung trước khi vào nhánh chính; merge xong thì workflow `tm-sync.yml` đẩy lại `docs/` của nhánh chính (nội dung đã có thì báo "không đổi").
+
+## Báo khi agent xong
+
+Việc nền `chat:poll` mỗi phút đọc các hội thoại đang chờ. Mỗi lần gửi lệnh được báo một lần, thuộc một trong ba loại: đã làm xong, báo lỗi, quá 90 phút chưa trả lời (lý do ghi ở **Nhật ký hoạt động**).
+
+- Chọn kênh ở **Cài đặt → Thông báo**, dòng **Chat AI trả lời**. Email, Telegram, Slack chỉ gửi khi Admin đã bật kênh đó.
+- Máy chủ có **cron** thì báo cả ngày. Không có cron thì chỉ chạy khi có người đang mở hệ thống: ra lệnh từ điện thoại rồi tắt trang thì nên thêm cron (**Quản trị → Chạy nền** có hướng dẫn).
 
 ## Chuẩn bị repo trên GitHub
 

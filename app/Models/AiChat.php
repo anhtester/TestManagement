@@ -22,19 +22,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $pr_url
  * @property string|null $branch_url
  * @property CarbonInterface|null $last_message_at
+ * @property CarbonInterface|null $waiting_since lệnh đầu tiên chưa được trả lời; null = không chờ, hoặc đã báo xong
  * @property CarbonInterface|null $synced_at
  * @property CarbonInterface|null $created_at
  * @property Project $project
  * @property User|null $user
  */
-#[Fillable(['project_id', 'user_id', 'title', 'repo', 'issue_number', 'state', 'pr_url', 'branch_url', 'last_message_at', 'synced_at'])]
+#[Fillable(['project_id', 'user_id', 'title', 'repo', 'issue_number', 'state', 'pr_url', 'branch_url', 'last_message_at', 'waiting_since', 'synced_at'])]
 class AiChat extends Model
 {
     protected $attributes = ['state' => 'open'];
 
     protected function casts(): array
     {
-        return ['issue_number' => 'integer', 'last_message_at' => 'datetime', 'synced_at' => 'datetime'];
+        return ['issue_number' => 'integer', 'last_message_at' => 'datetime', 'waiting_since' => 'datetime', 'synced_at' => 'datetime'];
     }
 
     public function issueUrl(): string

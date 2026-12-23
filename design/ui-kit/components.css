@@ -361,7 +361,8 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 
 /* ---------- Thẻ số liệu (theo AT .at-stat) ---------- */
 /* hàng thẻ: số cột theo chỗ trống và cỡ chữ người dùng chọn */
-.stats { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(12.5 * var(--fs-base))), 1fr)); }
+/* Tối đa 4 thẻ một hàng, thẻ thừa xuống hàng dưới: nhiều hơn thì thẻ hẹp, nhãn dài vỡ thành ba dòng */
+.stats { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12.5 * var(--fs-base), (100% - 3 * var(--space-4)) / 4)), 1fr)); }
 .stat {
   display: flex; flex-direction: column; gap: 14px; height: 100%;
   padding: 18px 20px; background: var(--surface);

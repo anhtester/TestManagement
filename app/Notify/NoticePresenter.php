@@ -3,6 +3,7 @@
 namespace App\Notify;
 
 use App\Models\AgentJob;
+use App\Models\AiChat;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\IngestBatch;
@@ -29,6 +30,7 @@ final class NoticePresenter
         $runs = TestRun::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.test_run_id')->filter()->unique())->get()->keyBy('id');
         $jobs = AgentJob::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.agent_job_id')->filter()->unique())->with(['testRun', 'workItem', 'module'])->get()->keyBy('id');
 
+        $chats = AiChat::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.ai_chat_id')->filter()->unique())->get()->keyBy('id');
         $notes = ModuleNote::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.module_note_id')->filter()->unique())->get()->keyBy('id');
         // lần chạy automation có test fail: số fail đếm lúc đọc, vì CI chia máy gửi nhiều file
         $ci = AutomationRun::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.automation_run_id')->filter()->unique())->get()->keyBy('id');
@@ -40,7 +42,7 @@ final class NoticePresenter
             ->toBase()->selectRaw('project_id, count(*) as total')->groupBy('project_id')->pluck('total', 'project_id');
         $batches = fn (DatabaseNotification $n): int => $n->data['kind'] === 'batch_waiting' ? (int) ($waiting[$n->data['project_id']] ?? 0) : 0;
 
-        return array_values($rows->filter(fn (DatabaseNotification $n) => $batches($n) > 0 || $fails->has($n->data['automation_run_id'] ?? 0) || $notes->has($n->data['module_note_id'] ?? 0) || $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0) || $jobs->has($n->data['agent_job_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $jobs, $notes, $batches, $ci, $fails, $projects): array {
+        return array_values($rows->filter(fn (DatabaseNotification $n) => $batches($n) > 0 || $chats->has($n->data['ai_chat_id'] ?? 0) || $fails->has($n->data['automation_run_id'] ?? 0) || $notes->has($n->data['module_note_id'] ?? 0) || $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0) || $jobs->has($n->data['agent_job_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $jobs, $chats, $notes, $batches, $ci, $fails, $projects): array {
             if (($count = $batches($n)) > 0) {
                 $code = $projects[$n->data['project_id']];
 
@@ -58,6 +60,16 @@ final class NoticePresenter
                     'id' => $n->id, 'kind' => 'automation_failed', 'actor' => null, 'status' => null, 'count' => (int) $fails[$run->id],
                     'key' => "{$code}-A{$run->number}", 'title' => $run->name, 'read' => $n->read_at !== null,
                     'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/automation/{$code}-A{$run->number}?show=fail",
+                ];
+            }
+
+            if ($chat = $chats->get($n->data['ai_chat_id'] ?? 0)) {
+                $code = $projects[$chat->project_id];
+
+                return [
+                    'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => null, 'status' => null,
+                    'key' => $code, 'title' => $chat->title, 'read' => $n->read_at !== null,
+                    'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/chat/{$chat->id}",
                 ];
             }
 
@@ -151,10 +163,10 @@ final class NoticePresenter
     }
 
     /**
-     * Người dùng đã mở trang của mục (ticket, lần chạy, lần chạy automation, job): thông báo chưa đọc về mục đó thành đã đọc, dù vào bằng
+     * Người dùng đã mở trang của mục (ticket, lần chạy, lần chạy automation, job, hội thoại Chat AI): thông báo chưa đọc về mục đó thành đã đọc, dù vào bằng
      * chuông, link trong email / Telegram / Slack hay gõ địa chỉ.
      *
-     * @param  'work_item_id'|'test_run_id'|'agent_job_id'|'module_note_id'|'automation_run_id'  $field
+     * @param  'work_item_id'|'test_run_id'|'agent_job_id'|'module_note_id'|'automation_run_id'|'ai_chat_id'  $field
      */
     public static function markSeen(?User $user, string $field, int $id): void
     {

@@ -8,7 +8,9 @@ use App\Models\AiChatMessage;
 use App\Models\AiChatSetting;
 use App\Models\AuditLog;
 use App\Models\Project;
+use App\Models\SystemSetting;
 use App\Models\User;
+use App\Models\UserChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -174,14 +176,156 @@ class AiChatTest extends TestCase
     public function test_status_tells_waiting_from_silence()
     {
         $chat = new AiChat(['state' => 'open']);
-        $ask = fn (int $ago) => new AiChatMessage(['is_bot' => false, 'body' => 'x', 'posted_at' => now()->subMinutes($ago)]);
+        $ask = fn (int $ago, string $body = '@claude x') => new AiChatMessage(['is_bot' => false, 'body' => $body, 'posted_at' => now()->subMinutes($ago)]);
         $reply = fn (string $body) => new AiChatMessage(['is_bot' => true, 'body' => $body, 'posted_at' => now()]);
 
         $this->assertSame('queued', ChatService::status($chat, collect([$ask(1)])));
         $this->assertSame('no_reply', ChatService::status($chat, collect([$ask(ChatService::NO_REPLY_MINUTES + 1)])));
         $this->assertSame('failed', ChatService::status($chat, collect([$ask(2), $reply('**Claude encountered an error after 12s**')])));
         $this->assertSame('done', ChatService::status($chat, collect([$ask(2), $reply('Xong rồi')])));
+        // chữ trong bài trả lời không đổi được kết quả ghi ở dòng đầu
+        $this->assertSame('done', ChatService::status($chat, collect([$ask(2), $reply("**Claude finished @a's task in 1m**\n\n2 tests failed, login is working")])));
+        $this->assertSame('working', ChatService::status($chat, collect([$ask(2), $reply('Claude Code is working…')])));
+        // đồng nghiệp viết thẳng trên GitHub, không gọi agent: không phải lệnh mới
+        $this->assertSame('done', ChatService::status($chat, collect([$ask(2), $reply('Xong rồi'), $ask(0, 'Cảm ơn')])));
         $this->assertSame('closed', ChatService::status(new AiChat(['state' => 'closed']), collect([$ask(1)])));
+    }
+
+    /** @return array<string, mixed> */
+    private function botComment(string $body): array
+    {
+        return ['id' => 900, 'user' => ['login' => 'claude[bot]', 'type' => 'Bot'], 'body' => $body, 'created_at' => now()->toIso8601String(), 'updated_at' => now()->toIso8601String()];
+    }
+
+    /** @param  list<list<array<string, mixed>>>  $reads  comment GitHub trả về ở từng lần đọc */
+    private function fakeThread(array $reads): void
+    {
+        $comments = Http::sequence();
+
+        foreach ($reads as $read) {
+            $comments->push($read);
+        }
+
+        $comments->whenEmpty(Http::response($reads[count($reads) - 1])); // đọc thêm thì vẫn như lần cuối
+
+        Http::fake([
+            self::API.'/repos/acme/skills/issues' => Http::response(['number' => 7, 'user' => ['login' => 'tester-bot']], 201),
+            self::API.'/repos/acme/skills/issues/7' => Http::response(['state' => 'open']),
+            self::API.'/repos/acme/skills/issues/7/comments*' => $comments,
+            'api.telegram.org/*' => Http::response(['ok' => true, 'result' => []]),
+        ]);
+    }
+
+    public function test_the_sender_is_told_once_on_the_bell_and_telegram_when_the_agent_is_done()
+    {
+        $this->connect();
+        SystemSetting::forget();
+        SystemSetting::put('notify.telegram', '1');
+        SystemSetting::putSecret('telegram.token', '123456789:AAHfakefakefakefakefakefakefakefake1');
+        $qa = $this->member($this->project, ['qa']);
+        UserChannel::query()->create(['user_id' => $qa->id, 'channel' => 'telegram', 'address' => '555', 'label' => 'x', 'linked_at' => now()]);
+        $this->fakeThread([
+            [$this->botComment('Claude Code is working…')],
+            [$this->botComment("**Claude finished @tester-bot's task in 1m 2s**\n\n2 tests failed")],
+        ]);
+        $this->actingAs($qa)->post('/projects/CRM/chat', ['body' => 'Viết test case đăng nhập']);
+        $chat = AiChat::sole();
+        $this->assertNotNull($chat->waiting_since);
+
+        // không ai mở trang Chat AI: việc nền tự đọc
+        $this->travel(1)->minutes();
+        $this->artisan('chat:poll')->assertSuccessful();
+        $this->assertSame(0, $qa->notifications()->count());
+        $this->travel(1)->minutes();
+        $this->artisan('chat:poll')->assertSuccessful();
+        $this->travel(1)->minutes();
+        $this->artisan('chat:poll')->assertSuccessful();
+
+        $this->assertNull($chat->refresh()->waiting_since);
+        $this->assertSame(1, $qa->notifications()->count());
+        $this->assertSame(0, $this->pm->notifications()->count());
+        Http::assertSentCount(1 + 2 * 2 + 1); // mở issue, hai lần đọc, một tin Telegram; xong rồi thì không hỏi GitHub nữa
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/sendMessage') && $r['chat_id'] === '555'
+            && str_contains($r['text'], 'Viết test case đăng nhập') && str_contains($r['text'], "/projects/CRM/chat/{$chat->id}"));
+        $this->getJson('/notifications')->assertJsonFragment(['kind' => 'chat_done', 'key' => 'CRM', 'title' => 'Viết test case đăng nhập', 'url' => "/projects/CRM/chat/{$chat->id}"]);
+
+        // mở hội thoại là đã xem
+        $this->get("/projects/CRM/chat/{$chat->id}")->assertOk();
+        $this->assertSame(0, $qa->unreadNotifications()->count());
+    }
+
+    public function test_a_tab_left_open_keeps_the_bell_and_a_visible_one_clears_it()
+    {
+        $this->connect();
+        $this->fakeThread([[$this->botComment('**Claude encountered an error after 12s**')], [$this->botComment('**Claude encountered an error after 12s**')]]);
+        $this->actingAs($this->pm)->post('/projects/CRM/chat', ['body' => 'Viết']);
+        $feed = '/projects/CRM/chat/'.AiChat::sole()->id.'/feed';
+        $this->travel(1)->minutes();
+
+        $this->getJson($feed)->assertJsonPath('status', 'failed');
+        $this->assertSame('chat_failed', $this->pm->unreadNotifications()->sole()->data['kind']);
+        $this->getJson($feed.'?seen=1')->assertOk();
+        $this->assertSame(0, $this->pm->unreadNotifications()->count());
+    }
+
+    public function test_silence_is_reported_once_with_the_reason_in_the_audit_log()
+    {
+        $this->connect();
+        Http::fake([
+            self::API.'/repos/acme/skills/issues' => Http::response(['number' => 7, 'user' => ['login' => 'tester-bot']], 201),
+            self::API.'/*' => Http::response(['message' => 'Bad credentials'], 401),
+        ]);
+        $this->actingAs($this->pm)->post('/projects/CRM/chat', ['body' => 'Viết']);
+
+        $this->travel(ChatService::GIVE_UP_MINUTES - 1)->minutes();
+        $this->artisan('chat:poll')->assertSuccessful();
+        $this->assertSame(0, $this->pm->notifications()->count());
+
+        $this->travel(2)->minutes();
+        $this->artisan('chat:poll')->assertSuccessful();
+        $this->travel(1)->minutes();
+        $this->artisan('chat:poll')->assertSuccessful();
+        $this->assertSame('chat_no_reply', $this->pm->notifications()->sole()->data['kind']);
+        $this->assertSame('token_invalid', AuditLog::query()->where('event', 'chat_failed')->sole()->properties['reason']);
+    }
+
+    public function test_people_who_muted_it_or_left_the_project_are_not_told()
+    {
+        $this->connect();
+        $this->fakeThread([[$this->botComment('Xong')]]);
+        $qa = $this->member($this->project, ['qa']);
+        $this->actingAs($qa)->post('/projects/CRM/chat', ['body' => 'Viết']);
+        $chat = AiChat::sole();
+        $chat->messages()->create(['github_id' => 501, 'user_id' => $this->pm->id, 'author' => 'tester-bot', 'body' => 'Thêm iOS', 'posted_at' => now()]);
+        $this->pm->forceFill(['muted_notifications' => ['chat_finished']])->save();
+        DB::table('model_has_roles')->where('model_id', $qa->id)->delete();
+
+        $this->travel(1)->minutes();
+        $this->artisan('chat:poll')->assertSuccessful();
+        $this->assertNull($chat->refresh()->waiting_since);
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    public function test_a_command_sent_while_waiting_is_answered_before_anyone_is_told()
+    {
+        $this->connect();
+        $this->fakeThread([
+            ['id' => 501, 'user' => ['login' => 'tester-bot']],
+            [[...$this->botComment('**Claude finished @a\'s task in 1m**'), 'created_at' => now()->addSeconds(90)->toIso8601String()]],
+        ]);
+        $this->actingAs($this->pm)->post('/projects/CRM/chat', ['body' => 'Viết']);
+        $chat = AiChat::sole();
+        $since = $chat->waiting_since;
+        // việc nền đọc comment về trước khi trang ghi xong: không được trùng
+        $chat->messages()->create(['github_id' => 501, 'author' => 'tester-bot', 'body' => '@claude Thêm iOS', 'posted_at' => now()]);
+        $this->travel(1)->minutes();
+        $this->post("/projects/CRM/chat/{$chat->id}/messages", ['body' => 'Thêm iOS'])->assertSessionHasNoErrors();
+
+        $this->assertTrue($since->equalTo($chat->refresh()->waiting_since));
+        $this->assertSame(['Viết', 'Thêm iOS'], $chat->messages()->pluck('body')->all());
+        $this->travel(1)->minutes();
+        $this->artisan('chat:poll')->assertSuccessful();
+        $this->assertSame(1, $this->pm->notifications()->count());
     }
 
     public function test_closing_closes_the_issue()
