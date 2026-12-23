@@ -4,6 +4,7 @@ import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -352,6 +353,21 @@ export default function Install({ checks, ready, local, defaults }: Props) {
                                     </Field>
                                 </div>
                             </section>
+
+                            <label className="flex items-start gap-3">
+                                <Checkbox
+                                    name="demo"
+                                    value="1"
+                                    className="mt-0.5"
+                                    data-test="install-demo"
+                                />
+                                <span className="grid gap-1">
+                                    <strong>{t('install.demo')}</strong>
+                                    <span className="muted">
+                                        {t('install.demo_help')}
+                                    </span>
+                                </span>
+                            </label>
 
                             {!local && (
                                 <section className="grid gap-4">

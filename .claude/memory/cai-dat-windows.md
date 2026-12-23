@@ -19,6 +19,6 @@ Người dùng chọn ngày 23-12-2026: "clone source repo về rồi chạy l�
 - **Đã thử tải thật** 23-12-2026 (người dùng đồng ý cho tải): giả máy trống bằng cách rút PATH còn thư mục Windows, `COMPOSER_HOME`, `npm_config_cache` riêng, `-Portable`; xong trong 305 giây, lâu nhất là MariaDB. **Chưa thử:** máy Windows mới thật sự, máy thiếu Visual C++.
 - Repo đang private: người khác muốn clone phải được cấp quyền, hoặc người dùng mở public.
 
-**Đề xuất, người dùng chưa trả lời:** ô "Cài kèm dữ liệu mẫu" và nút xoá sạch dữ liệu trong một thao tác.
+**Dữ liệu mẫu và nút Xoá sạch dữ liệu** đã làm 23-12-2026 theo yêu cầu người dùng. **Claude tự chọn, chờ góp ý:** ô dữ liệu mẫu mặc định không tích; nội dung mẫu chỉ có tiếng Việt, không tạo tài khoản; xoá sạch vẫn giữ tài khoản, vai trò, cài đặt, nhật ký; câu xác nhận `XOA SACH` / `ERASE ALL`.
 
 Liên quan: [[chay-app]], [[tu-bat-moi-truong]].

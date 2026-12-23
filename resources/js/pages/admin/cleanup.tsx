@@ -18,6 +18,8 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import FilterSelect from '@/components/filter-select';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { DemoCard, WipeCard } from '@/components/data-reset';
+import type { DataCounts } from '@/components/data-reset';
 import { fileSize } from '@/components/tickets/attachments';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -99,12 +101,16 @@ export default function Cleanup({
     days,
     projects,
     keep,
+    demo,
+    counts,
 }: {
     groups: Record<Group, Usage>;
     filters: Filters;
     days: number[];
     projects: { code: string; name: string }[];
     keep: number;
+    demo: { code: string; name: string } | null;
+    counts: DataCounts;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -314,6 +320,8 @@ export default function Cleanup({
                         </div>
                     </section>
                     <KeepForm keep={keep} />
+                    <DemoCard demo={demo} />
+                    <WipeCard counts={counts} />
                 </div>
             </div>
             {asking && (

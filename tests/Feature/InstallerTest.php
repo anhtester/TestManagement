@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Project;
 use App\Models\User;
 use App\Support\Installer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -104,6 +105,7 @@ class InstallerTest extends TestCase
         $this->assertStringContainsString("APP_INSTALLER=false\n", $env);
         $this->assertMatchesRegularExpression('/^APP_KEY=base64:.{40,}$/m', $env);
 
+        $this->assertSame(0, Project::count()); // không tích thì không có dữ liệu mẫu
         $admin = User::query()->sole();
         $this->assertSame(['admin@congty.vn', true], [$admin->email, $admin->is_admin]);
         $this->assertGuest(); // cài xong về trang đăng nhập, người cài tự đăng nhập bằng Admin vừa tạo
@@ -111,6 +113,18 @@ class InstallerTest extends TestCase
         // trình cài đặt không còn; trang đăng nhập mở được
         $this->get('/install')->assertNotFound();
         $this->get('/login')->assertOk();
+    }
+
+    public function test_sample_data_is_installed_only_when_asked()
+    {
+        config(['app.installer' => true]);
+        $this->fakeDatabase();
+
+        $this->post('/install', $this->form(['demo' => '1']))->assertSessionHasNoErrors()->assertRedirect('/login');
+        $this->assertSame('success', session('inertia.flash_data.toast.type'));
+        $this->assertSame('DEMO', Project::query()->sole()->code);
+        $this->assertSame(1, User::count());
+        $this->assertGuest();
     }
 
     public function test_wrong_database_or_database_in_use_is_refused()

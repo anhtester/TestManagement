@@ -35,7 +35,8 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/TestRuns/` | Nghiệp vụ lần chạy test: tạo, phân công, chấm kết quả, tải evidence chia khúc; web, API, MCP và nhập báo cáo cùng gọi vào đây |
 | `app/Runners/` | Runner và hàng đợi job giao cho agent; danh sách workflow, lựa chọn ở `config/runner.php`. Chương trình runner nằm ở repo skills |
 | `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright JSON / Allure, trạng thái automate, test không ổn định; `ReportStore` giữ report HTML, mở trong khung cách ly; `GitHubFetcher` tự lấy kết quả từ GitHub Actions (cron `automation:fetch`) |
-| `app/Cleanup/` | Dọn file chiếm chỗ (trang Quản trị → Dọn dẹp dữ liệu); chỉ xoá file, không đụng dữ liệu |
+| `app/Cleanup/` | Trang Quản trị → Dọn dẹp dữ liệu: `DataCleaner` chỉ xoá file; `DataWiper` xoá sạch dữ liệu mọi dự án |
+| `app/Demo/` | Dự án mẫu: tạo, tìm, xoá; nội dung ở `resources/templates/demo/`. Nhận ra bằng id trong cài đặt hệ thống, không bằng mã `DEMO` |
 | `app/Planning/` | Tiêu chí exit của mốc release, checklist `CL-…` (tạo, rà, nhập) |
 | `app/Changes/` | Change request: tính test case bị ảnh hưởng, nhập `impact_*.md` |
 | `app/Reports/` | Truy vết (RTM), go / no-go, rủi ro release, xu hướng lỗi; tính trực tiếp, đúng thang của repo skills |

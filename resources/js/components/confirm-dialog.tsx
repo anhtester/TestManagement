@@ -16,6 +16,7 @@ export default function ConfirmDialog({
     confirm,
     variant = 'destructive',
     disabled,
+    children,
     onConfirm,
     onClose,
 }: {
@@ -25,6 +26,8 @@ export default function ConfirmDialog({
     /** success: việc cần cân nhắc nhưng không mất dữ liệu */
     variant?: 'destructive' | 'success';
     disabled?: boolean;
+    /** Phần thêm dưới lời giải thích: ô gõ xác nhận, bảng số liệu */
+    children?: React.ReactNode;
     onConfirm: () => void;
     onClose: () => void;
 }) {
@@ -37,6 +40,7 @@ export default function ConfirmDialog({
                 <DialogDescription>
                     <CodeText text={description} />
                 </DialogDescription>
+                {children}
                 <DialogFooter className="gap-2">
                     <Button variant="neutral" onClick={onClose}>
                         {t('common.cancel')}

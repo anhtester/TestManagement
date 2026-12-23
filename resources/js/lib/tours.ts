@@ -358,6 +358,16 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.cleanup.keep_title',
             text: 'tour.cleanup.keep_text',
         },
+        {
+            el: '[data-tour="cleanup-demo"]',
+            title: 'tour.cleanup.demo_title',
+            text: 'tour.cleanup.demo_text',
+        },
+        {
+            el: '[data-tour="cleanup-wipe"]',
+            title: 'tour.cleanup.wipe_title',
+            text: 'tour.cleanup.wipe_text',
+        },
         // Quản trị → Chạy nền
         {
             el: '[data-tour="background-mode"]',

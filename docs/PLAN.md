@@ -207,6 +207,8 @@ Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi
 - **Mở an toàn**: report là HTML có script nên chỉ chạy trong khung cách ly (`CSP: sandbox`, không `allow-same-origin`), không đọc được cookie hay phiên đăng nhập. Tải lên thường (evidence, đính kèm) vẫn cấm HTML.
 - **Bí mật**: `tm` dò giá trị trong `.env` ở cả phần base64 của report, thấy thì dừng trước khi gửi.
 - **Dọn dẹp dữ liệu** (Quản trị, chỉ Admin): dung lượng theo nhóm (report, ảnh, video, evidence khác, đính kèm của ticket đã đóng, thùng rác, file rác, nhật ký lỗi phần mềm), lọc theo dự án và tuổi file, hỏi lại rồi **xoá hẳn**. Chỉ xoá file; dữ liệu, lịch sử, nhật ký hoạt động còn nguyên. Luôn giữ evidence của bug đang mở và đính kèm của ticket chưa đóng. Mỗi lần dọn ghi một dòng nhật ký.
+- **Dữ liệu mẫu** (chỉ Admin): một dự án cửa hàng nhỏ để xem thử, tạo lúc cài đặt hoặc bằng nút ở trang Dọn dẹp dữ liệu, xoá bằng một nút. Không tạo tài khoản.
+- **Xoá sạch dữ liệu** (chỉ Admin, chỉ trên web): xoá hẳn mọi dự án cùng file, token, runner, **không qua thùng rác**. Phải gõ câu xác nhận; hệ thống sao lưu cơ sở dữ liệu trước, không sao lưu được thì không xoá. Giữ tài khoản, vai trò, cài đặt hệ thống, nhật ký hoạt động và các bản sao lưu.
 
 ### 4.3. Duyệt lại, phân loại bug, người trả lời
 

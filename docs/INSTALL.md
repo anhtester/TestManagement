@@ -21,7 +21,7 @@ Trình cài đặt tự kiểm tra các mục trên và báo mục nào thiếu.
 3. **Trỏ tên miền vào `public/`**: cPanel → `Domains` (hoặc `Subdomains`) → tạo tên miền, ví dụ `tm.congty.vn`, ô `Document Root` ghi `testmanagement/public`.
    - Hosting không cho đổi document root: giải nén thẳng vào `public_html`. File `.htaccess` ở gốc gói tự chuyển mọi yêu cầu vào `public/`, nên `.env`, `vendor/`, `storage/` không tải được từ trình duyệt.
 4. **Bật HTTPS**: cPanel → `SSL/TLS Status` → `Run AutoSSL`.
-5. **Mở trang web** (`https://tm.congty.vn`): hệ thống chuyển sang trang **Cài đặt**. Điền địa chỉ trang, database, tài khoản Admin, email gửi đi (tuỳ chọn) rồi bấm **Cài đặt**.
+5. **Mở trang web** (`https://tm.congty.vn`): hệ thống chuyển sang trang **Cài đặt**. Điền địa chỉ trang, database, tài khoản Admin, email gửi đi (tuỳ chọn) rồi bấm **Cài đặt**. Tích **Cài kèm dữ liệu mẫu** nếu muốn có sẵn một dự án để xem thử; xoá sau ở **Quản trị → Dọn dẹp dữ liệu**.
 6. **Thêm cron (không bắt buộc)**: việc nền (gửi thông báo, lấy kết quả GitHub, dọn thùng rác) đã tự chạy mỗi khi có người mở hệ thống. Muốn chạy cả lúc không ai mở: vào **Quản trị → Chạy nền**, sao chép dòng lệnh ở đó; cPanel → `Cron Jobs` → `Common Settings` chọn `Once Per Minute` → dán vào ô `Command` → `Add New Cron Job`.
 
 Cài xong thì trang `/install` không còn tồn tại.
@@ -31,7 +31,7 @@ Cài xong thì trang `/install` không còn tồn tại.
 | Bước | Việc |
 |---|---|
 | Lần đầu mở trang | `public/index.php` chép `.env.install` thành `.env`, sinh `APP_KEY` riêng cho máy chủ này, bật `APP_INSTALLER=true` |
-| Bấm Cài đặt | Thử kết nối MySQL; từ chối database đã có dữ liệu TestManagement; ghi địa chỉ, database, email vào `.env`; tạo bảng; tạo Admin |
+| Bấm Cài đặt | Thử kết nối MySQL; từ chối database đã có dữ liệu TestManagement; ghi địa chỉ, database, email vào `.env`; tạo bảng; tạo Admin; tạo dự án mẫu nếu có tích |
 | Xong | Đặt `APP_INSTALLER=false`, về trang đăng nhập |
 
 Phiên đăng nhập và cache nằm trên đĩa (`storage/`), hàng đợi nằm trong MySQL. Máy chủ gửi mail sửa ngay trong app ở **Quản trị → Kênh thông báo**. Muốn sửa cấu hình khác (giới hạn API…) thì sửa file `.env` bằng `File Manager`.

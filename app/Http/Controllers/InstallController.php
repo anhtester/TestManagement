@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\PasswordValidationRules;
+use App\Demo\DemoProject;
 use App\Support\Installer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /** Trình cài đặt web (docs/INSTALL.md). Middleware RedirectToInstaller chỉ mở trang này khi chưa cài. */
 class InstallController extends Controller
@@ -51,6 +53,7 @@ class InstallController extends Controller
             'admin_name' => ['required', 'string', 'max:255'],
             'admin_email' => ['required', 'email', 'max:255'],
             'admin_password' => $this->passwordRules(),
+            'demo' => ['nullable', 'boolean'],
         ]);
 
         if (Installer::local()) {
@@ -71,9 +74,22 @@ class InstallController extends Controller
         }
 
         $admin = $this->installer->install($data);
+        $demo = null;
+
+        if ($request->boolean('demo')) {
+            // hệ thống đã cài xong: dữ liệu mẫu lỗi thì báo, không làm hỏng việc cài
+            try {
+                $demo = app(DemoProject::class)->create($admin);
+            } catch (Throwable $e) {
+                report($e);
+                Inertia::flash('toast', ['type' => 'warning', 'message' => __('install.toast_demo_failed', ['email' => $admin->email])]);
+
+                return redirect('/login');
+            }
+        }
 
         // về trang đăng nhập (người dùng chốt 22-12-2026); dòng cron hiện ở Tổng quan cho Admin tới khi cron chạy
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('install.toast_done', ['email' => $admin->email])]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($demo === null ? 'install.toast_done' : 'install.toast_done_demo', ['email' => $admin->email])]);
 
         return redirect('/login');
     }

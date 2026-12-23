@@ -43,7 +43,7 @@ class AuditTrail
             'sso_linked', 'sso_unlinked',
         ],
         'user' => ['created', 'updated', 'deleted', 'invited', 'invitation_accepted', 'sso_signup'],
-        'project' => ['created', 'updated', 'deleted', 'restored', 'label_created', 'label_updated', 'label_deleted', 'status_created', 'status_updated', 'status_deleted', 'environment_added', 'environment_removed'],
+        'project' => ['created', 'updated', 'deleted', 'restored', 'demo_created', 'label_created', 'label_updated', 'label_deleted', 'status_created', 'status_updated', 'status_deleted', 'environment_added', 'environment_removed'],
         'module' => ['created', 'updated', 'deleted', 'restored'],
         'member' => ['member_added', 'member_removed', 'member_roles_changed', 'permission_changed', 'permissions_reset'],
         'role' => ['role_created', 'role_updated', 'role_permissions_changed', 'role_deleted'],
@@ -77,7 +77,7 @@ class AuditTrail
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted', 'backup_failed'],
         'notify' => ['notify_settings_updated', 'notify_telegram_removed', 'notify_mail_removed', 'mail_failed', 'notify_failed', 'channel_linked', 'channel_unlinked'],
         'sso' => ['sso_settings_updated', 'sso_keys_removed'],
-        'cleanup' => ['data_cleaned', 'cleanup_settings_updated'],
+        'cleanup' => ['data_cleaned', 'cleanup_settings_updated', 'data_wiped', 'demo_removed'],
         'audit' => ['exported'],
     ];
 

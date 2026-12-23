@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Automation\ReportStore;
 use App\Cleanup\DataCleaner;
+use App\Cleanup\DataWiper;
+use App\Demo\DemoProject;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\SystemSetting;
@@ -17,7 +19,7 @@ use Inertia\Response;
 /** Dọn dẹp dữ liệu: xem file nào đang chiếm chỗ rồi xoá theo nhóm. Chỉ Admin; mỗi lần dọn ghi một dòng nhật ký. */
 class CleanupController extends Controller
 {
-    public function index(Request $request, DataCleaner $cleaner): Response
+    public function index(Request $request, DataCleaner $cleaner, DataWiper $wiper): Response
     {
         $this->adminOnly($request);
         $scope = $this->scope($request);
@@ -28,6 +30,8 @@ class CleanupController extends Controller
             'days' => DataCleaner::DAYS,
             'projects' => Project::query()->orderBy('code')->get()->map(fn (Project $p) => $p->only(['code', 'name'])),
             'keep' => ReportStore::keep(),
+            'demo' => DemoProject::find()?->only(['code', 'name']),
+            'counts' => $wiper->counts(),
         ]);
     }
 

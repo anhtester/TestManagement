@@ -1,7 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     Boxes,
     FileText,
+    FlaskConical,
     FolderKanban,
     ListChecks,
     Plus,
@@ -52,6 +53,33 @@ const STATS = [
 ] as const;
 
 type UserOption = { id: number; name: string; email: string };
+
+/** Dự án mẫu để xem thử, chỉ hiện cho Admin khi hệ thống còn trống */
+function DemoButton() {
+    const t = useT();
+    const [busy, setBusy] = useState(false);
+
+    return (
+        <Button
+            variant="outline"
+            disabled={busy}
+            data-test="create-demo"
+            onClick={() =>
+                router.post(
+                    '/admin/demo',
+                    {},
+                    {
+                        onStart: () => setBusy(true),
+                        onFinish: () => setBusy(false),
+                    },
+                )
+            }
+        >
+            {busy ? <Spinner /> : <FlaskConical />}
+            {t(busy ? 'admin.demo.creating' : 'admin.demo.create')}
+        </Button>
+    );
+}
 
 function CreateProjectDialog({ users }: { users: UserOption[] }) {
     const t = useT();
@@ -308,6 +336,7 @@ export default function ProjectsIndex({
                                             : 'projects.empty_member',
                                     )}
                                 </span>
+                                {can.create && <DemoButton />}
                             </div>
                         </div>
                     </div>

@@ -13,7 +13,7 @@ Dùng trên máy cá nhân: clone repo về, chạy một file. Không cần cà
    Máy không có Git: trên GitHub bấm `Code` → `Download ZIP` rồi giải nén.
 
 2. Bấm đúp **`install.bat`**. Lần đầu mất khoảng 5 phút hoặc lâu hơn tuỳ tốc độ mạng, cần có mạng.
-3. Trình duyệt tự mở trang cài đặt: nhập họ tên, email, mật khẩu của **Admin** rồi bấm **Cài đặt**.
+3. Trình duyệt tự mở trang cài đặt: nhập họ tên, email, mật khẩu của **Admin** rồi bấm **Cài đặt**. Tích **Cài kèm dữ liệu mẫu** nếu muốn có sẵn một dự án để xem thử.
 
 ## Dùng hằng ngày
 
@@ -24,6 +24,13 @@ Dùng trên máy cá nhân: clone repo về, chạy một file. Không cần cà
 | `install.bat` | Cài lần đầu; chạy lại để **cập nhật** sau khi `git pull`, dữ liệu giữ nguyên |
 
 Địa chỉ thường là `http://127.0.0.1:8000`. Cổng đã có phần mềm khác dùng thì bộ cài tự chọn cổng kế tiếp và in ra màn hình.
+
+## Dữ liệu mẫu và bắt đầu lại từ đầu
+
+Cả hai nằm ở **Quản trị → Dọn dẹp dữ liệu**, chỉ Admin dùng được:
+
+- **Dữ liệu mẫu**: tạo hoặc xoá dự án mẫu `DEMO`. Xoá dự án mẫu không đụng dự án khác.
+- **Xoá sạch dữ liệu**: xoá hẳn mọi dự án, giữ tài khoản, vai trò, cài đặt và nhật ký. Hệ thống tự sao lưu cơ sở dữ liệu trước; bản sao lưu **không gồm** file đính kèm, ảnh, video, cần giữ thì chép thư mục `storage\app` trước.
 
 ## Bộ cài kiểm tra và tự cài những gì
 

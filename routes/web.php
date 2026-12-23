@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BackgroundController as AdminBackgroundController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\CleanupController;
+use App\Http\Controllers\Admin\DataController;
 use App\Http\Controllers\Admin\NotificationChannelController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SsoSettingsController;
@@ -359,6 +360,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('cleanup', [CleanupController::class, 'index'])->name('cleanup.index');
         Route::delete('cleanup', [CleanupController::class, 'destroy'])->middleware('throttle:20,1')->name('cleanup.destroy');
         Route::put('cleanup/settings', [CleanupController::class, 'settings'])->middleware('throttle:20,1')->name('cleanup.settings');
+        Route::post('demo', [DataController::class, 'demo'])->middleware('throttle:6,1')->name('demo.store');
+        Route::delete('demo', [DataController::class, 'removeDemo'])->middleware('throttle:6,1')->name('demo.destroy');
+        Route::delete('data', [DataController::class, 'wipe'])->middleware('throttle:6,1')->name('data.wipe');
         Route::get('background', [AdminBackgroundController::class, 'index'])->name('background.index');
         Route::post('background', [AdminBackgroundController::class, 'run'])->middleware('throttle:20,1')->name('background.run');
         Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
