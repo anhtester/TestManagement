@@ -7,6 +7,8 @@ metadata:
 
 Người dùng nhấn mạnh ngày 22-12-2026: "Tinh thần của cả hệ thống là phải integration được giữa UI hệ thống và repo source skill AI ở máy local".
 
+Nhắc lại ngày 23-12-2026: tiêu chí của hệ thống là **làm việc cùng AI, đồng bộ liên tục, chạy liên tục**, "chứ không phải thao tác thủ công như Jira". Câu chuyện người dùng: app chạy trên cPanel, cầm điện thoại ra lệnh cho Claude / Codex làm việc (cả coding) trên repo GitHub, kết quả báo trong khung chat và tự về hệ thống. Thiết kế tính năng mới thì hỏi trước: bước nào còn phải bấm tay, AI hay việc chạy nền làm thay được không.
+
 **Why:** TestManagement là tầng quản lý phía trên repo skills; giá trị nằm ở vòng khép kín repo ↔ web. Dữ liệu nhét thẳng vào database thì không chứng minh được vòng đó chạy.
 
 **How to apply:**
