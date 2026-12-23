@@ -16,7 +16,7 @@ Người dùng chọn ngày 23-12-2026: "clone source repo về rồi chạy l�
 - MySQL có sẵn đã có database `testmanagement` thì bộ cài tạo `testmanagement_2`, không đụng cái cũ: thử xong nhớ xoá.
 - `tools/windows/tm.ps1` phải giữ BOM UTF-8, nếu không PowerShell 5.1 đọc sai tiếng Việt.
 - Bẫy đã gặp trên Windows: hai tiến trình `php -S` nghe chung một cổng mà không báo lỗi (phải xem đúng tiến trình giữ cổng); hai tiến trình PHP chung vùng opcache thì tiến trình sau tự thoát vì ASLR (mỗi bản cài một `opcache.cache_id`); `opcache.file_cache` tạo đường dẫn quá dài, khó xoá thư mục.
-- **Chưa thử:** tải thật PHP, MariaDB, Node trên máy Windows trống (mới thử phần tải bằng máy chủ file giả và kiểm địa chỉ thật còn sống); máy thiếu Visual C++.
+- **Đã thử tải thật** 23-12-2026 (người dùng đồng ý cho tải): giả máy trống bằng cách rút PATH còn thư mục Windows, `COMPOSER_HOME`, `npm_config_cache` riêng, `-Portable`; xong trong 305 giây, lâu nhất là MariaDB. **Chưa thử:** máy Windows mới thật sự, máy thiếu Visual C++.
 - Repo đang private: người khác muốn clone phải được cấp quyền, hoặc người dùng mở public.
 
 **Đề xuất, người dùng chưa trả lời:** ô "Cài kèm dữ liệu mẫu" và nút xoá sạch dữ liệu trong một thao tác.

@@ -12,7 +12,7 @@ Dùng trên máy cá nhân: clone repo về, chạy một file. Không cần cà
 
    Máy không có Git: trên GitHub bấm `Code` → `Download ZIP` rồi giải nén.
 
-2. Bấm đúp **`install.bat`**. Lần đầu mất vài phút, cần có mạng.
+2. Bấm đúp **`install.bat`**. Lần đầu mất khoảng 5 phút hoặc lâu hơn tuỳ tốc độ mạng, cần có mạng.
 3. Trình duyệt tự mở trang cài đặt: nhập họ tên, email, mật khẩu của **Admin** rồi bấm **Cài đặt**.
 
 ## Dùng hằng ngày
