@@ -72,6 +72,7 @@ export default function AutomationCases({
     const columns = useColumns<AutomationCase>('automation-cases', [
         {
             id: 'case',
+            sort: true,
             label: t('audit.type.test_case'),
             headClass: 'w-[38%]',
             cell: (c) => (
@@ -93,11 +94,14 @@ export default function AutomationCases({
         },
         {
             id: 'kind',
+            sort: true,
             label: t('automation.status'),
             cell: (c) => <AutomationKindPill kind={c.kind} />,
         },
         {
             id: 'last',
+            sort: true,
+            sortFirst: 'desc',
             label: t('runs.last_result'),
             cell: (c) =>
                 c.state ? (
@@ -130,11 +134,14 @@ export default function AutomationCases({
         },
         {
             id: 'priority',
+            sort: true,
+            sortFirst: 'desc',
             label: 'Priority',
             cell: (c) => <LevelDot level={c.priority} />,
         },
         {
             id: 'platform',
+            sort: true,
             label: t('audit.field.platform'),
             wideOnly: true,
             cell: (c) => <PlatformLabel platform={c.platform} />,

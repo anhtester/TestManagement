@@ -8,8 +8,11 @@ use App\Models\AutomationRun;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Support\Search;
+use App\Support\Sort;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** Lọc lần chạy CI và trạng thái automate từng test case, dùng chung cho web, REST API và MCP. */
@@ -61,6 +64,41 @@ class AutomationQuery
         }
 
         return $query;
+    }
+
+    /** @return array<string, string|Closure> cột cho sắp trên bảng lần chạy ở web */
+    public static function runSortColumns(): array
+    {
+        return [
+            'run' => 'number',
+            'flaky' => function (Builder $query, string $dir): void {
+                $query->orderBy(DB::table('automation_results')->selectRaw('count(*)')
+                    ->whereColumn('automation_results.automation_run_id', 'automation_runs.id')->where('is_flaky', true), Sort::direction($dir));
+            },
+            'platform' => Sort::blankLast('platform'),
+            'duration' => 'duration_ms',
+            'date' => 'started_at',
+        ];
+    }
+
+    /** @return array<string, Closure(array<string, mixed>): (int|string|null)> cột cho sắp trên bảng test case ở web */
+    public static function caseSortColumns(): array
+    {
+        return [
+            'case' => fn (array $r): string => $r['key'],
+            'kind' => fn (array $r): ?int => self::rankOf(['manual', 'planned', 'automated'], $r['kind']),
+            'last' => fn (array $r): ?int => self::rankOf(['pass', 'skipped', 'fail'], $r['state']['last'] ?? null),
+            'priority' => fn (array $r): ?int => self::rankOf(['low', 'medium', 'high', 'critical'], $r['priority']),
+            'platform' => fn (array $r): ?string => $r['platform'],
+        ];
+    }
+
+    /** @param  list<string>  $lowToHigh */
+    private static function rankOf(array $lowToHigh, mixed $value): ?int
+    {
+        $i = array_search($value, $lowToHigh, true);
+
+        return $i === false ? null : $i;
     }
 
     /**

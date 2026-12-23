@@ -14,6 +14,8 @@ use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Reports\TestTrends;
+use App\Support\Sort;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -72,11 +74,23 @@ class TestCaseQuery extends AssetQuery
 
     /**
      * @param  array<string, string>  $filters
+     * @param  bool  $sortable  cho sắp theo cột ghi trên địa chỉ (chỉ web)
      * @return LengthAwarePaginator<int, int>
      */
-    public static function page(Request $request, Project $project, array $filters, int $perPage = self::PER_PAGE): LengthAwarePaginator
+    public static function page(Request $request, Project $project, array $filters, int $perPage = self::PER_PAGE, bool $sortable = false): LengthAwarePaginator
     {
-        return self::pageOfIds($request, self::filtered($project, $filters), 'tc_id', ['scenario', 'req_ids', 'group_name', 'tags'], $filters['q'] ?? '', $filters['open'] ?? '', $perPage);
+        return self::pageOfIds($request, self::filtered($project, $filters), 'tc_id', ['scenario', 'req_ids', 'group_name', 'tags'], $filters['q'] ?? '', $filters['open'] ?? '', $perPage, $sortable ? self::sortColumns() : []);
+    }
+
+    /** @return array<string, string|Closure> */
+    private static function sortColumns(): array
+    {
+        return [
+            'item' => self::itemOrder('test_cases.tc_id'),
+            'priority' => Sort::rank('test_cases.priority', ['low', 'medium', 'high', 'critical']),
+            'platform' => 'test_cases.platform',
+            'automation' => Sort::rank('test_cases.automation', ['no', 'partial', 'yes']),
+        ];
     }
 
     /**

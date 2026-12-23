@@ -1,4 +1,6 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { useSortedRows } from '@/hooks/use-sort';
+import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
 import { KeyRound, Pencil, Plus, RotateCcw, UserMinus } from 'lucide-react';
 import { useState } from 'react';
@@ -492,6 +494,10 @@ export default function ProjectMembers({
 }: Props) {
     const t = useT();
     const getInitials = useInitials();
+    const rows = useSortedRows(members, {
+        member: (m) => m.name,
+        roles: (m) => m.roles.join(' '),
+    });
 
     return (
         <>
@@ -518,8 +524,12 @@ export default function ProjectMembers({
                         >
                             <thead>
                                 <tr>
-                                    <th scope="col">{t('projects.member')}</th>
-                                    <th scope="col">{t('projects.roles')}</th>
+                                    <SortTh column="member" local>
+                                        {t('projects.member')}
+                                    </SortTh>
+                                    <SortTh column="roles" local>
+                                        {t('projects.roles')}
+                                    </SortTh>
                                     {can.manageMembers && (
                                         <th scope="col" className="text-right">
                                             <span className="sr-only">
@@ -530,7 +540,7 @@ export default function ProjectMembers({
                                 </tr>
                             </thead>
                             <tbody>
-                                {members.map((m) => {
+                                {rows.map((m) => {
                                     const isManager =
                                         m.roles.includes('project_manager');
                                     const editable =

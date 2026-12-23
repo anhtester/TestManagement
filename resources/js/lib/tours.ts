@@ -258,6 +258,11 @@ function pageTour(component: string): TourStep[] {
             text: 'tour.common.table_text',
         },
         {
+            el: '.table-wrap thead .sort',
+            title: 'tour.common.sort_title',
+            text: 'tour.common.sort_text',
+        },
+        {
             el: '[data-test="export"]',
             title: 'tour.common.export_title',
             text: 'tour.common.export_text',

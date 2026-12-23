@@ -104,6 +104,7 @@ export default function ProjectTrash({
     const columns = useColumns<Row>('trash', [
         {
             id: 'item',
+            sort: (item) => item.key,
             label: t('trash.item'),
             cell: (item) => (
                 <div className="flex items-start gap-3">
@@ -139,6 +140,8 @@ export default function ProjectTrash({
         },
         {
             id: 'deleted',
+            sort: (item) => item.deleted_at,
+            sortFirst: 'desc',
             label: t('trash.deleted'),
             cell: (item) => (
                 <>
@@ -155,6 +158,7 @@ export default function ProjectTrash({
         },
         {
             id: 'purge',
+            sort: (item) => item.purge_at,
             label: t('trash.purge_at'),
             cell: (item) => (
                 <>

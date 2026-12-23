@@ -15,7 +15,10 @@ use App\Models\WorkItem;
 use App\Reports\DefectTrends;
 use App\Reports\ReleaseReport;
 use App\Support\Search;
+use App\Support\Sort;
+use App\WorkItems\Statuses;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 
@@ -51,6 +54,19 @@ class WorkItemQuery
             'defect' => ['nullable', Rule::in(['real', 'old', 'not_fixed'])],
             'found' => ['nullable', 'date_format:Y-m'],              // tháng phát hiện
             'resolved' => ['nullable', 'date_format:Y-m'],           // tháng đóng
+        ];
+    }
+
+    /** @return array<string, string|Closure> cột cho sắp trên bảng ticket ở web */
+    public static function sortColumns(Project $project): array
+    {
+        return [
+            'ticket' => 'number',
+            // theo thứ tự cột trạng thái của dự án, không theo chữ cái
+            'status' => Sort::rank('work_items.status', Statuses::for($project)->keys()),
+            'assignee' => Sort::blankLast('work_items.assignee_id', User::query()->select('name')->whereColumn('users.id', 'work_items.assignee_id')),
+            'priority' => Sort::rank('work_items.priority', ['low', 'medium', 'high', 'critical']),
+            'due' => Sort::blankLast('work_items.due_date'),
         ];
     }
 

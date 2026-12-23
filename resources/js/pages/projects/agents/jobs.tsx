@@ -13,6 +13,7 @@ import type { Paginated } from '@/components/pager';
 import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
+import { useSort } from '@/hooks/use-sort';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
@@ -59,11 +60,14 @@ export default function JobIndex({
         return stop;
     }, [active, start, stop]);
 
+    const sort = useSort();
     const apply = (next: Partial<Filters>) =>
         router.get(
             `${base}/jobs`,
             Object.fromEntries(
-                Object.entries({ ...filters, ...next }).filter(([, v]) => v),
+                Object.entries({ ...filters, ...sort.params, ...next }).filter(
+                    ([, v]) => v,
+                ),
             ),
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -71,6 +75,8 @@ export default function JobIndex({
     const columns = useColumns<Job & { stats: RunStats | null }>('jobs', [
         {
             id: 'job',
+            sort: true,
+            sortFirst: 'desc',
             label: t('jobs.job'),
             cell: (job) => (
                 <>
@@ -93,6 +99,7 @@ export default function JobIndex({
         },
         {
             id: 'status',
+            sort: true,
             label: t('audit.field.status'),
             cell: (job) => <JobStatusPill status={job.status} />,
         },
@@ -110,6 +117,7 @@ export default function JobIndex({
         },
         {
             id: 'agent',
+            sort: true,
             label: t('jobs.agent'),
             cell: (job) => (
                 <>
@@ -122,6 +130,8 @@ export default function JobIndex({
         },
         {
             id: 'created',
+            sort: true,
+            sortFirst: 'desc',
             label: t('jobs.created_at'),
             cell: (job) => (
                 <>

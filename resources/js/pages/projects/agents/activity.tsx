@@ -14,6 +14,7 @@ import type { Paginated } from '@/components/pager';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import { useColumns } from '@/hooks/use-columns';
+import { useSort } from '@/hooks/use-sort';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -44,11 +45,14 @@ export default function AgentActivity({
     const count = (n: number) => formatNumber(n, locale);
     const name = (agent: string | null) =>
         agent ? agentName(agent) : t('activity.unknown');
+    const sort = useSort();
     const apply = (next: Partial<Filters>) =>
         router.get(
             `${base}/jobs/activity`,
             Object.fromEntries(
-                Object.entries({ ...filters, ...next }).filter(([, v]) => v),
+                Object.entries({ ...filters, ...sort.params, ...next }).filter(
+                    ([, v]) => v,
+                ),
             ),
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -56,6 +60,8 @@ export default function AgentActivity({
     const columns = useColumns<AgentBatch & { id: string }>('agent-activity', [
         {
             id: 'time',
+            sort: true,
+            sortFirst: 'desc',
             label: t('audit.time'),
             cell: (b) => (
                 <>
@@ -73,6 +79,7 @@ export default function AgentActivity({
         },
         {
             id: 'agent',
+            sort: true,
             label: t('activity.by'),
             cell: (b) => (
                 <>

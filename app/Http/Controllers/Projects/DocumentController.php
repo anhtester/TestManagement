@@ -117,7 +117,7 @@ class DocumentController extends Controller
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = ListPage::clamp($request, fn () => DocumentQuery::page($request, $project, $filters));
+        $page = ListPage::clamp($request, fn () => DocumentQuery::page($request, $project, $filters, sortable: true));
         $rows = ProjectDocument::query()->whereIn('id', $page->items())->with('module')->get(['id', 'path', 'title', 'module_id', 'updated_at'])->keyBy('id');
 
         return DocumentQuery::present($page, fn (int $id) => [

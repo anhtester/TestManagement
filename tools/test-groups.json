@@ -21,22 +21,22 @@
     },
     "requirement": {
       "about": "Requirement, AMB, RISK, change request",
-      "tests": ["RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest", "BugSweepTest"],
+      "tests": ["RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest", "BugSweepTest", "SortTest"],
       "paths": ["app/Changes/", "app/Queries/", "resources/js/pages/projects/requirements.tsx", "resources/js/pages/projects/notes.tsx", "resources/js/pages/projects/change-requests/"]
     },
     "test-case": {
       "about": "Test case: soạn, sửa hàng loạt, nhân bản, duyệt",
-      "tests": ["TestCaseEditTest", "TestCaseBulkTest", "BulkEditTest", "DuplicateTest", "ReviewTriageTest", "AssetViewTest", "BugSweepTest"],
+      "tests": ["TestCaseEditTest", "TestCaseBulkTest", "BulkEditTest", "DuplicateTest", "ReviewTriageTest", "AssetViewTest", "BugSweepTest", "SortTest"],
       "paths": ["resources/js/pages/projects/test-cases.tsx", "resources/js/components/assets/", "resources/js/components/asset-browser.tsx"]
     },
     "ticket": {
       "about": "Ticket, Kanban, comment, đính kèm",
-      "tests": ["TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest"],
+      "tests": ["TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest", "SortTest"],
       "paths": ["app/WorkItems/", "resources/js/pages/projects/tickets/", "resources/js/components/tickets/"]
     },
     "chay-test": {
       "about": "Lần chạy, chấm kết quả, evidence, bộ test, chọn test",
-      "tests": ["RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest"],
+      "tests": ["RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
       "paths": ["app/TestRuns/", "resources/js/pages/projects/runs/"]
     },
     "ke-hoach": {
@@ -46,7 +46,7 @@
     },
     "automation": {
       "about": "Kết quả CI, report Allure, test không ổn định",
-      "tests": ["AutomationTest", "AutomationReportTest", "AutomationGitHubTest"],
+      "tests": ["AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "SortTest"],
       "paths": ["app/Automation/", "resources/js/pages/projects/automation/"]
     },
     "agent": {

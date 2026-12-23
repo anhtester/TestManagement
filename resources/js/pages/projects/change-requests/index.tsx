@@ -53,6 +53,8 @@ export default function ChangeRequestIndex({
     const columns = useColumns<Row>('change-requests', [
         {
             id: 'change',
+            sort: (c) => c.code,
+            sortFirst: 'desc',
             label: t('audit.type.change_request'),
             headClass: 'w-[44%]',
             cell: (c) => (
@@ -74,6 +76,8 @@ export default function ChangeRequestIndex({
         },
         {
             id: 'requirements',
+            sort: (c) => Object.values(c.kinds).reduce((sum, v) => sum + v, 0),
+            sortFirst: 'desc',
             label: 'Requirement',
             cell: (c) => (
                 <span className="flex flex-wrap gap-2">
@@ -91,6 +95,8 @@ export default function ChangeRequestIndex({
         },
         {
             id: 'work',
+            sort: (c) => c.open,
+            sortFirst: 'desc',
             label: t('changes.work'),
             className: 'whitespace-nowrap',
             cell: (c) =>
@@ -105,6 +111,8 @@ export default function ChangeRequestIndex({
         },
         {
             id: 'date',
+            sort: (c) => c.changed_on,
+            sortFirst: 'desc',
             label: t('changes.date'),
             className: 'whitespace-nowrap',
             cell: (c) =>

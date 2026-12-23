@@ -644,11 +644,14 @@ export default function TestCases({
                     columns={[
                         {
                             id: 'priority',
+                            sort: true,
+                            sortFirst: 'desc',
                             label: 'Priority',
                             cell: (row) => <LevelDot level={row.priority} />,
                         },
                         {
                             id: 'platform',
+                            sort: true,
                             label: t('audit.field.platform'),
                             wide: true,
                             cell: (row) => (
@@ -657,6 +660,8 @@ export default function TestCases({
                         },
                         {
                             id: 'automation',
+                            sort: true,
+                            sortFirst: 'desc',
                             label: 'Automation',
                             wide: true,
                             cell: (row) => (

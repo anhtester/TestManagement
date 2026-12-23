@@ -2584,6 +2584,8 @@
     "tour.common.columns_text": "Hide, show, pin and reorder columns; your choice is remembered for your account in this browser.",
     "tour.common.table_title": "The table",
     "tour.common.table_text": "Click a name or ID in a row to open its details.",
+    "tour.common.sort_title": "Sort by column",
+    "tour.common.sort_text": "Click a column header with arrows to sort, click again to reverse, a third time returns to the default order.",
     "tour.common.export_title": "Export",
     "tour.common.export_text": "Export Markdown, Excel or CSV for the current filter; Markdown files import back unchanged.",
     "projects.tab.chat": "AI chat",

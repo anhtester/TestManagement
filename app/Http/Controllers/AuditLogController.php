@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\AuditTrail;
 use App\Support\Csv;
+use App\Support\Sort;
 use App\Support\UserAgent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -121,8 +122,10 @@ class AuditLogController extends Controller
     private function render(Request $request, ?Project $project): Response
     {
         $filters = $this->filters($request);
-        $logs = AuditTrail::withRelations(AuditTrail::filter(AuditTrail::query($project), $filters))
-            ->latest('id')->paginate(50)->withQueryString();
+        $logs = Sort::apply(AuditTrail::withRelations(AuditTrail::filter(AuditTrail::query($project), $filters))->latest('id'), $request, [
+            'time' => 'id', 'group' => 'log_name', 'action' => 'event',
+            'actor' => Sort::blankLast('activity_log.causer_id', User::query()->select('name')->whereColumn('users.id', 'activity_log.causer_id')),
+        ])->paginate(50)->withQueryString();
         $changes = AuditTrail::readableChanges($logs->items());
         $roles = $this->roles(collect($logs->items())->pluck('causer')->filter(fn ($c) => $c instanceof User)->unique('id')->values()->all(), $project);
         // số dòng của từng nhóm, theo đúng các bộ lọc còn lại

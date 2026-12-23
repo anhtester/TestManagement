@@ -18,6 +18,7 @@ use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
 use App\Queries\AutomationQuery;
 use App\Support\Search;
+use App\Support\Sort;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
 use App\WorkItems\WorkItemAccess;
@@ -36,7 +37,8 @@ class AutomationController extends Controller
     {
         $this->authorize('viewRuns', $project);
         $filters = $this->filters($request, AutomationQuery::runRules());
-        $page = AutomationQuery::runs($project, $filters)->with(['creator', 'milestone'])->paginate(self::PER_PAGE)->withQueryString();
+        $page = Sort::apply(AutomationQuery::runs($project, $filters), $request, AutomationQuery::runSortColumns())
+            ->with(['creator', 'milestone'])->paginate(self::PER_PAGE)->withQueryString();
         $stats = AutomationStatus::stats(array_values(array_map(fn (AutomationRun $r) => $r->id, $page->items())));
 
         return Inertia::render('projects/automation/index', [
@@ -57,7 +59,10 @@ class AutomationController extends Controller
         return Inertia::render('projects/automation/cases', [
             ...$this->shared($request, $project), 'filters' => $filters, 'summary' => $found['summary'], 'window' => AutomationStatus::WINDOW,
             'modules' => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
-            'cases' => AutomationQuery::paginate($found['rows'], $request->integer('page', 1), 50, $request->url(), array_filter($filters)),
+            'cases' => AutomationQuery::paginate(
+                Sort::rows($found['rows'], $request, AutomationQuery::caseSortColumns()), $request->integer('page', 1), 50, $request->url(),
+                array_filter([...$filters, ...$request->only(['sort', 'dir'])]),
+            ),
         ]);
     }
 

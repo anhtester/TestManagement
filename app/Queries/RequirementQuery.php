@@ -7,6 +7,8 @@ use App\Enums\RequirementStatus;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
+use App\Support\Sort;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -36,9 +38,25 @@ class RequirementQuery extends AssetQuery
      * @param  array<string, string>  $filters
      * @return LengthAwarePaginator<int, int>
      */
-    public static function page(Request $request, Project $project, array $filters, int $perPage = self::PER_PAGE): LengthAwarePaginator
+    public static function page(Request $request, Project $project, array $filters, int $perPage = self::PER_PAGE, bool $sortable = false): LengthAwarePaginator
     {
-        return self::pageOfIds($request, self::filtered($project, $filters), 'req_id', ['title'], $filters['q'] ?? '', $filters['open'] ?? '', $perPage);
+        return self::pageOfIds($request, self::filtered($project, $filters), 'req_id', ['title'], $filters['q'] ?? '', $filters['open'] ?? '', $perPage, $sortable ? self::sortColumns() : []);
+    }
+
+    /** @return array<string, string|Closure> */
+    private static function sortColumns(): array
+    {
+        return [
+            'item' => self::itemOrder('requirements.req_id'),
+            'status' => Sort::rank('requirements.status', ['active', 'changed', 'unverified', 'deprecated']),
+            'test_cases' => function (Builder $query, string $dir): void {
+                // cùng cách đếm với cột trên màn hình: bỏ test case Deprecated và trong thùng rác
+                $query->orderBy(TestCase::query()->selectRaw('count(*)')
+                    ->join('requirement_test_case', 'requirement_test_case.test_case_id', '=', 'test_cases.id')
+                    ->whereColumn('requirement_test_case.requirement_id', 'requirements.id')
+                    ->where('test_cases.is_deprecated', false), Sort::direction($dir));
+            },
+        ];
     }
 
     /**

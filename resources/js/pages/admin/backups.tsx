@@ -1,4 +1,6 @@
 import { Head, router } from '@inertiajs/react';
+import { useSortedRows } from '@/hooks/use-sort';
+import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
 import { DatabaseBackup, Download, Info, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -24,23 +26,37 @@ function BackupTable({
 }) {
     const t = useT();
     const locale = useLocale();
+    const sorted = useSortedRows(rows, {
+        file: (b) => b.name,
+        size: (b) => b.size,
+        date: (b) => b.created_at,
+    });
 
     return (
         <table className="table" style={{ minWidth: tableWidth(860) }}>
             <thead>
                 <tr>
-                    <th scope="col">{t('admin.backups.file')}</th>
-                    <th scope="col" className="text-right">
+                    <SortTh column="file" local>
+                        {t('admin.backups.file')}
+                    </SortTh>
+                    <SortTh
+                        column="size"
+                        first="desc"
+                        local
+                        className="text-right"
+                    >
                         {t('admin.backups.size')}
-                    </th>
-                    <th scope="col">{t('admin.backups.created_at')}</th>
+                    </SortTh>
+                    <SortTh column="date" first="desc" local>
+                        {t('admin.backups.created_at')}
+                    </SortTh>
                     <th scope="col">
                         <span className="sr-only">{t('common.actions')}</span>
                     </th>
                 </tr>
             </thead>
             <tbody>
-                {rows.map((b) => (
+                {sorted.map((b) => (
                     <tr key={b.name}>
                         <td>
                             <span className="code-chip">{b.name}</span>

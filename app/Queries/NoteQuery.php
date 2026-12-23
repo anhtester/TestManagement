@@ -6,6 +6,9 @@ use App\Enums\NoteLevel;
 use App\Enums\NoteStatus;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\User;
+use App\Support\Sort;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -32,9 +35,20 @@ class NoteQuery extends AssetQuery
      * @param  array<string, string>  $filters
      * @return LengthAwarePaginator<int, int>
      */
-    public static function page(Request $request, Project $project, string $kind, array $filters, int $perPage = self::PER_PAGE): LengthAwarePaginator
+    public static function page(Request $request, Project $project, string $kind, array $filters, int $perPage = self::PER_PAGE, bool $sortable = false): LengthAwarePaginator
     {
-        return self::pageOfIds($request, self::filtered($project, $kind, $filters), 'code', ['title'], $filters['q'] ?? '', $filters['open'] ?? '', $perPage);
+        return self::pageOfIds($request, self::filtered($project, $kind, $filters), 'code', ['title'], $filters['q'] ?? '', $filters['open'] ?? '', $perPage, $sortable ? self::sortColumns() : []);
+    }
+
+    /** @return array<string, string|Closure> */
+    private static function sortColumns(): array
+    {
+        return [
+            'item' => self::itemOrder('module_notes.code'),
+            'status' => Sort::rank('module_notes.status', ['open', 'answered', 'skipped']),
+            'level' => Sort::rank('module_notes.level', ['low', 'medium', 'elevated', 'high']),
+            'assignee' => Sort::blankLast('module_notes.assignee_id', User::query()->select('name')->whereColumn('users.id', 'module_notes.assignee_id')),
+        ];
     }
 
     /**

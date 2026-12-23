@@ -733,10 +733,13 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 
 /* ---------- Bảng: cột chọn, sắp xếp, thao tác, dạng thẻ trên điện thoại ---------- */
 .table .col-check { width: 1%; }
-.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-transform: none; }
-.sort .i { width: var(--icon-sm); height: var(--icon-sm); opacity: .55; }
+/* tiêu đề cột bấm được để sắp xếp: mũi tên mờ báo là bấm được, cột đang sắp đậm màu đang chọn */
+.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; cursor: pointer; text-transform: none; }
+.sort svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; opacity: .55; }
+.sort:hover { color: var(--text); }
+.sort:hover svg { opacity: 1; }
 .sort[aria-sort="ascending"], .sort[aria-sort="descending"] { color: var(--accent); }
-.sort[aria-sort] .i { opacity: 1; }
+.sort[aria-sort] svg { opacity: 1; }
 .row-actions { display: flex; gap: var(--space-2); justify-content: flex-end; white-space: nowrap; }
 .cell-title { font-weight: var(--fw-semibold); }
 .cell-meta { color: var(--muted); }

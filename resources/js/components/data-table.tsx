@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ComponentProps, CSSProperties } from 'react';
+import SortTh from '@/components/sort-th';
 import type { Columns } from '@/hooks/use-columns';
+import { useSortedRows } from '@/hooks/use-sort';
 import { cn, tableWidth } from '@/lib/utils';
 
 /**
@@ -27,6 +29,14 @@ export default function DataTable<T extends { id: number | string }>({
     const lastLeft = shown.findLastIndex((c) => c.pin === 'left');
     const firstRight = shown.findIndex((c) => c.pin === 'right');
     const placing = shown.map((c) => `${c.id}:${c.pin ?? ''}`).join('|');
+    const ordered = useSortedRows(
+        rows,
+        Object.fromEntries(
+            shown.flatMap((c) =>
+                typeof c.sort === 'function' ? [[c.id, c.sort]] : [],
+            ),
+        ),
+    );
 
     // cột ghim đứng cách mép đúng bằng tổng bề rộng các cột ghim trước nó; đo lại khi bảng co giãn
     useLayoutEffect(() => {
@@ -94,20 +104,33 @@ export default function DataTable<T extends { id: number | string }>({
             >
                 <thead>
                     <tr>
-                        {shown.map((c, i) => (
-                            <th
-                                key={c.id}
-                                scope="col"
-                                className={cn(c.className, c.headClass)}
-                                {...pinProps(i)}
-                            >
-                                {c.label}
-                            </th>
-                        ))}
+                        {shown.map((c, i) =>
+                            c.sort ? (
+                                <SortTh
+                                    key={c.id}
+                                    column={c.id}
+                                    first={c.sortFirst}
+                                    local={typeof c.sort === 'function'}
+                                    className={cn(c.className, c.headClass)}
+                                    {...pinProps(i)}
+                                >
+                                    {c.label}
+                                </SortTh>
+                            ) : (
+                                <th
+                                    key={c.id}
+                                    scope="col"
+                                    className={cn(c.className, c.headClass)}
+                                    {...pinProps(i)}
+                                >
+                                    {c.label}
+                                </th>
+                            ),
+                        )}
                     </tr>
                 </thead>
                 <tbody {...bodyProps}>
-                    {rows.map((row) => (
+                    {ordered.map((row) => (
                         <tr key={row.id} {...rowProps?.(row)}>
                             {shown.map((c, i) => (
                                 <td

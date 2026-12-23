@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useSyncExternalStore } from 'react';
+import type { SortDir, SortValue } from '@/hooks/use-sort';
 import { useStored } from '@/hooks/use-stored';
 
 export type Pin = 'left' | 'right';
@@ -12,6 +13,13 @@ export type Column<T> = {
     className?: string;
     headClass?: string;
     cellClass?: (row: T) => string | undefined;
+    /**
+     * Bấm tiêu đề để sắp xếp. true: server sắp (bảng phân trang, mã cột phải có trong danh sách cho phép của server);
+     * hàm: bảng đã nạp đủ dòng, sắp theo giá trị hàm trả về.
+     */
+    sort?: boolean | ((row: T) => SortValue);
+    /** Chiều của lần bấm đầu, mặc định tăng dần */
+    sortFirst?: SortDir;
     /** Cột rộng: mặc định chỉ hiện ở màn rất rộng, người dùng vẫn bật lên được */
     wideOnly?: boolean;
 };

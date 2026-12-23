@@ -9,6 +9,7 @@ use App\Models\AutomationSource;
 use App\Models\Project;
 use App\Support\GitHubRepo;
 use App\Support\Installer;
+use App\Support\Sort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,7 +37,8 @@ class AutomationSourceController extends Controller
                 'url' => rtrim((string) config('services.github.web'), '/')."/{$source->repo}/actions",
                 'checked_at' => $source->checked_at?->toIso8601String(), 'updated_at' => $source->updated_at?->toIso8601String(),
             ],
-            'fetches' => $source?->fetches()->with('run')->orderByDesc('ran_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString()
+            'fetches' => $source === null ? null : Sort::apply($source->fetches()->getQuery(), $request, ['run' => 'title', 'result' => 'status', 'date' => 'ran_at'])
+                ->with('run')->orderByDesc('ran_at')->orderByDesc('id')->paginate(self::PER_PAGE)->withQueryString()
                 ->through(fn (AutomationFetch $f) => [
                     ...$f->only(['id', 'title', 'branch', 'conclusion', 'url', 'attempt', 'status', 'reason', 'message', 'kept', 'dropped']),
                     'run' => $f->run === null ? null : "{$project->code}-A{$f->run->number}", 'ran_at' => $f->ran_at->toIso8601String(),

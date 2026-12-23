@@ -320,6 +320,7 @@ function Fetches({
     const columns = useColumns<Fetch>('automation-github', [
         {
             id: 'run',
+            sort: true,
             label: t('automation.github.run'),
             cell: (f) => (
                 <span className="grid gap-1 [overflow-wrap:anywhere]">
@@ -349,6 +350,7 @@ function Fetches({
         },
         {
             id: 'result',
+            sort: true,
             label: t('automation.github.result'),
             cell: (f) => {
                 const [tone, Icon] = STATUS[f.status];
@@ -408,6 +410,8 @@ function Fetches({
         },
         {
             id: 'date',
+            sort: true,
+            sortFirst: 'desc',
             label: t('runs.date'),
             className: 'whitespace-nowrap',
             cell: (f) => formatDateTime(f.ran_at, locale),

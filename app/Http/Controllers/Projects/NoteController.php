@@ -146,7 +146,7 @@ class NoteController extends Controller
      */
     private function items(Request $request, Project $project, string $kind, array $filters): array
     {
-        $page = ListPage::clamp($request, fn () => NoteQuery::page($request, $project, $kind, $filters));
+        $page = ListPage::clamp($request, fn () => NoteQuery::page($request, $project, $kind, $filters, sortable: true));
         $rows = ModuleNote::query()->whereIn('id', $page->items())->with('assignee')->get()->keyBy('id');
 
         return NoteQuery::present($page, fn (int $id) => [

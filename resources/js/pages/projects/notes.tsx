@@ -242,6 +242,7 @@ export default function Notes({
                             : [
                                   {
                                       id: 'status',
+                                      sort: true,
                                       label: t('audit.field.status'),
                                       cell: (row) =>
                                           row.status && (
@@ -252,6 +253,8 @@ export default function Notes({
                                   },
                                   {
                                       id: 'level',
+                                      sort: true,
+                                      sortFirst: 'desc',
                                       label: t('audit.field.level'),
                                       wide: true,
                                       cell: (row) => (
@@ -260,6 +263,7 @@ export default function Notes({
                                   },
                                   {
                                       id: 'assignee',
+                                      sort: true,
                                       label: t('notes.assignee'),
                                       wide: true,
                                       cell: (row) =>

@@ -48,6 +48,8 @@ export default function AutomationIndex({
     const columns = useColumns<Row>('automation', [
         {
             id: 'run',
+            sort: true,
+            sortFirst: 'desc',
             label: t('audit.type.automation_run'),
             cell: (run) => (
                 <>
@@ -91,24 +93,31 @@ export default function AutomationIndex({
         },
         {
             id: 'flaky',
+            sort: true,
+            sortFirst: 'desc',
             label: t('automation.flaky'),
             className: 'text-right',
             cell: (run) => formatNumber(run.stats.flaky, locale),
         },
         {
             id: 'platform',
+            sort: true,
             label: t('audit.field.platform'),
             cell: (run) =>
                 run.platform ? <PlatformLabel platform={run.platform} /> : '—',
         },
         {
             id: 'duration',
+            sort: true,
+            sortFirst: 'desc',
             label: t('automation.duration'),
             className: 'whitespace-nowrap text-right',
             cell: (run) => formatDuration(run.duration_ms),
         },
         {
             id: 'date',
+            sort: true,
+            sortFirst: 'desc',
             label: t('runs.date'),
             className: 'whitespace-nowrap',
             cell: (run) => formatDateTime(run.started_at, locale),

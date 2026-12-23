@@ -2,9 +2,12 @@
 
 namespace App\Queries;
 
+use App\Models\Module;
 use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Support\Search;
+use App\Support\Sort;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -27,17 +30,22 @@ class DocumentQuery extends AssetQuery
      * @param  array<string, string>  $filters
      * @return LengthAwarePaginator<int, int> trang chỉ gồm id
      */
-    public static function page(Request $request, Project $project, array $filters, int $perPage = self::PER_PAGE): LengthAwarePaginator
+    public static function page(Request $request, Project $project, array $filters, int $perPage = self::PER_PAGE, bool $sortable = false): LengthAwarePaginator
     {
         $words = Search::words($filters['q'] ?? '');
         $query = self::filtered($project, $filters);
-        $rows = (clone $query)->orderBy('path')->toBase()->get(['id', 'path', 'title']);
+        $columns = $sortable ? self::sortColumns() : [];
+        $sorted = Sort::of($request, $columns) !== null;
+        $rows = Sort::apply((clone $query)->orderBy('path'), $request, $columns)->toBase()->get(['id', 'path', 'title']);
 
         if ($words !== []) {
             // nội dung dài: để CSDL tìm, chỉ lấy id về
             $inText = $query->whereRaw("content like ? escape '!'", [Search::like(trim($filters['q']))])->pluck('id')->flip();
             [$named, $rest] = $rows->partition(fn ($row) => Search::matches($words, $row->path, $row->title));
-            $rows = $named->concat($rest->filter(fn ($row) => $inText->has($row->id)))->values();
+            // đang chọn cột sắp thì giữ đúng thứ tự đó, không đưa mục khớp tên lên đầu
+            $rows = $sorted
+                ? $rows->filter(fn ($row) => $inText->has($row->id) || Search::matches($words, $row->path, $row->title))->values()
+                : $named->concat($rest->filter(fn ($row) => $inText->has($row->id)))->values();
         }
 
         $page = max(1, $request->integer('page', 1));
@@ -51,6 +59,16 @@ class DocumentQuery extends AssetQuery
             $rows->forPage($page, $perPage)->pluck('id')->map(fn ($id) => (int) $id)->values(),
             $rows->count(), $perPage, $page, ['path' => $request->url()],
         ))->appends($request->except(['page', 'open']));
+    }
+
+    /** @return array<string, string|Closure> */
+    private static function sortColumns(): array
+    {
+        return [
+            'item' => 'path',
+            'module' => Sort::blankLast('project_documents.module_id', Module::query()->select('prefix')->whereColumn('modules.id', 'project_documents.module_id')),
+            'updated_at' => 'updated_at',
+        ];
     }
 
     /**

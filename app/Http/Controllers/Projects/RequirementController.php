@@ -207,7 +207,7 @@ class RequirementController extends Controller
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = ListPage::clamp($request, fn () => RequirementQuery::page($request, $project, $filters));
+        $page = ListPage::clamp($request, fn () => RequirementQuery::page($request, $project, $filters, sortable: true));
         $rows = Requirement::query()->whereIn('id', $page->items())
             ->withCount(['testCases' => RequirementQuery::inUse(...)])->get()->keyBy('id');
 

@@ -32,6 +32,7 @@ import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import { useSearchBox } from '@/hooks/use-search-box';
+import { useSort } from '@/hooks/use-sort';
 
 type LogRow = {
     id: number;
@@ -315,12 +316,17 @@ export default function AuditIndex({
     const t = useT();
     const locale = useLocale();
     const url = project ? `/projects/${project.code}/audit` : '/admin/audit';
+    const sort = useSort();
     const visit = (next: Partial<Filters>) =>
-        router.get(url, toQuery({ ...filters, ...next }), {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        router.get(
+            url,
+            { ...toQuery({ ...filters, ...next }), ...sort.params },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     const search = useSearchBox(filters.q, (q) => visit({ q }));
     const q = search.q;
     const apply = (next: Partial<Filters>) => {
@@ -355,6 +361,8 @@ export default function AuditIndex({
     const columns = useColumns<LogRow>('audit', [
         {
             id: 'time',
+            sort: true,
+            sortFirst: 'desc',
             label: t('audit.time'),
             className: 'whitespace-nowrap',
             cellClass: (row) =>
@@ -365,17 +373,20 @@ export default function AuditIndex({
         },
         {
             id: 'actor',
+            sort: true,
             label: t('audit.actor'),
             className: 'min-w-52',
             cell: (row) => <Actor causer={row.causer} />,
         },
         {
             id: 'group',
+            sort: true,
             label: t('audit.group'),
             cell: (row) => <AuditGroup log={row.log} />,
         },
         {
             id: 'action',
+            sort: true,
             label: t('audit.action'),
             cell: (row) => <AuditEvent {...row} />,
         },

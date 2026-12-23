@@ -29,6 +29,7 @@ use App\Queries\LatestResults;
 use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
 use App\Support\Search;
+use App\Support\Sort;
 use App\Support\Undo;
 use App\WorkItems\InlineImages;
 use App\WorkItems\Mentions;
@@ -99,8 +100,8 @@ class TicketController extends Controller
         return Inertia::render('projects/tickets/list', [
             ...$this->shared($access, $filters),
             'items' => function () use ($request, $access, $filters): array {
-                $page = WorkItemQuery::filtered($access->project, $access->user, $filters)->orderByDesc('number')
-                    ->paginate(self::PER_PAGE, ['id'])->appends($request->except('page'));
+                $page = Sort::apply(WorkItemQuery::filtered($access->project, $access->user, $filters), $request, WorkItemQuery::sortColumns($access->project))
+                    ->orderByDesc('number')->paginate(self::PER_PAGE, ['id'])->appends($request->except('page'));
                 $cards = collect($this->cards(WorkItem::query()->whereKey(collect($page->items())->pluck('id')), $access))->keyBy('id');
 
                 return [...$page->toArray(), 'data' => collect($page->items())->map(fn (WorkItem $i) => $cards[$i->id])->all()];

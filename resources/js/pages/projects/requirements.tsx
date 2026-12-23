@@ -406,6 +406,7 @@ export default function Requirements({
                     columns={[
                         {
                             id: 'status',
+                            sort: true,
                             label: t('audit.field.status'),
                             cell: (row) => (
                                 <RequirementStatusPill status={row.status} />
@@ -413,6 +414,8 @@ export default function Requirements({
                         },
                         {
                             id: 'test_cases',
+                            sort: true,
+                            sortFirst: 'desc',
                             label: 'Test case',
                             wide: true,
                             cell: (row) =>

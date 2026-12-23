@@ -17,6 +17,7 @@ use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
 use App\Queries\AgentActivity;
 use App\Runners\JobService;
+use App\Support\Sort;
 use App\TestRuns\TestRunService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -43,7 +44,11 @@ class JobController extends Controller
             'status' => ['nullable', Rule::in(AgentJob::STATUSES)],
             'agent' => ['nullable', Rule::in(array_keys((array) config('runner.agents')))],
         ]);
-        $page = AgentJob::query()->where('project_id', $project->id)->with(['runner', 'creator', 'testRun', 'workItem', 'module'])
+        $sortable = [
+            'job' => 'number', 'agent' => 'agent', 'created' => 'created_at',
+            'status' => Sort::rank('status', AgentJob::STATUSES),
+        ];
+        $page = Sort::apply(AgentJob::query(), $request, $sortable)->where('project_id', $project->id)->with(['runner', 'creator', 'testRun', 'workItem', 'module'])
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['agent'] ?? null, fn ($q, $agent) => $q->where('agent', $agent))
             ->latest('id')->paginate(self::PER_PAGE)->withQueryString();
@@ -169,7 +174,9 @@ class JobController extends Controller
             'seesAll' => $all,
             'filters' => $filters,
             'agents' => $activity->summary(),
-            'batches' => $activity->batches($filters['agent'], $filters['job'] === '' ? null : (int) $filters['job'])->paginate(self::PER_PAGE)->withQueryString()
+            'batches' => Sort::apply($activity->batches($filters['agent'], $filters['job'] === '' ? null : (int) $filters['job']), $request, [
+                'time' => 'ingest_batches.id', 'agent' => Sort::blankLast('ingest_batches.agent'),
+            ])->paginate(self::PER_PAGE)->withQueryString()
                 ->through(fn (IngestBatch $b) => AgentActivity::present($b)),
         ]);
     }

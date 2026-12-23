@@ -30,6 +30,7 @@ import { useColumns } from '@/hooks/use-columns';
 import { useSearchBox } from '@/hooks/use-search-box';
 import { useStored } from '@/hooks/use-stored';
 import type { Column } from '@/hooks/use-columns';
+import { useSort } from '@/hooks/use-sort';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { AssetFilters, TreeModule } from '@/types/asset';
@@ -149,8 +150,9 @@ export default function AssetBrowser<T extends Row>({
     const pageKeys = items.data.map((row) => row.key);
     const pagePicked = pageKeys.filter((k) => picked.has(k)).length;
 
+    const sort = useSort();
     const visit = (next: Record<string, string>) =>
-        router.get(url, query({ ...filters, ...next }), {
+        router.get(url, query({ ...filters, ...sort.params, ...next }), {
             only: ['filters', 'items', 'item', 'coverage', 'waiting'],
             preserveState: true,
             preserveScroll: true,
@@ -208,6 +210,7 @@ export default function AssetBrowser<T extends Row>({
         `${url}?${new URLSearchParams(
             query({
                 ...filters,
+                ...sort.params,
                 open: key,
                 // đang ở trang 2 trở đi thì địa chỉ giữ số trang, tải lại không về trang 1
                 page: items.current_page > 1 ? String(items.current_page) : '',
@@ -259,6 +262,7 @@ export default function AssetBrowser<T extends Row>({
     const columns = useColumns<T>(table, [
         {
             id: 'item',
+            sort: true,
             label: labels.item,
             className: 'w-full',
             cell: (row) => (
@@ -311,7 +315,7 @@ export default function AssetBrowser<T extends Row>({
     const isEmpty = tree.every((m) => m.count === 0);
     const reset = () => {
         search.send('');
-        router.get(url, query({ open: filters.open }), {
+        router.get(url, query({ open: filters.open, ...sort.params }), {
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -578,8 +582,13 @@ export function AssetDetail({
     const listPage = new URLSearchParams(usePage().url.split('?')[1]).get(
         'page',
     );
-    const close = listPage
-        ? `${closeUrl}${closeUrl.includes('?') ? '&' : '?'}page=${listPage}`
+    // đóng chi tiết thì danh sách giữ nguyên trang và cột đang sắp
+    const kept = new URLSearchParams({
+        ...useSort().params,
+        ...(listPage ? { page: listPage } : {}),
+    }).toString();
+    const close = kept
+        ? `${closeUrl}${closeUrl.includes('?') ? '&' : '?'}${kept}`
         : closeUrl;
     // đổi nội dung hay trạng thái duyệt thì tab Lịch sử, Phiên bản đọc lại
     const revision = `${item.version}:${item.updated_at ?? ''}`;

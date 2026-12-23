@@ -20,6 +20,7 @@ import { SEVERITIES } from '@/types/run';
 import { PRIORITIES, TICKET_TYPES } from '@/types/ticket';
 import type { TicketContext } from '@/types/ticket';
 import { useSearchBox } from '@/hooks/use-search-box';
+import { useSort } from '@/hooks/use-sort';
 
 /** Chờ người dùng ngừng gõ rồi mới tìm */
 /** 12 tháng gần đây, mới trước: 2026-12, 2026-11… */
@@ -98,8 +99,9 @@ export default function TicketToolbar({
     const active = keys.filter((k) => filters[k] !== '').length;
     const only = (values: Record<string, string>) =>
         Object.fromEntries(Object.entries(values).filter(([, v]) => v !== ''));
+    const sort = useSort();
     const visit = (next: Record<string, string>) =>
-        router.get(currentUrl, only({ ...filters, ...next }), {
+        router.get(currentUrl, only({ ...filters, ...sort.params, ...next }), {
             preserveState: true,
             preserveScroll: true,
             replace: true,

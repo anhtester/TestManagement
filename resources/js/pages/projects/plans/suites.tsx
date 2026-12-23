@@ -63,6 +63,7 @@ export default function SuiteIndex({
     const columns = useColumns<Suite>('suites', [
         {
             id: 'suite',
+            sort: (s) => s.name,
             label: t('audit.type.test_suite'),
             headClass: 'w-[32%]',
             cell: (s) => (
@@ -85,6 +86,11 @@ export default function SuiteIndex({
         },
         {
             id: 'result',
+            sort: (s) => {
+                const judged = s.stats.pass + s.stats.fail + s.stats.blocked;
+
+                return judged ? s.stats.pass / judged : null;
+            },
             label: t('runs.last_result'),
             headClass: 'w-[30%]',
             cell: (s) => (
@@ -101,6 +107,8 @@ export default function SuiteIndex({
         },
         {
             id: 'count',
+            sort: (s) => s.stats.total,
+            sortFirst: 'desc',
             label: t('projects.stat.test_cases'),
             className: 'text-right',
             cell: (s) => (
@@ -113,11 +121,14 @@ export default function SuiteIndex({
         },
         {
             id: 'platform',
+            sort: (s) => s.platform,
             label: t('audit.field.platform'),
             cell: (s) => <PlatformLabel platform={s.platform} />,
         },
         {
             id: 'updated',
+            sort: (s) => s.updated_at,
+            sortFirst: 'desc',
             label: t('suites.updated'),
             wideOnly: true,
             className: 'whitespace-nowrap',

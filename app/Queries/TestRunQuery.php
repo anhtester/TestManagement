@@ -6,6 +6,8 @@ use App\Enums\Platform;
 use App\Models\Project;
 use App\Models\TestRun;
 use App\Support\Search;
+use App\Support\Sort;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 
@@ -20,6 +22,17 @@ class TestRunQuery
             'platform' => ['nullable', Rule::enum(Platform::class)],
             'status' => ['nullable', Rule::in(['open', 'done'])],
             'module' => ['nullable', 'string', 'max:30'],
+        ];
+    }
+
+    /** @return array<string, string|Closure> cột cho sắp trên bảng ở web */
+    public static function sortColumns(): array
+    {
+        return [
+            'run' => 'number',
+            'status' => Sort::rank('status', ['open', 'done']),
+            'platform' => 'platform',
+            'date' => fn (Builder $query, string $dir) => $query->orderByRaw('coalesce(started_at, created_at) '.($dir === 'desc' ? 'desc' : 'asc')),
         ];
     }
 

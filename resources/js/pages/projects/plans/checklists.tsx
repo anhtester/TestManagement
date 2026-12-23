@@ -47,6 +47,8 @@ export default function ChecklistIndex({
     const columns = useColumns<Row>('checklists', [
         {
             id: 'checklist',
+            sort: (c) => c.code,
+            sortFirst: 'desc',
             label: 'Checklist',
             headClass: 'w-[36%]',
             cell: (c) => (
@@ -66,6 +68,11 @@ export default function ChecklistIndex({
         },
         {
             id: 'result',
+            sort: (c) =>
+                c.stats.total
+                    ? (c.stats.total - c.stats.untested) / c.stats.total
+                    : null,
+            sortFirst: 'desc',
             label: t('checklists.state'),
             headClass: 'w-[32%]',
             cell: (c) => (
@@ -77,6 +84,7 @@ export default function ChecklistIndex({
         },
         {
             id: 'type',
+            sort: (c) => t(`checklists.type.${c.type}`),
             label: t('checklists.type'),
             cell: (c) => (
                 <span className="tag whitespace-nowrap">
@@ -86,11 +94,14 @@ export default function ChecklistIndex({
         },
         {
             id: 'platform',
+            sort: (c) => c.platform,
             label: t('audit.field.platform'),
             cell: (c) => <PlatformLabel platform={c.platform} />,
         },
         {
             id: 'date',
+            sort: (c) => c.created_at,
+            sortFirst: 'desc',
             label: t('checklists.created'),
             className: 'whitespace-nowrap',
             cell: (c) =>

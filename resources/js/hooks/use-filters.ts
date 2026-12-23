@@ -1,16 +1,18 @@
 import { router } from '@inertiajs/react';
 import { useSearchBox } from '@/hooks/use-search-box';
+import { useSort } from '@/hooks/use-sort';
 
 /** Bộ lọc nằm trên địa chỉ trang: ô tìm chờ ngừng gõ rồi mới lọc, các ô khác lọc ngay. */
 export function useFilters<K extends string>(
     url: string,
     filters: Record<K | 'q', string>,
 ) {
+    const sort = useSort();
     const visit = (next: Partial<Record<K | 'q', string>>) =>
         router.get(
             url,
             Object.fromEntries(
-                Object.entries({ ...filters, ...next }).filter(
+                Object.entries({ ...filters, ...sort.params, ...next }).filter(
                     ([, value]) => value !== '',
                 ),
             ) as Record<string, string>,
@@ -36,7 +38,10 @@ export function useFilters<K extends string>(
         filtered: Object.values(filters).some((v) => v !== ''),
         clear: () => {
             search.send('');
-            router.get(url, {}, { preserveState: true, replace: true });
+            router.get(url, sort.params, {
+                preserveState: true,
+                replace: true,
+            });
         },
     };
 }

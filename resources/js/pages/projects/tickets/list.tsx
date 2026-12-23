@@ -158,6 +158,8 @@ export default function TicketList({
     const columns = useColumns<Card>('tickets', [
         {
             id: 'ticket',
+            sort: true,
+            sortFirst: 'desc',
             label: 'Ticket',
             className: 'w-full',
             cell: (card) => (
@@ -202,24 +204,29 @@ export default function TicketList({
         },
         {
             id: 'status',
+            sort: true,
             label: t('audit.field.status'),
             className: side,
             cell: (card) => <TicketStatusPill status={card.status} />,
         },
         {
             id: 'assignee',
+            sort: true,
             label: t('audit.field.assignee_id'),
             className: `${side} min-w-[180px]`,
             cell: (card) => <PersonLabel person={card.assignee} />,
         },
         {
             id: 'priority',
+            sort: true,
+            sortFirst: 'desc',
             label: t('audit.field.priority'),
             className: side,
             cell: (card) => <LevelDot level={card.priority} />,
         },
         {
             id: 'due',
+            sort: true,
             label: t('audit.field.due_date'),
             className: `${side} whitespace-nowrap`,
             cell: (card) =>

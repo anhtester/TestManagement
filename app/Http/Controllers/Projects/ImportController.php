@@ -14,6 +14,7 @@ use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\Sort;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,10 @@ class ImportController extends Controller
         $batches = $visible()
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['source'] ?? null, fn ($q, $source) => $q->where('source', $source))
-            ->with(['user', 'token'])->latest('id')->paginate(30)->withQueryString();
+            ->with(['user', 'token'])->latest('id');
+        $batches = Sort::apply($batches, $request, [
+            'time' => 'id', 'file' => Sort::blankLast('file_name'), 'status' => Sort::rank('status', self::STATUSES),
+        ])->paginate(30)->withQueryString();
 
         return Inertia::render('projects/imports/index', [
             'project' => ProjectController::projectProps($project),

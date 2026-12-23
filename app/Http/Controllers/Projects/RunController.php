@@ -26,6 +26,7 @@ use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
 use App\Runners\JobService;
 use App\Support\Search;
+use App\Support\Sort;
 use App\Support\Undo;
 use App\TestRuns\TestRunService;
 use App\TestRuns\UploadService;
@@ -54,7 +55,7 @@ class RunController extends Controller
         $filters = $request->validate([...TestRunQuery::rules(), 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
         $filters = array_map(strval(...), [...array_fill_keys(array_keys(TestRunQuery::rules()), ''), ...array_filter($filters, fn ($v) => $v !== null)]);
         unset($filters['page']);
-        $page = TestRunQuery::filtered($project, $filters)->with(['module', 'milestone', 'creator', 'batch'])->latest('id')->paginate(self::PER_PAGE)->withQueryString();
+        $page = Sort::apply(TestRunQuery::filtered($project, $filters), $request, TestRunQuery::sortColumns())->with(['module', 'milestone', 'creator', 'batch'])->latest('id')->paginate(self::PER_PAGE)->withQueryString();
         $stats = TestRunService::stats(array_values(array_map(fn (TestRun $r) => $r->id, $page->items())));
 
         return Inertia::render('projects/runs/index', [

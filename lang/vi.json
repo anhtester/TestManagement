@@ -2584,6 +2584,8 @@
     "tour.common.columns_text": "Ẩn, hiện, ghim trái phải, kéo đổi thứ tự cột; lựa chọn nhớ theo tài khoản trên trình duyệt này.",
     "tour.common.table_title": "Bảng dữ liệu",
     "tour.common.table_text": "Bấm vào tên hay mã ở một dòng để mở chi tiết.",
+    "tour.common.sort_title": "Sắp xếp theo cột",
+    "tour.common.sort_text": "Bấm tiêu đề cột có mũi tên để sắp xếp, bấm nữa để đảo chiều, bấm lần ba về thứ tự mặc định.",
     "tour.common.export_title": "Xuất file",
     "tour.common.export_text": "Xuất Markdown, Excel hay CSV theo bộ lọc đang chọn; file Markdown nhập lại được mà không đổi gì.",
     "projects.tab.chat": "Chat AI",

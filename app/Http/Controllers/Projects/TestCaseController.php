@@ -328,7 +328,7 @@ class TestCaseController extends Controller
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = ListPage::clamp($request, fn () => TestCaseQuery::page($request, $project, $filters));
+        $page = ListPage::clamp($request, fn () => TestCaseQuery::page($request, $project, $filters, sortable: true));
         $rows = TestCase::query()->whereIn('id', $page->items())
             ->get(['id', 'tc_id', 'scenario', 'platform', 'priority', 'automation', 'tags', 'review_status', 'is_deprecated'])->keyBy('id');
 

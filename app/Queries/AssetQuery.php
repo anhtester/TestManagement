@@ -6,6 +6,8 @@ use App\Models\ModuleNote;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Support\Search;
+use App\Support\Sort;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -31,15 +33,16 @@ abstract class AssetQuery
      * @param  Builder<T>  $query  đã lọc theo project và bộ lọc
      * @param  literal-string  $idColumn
      * @param  list<string>  $searchIn  các cột đem so với ô tìm
+     * @param  array<string, string|Closure>  $sortable  cột cho sắp theo địa chỉ (chỉ web truyền vào)
      * @return LengthAwarePaginator<int, int> trang chỉ gồm id
      */
-    protected static function pageOfIds(Request $request, Builder $query, string $idColumn, array $searchIn, string $q, string $open, int $perPage): LengthAwarePaginator
+    protected static function pageOfIds(Request $request, Builder $query, string $idColumn, array $searchIn, string $q, string $open, int $perPage, array $sortable = []): LengthAwarePaginator
     {
         $table = $query->getModel()->getTable();
         $words = Search::words($q);
         $columns = ["{$table}.id", "{$table}.{$idColumn}", ...($words === [] ? [] : array_map(fn ($c) => "{$table}.{$c}", $searchIn))];
 
-        $rows = $query->join('modules', 'modules.id', '=', "{$table}.module_id")
+        $rows = Sort::apply($query->join('modules', 'modules.id', '=', "{$table}.module_id"), $request, $sortable)
             ->orderBy('modules.prefix')
             // mã dài hơn là số lớn hơn: TC_1000 đứng sau TC_999
             ->orderByRaw("length({$idColumn})")->orderBy("{$table}.{$idColumn}")
@@ -63,6 +66,19 @@ abstract class AssetQuery
             $rows->count(), $perPage, $page,
             ['path' => $request->url()],
         ))->appends($request->except(['page', 'open']));
+    }
+
+    /**
+     * Cột mã: cùng cách xếp với thứ tự mặc định (module rồi số trong mã), đảo được.
+     *
+     * @param  literal-string  $idColumn  kèm tên bảng
+     */
+    protected static function itemOrder(string $idColumn): Closure
+    {
+        return function (Builder $query, string $dir) use ($idColumn): void {
+            $dir = $dir === 'desc' ? 'desc' : 'asc';
+            $query->orderBy('modules.prefix', $dir)->orderByRaw("length({$idColumn}) {$dir}")->orderBy($idColumn, $dir);
+        };
     }
 
     /**

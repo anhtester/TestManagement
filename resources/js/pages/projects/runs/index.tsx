@@ -22,6 +22,7 @@ import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { Run, RunStats } from '@/types/run';
 import type { ModuleRef } from '@/types/ticket';
 import { useSearchBox } from '@/hooks/use-search-box';
+import { useSort } from '@/hooks/use-sort';
 
 type Filters = Record<'q' | 'platform' | 'status' | 'module', string>;
 
@@ -42,11 +43,12 @@ export default function RunIndex({
     const locale = useLocale();
     const base = `/projects/${project.code}/runs`;
     const filtered = Object.values(filters).some((v) => v !== '');
+    const sort = useSort();
     const visit = (next: Partial<Filters>) =>
         router.get(
             base,
             Object.fromEntries(
-                Object.entries({ ...filters, ...next }).filter(
+                Object.entries({ ...filters, ...sort.params, ...next }).filter(
                     ([, v]) => v !== '',
                 ),
             ),
@@ -62,6 +64,8 @@ export default function RunIndex({
     const columns = useColumns<Run & { stats: RunStats }>('runs', [
         {
             id: 'run',
+            sort: true,
+            sortFirst: 'desc',
             label: t('audit.type.test_run'),
             cell: (run) => (
                 <>
@@ -101,16 +105,20 @@ export default function RunIndex({
         },
         {
             id: 'status',
+            sort: true,
             label: t('audit.field.status'),
             cell: (run) => <RunStatusPill status={run.status} />,
         },
         {
             id: 'platform',
+            sort: true,
             label: t('audit.field.platform'),
             cell: (run) => <PlatformLabel platform={run.platform} />,
         },
         {
             id: 'date',
+            sort: true,
+            sortFirst: 'desc',
             label: t('runs.date'),
             className: 'whitespace-nowrap',
             cell: (run) =>

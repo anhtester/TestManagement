@@ -1,4 +1,6 @@
 import { Form, Head, router } from '@inertiajs/react';
+import { useSort, useSortedRows } from '@/hooks/use-sort';
+import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
 import {
     Ban,
@@ -293,12 +295,21 @@ export default function AdminUsers({
     const t = useT();
     const locale = useLocale();
     const getInitials = useInitials();
+    const sort = useSort();
+    const rows = useSortedRows(users, {
+        user: (u) => u.name,
+        status: (u) => t(`admin.users.status.${u.status}`),
+    });
     const visit = (q: string) =>
-        router.get('/admin/users', q === '' ? {} : { q }, {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        router.get(
+            '/admin/users',
+            { ...(q === '' ? {} : { q }), ...sort.params },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     const search = useSearchBox(filters.q, visit);
     const q = search.q;
     const post = (url: string) =>
@@ -350,10 +361,12 @@ export default function AdminUsers({
                         >
                             <thead>
                                 <tr>
-                                    <th scope="col">{t('admin.users.user')}</th>
-                                    <th scope="col">
+                                    <SortTh column="user" local>
+                                        {t('admin.users.user')}
+                                    </SortTh>
+                                    <SortTh column="status" local>
                                         {t('admin.users.status_col')}
-                                    </th>
+                                    </SortTh>
                                     <th scope="col">
                                         {t('admin.users.projects')}
                                     </th>
@@ -365,7 +378,7 @@ export default function AdminUsers({
                                 </tr>
                             </thead>
                             <tbody>
-                                {users.map((u) => (
+                                {rows.map((u) => (
                                     <tr key={u.id} data-test={`user-${u.id}`}>
                                         <td>
                                             <div className="flex items-center gap-3">

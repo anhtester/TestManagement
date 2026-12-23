@@ -198,6 +198,7 @@ export default function Documents({
                     columns={[
                         {
                             id: 'module',
+                            sort: true,
                             label: t('documents.module'),
                             cell: (row) =>
                                 row.module ? (
@@ -212,6 +213,8 @@ export default function Documents({
                         },
                         {
                             id: 'updated_at',
+                            sort: true,
+                            sortFirst: 'desc',
                             label: t('documents.updated'),
                             wide: true,
                             className: 'whitespace-nowrap',

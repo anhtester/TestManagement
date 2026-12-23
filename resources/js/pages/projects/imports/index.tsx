@@ -11,6 +11,7 @@ import type { Paginated } from '@/components/pager';
 import TemplateLinks from '@/components/template-links';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
+import { useSort } from '@/hooks/use-sort';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
@@ -42,11 +43,14 @@ export default function ImportIndex({
     const base = `/projects/${project.code}/imports`;
     const nameOf = useBatchName();
     const filtered = filters.status !== '' || filters.source !== '';
+    const sort = useSort();
     const apply = (next: Partial<typeof filters>) =>
         router.get(
             base,
             Object.fromEntries(
-                Object.entries({ ...filters, ...next }).filter(([, v]) => v),
+                Object.entries({ ...filters, ...sort.params, ...next }).filter(
+                    ([, v]) => v,
+                ),
             ),
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -54,6 +58,8 @@ export default function ImportIndex({
     const columns = useColumns<ImportBatch & { id: string }>('imports', [
         {
             id: 'time',
+            sort: true,
+            sortFirst: 'desc',
             label: t('audit.time'),
             cell: (b) => (
                 <>
@@ -68,6 +74,7 @@ export default function ImportIndex({
         },
         {
             id: 'file',
+            sort: true,
             label: t('imports.file'),
             cell: (b) => (
                 <>
@@ -92,6 +99,7 @@ export default function ImportIndex({
         },
         {
             id: 'status',
+            sort: true,
             label: t('imports.status'),
             cell: (b) => <BatchStatus status={b.status} />,
         },
