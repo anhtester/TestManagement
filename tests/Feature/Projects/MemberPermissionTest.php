@@ -30,6 +30,26 @@ class MemberPermissionTest extends TestCase
         $this->assertDatabaseHas('activity_log', ['event' => 'member_added', 'subject_id' => $project->id]);
     }
 
+    public function test_member_list_filters_without_offering_hidden_members_as_candidates()
+    {
+        $project = $this->project();
+        $pm = $this->member($project, ['project_manager']);
+        $qa = $this->member($project, ['qa', 'ba']);
+        $qa->forceFill(['name' => 'Đặng Thử'])->save();
+        $dev = $this->member($project, ['developer']);
+        $dev->forceFill(['disabled_at' => now()])->save();
+        $outsider = User::factory()->create();
+        $props = fn (array $query) => $this->actingAs($pm)->get('/projects/CRM/members?'.http_build_query($query))->assertOk()->inertiaProps();
+        $ids = fn (array $query) => collect($props($query)['members'])->pluck('id')->sort()->values()->all();
+
+        $this->assertSame([$pm->id, $qa->id, $dev->id], $ids([]));
+        $this->assertSame([$qa->id], $ids(['q' => 'dang thu']));
+        $this->assertSame([$qa->id], $ids(['role' => 'ba']));
+        $this->assertSame([$dev->id], $ids(['status' => 'disabled']));
+        $this->assertSame([$pm->id, $qa->id], $ids(['status' => 'active']));
+        $this->assertSame([$outsider->id], collect($props(['role' => 'ba'])['candidates'])->pluck('id')->all());
+    }
+
     public function test_role_defaults_follow_the_matrix()
     {
         $project = $this->project();

@@ -4,6 +4,8 @@ import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
 import { KeyRound, Pencil, Plus, RotateCcw, UserMinus } from 'lucide-react';
 import { useState } from 'react';
+import FilterBar from '@/components/filter-bar';
+import FilterSelect from '@/components/filter-select';
 import InputError from '@/components/input-error';
 import RolePill from '@/components/role-pill';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -27,6 +29,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useFilters } from '@/hooks/use-filters';
 import { useInitials } from '@/hooks/use-initials';
 import ProjectLayout from '@/layouts/project-layout';
 import { useT } from '@/lib/i18n';
@@ -48,6 +51,7 @@ type Member = {
 type Props = {
     project: ProjectSummary;
     can: ProjectAbilities;
+    filters: Record<'q' | 'role' | 'status', string>;
     members: Member[];
     roles: string[];
     permissions: string[];
@@ -486,6 +490,7 @@ function RemoveMemberDialog({
 export default function ProjectMembers({
     project,
     can,
+    filters,
     members,
     roles,
     permissions,
@@ -494,6 +499,7 @@ export default function ProjectMembers({
 }: Props) {
     const t = useT();
     const getInitials = useInitials();
+    const f = useFilters(`/projects/${project.code}/members`, filters);
     const rows = useSortedRows(members, {
         member: (m) => m.name,
         roles: (m) => m.roles.join(' '),
@@ -517,6 +523,39 @@ export default function ProjectMembers({
                 }
             >
                 <section className="card grid gap-4">
+                    <FilterBar
+                        id="members"
+                        search={{
+                            id: 'member-q',
+                            value: f.q,
+                            placeholder: t('common.search_people'),
+                            onChange: f.setQ,
+                            onSubmit: () => f.apply({}),
+                        }}
+                        active={f.active}
+                        onClear={f.filtered ? f.clear : undefined}
+                    >
+                        <FilterSelect
+                            id="members-role"
+                            label={t('projects.roles')}
+                            value={filters.role}
+                            options={roles.map((value) => ({
+                                value,
+                                label: t(`roles.${value}`),
+                            }))}
+                            onChange={(role) => f.apply({ role })}
+                        />
+                        <FilterSelect
+                            id="members-status"
+                            label={t('admin.users.status_col')}
+                            value={filters.status}
+                            options={['active', 'disabled'].map((value) => ({
+                                value,
+                                label: t(`admin.users.status.${value}`),
+                            }))}
+                            onChange={(status) => f.apply({ status })}
+                        />
+                    </FilterBar>
                     <div className="table-wrap">
                         <table
                             className="table"
@@ -658,6 +697,15 @@ export default function ProjectMembers({
                                         </tr>
                                     );
                                 })}
+                                {members.length === 0 && (
+                                    <tr>
+                                        <td colSpan={can.manageMembers ? 3 : 2}>
+                                            <div className="empty">
+                                                {t('common.no_results')}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )}
                             </tbody>
                         </table>
                     </div>

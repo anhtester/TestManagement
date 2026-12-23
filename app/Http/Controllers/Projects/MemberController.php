@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\MembershipService;
 use App\Services\RolePermissionService;
+use App\Support\Search;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,8 +29,19 @@ class MemberController extends Controller
         $this->authorize('view', $project);
         $user = $request->user();
         $canManage = $user->can('manageMembers', $project);
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['active', 'disabled'])],
+        ]);
+        $filters = ['q' => $data['q'] ?? '', 'role' => $data['role'] ?? '', 'status' => $data['status'] ?? ''];
+        $words = Search::words($filters['q']);
 
-        $members = $project->members()->orderBy('users.name')->get()->groupBy('id')->map(function ($rows) use ($project, $canManage, $user) {
+        $all = $project->members()->orderBy('users.name')->get()->groupBy('id');
+        $members = $all->filter(fn ($rows) => Search::matches($words, $rows->first()->name, $rows->first()->email)
+            && ($filters['role'] === '' || $rows->contains('project_role', $filters['role']))
+            && ($filters['status'] === '' || ($rows->first()->disabled_at !== null) === ($filters['status'] === 'disabled'))
+        )->map(function ($rows) use ($project, $canManage, $user) {
             $member = $rows->first();
 
             return [
@@ -46,16 +58,16 @@ class MemberController extends Controller
             ];
         })->values();
 
-        $memberIds = $members->pluck('id');
-
         return Inertia::render('projects/members', [
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($user, $project),
+            'filters' => $filters,
             'members' => $members,
             'roles' => $this->roles->names(),
             'permissions' => ProjectRole::adjustable(),
             'candidates' => $canManage
-                ? User::query()->whereNull('disabled_at')->whereNotIn('id', $memberIds)->orderBy('name')->get(['id', 'name', 'email'])
+                // trừ mọi thành viên, kể cả người đang bị bộ lọc ẩn
+                ? User::query()->whereNull('disabled_at')->whereNotIn('id', $all->keys())->orderBy('name')->get(['id', 'name', 'email'])
                 : [],
             'me' => $user->id,
         ]);

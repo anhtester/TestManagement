@@ -11,6 +11,7 @@ use App\Services\RolePermissionService;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -25,17 +26,22 @@ use Inertia\Response;
  */
 class UserController extends Controller
 {
+    /** Giá trị của ô lọc Dự án: tài khoản chưa vào dự án nào (mã dự án thật luôn viết hoa) */
+    private const NO_PROJECT = 'none';
+
     public function __construct(private InvitationService $invitations, private MembershipService $members, private RolePermissionService $roles) {}
 
     public function index(Request $request): Response
     {
         $this->authorize('viewAny', User::class);
 
-        $search = trim((string) $request->query('q', ''));
-        // so bằng PHP như mọi ô tìm người: "dang" ra "Đặng", "%" và "_" là chữ thường
-        $words = Search::words($search);
-        $users = User::query()->orderByDesc('is_admin')->orderBy('name')->get()
-            ->filter(fn (User $u) => Search::matches($words, $u->name, $u->email))->values();
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['active', 'invited', 'disabled'])],
+            'project' => ['nullable', 'string', 'max:50'],
+            'role' => ['nullable', 'string', 'max:100'],
+        ]);
+        $filters = ['q' => $data['q'] ?? '', 'status' => $data['status'] ?? '', 'project' => $data['project'] ?? '', 'role' => $data['role'] ?? ''];
 
         $memberships = DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
@@ -45,8 +51,16 @@ class UserController extends Controller
             ->get(['model_has_roles.model_id as user_id', 'projects.code', 'projects.name', 'roles.name as role'])
             ->groupBy('user_id');
 
+        // so bằng PHP như mọi ô tìm người: "dang" ra "Đặng", "%" và "_" là chữ thường
+        $words = Search::words($filters['q']);
+        $users = User::query()->orderByDesc('is_admin')->orderBy('name')->get()
+            ->filter(fn (User $u) => Search::matches($words, $u->name, $u->email)
+                && ($filters['status'] === '' || $this->status($u) === $filters['status'])
+                && $this->inProjectWithRole($u, collect($memberships->get($u->id, [])), $filters['project'], $filters['role']))
+            ->values();
+
         return Inertia::render('admin/users', [
-            'filters' => ['q' => $search],
+            'filters' => $filters,
             'users' => $users->map(fn (User $u) => [
                 'id' => $u->id,
                 'name' => $u->name,
@@ -157,6 +171,27 @@ class UserController extends Controller
     private function activeAdminCount(): int
     {
         return User::query()->where('is_admin', true)->whereNull('disabled_at')->count();
+    }
+
+    /**
+     * Chọn cả dự án lẫn vai trò thì phải là vai trò trong chính dự án đó. Admin là cờ trên tài khoản, không thuộc dự án nào.
+     *
+     * @param  Collection<int, \stdClass>  $memberships
+     */
+    private function inProjectWithRole(User $u, Collection $memberships, string $project, string $role): bool
+    {
+        if ($role === 'admin') {
+            if (! $u->is_admin) {
+                return false;
+            }
+            $role = '';
+        }
+        if ($project === self::NO_PROJECT) {
+            return $role === '' && $memberships->isEmpty();
+        }
+
+        return ($project === '' && $role === '')
+            || $memberships->contains(fn ($m) => ($project === '' || $m->code === $project) && ($role === '' || $m->role === $role));
     }
 
     private function status(User $u): string

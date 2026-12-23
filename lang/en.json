@@ -710,6 +710,7 @@
     "admin.users.invite_note": "An invitation email with a set-password link is sent; the link is valid for 48 hours and works once.",
     "admin.users.user": "User",
     "admin.users.status_col": "Status",
+    "admin.users.no_project": "Not in any project",
     "admin.users.projects": "Projects and roles",
     "admin.users.status.active": "Active",
     "admin.users.status.invited": "Invited",

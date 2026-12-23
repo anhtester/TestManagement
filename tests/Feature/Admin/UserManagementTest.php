@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Notifications\InvitationNotification;
+use App\Services\MembershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -135,6 +136,31 @@ class UserManagementTest extends TestCase
 
         $this->actingAs($user->fresh())->get('/dashboard')->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_account_list_filters_by_status_project_and_role()
+    {
+        [$crm, $bk] = [$this->project(), $this->project('BK')];
+        $admin = $this->admin();
+        $qa = $this->member($crm, ['qa']);
+        app(MembershipService::class)->setRoles($bk, $qa, ['developer'], null);
+        $dev = $this->member($crm, ['developer']);
+        $dev->forceFill(['disabled_at' => now()])->save();
+        $invited = User::factory()->create(['invited_at' => now()]);
+        $ids = fn (array $query) => collect($this->actingAs($admin)->get('/admin/users?'.http_build_query($query))->assertOk()->inertiaProps('users'))->pluck('id')->sort()->values()->all();
+
+        $this->assertSame([$admin->id, $qa->id, $dev->id, $invited->id], $ids([]));
+        $this->assertSame([$admin->id, $qa->id], $ids(['status' => 'active']));
+        $this->assertSame([$dev->id], $ids(['status' => 'disabled']));
+        $this->assertSame([$invited->id], $ids(['status' => 'invited']));
+        $this->assertSame([$qa->id, $dev->id], $ids(['project' => 'CRM']));
+        $this->assertSame([$admin->id, $invited->id], $ids(['project' => 'none']));
+        $this->assertSame([$admin->id], $ids(['role' => 'admin']));
+        $this->assertSame([$qa->id, $dev->id], $ids(['role' => 'developer']));
+        // Developer ở BK không tính là Developer của CRM
+        $this->assertSame([$dev->id], $ids(['project' => 'CRM', 'role' => 'developer']));
+        $this->assertSame([], $ids(['project' => 'BK', 'role' => 'qa']));
+        $this->assertSame([$dev->id], $ids(['q' => $dev->email, 'project' => 'CRM', 'status' => 'disabled']));
     }
 
     public function test_there_is_always_at_least_one_admin()

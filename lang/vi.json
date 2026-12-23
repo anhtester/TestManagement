@@ -710,6 +710,7 @@
     "admin.users.invite_note": "Hệ thống gửi email mời kèm link đặt mật khẩu, có hiệu lực 48 giờ và dùng một lần.",
     "admin.users.user": "Người dùng",
     "admin.users.status_col": "Trạng thái",
+    "admin.users.no_project": "Chưa vào dự án nào",
     "admin.users.projects": "Dự án và vai trò",
     "admin.users.status.active": "Đang dùng",
     "admin.users.status.invited": "Đã mời",

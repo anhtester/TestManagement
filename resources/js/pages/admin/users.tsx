@@ -1,5 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
-import { useSort, useSortedRows } from '@/hooks/use-sort';
+import { useSortedRows } from '@/hooks/use-sort';
 import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
 import {
@@ -15,6 +15,7 @@ import {
 import { useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FilterBar from '@/components/filter-bar';
+import FilterSelect from '@/components/filter-select';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -41,9 +42,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useFilters } from '@/hooks/use-filters';
 import { useInitials } from '@/hooks/use-initials';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
-import { useSearchBox } from '@/hooks/use-search-box';
 
 type UserRow = {
     id: number;
@@ -289,29 +290,17 @@ export default function AdminUsers({
     users: UserRow[];
     projects: ProjectOption[];
     roles: string[];
-    filters: { q: string };
+    filters: Record<'q' | 'status' | 'project' | 'role', string>;
     passwordRules: string;
 }) {
     const t = useT();
     const locale = useLocale();
     const getInitials = useInitials();
-    const sort = useSort();
     const rows = useSortedRows(users, {
         user: (u) => u.name,
         status: (u) => t(`admin.users.status.${u.status}`),
     });
-    const visit = (q: string) =>
-        router.get(
-            '/admin/users',
-            { ...(q === '' ? {} : { q }), ...sort.params },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
-        );
-    const search = useSearchBox(filters.q, visit);
-    const q = search.q;
+    const f = useFilters('/admin/users', filters);
     const post = (url: string) =>
         router.post(url, {}, { preserveScroll: true });
     // cấp, gỡ quyền Admin và khoá tài khoản tác động ngay: hỏi lại trước
@@ -345,15 +334,52 @@ export default function AdminUsers({
                         id="users"
                         search={{
                             id: 'user-q',
-                            value: q,
+                            value: f.q,
                             placeholder: t('common.search_people'),
-                            onChange: search.type,
-                            onSubmit: () => {
-                                search.send(q);
-                                visit(q);
-                            },
+                            onChange: f.setQ,
+                            onSubmit: () => f.apply({}),
                         }}
-                    />
+                        active={f.active}
+                        onClear={f.filtered ? f.clear : undefined}
+                    >
+                        <FilterSelect
+                            id="users-status"
+                            label={t('admin.users.status_col')}
+                            value={filters.status}
+                            options={Object.keys(STATUS_PILL).map((value) => ({
+                                value,
+                                label: t(`admin.users.status.${value}`),
+                            }))}
+                            onChange={(status) => f.apply({ status })}
+                        />
+                        <FilterSelect
+                            id="users-project"
+                            searchable
+                            label={t('admin.users.project')}
+                            value={filters.project}
+                            options={[
+                                {
+                                    value: 'none',
+                                    label: t('admin.users.no_project'),
+                                },
+                                ...projects.map((p) => ({
+                                    value: p.code,
+                                    label: `${p.code} · ${p.name}`,
+                                })),
+                            ]}
+                            onChange={(project) => f.apply({ project })}
+                        />
+                        <FilterSelect
+                            id="users-role"
+                            label={t('projects.roles')}
+                            value={filters.role}
+                            options={['admin', ...roles].map((value) => ({
+                                value,
+                                label: t(`roles.${value}`),
+                            }))}
+                            onChange={(role) => f.apply({ role })}
+                        />
+                    </FilterBar>
                     <div className="table-wrap">
                         <table
                             className="table"
