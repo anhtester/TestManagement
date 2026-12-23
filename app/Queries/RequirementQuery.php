@@ -55,6 +55,8 @@ class RequirementQuery extends AssetQuery
             ->when(ctype_digit($f('group')), fn ($q) => $q->where('requirements.story_id', (int) $f('group')))
             ->when($f('status') !== '', fn ($q) => $q->where('requirements.status', $f('status')))
             ->when($f('platform') !== '', fn ($q) => $q->whereJsonContains('requirements.platforms', $f('platform')))
+            // độ phủ chỉ tính requirement còn hiệu lực, cùng cách đếm với thẻ ở Tổng quan
+            ->when($f('covered') !== '' && $f('status') === '', fn ($q) => $q->where('requirements.status', '!=', RequirementStatus::Deprecated))
             ->when($f('covered') === 'yes', fn ($q) => $q->whereHas('testCases', self::inUse(...)))
             ->when($f('covered') === 'no', fn ($q) => $q->whereDoesntHave('testCases', self::inUse(...)));
     }

@@ -64,7 +64,7 @@ class AutomationQuery
     }
 
     /**
-     * Test case đang dùng kèm trạng thái automate. Deprecated chỉ hiện khi script vẫn còn chạy: script đó cần gỡ.
+     * Test case đang dùng kèm trạng thái automate. Deprecated chỉ hiện khi script vẫn còn chạy (script đó cần gỡ) và không lọc theo trạng thái automate.
      *
      * @param  array<string, string>  $filters
      * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
@@ -98,6 +98,11 @@ class AutomationQuery
                 $summary[$kind]++;
                 $summary['flaky'] += $state !== null && $state['flaky'] ? 1 : 0;
                 $summary['failing'] += $state !== null && $state['last'] === 'fail' ? 1 : 0;
+            }
+
+            // số trên thẻ không tính Deprecated: bấm thẻ (kind, last, flaky) thì danh sách phải ra đúng số đó
+            if ($case->is_deprecated && $f('kind').$f('flaky').$f('last') !== '') {
+                continue;
             }
 
             if (($f('kind') !== '' && $f('kind') !== $kind) || ($f('flaky') !== '' && ! ($state['flaky'] ?? false))

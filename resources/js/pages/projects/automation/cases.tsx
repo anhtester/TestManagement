@@ -24,6 +24,7 @@ import { useColumns } from '@/hooks/use-columns';
 import { useFilters } from '@/hooks/use-filters';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { percent } from '@/lib/percent';
 import { automationPages } from '@/lib/project-tabs';
 import type { AutomationCase } from '@/types/automation';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -172,13 +173,7 @@ export default function AutomationCases({
                         href={`${base}?kind=automated`}
                     >
                         {t('dashboard.percent', {
-                            percent:
-                                summary.total === 0
-                                    ? 0
-                                    : Math.round(
-                                          (summary.automated / summary.total) *
-                                              100,
-                                      ),
+                            percent: percent(summary.automated, summary.total),
                         })}
                     </Stat>
                     <Stat

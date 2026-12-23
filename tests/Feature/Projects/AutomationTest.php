@@ -75,6 +75,15 @@ class AutomationTest extends TestCase
             ->where('summary', ['total' => 4, 'automated' => 2, 'planned' => 1, 'manual' => 1, 'flaky' => 0, 'failing' => 1, 'deprecated' => 0])
             ->where('cases.data.0.state.last', 'pass')->where('cases.data.2.state', null));
         $this->get('/projects/CRM/automation/cases?kind=planned')->assertInertia(fn ($p) => $p->where('cases.total', 1)->where('cases.data.0.key', 'CRM_LOGIN_TC_004'));
+        $this->get('/projects/CRM')->assertInertia(fn ($p) => $p->where('progress.automated', 2));
+        $this->get('/projects/CRM/automation/cases?kind=automated')->assertInertia(fn ($p) => $p->where('cases.total', 2));
+
+        // Deprecated còn script: không tính vào số trên thẻ thì cũng không nằm trong danh sách mở từ thẻ
+        TestCaseModel::where('tc_id', 'CRM_LOGIN_TC_002')->update(['is_deprecated' => true]);
+        $this->get('/projects/CRM')->assertInertia(fn ($p) => $p->where('progress.automated', 1));
+        $this->get('/projects/CRM/automation/cases?kind=automated')->assertOk()->assertInertia(fn ($p) => $p->where('cases.total', 1)->where('summary.automated', 1)->where('summary.deprecated', 1));
+        $this->get('/projects/CRM/automation/cases?last=fail')->assertInertia(fn ($p) => $p->where('cases.total', 0)->where('summary.failing', 0));
+        $this->get('/projects/CRM/automation/cases')->assertInertia(fn ($p) => $p->where('cases.total', 4));
     }
 
     public function test_playwright_json_reads_annotations_allure_labels_and_retries()

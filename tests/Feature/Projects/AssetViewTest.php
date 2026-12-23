@@ -157,7 +157,9 @@ class AssetViewTest extends TestCase
         $this->assertSame(['REQ-LOGIN-01'], $this->keys('requirements', ['group' => $story->id]));
         $this->assertSame(['REQ-LOGIN-02', 'REQ-LOGIN-03'], $this->keys('requirements', ['group' => 'none']));
         $this->assertSame(['REQ-LOGIN-02'], $this->keys('requirements', ['covered' => 'no']));
-        $this->assertSame(['REQ-LOGIN-01', 'REQ-LOGIN-03'], $this->keys('requirements', ['covered' => 'yes']));
+        // cùng cách đếm với độ phủ: requirement Deprecated chỉ hiện khi lọc đúng trạng thái đó
+        $this->assertSame(['REQ-LOGIN-01'], $this->keys('requirements', ['covered' => 'yes']));
+        $this->assertSame(['REQ-LOGIN-03'], $this->keys('requirements', ['covered' => 'yes', 'status' => 'deprecated']));
         $this->assertSame(['REQ-LOGIN-01'], $this->keys('requirements', ['platform' => 'mobile']));
         $this->assertSame(['REQ-LOGIN-02'], $this->keys('requirements', ['status' => 'changed']));
 

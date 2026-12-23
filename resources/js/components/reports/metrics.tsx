@@ -1,10 +1,8 @@
 import { CircleCheck, CircleDashed } from 'lucide-react';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { percent } from '@/lib/percent';
 import { METRICS } from '@/types/report';
 import type { Metric } from '@/types/report';
-
-const percent = (part: number, whole: number) =>
-    whole === 0 ? 0 : Math.floor((part / whole) * 100);
 
 /**
  * Bốn chỉ số requirement (đợt 5, theo Squash TM): có test case → đã duyệt → đã chạy → đạt. Mỗi dòng là số requirement đạt

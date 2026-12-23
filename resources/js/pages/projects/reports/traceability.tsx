@@ -34,14 +34,12 @@ import { Button } from '@/components/ui/button';
 import { useFilters } from '@/hooks/use-filters';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { percent } from '@/lib/percent';
 import { reportPages } from '@/lib/project-tabs';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import { COVERAGES } from '@/types/report';
 import type { CoverageSummary, MatrixRow } from '@/types/report';
 import type { ModuleRef } from '@/types/ticket';
-
-const percent = (part: number, whole: number) =>
-    whole === 0 ? 0 : Math.floor((part / whole) * 100);
 
 /** Một requirement: mức độ phủ, từng test case kèm kết quả gần nhất, bug đang mở */
 function Row({ root, row }: { root: string; row: MatrixRow }) {

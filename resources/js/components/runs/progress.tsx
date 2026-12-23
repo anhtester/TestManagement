@@ -9,6 +9,7 @@ import {
     SeverityDot,
 } from '@/components/runs/pills';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { percent } from '@/lib/percent';
 import { cn } from '@/lib/utils';
 import { SEVERITIES } from '@/types/run';
 import type { RunStats, Severity } from '@/types/run';
@@ -32,10 +33,6 @@ export type OpenBugs = {
     total: number;
     severity: Partial<Record<Severity, number>>;
 };
-
-// làm tròn xuống như các báo cáo: gần đủ vẫn là chưa đủ
-const percent = (part: number, whole: number) =>
-    whole === 0 ? 0 : Math.floor((part / whole) * 100);
 
 /** Thẻ số liệu; href: bấm vào thì mở danh sách tương ứng */
 export function Stat({
@@ -98,14 +95,20 @@ export default function Progress({
                         tone="tone-blue"
                         value={n(progress.total.total)}
                         label={t('dashboard.stat.test_cases')}
-                        href={`${base}/test-cases`}
+                        href={`${base}/test-cases?state=active`}
                     >
-                        {t('dashboard.automated', {
-                            percent: percent(
-                                progress.automated,
-                                progress.total.total,
-                            ),
-                        })}
+                        {/* cả thẻ mở danh sách test case; riêng dòng này mở đúng các test case đã automate */}
+                        <Link
+                            href={`${base}/automation/cases?kind=automated`}
+                            data-test="stat-automated"
+                        >
+                            {t('dashboard.automated', {
+                                percent: percent(
+                                    progress.automated,
+                                    progress.total.total,
+                                ),
+                            })}
+                        </Link>
                     </Stat>
                 )}
                 {coverage && (
@@ -114,7 +117,7 @@ export default function Progress({
                         tone="tone-teal"
                         value={`${n(coverage.covered)} / ${n(coverage.total)}`}
                         label={t('dashboard.stat.covered')}
-                        href={`${base}/requirements`}
+                        href={`${base}/requirements?covered=yes`}
                     >
                         {t('dashboard.percent', {
                             percent: percent(coverage.covered, coverage.total),
@@ -140,7 +143,7 @@ export default function Progress({
                     tone="tone-red"
                     value={n(bugs.total)}
                     label={t('dashboard.stat.open_bugs')}
-                    href={`${base}/tickets/list?type=bug`}
+                    href={`${base}/tickets/list?type=bug&state=open`}
                 >
                     <span className="flex flex-wrap gap-x-4 gap-y-1">
                         {SEVERITIES.filter((s) => bugs.severity[s]).map((s) => (
