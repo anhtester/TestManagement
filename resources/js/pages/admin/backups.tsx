@@ -2,11 +2,12 @@ import { Head, router } from '@inertiajs/react';
 import { useSortedRows } from '@/hooks/use-sort';
 import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
-import { DatabaseBackup, Download, Info, Trash2 } from 'lucide-react';
+import { DatabaseBackup, Download, History, Info, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
+import RestoreDialog from '@/components/restore-dialog';
 import { fileSize } from '@/components/tickets/attachments';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -20,9 +21,11 @@ const URL = '/admin/backups';
 function BackupTable({
     backups: rows,
     onDelete,
+    onRestore,
 }: {
     backups: Backup[];
     onDelete: (backup: Backup) => void;
+    onRestore: (backup: Backup) => void;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -33,7 +36,7 @@ function BackupTable({
     });
 
     return (
-        <table className="table" style={{ minWidth: tableWidth(860) }}>
+        <table className="table" style={{ minWidth: tableWidth(1000) }}>
             <thead>
                 <tr>
                     <SortTh column="file" local>
@@ -56,7 +59,7 @@ function BackupTable({
                 </tr>
             </thead>
             <tbody>
-                {sorted.map((b) => (
+                {sorted.map((b, i) => (
                     <tr key={b.name}>
                         <td>
                             <span className="code-chip">{b.name}</span>
@@ -80,6 +83,18 @@ function BackupTable({
                                     </a>
                                 </Button>
                                 <Button
+                                    variant="outline"
+                                    size="sm"
+                                    data-test="restore-backup"
+                                    data-tour={
+                                        i === 0 ? 'backups-restore' : undefined
+                                    }
+                                    onClick={() => onRestore(b)}
+                                >
+                                    <History />
+                                    {t('admin.restore.button')}
+                                </Button>
+                                <Button
                                     variant="ghost-danger"
                                     size="sm"
                                     data-test="delete-backup"
@@ -101,6 +116,7 @@ export default function Backups({ backups }: { backups: Backup[] }) {
     const t = useT();
     const [busy, setBusy] = useState(false);
     const [deleting, setDeleting] = useState<Backup | null>(null);
+    const [restoring, setRestoring] = useState<Backup | null>(null);
     const create = () =>
         router.post(
             URL,
@@ -172,6 +188,7 @@ export default function Backups({ backups }: { backups: Backup[] }) {
                                     <BackupTable
                                         backups={backups}
                                         onDelete={setDeleting}
+                                        onRestore={setRestoring}
                                     />
                                 </div>
                             </>
@@ -179,6 +196,12 @@ export default function Backups({ backups }: { backups: Backup[] }) {
                     </section>
                 </div>
             </div>
+            {restoring && (
+                <RestoreDialog
+                    backup={restoring}
+                    onClose={() => setRestoring(null)}
+                />
+            )}
             {deleting && (
                 <ConfirmDialog
                     title={t('admin.backups.delete_title')}

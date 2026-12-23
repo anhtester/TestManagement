@@ -6,11 +6,11 @@ use App\Backup\BackupStore;
 use App\Cleanup\DataWiper;
 use App\Demo\DemoProject;
 use App\Http\Controllers\Controller;
+use App\Support\ConfirmPhrase;
 use App\Support\FailureLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Throwable;
 
@@ -48,11 +48,7 @@ class DataController extends Controller
     public function wipe(Request $request, BackupStore $backups, DataWiper $wiper): RedirectResponse
     {
         $this->adminOnly($request);
-
-        if (! DataWiper::confirmed((string) $request->validate(['confirm' => ['present', 'nullable', 'string', 'max:100']])['confirm'])) {
-            throw ValidationException::withMessages(['confirm' => __('admin.wipe.confirm_wrong', ['phrase' => __('admin.wipe.phrase')])]);
-        }
-
+        ConfirmPhrase::check($request, 'admin.wipe');
         set_time_limit(900);
         $lock = Cache::lock('data-wipe', 900);
 

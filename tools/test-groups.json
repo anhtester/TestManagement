@@ -61,8 +61,8 @@
     },
     "quan-tri": {
       "about": "Sao lưu, dọn dẹp, dữ liệu mẫu, thùng rác, nhật ký, cài đặt lần đầu",
-      "tests": ["BackupTest", "CleanupTest", "DemoDataTest", "BackgroundTest", "TrashTest", "TrashExtrasTest", "AuditLogTest", "AuditLogViewTest", "InstallerTest"],
-      "paths": ["app/Backup/", "app/Cleanup/", "app/Demo/", "resources/templates/demo/", "app/Background/", "routes/console.php", "app/Console/", "app/Support/AuditTrail.php", "app/Support/Installer.php", "resources/js/pages/admin/", "resources/js/pages/audit/"]
+      "tests": ["BackupTest", "RestoreTest", "UpgradeTest", "CleanupTest", "DemoDataTest", "BackgroundTest", "TrashTest", "TrashExtrasTest", "AuditLogTest", "AuditLogViewTest", "InstallerTest"],
+      "paths": ["app/Backup/", "app/Cleanup/", "app/Demo/", "resources/templates/demo/", "app/Background/", "routes/console.php", "app/Console/", "app/Support/AuditTrail.php", "app/Support/Installer.php", "app/Http/Middleware/EnsureDatabaseReady.php", "app/Http/Controllers/UpgradeController.php", "resources/js/pages/auth/upgrade.tsx", "resources/js/pages/admin/", "resources/js/pages/audit/"]
     },
     "giao-dien": {
       "about": "Song ngữ, hướng dẫn, tour, tìm nhanh, trang lỗi, cài đặt giao diện",

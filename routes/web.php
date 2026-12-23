@@ -48,6 +48,7 @@ use App\Http\Controllers\Projects\TokenController;
 use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\UpgradeController;
 use App\Support\Guide;
 use App\Support\ItemKey;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,11 @@ Route::redirect('/', '/dashboard')->name('home');
 // Trình cài đặt web cho cPanel (docs/INSTALL.md): chỉ mở khi .env có APP_INSTALLER=true (RedirectToInstaller)
 Route::get('install', [InstallController::class, 'show'])->name('install.show');
 Route::post('install', [InstallController::class, 'store'])->name('install.store');
+
+// Nâng cấp cơ sở dữ liệu sau khi chép bản mới lên (EnsureDatabaseReady đưa mọi trang về đây). Không đặt sau auth: người chưa
+// đăng nhập phải thấy vì sao hệ thống dừng
+Route::get('upgrade', [UpgradeController::class, 'show'])->name('upgrade.show');
+Route::post('upgrade', [UpgradeController::class, 'store'])->name('upgrade.store');
 
 // Việc chạy nền khi máy chủ không có cron: trình duyệt gọi ngầm mỗi phút. Không phiên, không đăng nhập (BackgroundController)
 Route::post('background/run', BackgroundController::class)->withoutMiddleware('web')->name('background.ping');
@@ -344,6 +350,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
         Route::post('backups', [BackupController::class, 'store'])->name('backups.store');
         Route::get('backups/{name}', [BackupController::class, 'download'])->name('backups.download');
+        Route::post('backups/{name}/restore', [BackupController::class, 'restore'])->name('backups.restore');
         Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
         Route::get('cleanup', [CleanupController::class, 'index'])->name('cleanup.index');
         Route::delete('cleanup', [CleanupController::class, 'destroy'])->name('cleanup.destroy');

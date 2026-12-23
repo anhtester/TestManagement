@@ -147,7 +147,7 @@ Ba điểm then chốt:
 | 9 | Automation | Nhận kết quả từ CI, trạng thái automate của từng TC, phát hiện flaky qua nhiều lần chạy, lưu và mở report Allure (mục 4.2) |
 | 10 | Truy vết & báo cáo | Chuỗi `Epic → Story → REQ → TC → run → Bug`, RTM tính trực tiếp (6 mức của repo skills: 🔴 chưa có TC · 🟠 chỉ checklist · 🟡 thủ công · 🟣 automate một phần · ✅ đã automate · ⏭️ loại trừ), dashboard tiến độ, báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi |
 | 11 | Cổng AI | **Thành phần lõi.** REST API và MCP server nhận dữ liệu AI đẩy **tự động, liên tục**: ghi theo lô, idempotent theo TC ID / REQ ID, kết quả từng dòng, quét bí mật. Token theo phạm vi, token "tin cậy". **Ghi thẳng + hoàn tác theo lô**; thao tác nguy hiểm vào hàng chờ duyệt. Màn danh sách lô, nhật ký hoạt động của agent |
-| 12 | Vận hành | Trình cài đặt web cho cPanel, sao lưu, dọn dẹp dữ liệu (mục 4.2), cấu hình lưu trữ, thông báo email / Telegram / Slack |
+| 12 | Vận hành | Trình cài đặt web cho cPanel, nâng cấp trên web, sao lưu và khôi phục, dọn dẹp dữ liệu (mục 4.2), cấu hình lưu trữ, thông báo email / Telegram / Slack |
 | 13 | Quản lý công việc | Ticket Epic / User Story / Task / Subtask / Bug, comment, backlog, Kanban. Chi tiết ở mục 4.1 |
 
 ### 4.1. Quản lý công việc
@@ -209,6 +209,8 @@ Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi
 - **Dọn dẹp dữ liệu** (Quản trị, chỉ Admin): dung lượng theo nhóm (report, ảnh, video, evidence khác, đính kèm của ticket đã đóng, thùng rác, file rác, nhật ký lỗi phần mềm), lọc theo dự án và tuổi file, hỏi lại rồi **xoá hẳn**. Chỉ xoá file; dữ liệu, lịch sử, nhật ký hoạt động còn nguyên. Luôn giữ evidence của bug đang mở và đính kèm của ticket chưa đóng. Mỗi lần dọn ghi một dòng nhật ký.
 - **Dữ liệu mẫu** (chỉ Admin): một dự án cửa hàng nhỏ để xem thử, tạo lúc cài đặt hoặc bằng nút ở trang Dọn dẹp dữ liệu, xoá bằng một nút. Không tạo tài khoản.
 - **Xoá sạch dữ liệu** (chỉ Admin, chỉ trên web): xoá hẳn mọi dự án cùng file, token, runner, **không qua thùng rác**. Phải gõ câu xác nhận; hệ thống sao lưu cơ sở dữ liệu trước, không sao lưu được thì không xoá. Giữ tài khoản, vai trò, cài đặt hệ thống, nhật ký hoạt động và các bản sao lưu.
+- **Khôi phục bản sao lưu** (chỉ Admin, chỉ trên web, 24-12-2026): đưa cả cơ sở dữ liệu về một bản trong danh sách, phải gõ câu xác nhận. Đọc thử cả file trước, file lạ, thiếu phần cuối hay của phiên bản mới hơn thì từ chối. Tự sao lưu dữ liệu hiện tại; nạp lỗi thì nạp lại bản đó; hosting cắt ngang thì yêu cầu kế tiếp làm tiếp từ bảng đang dở. Mọi người đăng nhập lại. Nhật ký hoạt động cũng trở về lúc sao lưu; phần sau đó còn trong bản sao lưu an toàn.
+- **Nâng cấp trên web** (24-12-2026): chép mã mới lên mà cơ sở dữ liệu còn thiếu migration thì mọi trang về `/upgrade`, API và MCP trả 503, việc nền đứng yên. Admin bấm một nút: sao lưu, chạy migration, lỗi thì trả dữ liệu về như cũ.
 
 ### 4.3. Duyệt lại, phân loại bug, người trả lời
 
@@ -610,7 +612,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 - **Hiển thị**: nội dung TC, **mô tả ticket và comment** có Markdown và `<br>`, phải lọc HTML trước khi hiển thị (rehype-sanitize, cùng một component); link ngoài mở với `rel="noopener noreferrer"`; ảnh trong Markdown chỉ nhận đính kèm của hệ thống; bật CSP.
 - **`@mention`**: chỉ gợi ý và thông báo cho thành viên của project đó, không lộ danh sách người dùng toàn hệ thống.
 - **Bí mật**: bước nhập quét giá trị trông như mật khẩu, token và chặn lại; mô tả ticket và comment được quét cùng bộ luật, **cảnh báo trước khi lưu**; hệ thống không lưu credential của agent.
-- **Vận hành**: HTTPS bắt buộc, audit log không sửa được, sao lưu do Admin bấm tạo và tải về (người dùng chọn không làm sao lưu tự động, 22-12-2026). Không giới hạn tần suất ở đâu; riêng đăng nhập, mã 2 lớp, đổi và xác nhận mật khẩu: sai 5 lần một phút thì báo chờ ngay dưới ô nhập, không trả 429 (chốt 24-12-2026).
+- **Vận hành**: HTTPS bắt buộc, audit log không sửa được, sao lưu do Admin bấm tạo, tải về và khôi phục (người dùng chọn không làm sao lưu tự động, 22-12-2026). Không giới hạn tần suất ở đâu; riêng đăng nhập, mã 2 lớp, đổi và xác nhận mật khẩu: sai 5 lần một phút thì báo chờ ngay dưới ô nhập, không trả 429 (chốt 24-12-2026).
 
 ### 9.1. Vai trò và ma trận quyền
 

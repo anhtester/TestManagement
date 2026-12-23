@@ -3,10 +3,8 @@ import { FlaskConical, FolderOpen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
-import InputError from '@/components/input-error';
+import ConfirmPhrase from '@/components/confirm-phrase';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 
@@ -177,34 +175,15 @@ export function WipeCard({ counts }: { counts: DataCounts }) {
                             </li>
                         ))}
                     </ul>
-                    <form
-                        noValidate
-                        className="field"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-
-                            if (form.data.confirm !== '') {
-                                submit();
-                            }
-                        }}
-                    >
-                        <Label htmlFor="wipe-confirm">
-                            <CodeText text={t('admin.wipe.type', { phrase })} />
-                        </Label>
-                        <Input
-                            id="wipe-confirm"
-                            autoComplete="off"
-                            disabled={form.processing}
-                            value={form.data.confirm}
-                            aria-invalid={
-                                form.errors.confirm ? true : undefined
-                            }
-                            onChange={(e) =>
-                                form.setData('confirm', e.target.value)
-                            }
-                        />
-                        <InputError message={form.errors.confirm} />
-                    </form>
+                    <ConfirmPhrase
+                        id="wipe-confirm"
+                        phrase={phrase}
+                        value={form.data.confirm}
+                        error={form.errors.confirm}
+                        disabled={form.processing}
+                        onChange={(value) => form.setData('confirm', value)}
+                        onSubmit={submit}
+                    />
                 </ConfirmDialog>
             )}
         </section>

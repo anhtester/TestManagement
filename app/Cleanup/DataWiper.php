@@ -9,7 +9,6 @@ use App\Models\SystemSetting;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * Xoá hẳn dữ liệu của dự án (người dùng yêu cầu 23-12-2026), không qua thùng rác: một dự án, hoặc mọi dự án.
@@ -74,14 +73,6 @@ class DataWiper
                 SystemSetting::put(DemoProject::SETTING, null);
             }
         });
-    }
-
-    /** Câu phải gõ để xoá sạch, so không phân biệt hoa thường và dấu: bộ gõ tiếng Việt hay tự thêm dấu */
-    public static function confirmed(string $typed): bool
-    {
-        $plain = fn (string $text): string => Str::upper(Str::ascii(Str::squish($text)));
-
-        return $plain($typed) === $plain(__('admin.wipe.phrase'));
     }
 
     private function disk(): Filesystem

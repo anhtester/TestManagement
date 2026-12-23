@@ -2,6 +2,7 @@
 
 namespace App\Background;
 
+use App\Backup\DatabaseUpgrade;
 use App\Support\Installer;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -56,14 +57,17 @@ class BackgroundTasks
      */
     public static function schedule(Schedule $schedule, bool $spawn): void
     {
+        // vừa chép bản mới lên mà Admin chưa bấm Nâng cấp: mã mới không được chạy trên database cũ
+        $held = fn (): bool => DatabaseUpgrade::pending() !== [];
+
         foreach (self::TASKS as $name => $task) {
             if (! $spawn) {
-                $schedule->call(fn () => self::attempt($name))->cron($task['cron'])->name("background:{$name}")->withoutOverlapping(30);
+                $schedule->call(fn () => self::attempt($name))->cron($task['cron'])->name("background:{$name}")->withoutOverlapping(30)->skip($held);
 
                 continue;
             }
 
-            $schedule->command($task['command'])->cron($task['cron'])->withoutOverlapping(30)
+            $schedule->command($task['command'])->cron($task['cron'])->withoutOverlapping(30)->skip($held)
                 ->onSuccess(fn () => self::record($name, true))
                 ->onFailure(fn () => self::record($name, false));
         }

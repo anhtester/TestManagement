@@ -43,7 +43,13 @@ class BackupStore
     {
         $name = Cache::lock('database-backup', 900)->get(function (): string {
             $database = preg_replace('/[^A-Za-z0-9_-]+/', '', basename(DB::connection()->getDatabaseName(), '.sqlite')) ?: 'database';
-            $name = "backup_{$database}_".now()->setTimezone((string) config('app.local_timezone'))->format('Y-m-d_His').'.sql';
+            $at = now()->setTimezone((string) config('app.local_timezone'));
+
+            do { // hai bản trong cùng một giây: bản sau lấy giây kế tiếp
+                $name = "backup_{$database}_".$at->format('Y-m-d_His').'.sql';
+                $at = $at->addSecond();
+            } while ($this->path($name) !== null);
+
             $partial = self::DIR."/{$name}.partial";
             $this->disk()->makeDirectory(self::DIR);
 

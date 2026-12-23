@@ -50,7 +50,7 @@ Cả hai nằm ở **Quản trị → Dọn dẹp dữ liệu**, chỉ Admin dù
 - Phần mềm và cơ sở dữ liệu chỉ mở cho chính máy này (`127.0.0.1`), máy khác trong mạng không vào được. Cả nhóm dùng chung thì cài trên [hosting cPanel](INSTALL.md) hoặc VPS.
 - Muốn dùng bản riêng dù máy đã có PHP, MySQL: chạy `install.bat -Portable`.
 
-> **Dữ liệu** của cơ sở dữ liệu riêng nằm ở `.runtime\data`, file đính kèm ở `storage\app`. Xoá thư mục repo hay chạy `git clean -fdx` là **mất dữ liệu**. Sao lưu ở **Quản trị → Sao lưu dữ liệu**.
+> **Dữ liệu** của cơ sở dữ liệu riêng nằm ở `.runtime\data`, file đính kèm ở `storage\app`. Xoá thư mục repo hay chạy `git clean -fdx` là **mất dữ liệu**. Sao lưu và khôi phục ở **Quản trị → Sao lưu dữ liệu**; nhớ tải bản sao lưu ra chỗ khác vì chúng cũng nằm trong `storage\app`.
 
 ## Khi bộ cài dừng lại
 

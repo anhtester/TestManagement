@@ -2,10 +2,20 @@
 
 Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude Code, Codex, Antigravity) thông qua bộ skills kiểm thử `claude-testing-skills-new`.
 
-**Trạng thái:** đã dùng được: requirement, test case, ticket và Kanban, chạy test, bug, cổng AI (REST, MCP), giao lần chạy cho agent qua runner, automation, mốc release, báo cáo. Đã xong giai đoạn 1 đến 6; đang ở giai đoạn 7 (mở rộng).
+**Trạng thái:** đã xong giai đoạn 1 đến 6, đang ở giai đoạn 7 (mở rộng). Đã dùng được:
+
+| Mảng | Có gì |
+|---|---|
+| Tài sản kiểm thử | Requirement, test case, kho Tài liệu, change request; nhập và xuất Markdown, Excel, cả dự án bằng một file zip |
+| Công việc | Ticket (Epic, User Story, Task, Subtask, Bug), Kanban, Backlog, comment, thông báo trong app, email, Telegram, Slack |
+| Chạy test | Lần chạy, evidence, bug, kết quả automation và report Allure từ CI, tự lấy kết quả từ GitHub Actions |
+| Kế hoạch, báo cáo | Mốc release, bộ test, checklist, truy vết, go / no-go, rủi ro, xu hướng lỗi, chọn test |
+| AI | REST API, MCP, runner giao việc cho agent trên máy tester, Chat AI qua GitHub Actions, đồng bộ hai chiều với repo skills |
+| Quản trị | Vai trò và quyền, đăng nhập Google / GitHub, nhật ký, thùng rác, sao lưu và khôi phục, nâng cấp trên web, dữ liệu mẫu |
 
 - Kế hoạch đầy đủ: [docs/PLAN.md](docs/PLAN.md)
-- Giao việc cho AI agent: [docs/RUNNER.md](docs/RUNNER.md) · nối agent qua MCP: [docs/MCP.md](docs/MCP.md) · REST API: [docs/API.md](docs/API.md), [OpenAPI](docs/openapi.json)
+- Giao việc cho AI agent: [docs/RUNNER.md](docs/RUNNER.md) · nối agent qua MCP: [docs/MCP.md](docs/MCP.md) · Chat AI: [docs/AI-CHAT.md](docs/AI-CHAT.md) · REST API: [docs/API.md](docs/API.md), [OpenAPI](docs/openapi.json)
+- Lỗi đã biết của hệ thống: [docs/BUGS.md](docs/BUGS.md)
 - Mockup giao diện: [design/mockup/](design/mockup/README.md)
 - Ngữ cảnh cho Claude Code: [CLAUDE.md](CLAUDE.md), cùng rule, skill và memory trong [.claude/](.claude/)
 
@@ -17,7 +27,7 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 
 | Cách | Dùng khi | Server cần |
 |---|---|---|
-| **[Gói zip](#cách-1-gói-zip-nhanh-nhất)** (nên dùng) | Đưa lên hosting cPanel, hoặc server không có Composer / Node | PHP, MySQL, cron |
+| **[Gói zip](#cách-1-gói-zip-nhanh-nhất)** (nên dùng) | Đưa lên hosting cPanel, hoặc server không có Composer / Node | PHP, MySQL |
 | [Từ mã nguồn lên server](#cách-2-từ-mã-nguồn-lên-server) | VPS, muốn cập nhật bằng `git pull` | Thêm Composer |
 | [Trên máy để phát triển](#cách-3-trên-máy-để-phát-triển) | Sửa mã, chạy thử | Thêm Composer, Node |
 
@@ -25,12 +35,12 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 
 | Thành phần | Phiên bản |
 |---|---|
-| PHP | 8.4 trở lên, có extension `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `zip`, `xml`, `curl`, `gd`, `sodium` (băm mật khẩu Argon2id) |
+| PHP | 8.4 trở lên, có extension `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `gd`, `dom`, `simplexml`, `ctype`, `tokenizer` và băm được mật khẩu Argon2id. Trang Cài đặt tự kiểm tra và báo mục thiếu |
 | Composer | 2 (gói zip không cần trên server) |
 | Node.js | 24.11 trở lên, hoặc 22.18 trở lên của nhánh 22 (chỉ để build giao diện ở máy dev; server không cần) |
 | Cơ sở dữ liệu | MySQL 8 hoặc MariaDB 10.6 trở lên. Chạy thử nhanh có thể dùng SQLite |
 
-Chạy được trên cPanel shared hosting (chỉ cần PHP, MySQL, cron) lẫn VPS, cùng một mã nguồn, khác nhau ở file `.env`.
+Chạy được trên cPanel shared hosting (chỉ cần PHP, MySQL) lẫn VPS, cùng một mã nguồn, khác nhau ở file `.env`. Cron không bắt buộc: không có thì việc nền tự chạy khi có người mở hệ thống.
 
 ### Cách 1: gói zip (nhanh nhất)
 
@@ -49,18 +59,25 @@ Gói đã có sẵn thư viện và giao diện, cài bằng trình cài đặt 
 3. **Tải file zip lên server và giải nén** vào thư mục ngoài webroot, ví dụ `/home/<user>/testmanagement`.
 4. **Trỏ tên miền vào thư mục `public/`** của gói. Hosting không cho đổi thì giải nén thẳng vào `public_html`, file `.htaccess` có sẵn sẽ lo phần còn lại.
 5. **Mở tên miền trên trình duyệt**: trang Cài đặt tự kiểm tra máy chủ, rồi hỏi thông tin database và tài khoản Admin. Bấm **Cài đặt** là xong; file `.env` và khoá ứng dụng được tạo tự động.
-6. **Thêm cron mỗi phút** theo dòng hiện ở trang Tổng quan của Admin.
+6. **Thêm cron mỗi phút (không bắt buộc)** để việc nền chạy cả lúc không ai mở hệ thống: dòng lệnh có sẵn ở **Quản trị → Chạy nền**.
 
-**Nâng cấp**: sao lưu (Quản trị → Sao lưu dữ liệu), giải nén gói mới đè lên thư mục cũ, giữ nguyên `.env` và `storage/`, rồi chạy `php artisan migrate --force` một lần.
+Từng bước trên cPanel: [docs/INSTALL.md](docs/INSTALL.md).
 
-Từng bước trên cPanel, kèm cách chạy lệnh khi không có SSH: [docs/INSTALL.md](docs/INSTALL.md).
+**Nâng cấp lên bản mới**, không phải gõ lệnh:
+
+1. Giải nén gói mới đè lên thư mục cũ, giữ nguyên `.env` và `storage/`.
+2. Mở hệ thống. Bản mới có đổi cơ sở dữ liệu thì mọi trang chuyển sang **Cần nâng cấp cơ sở dữ liệu**; Admin đăng nhập rồi bấm **Nâng cấp ngay**.
+
+Hệ thống tự sao lưu trước, nâng cấp lỗi thì tự trả dữ liệu về như cũ. Trong lúc chờ Admin bấm, người khác, API và MCP tạm thời không dùng được.
+
+**Khôi phục dữ liệu**: **Quản trị → Sao lưu dữ liệu** → **Khôi phục** ở bản muốn quay về. Cách này ghi đè dữ liệu của mọi dự án; file đính kèm không nằm trong bản sao lưu.
 
 ### Cách 2: từ mã nguồn lên server
 
 1. Build giao diện trên máy mình (`npm run build`) rồi đưa cả thư mục lên server, gồm `public/build`. Server không cần Node.
 2. Trên server: `composer install --no-dev --optimize-autoloader`, tạo `.env` với `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` là tên miền thật, rồi chạy `php artisan key:generate` và `php artisan migrate --force`.
 3. Trỏ document root của tên miền vào thư mục `public/`. Tệp tải lên nằm trong `storage/`, ngoài webroot, và chỉ phục vụ qua đường dẫn có chữ ký.
-4. Tạo cron chạy mỗi phút để dọn thùng rác quá 30 ngày, dọn ảnh đại diện bỏ đi, đánh dấu job runner bị treo:
+4. Tạo cron chạy mỗi phút (nên có) để gửi thông báo, lấy kết quả GitHub, đọc trả lời của Chat AI, dọn thùng rác quá 30 ngày cả khi không ai mở hệ thống:
 
    ```bash
    * * * * * cd /đường/dẫn/TestManagement && php artisan schedule:run >> /dev/null 2>&1
@@ -73,7 +90,7 @@ Từng bước trên cPanel, kèm cách chạy lệnh khi không có SSH: [docs/
    ```
 
    Lệnh in mật khẩu tạm một lần; đăng nhập rồi đổi ở Cài đặt → Bảo mật, sau đó vào Quản trị → Người dùng để mời người khác. Chạy lại với email đã có thì tài khoản đó được nâng lên Admin.
-6. Sau mỗi lần cập nhật mã: `composer install --no-dev`, `php artisan migrate --force`, `php artisan optimize`.
+6. Sau mỗi lần cập nhật mã: `composer install --no-dev`, `php artisan optimize`, rồi `php artisan migrate --force`; bỏ qua lệnh cuối cũng được, Admin mở web sẽ có nút **Nâng cấp ngay**, kèm tự sao lưu.
 
 ### Cách 3: trên máy để phát triển
 
@@ -108,13 +125,13 @@ Từng bước trên cPanel, kèm cách chạy lệnh khi không có SSH: [docs/
 
    Lệnh này chạy lần lượt `composer install`, `php artisan key:generate`, `php artisan migrate --force`, `npm install`, `npm run build`.
 
-5. Tạo dữ liệu mẫu (chỉ dùng trên máy dev, không chạy trên server thật):
+5. Tạo tài khoản và dự án thử (chỉ dùng trên máy dev, không chạy trên server thật):
 
    ```bash
    php artisan db:seed
    ```
 
-   Có sẵn dự án mẫu `CRM` và ba tài khoản `admin@example.com` (Admin hệ thống), `pm@example.com` (Project Manager), `qa@example.com` (QA). Mật khẩu ghi trong `database/seeders/DatabaseSeeder.php`.
+   Có sẵn dự án mẫu `CRM` và ba tài khoản `admin@example.com` (Admin hệ thống), `pm@example.com` (Project Manager), `qa@example.com` (QA). Mật khẩu ghi trong `database/seeders/DatabaseSeeder.php`. Muốn một dự án có đủ dữ liệu để xem thử thì vào **Quản trị → Dọn dẹp dữ liệu** bấm tạo dữ liệu mẫu.
 
 6. Chạy app:
 
@@ -124,7 +141,7 @@ Từng bước trên cPanel, kèm cách chạy lệnh khi không có SSH: [docs/
 
    Lệnh này bật server PHP và Vite (giao diện tự tải lại khi sửa mã). Mở `http://127.0.0.1:8000`. Chỉ cần server PHP thì dùng `php artisan serve`.
 
-   Việc chạy nền (tự lấy kết quả GitHub, gửi thông báo, dọn thùng rác) tự chạy khi có người mở hệ thống; xem ở **Quản trị → Chạy nền**.
+   Việc chạy nền (tự lấy kết quả GitHub, gửi thông báo, dọn thùng rác) tự chạy khi có người mở hệ thống; xem ở **Quản trị → Chạy nền**. Kéo mã mới về mà có migration thì app chuyển sang trang Nâng cấp cho tới khi bấm nút hoặc chạy `php artisan migrate`.
 
 ### Kiểm tra
 

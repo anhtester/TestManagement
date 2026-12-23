@@ -83,6 +83,8 @@ class DatabaseDump
             $this->raw("{$index};\n");
         }
 
+        $this->raw("PRAGMA foreign_keys = ON;\n"); // câu cuối: DatabaseRestore dựa vào đó để biết file đủ, không bị cắt ngang
+
         return count($tables);
     }
 

@@ -342,6 +342,12 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.github.history_title',
             text: 'tour.github.history_text',
         },
+        // Quản trị → Sao lưu dữ liệu
+        {
+            el: '[data-tour="backups-restore"]',
+            title: 'tour.backups.restore_title',
+            text: 'tour.backups.restore_text',
+        },
         // Quản trị → Dọn dẹp dữ liệu
         {
             el: '[data-tour="cleanup-filters"]',

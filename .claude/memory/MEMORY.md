@@ -23,3 +23,4 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Rà tính năng 23-12](ra-tinh-nang-23-12.md) — quyết định chờ góp ý (report, đọc file linh động, kho Tài liệu), phần chưa chạy thật, việc chờ người dùng ở repo automation
 - [Cài trên Windows](cai-dat-windows.md) — install.bat, không exe; thiếu PHP / MySQL thì tự cài, không ổn thì cảnh báo; cách thử lại, phần chưa thử
 - [Không giới hạn tần suất](khong-gioi-han-tan-suat.md) — tuyệt đối không để 429; không thêm throttle, chỉ chống dò mật khẩu và báo ở form
+- [Nâng cấp và khôi phục trên web](nang-cap-va-khoi-phuc.md) — làm 24-12-2026; dừng cả hệ thống khi còn migration, nhật ký trở về theo bản sao lưu: chờ góp ý; chưa thử trên cPanel thật

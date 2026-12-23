@@ -46,14 +46,15 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             // số thông báo chưa đọc trên chuông
-            'unread' => fn () => $request->user() ? NoticePresenter::unreadCount($request->user()) : 0,
+            // (trang Nâng cấp không đọc: bảng có thể còn thiếu cột)
+            'unread' => fn () => $request->user() && ! $request->is('upgrade') ? NoticePresenter::unreadCount($request->user()) : 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'preferences' => $request->attributes->get('preferences') ?? Preferences::resolve($request),
             'locale' => app()->getLocale(),
             'locales' => Preferences::LOCALES,
             // Bản dịch giao diện của ngôn ngữ đang dùng (lang/{locale}.json), bản thiếu lấy từ tiếng Việt
             // kèm tên các vai trò Admin tự tạo (không dịch)
-            'translations' => fn () => $request->user()
+            'translations' => fn () => $request->user() && ! $request->is('upgrade')
                 ? [...Translations::for(app()->getLocale()), ...app(RolePermissionService::class)->customLabels()]
                 : Translations::for(app()->getLocale()),
         ];

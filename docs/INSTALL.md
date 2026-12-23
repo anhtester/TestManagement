@@ -38,9 +38,23 @@ Phiên đăng nhập và cache nằm trên đĩa (`storage/`), hàng đợi nằ
 
 ## Nâng cấp lên bản mới
 
-1. Sao lưu: trong app, **Quản trị → Sao lưu dữ liệu**; tải thêm thư mục `storage/app` (file đính kèm).
-2. Giải nén gói mới **đè lên** thư mục cũ. Không xoá `.env` và `storage/`.
-3. Chạy bảng mới: cPanel → `Cron Jobs` thêm tạm một lần `php /home/cpaneluser/testmanagement/artisan migrate --force`, hoặc chạy trong `Terminal` của cPanel nếu có.
+1. Giải nén gói mới **đè lên** thư mục cũ. Không xoá `.env` và `storage/`.
+2. Mở hệ thống bằng trình duyệt. Bản mới có đổi cơ sở dữ liệu thì mọi trang chuyển sang **Cần nâng cấp cơ sở dữ liệu**.
+3. Đăng nhập bằng tài khoản **Admin**, bấm **Nâng cấp ngay** và giữ trang mở tới khi xong. Không thấy trang này nghĩa là bản mới không đổi cơ sở dữ liệu, dùng được luôn.
+
+Hệ thống tự sao lưu cơ sở dữ liệu trước. Từ lúc chép gói mới tới lúc bấm xong, người khác, REST API, MCP và việc nền đều tạm dừng, nên làm lúc ít người dùng.
+
+Nâng cấp lỗi thì dữ liệu tự trở về như cũ và trang ghi rõ lý do. Muốn dùng tiếp ngay thì giải nén lại gói **cũ** đè lên.
+
+## Khôi phục bản sao lưu
+
+**Quản trị → Sao lưu dữ liệu**, chọn bản, bấm **Khôi phục** và gõ câu xác nhận.
+
+- Toàn bộ dữ liệu của **mọi dự án** trở về lúc tạo bản đó, gồm cả tài khoản, mật khẩu, token và nhật ký hoạt động. Mọi người đăng nhập lại.
+- Hệ thống tự sao lưu dữ liệu hiện tại trước, nên chọn nhầm vẫn khôi phục ngược lại được. Lỗi giữa chừng thì tự trả về như cũ.
+- File đính kèm, ảnh, video không nằm trong bản sao lưu: chép riêng thư mục `storage/app/private`.
+- Khôi phục từ file đã tải về máy: dùng `File Manager` chép file vào `storage/app/private/backups`, giữ nguyên tên, rồi tải lại trang Sao lưu dữ liệu. Chỉ nhận file do TestManagement tạo.
+- Bản sao lưu của phiên bản cũ hơn: khôi phục xong hệ thống mở trang Nâng cấp, bấm thêm một lần là xong.
 
 ## Đóng gói (người phát triển)
 

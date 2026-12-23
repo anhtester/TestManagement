@@ -42,7 +42,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/Changes/` | Change request: tính test case bị ảnh hưởng, nhập `impact_*.md` |
 | `app/Reports/` | Truy vết (RTM), go / no-go, rủi ro release, xu hướng lỗi; tính trực tiếp, đúng thang của repo skills |
 | `app/Background/` | Việc chạy nền (thông báo, GitHub, thùng rác…): cron chạy, hoặc trình duyệt đang mở gọi thay khi không có cron (trang Quản trị → Chạy nền). Thêm việc nền thì khai ở `BackgroundTasks::TASKS` |
-| `app/Backup/` | Sao lưu cơ sở dữ liệu ra `.sql` bằng PHP thuần (trang Quản trị → Sao lưu dữ liệu) |
+| `app/Backup/` | Sao lưu cơ sở dữ liệu ra `.sql` bằng PHP thuần, khôi phục (trang Quản trị → Sao lưu dữ liệu) và nâng cấp trên web (`/upgrade`); `EnsureDatabaseReady` giữ mọi yêu cầu lại khi đang khôi phục hoặc còn migration chưa chạy |
 | `app/Export/` | Xuất Markdown, Excel, CSV; file xuất ra phải nhập lại được mà không đổi gì |
 | `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API |
 | `resources/js/` | Frontend React 19 + TypeScript; component dùng class của UI Kit, chữ qua `useT()` |
