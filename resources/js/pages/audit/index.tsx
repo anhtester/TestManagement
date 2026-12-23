@@ -385,12 +385,12 @@ export default function AuditIndex({
             label: t('audit.ip'),
             cell: (row) =>
                 row.ip ? (
-                    <span className="grid gap-0.5">
-                        <span className="font-semibold [overflow-wrap:anywhere]">
+                    <span className="flex flex-col gap-0.5">
+                        <span className="font-semibold whitespace-nowrap">
                             {row.ip}
                         </span>
                         {LOCAL_IP.test(row.ip) && (
-                            <span className="text-[var(--muted)]">
+                            <span className="whitespace-nowrap text-[var(--muted)]">
                                 {t('audit.ip_local')}
                             </span>
                         )}

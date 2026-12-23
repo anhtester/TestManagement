@@ -155,44 +155,11 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     status_deleted: ['danger', Trash2],
 };
 
-/** Mỗi phân hệ một màu cố định để lướt nhật ký là biết việc thuộc mảng nào */
-const GROUP: Record<string, string> = {
-    auth: 'pill-purple',
-    user: 'pill-indigo',
-    member: 'pill-orange',
-    role: 'pill-amber',
-    project: 'pill-blue',
-    module: 'pill-teal',
-    requirement: 'pill-teal',
-    test_case: 'pill-blue',
-    work_item: 'pill-indigo',
-    test_run: 'pill-pink',
-    automation_run: 'pill-purple',
-    milestone: 'pill-blue',
-    test_suite: 'pill-teal',
-    checklist: 'pill-teal',
-    change_request: 'pill-amber',
-    module_note: 'pill-amber',
-    project_document: 'pill-blue',
-    ingest: 'pill-orange',
-    token: 'pill-purple',
-    runner: 'pill-indigo',
-    ai_chat: 'pill-purple',
-    backup: 'pill-pink',
-    cleanup: 'pill-red',
-    notify: 'pill-orange',
-    sso: 'pill-purple',
-    trash: 'pill-red',
-};
-
+/** Phân hệ để chữ thường, không màu (người dùng yêu cầu 23-12-2026): màu chỉ dành cho cột Thao tác */
 export function AuditGroup({ log }: { log: string }) {
     const t = useT();
 
-    return (
-        <span className={`pill pill-no-dot ${GROUP[log] ?? ''}`}>
-            {t(`audit.log.${log}`)}
-        </span>
-    );
+    return <span className="whitespace-nowrap">{t(`audit.log.${log}`)}</span>;
 }
 
 /** Khoá tài khoản và cấp Admin được ghi là "sửa tài khoản": gọi đúng tên để không lẫn với sửa hồ sơ. */
