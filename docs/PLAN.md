@@ -571,9 +571,16 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 | Môi trường | Cách triển khai | Giới hạn |
 |---|---|---|
 | Local (Windows) | Laragon / XAMPP hoặc Docker; SQLite cho demo | — |
-| cPanel shared | Tải gói zip đã kèm `vendor/` và asset (`php artisan tm:package`), trỏ document root vào `public/`, chạy trình cài đặt web `/install`, một cron mỗi phút. Hướng dẫn: [INSTALL.md](INSTALL.md) | Giới hạn kích thước tải lên, không realtime (web hỏi định kỳ), job dài phải chia nhỏ |
+| cPanel shared | Tải gói zip đã kèm `vendor/` và asset (`php artisan tm:package`), trỏ document root vào `public/`, chạy trình cài đặt web `/install`. Cron không bắt buộc. Hướng dẫn: [INSTALL.md](INSTALL.md) | Giới hạn kích thước tải lên, không realtime (web hỏi định kỳ), job dài phải chia nhỏ |
 | VPS | Docker Compose: Caddy (HTTPS tự động) + PHP + MySQL + Redis + worker | Đầy đủ tính năng; nên dùng khi team trên 10 người hoặc nhiều video |
 | Runner | Máy tester (Windows / macOS / Linux) hoặc VPS riêng có trình duyệt | Cần Node, agent CLI đã đăng nhập, repo skills |
+
+**Việc chạy nền không cần cron** (người dùng yêu cầu 23-12-2026: người không chuyên khó gõ lệnh trên cPanel). Danh sách việc ở `App\Background\BackgroundTasks`:
+
+- Không có cron: trình duyệt của người đang mở hệ thống gọi ngầm `POST /background/run` mỗi phút, việc nào tới hạn thì chạy trong lần gọi đó. Không ai mở thì tạm đứng, có người vào là chạy bù.
+- Có cron (`schedule:run`): cron chạy cả ngày, trình duyệt tự đứng yên; cron ngừng 15 phút thì trình duyệt chạy thay.
+- Lần gọi này không có phiên đăng nhập, chỉ chạy việc trong danh sách và đúng nhịp, một lần một lúc; nhật ký ghi là hệ thống làm.
+- Trang **Quản trị → Chạy nền**: trạng thái, lần chạy gần nhất của từng việc, nút Chạy ngay, cách thêm cron.
 
 ## 9. Bảo mật
 

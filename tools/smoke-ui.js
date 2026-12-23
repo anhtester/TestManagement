@@ -129,7 +129,7 @@ async (page) => {
   const pages = ['/dashboard', '/projects', P, `${P}/members`, `${P}/tickets/backlog`, `${P}/requirements/ambiguities`, `${P}/requirements/risks`, `${P}/requirements/changes`, `${P}/requirements/change-requests`,
     `${P}/plans`, `${P}/plans/suites`, `${P}/plans/checklists`, `${P}/runs`, `${P}/automation`, `${P}/automation/cases`, `${P}/automation/github`, `${P}/reports`, `${P}/reports/risk`, `${P}/reports/trends`, `${P}/reports/select`,
     `${P}/reports/bugs`, `${P}/jobs`, `${P}/jobs/runners`, `${P}/chat`, `${P}/imports`, `${P}/tokens`, `${P}/audit`, `${P}/trash`, '/guides/api', '/guides/mcp', '/guides/reference', '/notifications/all',
-    '/settings/profile', '/settings/appearance', '/settings/notifications', '/admin/users', '/admin/roles', '/admin/backups', '/admin/cleanup', '/admin/sso', '/admin/notifications', '/admin/audit'];
+    '/settings/profile', '/settings/appearance', '/settings/notifications', '/admin/users', '/admin/roles', '/admin/backups', '/admin/cleanup', '/admin/background', '/admin/sso', '/admin/notifications', '/admin/audit'];
 
   // lần lượt, không mở nhiều tab: server của PHP chỉ phục vụ một yêu cầu một lúc, mở song song có lần bị đứng
   for (const path of pages) {

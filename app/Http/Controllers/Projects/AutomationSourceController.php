@@ -41,7 +41,7 @@ class AutomationSourceController extends Controller
                     ...$f->only(['id', 'title', 'branch', 'conclusion', 'url', 'attempt', 'status', 'reason', 'message', 'kept', 'dropped']),
                     'run' => $f->run === null ? null : "{$project->code}-A{$f->run->number}", 'ran_at' => $f->ran_at->toIso8601String(),
                 ]),
-            'scheduler' => Installer::schedulerRunning(),
+            'cron' => Installer::cronRunning(),
         ]);
     }
 

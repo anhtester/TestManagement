@@ -38,6 +38,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/Planning/` | Tiêu chí exit của mốc release, checklist `CL-…` (tạo, rà, nhập) |
 | `app/Changes/` | Change request: tính test case bị ảnh hưởng, nhập `impact_*.md` |
 | `app/Reports/` | Truy vết (RTM), go / no-go, rủi ro release, xu hướng lỗi; tính trực tiếp, đúng thang của repo skills |
+| `app/Background/` | Việc chạy nền (thông báo, GitHub, thùng rác…): cron chạy, hoặc trình duyệt đang mở gọi thay khi không có cron (trang Quản trị → Chạy nền). Thêm việc nền thì khai ở `BackgroundTasks::TASKS` |
 | `app/Backup/` | Sao lưu cơ sở dữ liệu ra `.sql` bằng PHP thuần (trang Quản trị → Sao lưu dữ liệu) |
 | `app/Export/` | Xuất Markdown, Excel, CSV; file xuất ra phải nhập lại được mà không đổi gì |
 | `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API |

@@ -131,10 +131,10 @@ class Installer
         return $admin;
     }
 
-    /** Dòng cron cho cPanel: chạy lịch nền mỗi phút. Hiện ở Tổng quan cho Admin tới khi cron chạy lần đầu (DashboardController) */
+    /** Lệnh cron cho ô Command của cPanel (lịch Once Per Minute chọn riêng). Hiện ở Quản trị → Chạy nền */
     public static function cron(): string
     {
-        return '* * * * * '.self::phpBinary().' '.base_path('artisan').' schedule:run >> /dev/null 2>&1';
+        return self::phpBinary().' '.base_path('artisan').' schedule:run >> /dev/null 2>&1';
     }
 
     public const HEARTBEAT = 'schedule:heartbeat';
@@ -145,16 +145,14 @@ class Installer
         Cache::forever(self::HEARTBEAT, now()->getTimestamp());
     }
 
-    /**
-     * Cron chưa chạy hoặc đã ngừng quá 15 phút: Tổng quan hiện dòng cron cho Admin. Chỉ ở production: máy dev không chạy cron.
-     */
+    /** Máy chủ chưa có cron: Tổng quan gợi ý Admin thêm. Chỉ ở production: máy dev không chạy cron. */
     public static function cronMissing(): bool
     {
-        return app()->isProduction() && ! self::schedulerRunning();
+        return app()->isProduction() && ! self::cronRunning();
     }
 
-    /** Lịch nền có chạy trong 15 phút qua không, ở mọi môi trường: việc tự động (lấy kết quả GitHub) đứng yên khi không có nó */
-    public static function schedulerRunning(): bool
+    /** Cron có chạy trong 15 phút qua không, ở mọi môi trường. Không có thì trình duyệt chạy việc nền thay (BackgroundTasks) */
+    public static function cronRunning(): bool
     {
         $last = Cache::get(self::HEARTBEAT);
 
@@ -163,6 +161,13 @@ class Installer
 
     private static function phpBinary(): string
     {
+        // cPanel có nhiều bản PHP, `php` trong cron thường là bản cũ: lấy đúng bản đang chạy web. open_basedir có thể chặn is_file
+        $cli = PHP_BINDIR.'/php';
+
+        if (PHP_OS_FAMILY !== 'Windows' && @is_file($cli)) {
+            return $cli;
+        }
+
         $name = basename(PHP_BINARY); // có máy PHP_BINARY để trống
 
         // PHP chạy dạng FPM / LiteSpeed thì PHP_BINARY là trình chạy web, không gọi được từ cron

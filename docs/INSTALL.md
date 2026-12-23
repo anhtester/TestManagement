@@ -1,6 +1,6 @@
 # Cài TestManagement trên cPanel
 
-Gói zip đã có sẵn `vendor/` và giao diện đã build: server chỉ cần **PHP 8.4, MySQL và cron**. Không cần SSH, Composer hay Node.
+Gói zip đã có sẵn `vendor/` và giao diện đã build: server chỉ cần **PHP 8.4 và MySQL**. Không cần SSH, Composer hay Node.
 
 ## Cần chuẩn bị
 
@@ -21,13 +21,7 @@ Trình cài đặt tự kiểm tra các mục trên và báo mục nào thiếu.
    - Hosting không cho đổi document root: giải nén thẳng vào `public_html`. File `.htaccess` ở gốc gói tự chuyển mọi yêu cầu vào `public/`, nên `.env`, `vendor/`, `storage/` không tải được từ trình duyệt.
 4. **Bật HTTPS**: cPanel → `SSL/TLS Status` → `Run AutoSSL`.
 5. **Mở trang web** (`https://tm.congty.vn`): hệ thống chuyển sang trang **Cài đặt**. Điền địa chỉ trang, database, tài khoản Admin, email gửi đi (tuỳ chọn) rồi bấm **Cài đặt**.
-6. **Thêm cron**: trang "Cài đặt xong" hiện sẵn dòng cron. cPanel → `Cron Jobs` → `Once Per Minute` → dán dòng đó, dạng:
-
-   ```bash
-   * * * * * php /home/cpaneluser/testmanagement/artisan schedule:run >> /dev/null 2>&1
-   ```
-
-   Cron dọn thùng rác sau 30 ngày, kết thúc job của agent bị treo, dọn ảnh đại diện mồ côi.
+6. **Thêm cron (không bắt buộc)**: việc nền (gửi thông báo, lấy kết quả GitHub, dọn thùng rác) đã tự chạy mỗi khi có người mở hệ thống. Muốn chạy cả lúc không ai mở: vào **Quản trị → Chạy nền**, sao chép dòng lệnh ở đó; cPanel → `Cron Jobs` → `Common Settings` chọn `Once Per Minute` → dán vào ô `Command` → `Add New Cron Job`.
 
 Cài xong thì trang `/install` không còn tồn tại.
 
@@ -37,7 +31,7 @@ Cài xong thì trang `/install` không còn tồn tại.
 |---|---|
 | Lần đầu mở trang | `public/index.php` chép `.env.install` thành `.env`, sinh `APP_KEY` riêng cho máy chủ này, bật `APP_INSTALLER=true` |
 | Bấm Cài đặt | Thử kết nối MySQL; từ chối database đã có dữ liệu TestManagement; ghi địa chỉ, database, email vào `.env`; tạo bảng; tạo Admin |
-| Xong | Đặt `APP_INSTALLER=false`, đăng nhập Admin, hiện dòng cron |
+| Xong | Đặt `APP_INSTALLER=false`, về trang đăng nhập |
 
 Phiên đăng nhập và cache nằm trên đĩa (`storage/`), hàng đợi nằm trong MySQL. Máy chủ gửi mail sửa ngay trong app ở **Quản trị → Kênh thông báo**. Muốn sửa cấu hình khác (giới hạn API…) thì sửa file `.env` bằng `File Manager`.
 

@@ -131,23 +131,24 @@ class InstallerTest extends TestCase
         $this->post('/install', $this->form(['admin_password' => '123', 'admin_password_confirmation' => '456']))->assertSessionHasErrors('admin_password');
     }
 
-    public function test_dashboard_reminds_admins_to_add_cron_until_it_runs()
+    public function test_dashboard_suggests_cron_to_admins_until_it_runs()
     {
         $admin = User::factory()->create(['is_admin' => true]);
         $member = User::factory()->create();
         $this->app['env'] = 'production';
 
-        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-            ->where('cron', fn (?string $cron) => str_starts_with((string) $cron, '* * * * * ') && str_contains((string) $cron, 'artisan schedule:run')));
-        $this->actingAs($member)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', null));
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', true));
+        $this->get('/admin/background')->assertInertia(fn (Assert $page) => $page
+            ->where('cron', fn (string $cron) => ! str_starts_with($cron, '*') && str_contains($cron, 'artisan schedule:run')));
+        $this->actingAs($member)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', false));
 
         // lịch nền chạy (cron đã thêm): khung nhắc tự ẩn
         Installer::beat();
-        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', null));
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', false));
 
         // máy dev không chạy cron: không nhắc
         $this->app['env'] = 'local';
         Cache::forget(Installer::HEARTBEAT);
-        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', null));
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('cron', false));
     }
 }

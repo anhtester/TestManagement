@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Background\BackgroundTasks;
 use Illuminate\Http\Request;
 use LogicException;
 use Spatie\Activitylog\Models\Activity;
@@ -19,7 +20,7 @@ class AuditLog extends Activity
     protected static function booted(): void
     {
         static::creating(function (AuditLog $log): void {
-            if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+            if (BackgroundTasks::running() || (app()->runningInConsole() && ! app()->runningUnitTests())) {
                 $log->properties = $log->properties->merge(['via' => 'console']);
 
                 return;

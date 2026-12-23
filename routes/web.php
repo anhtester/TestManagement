@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BackgroundController as AdminBackgroundController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\CleanupController;
 use App\Http\Controllers\Admin\NotificationChannelController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Admin\SsoSettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\SsoController;
+use App\Http\Controllers\BackgroundController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InstallController;
@@ -55,6 +57,9 @@ Route::redirect('/', '/dashboard')->name('home');
 // Trình cài đặt web cho cPanel (docs/INSTALL.md): chỉ mở khi .env có APP_INSTALLER=true (RedirectToInstaller)
 Route::get('install', [InstallController::class, 'show'])->name('install.show');
 Route::post('install', [InstallController::class, 'store'])->middleware('throttle:install')->name('install.store');
+
+// Việc chạy nền khi máy chủ không có cron: trình duyệt gọi ngầm mỗi phút. Không phiên, không đăng nhập (BackgroundController)
+Route::post('background/run', BackgroundController::class)->withoutMiddleware('web')->middleware('throttle:30,1')->name('background.ping');
 
 // Nhận lời mời: Admin tạo tài khoản, người được mời tự đặt mật khẩu (không có đăng ký công khai)
 Route::middleware(['guest', 'throttle:10,1'])->group(function () {
@@ -353,6 +358,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('cleanup', [CleanupController::class, 'index'])->name('cleanup.index');
         Route::delete('cleanup', [CleanupController::class, 'destroy'])->middleware('throttle:20,1')->name('cleanup.destroy');
         Route::put('cleanup/settings', [CleanupController::class, 'settings'])->middleware('throttle:20,1')->name('cleanup.settings');
+        Route::get('background', [AdminBackgroundController::class, 'index'])->name('background.index');
+        Route::post('background', [AdminBackgroundController::class, 'run'])->middleware('throttle:20,1')->name('background.run');
         Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
         Route::put('sso', [SsoSettingsController::class, 'update'])->middleware('throttle:20,1')->name('sso.update');
         Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', ['google', 'github'])->name('sso.forget');

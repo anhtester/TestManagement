@@ -3,6 +3,7 @@ import {
     BellRing,
     Eraser,
     BookOpen,
+    Clock,
     DatabaseBackup,
     FolderKanban,
     History,
@@ -52,6 +53,7 @@ const adminGroup: NavGroup = {
         { title: 'nav.audit', href: '/admin/audit', icon: History },
         { title: 'nav.backups', href: '/admin/backups', icon: DatabaseBackup },
         { title: 'nav.cleanup', href: '/admin/cleanup', icon: Eraser },
+        { title: 'nav.background', href: '/admin/background', icon: Clock },
         {
             title: 'nav.notify_channels',
             href: '/admin/notifications',

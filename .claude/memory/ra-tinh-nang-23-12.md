@@ -21,7 +21,9 @@ Người dùng hỏi tính năng đã đủ so với kế hoạch gốc chưa ("
 - Test CRM hỏng từ 19-12-2026 vì CRM demo lên Perfex 3.4.2: đã sửa 23-12-2026 theo giao diện mới (người dùng chọn), nằm ở checkout D:/AI_Testing_Automation_Course/playwright-typescript-framework-ai, đã commit, push 23-12-2026. Tài khoản khách hàng người dùng đã tạo lại cùng ngày, TC_019, TC_020 đạt. Không còn việc chờ ở repo này.
 - ~~Artifact test-reports chứa report và trace có mật khẩu~~: người dùng chốt 23-12-2026 **không sửa** ("khỏi sửa cũng được vì repo này public mà"). Đây là repo **dạy học công khai** của người dùng, nên không cảnh báo hay đề xuất lại chuyện này.
 
-**Tự lấy kết quả GitHub (cách A, người dùng chốt 23-12-2026: "Tôi muốn nó phải tự động integration")**: đã thử với artifact thật của repo dạy học qua máy chủ GitHub giả (hai lượt, 19 test CRM, bỏ 62 test dự án khác, có report). **Chờ người dùng** tạo token fine-grained (Actions: Read-only) và dán ở Automation → Tự lấy từ GitHub của CRM; Claude không tự nhập token. Trên máy này lịch nền phải chạy: `php artisan schedule:work` (Claude bật khi làm việc, tắt máy là mất).
+**Tự lấy kết quả GitHub (cách A, người dùng chốt 23-12-2026: "Tôi muốn nó phải tự động integration")**: đã thử với artifact thật của repo dạy học qua máy chủ GitHub giả (hai lượt, 19 test CRM, bỏ 62 test dự án khác, có report). **Chờ người dùng** tạo token fine-grained (Actions: Read-only) và dán ở Automation → Tự lấy từ GitHub của CRM; Claude không tự nhập token. Lịch nền tự chạy khi có người mở app, không cần `schedule:work`.
+
+**Không bắt người dùng gõ lệnh** (23-12-2026: "không nhấn chạy trên UI được sao, đưa lên cpanel khó chạy cho người không chuyên"): tính năng mới phải dùng được chỉ bằng giao diện, kể cả trên cPanel; lệnh chỉ là lựa chọn thêm.
 
 **Người dùng muốn được chỉ từng bước** ("Cách làm là sao phải nói từng bước tôi mới biết làm sau này"): tính năng cần người dùng cấu hình thì ghi rõ từng bước, kèm link và tên nút.
 

@@ -122,7 +122,7 @@ Từng bước trên cPanel, kèm cách chạy lệnh khi không có SSH: [docs/
 
    Lệnh này bật server PHP và Vite (giao diện tự tải lại khi sửa mã). Mở `http://127.0.0.1:8000`. Chỉ cần server PHP thì dùng `php artisan serve`.
 
-   Việc chạy nền (tự lấy kết quả GitHub, gửi thông báo, dọn thùng rác) cần thêm một cửa sổ chạy `php artisan schedule:work`.
+   Việc chạy nền (tự lấy kết quả GitHub, gửi thông báo, dọn thùng rác) tự chạy khi có người mở hệ thống; xem ở **Quản trị → Chạy nền**.
 
 ### Kiểm tra
 

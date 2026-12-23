@@ -1,8 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Bug, FolderKanban, ListChecks, Play } from 'lucide-react';
+import { Bug, FolderKanban, Info, ListChecks, Play } from 'lucide-react';
 import NumberLink from '@/components/number-link';
-import CodeText from '@/components/code-text';
-import CopyBox from '@/components/copy-box';
 import Heading from '@/components/heading';
 import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
 import { Stat } from '@/components/runs/progress';
@@ -12,6 +10,9 @@ import {
     TypePill,
 } from '@/components/tickets/pills';
 import { ticketUrl } from '@/components/tickets/ticket-card';
+import TextLink from '@/components/text-link';
+import { Button } from '@/components/ui/button';
+import { useStored } from '@/hooks/use-stored';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 import type { RunStats } from '@/types/run';
@@ -55,10 +56,11 @@ export default function Dashboard({
 }: {
     projects: ProjectRow[];
     work: Work;
-    /** Chỉ Admin, khi cron chưa chạy trên server (cài trên cPanel): dòng cần dán ở Cron Jobs */
-    cron: string | null;
+    /** Chỉ Admin, khi máy chủ chưa có cron: việc nền chỉ chạy lúc có người mở hệ thống */
+    cron: boolean;
 }) {
     const t = useT();
+    const [hidden, setHidden] = useStored('cron-reminder-hidden');
     const locale = useLocale();
     const { auth } = usePage().props;
     const sum = (pick: (p: ProjectRow) => number) =>
@@ -76,19 +78,30 @@ export default function Dashboard({
                     description={t('dashboard.description')}
                 />
                 <div className="grid gap-6">
-                    {cron && (
+                    {cron && hidden !== true && (
                         <div
-                            className="callout callout-amber grid gap-3"
+                            className="callout callout-blue"
                             role="status"
                             data-test="cron-reminder"
                         >
-                            <strong>{t('dashboard.cron_title')}</strong>
-                            <p>
-                                <CodeText
-                                    text={t('dashboard.cron_description')}
-                                />
-                            </p>
-                            <CopyBox text={cron} language="bash" />
+                            <Info className="i" aria-hidden="true" />
+                            <div className="grid min-w-0 flex-1 gap-1">
+                                <strong>{t('dashboard.cron_title')}</strong>
+                                <span>
+                                    {t('dashboard.cron_description')}{' '}
+                                    <TextLink href="/admin/background">
+                                        {t('nav.background')}
+                                    </TextLink>
+                                </span>
+                            </div>
+                            <Button
+                                variant="neutral"
+                                size="sm"
+                                data-test="hide-cron-reminder"
+                                onClick={() => setHidden(true)}
+                            >
+                                {t('dashboard.cron_hide')}
+                            </Button>
                         </div>
                     )}
                     <div className="stats" data-tour="dashboard-stats">

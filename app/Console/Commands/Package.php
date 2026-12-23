@@ -9,7 +9,7 @@ use ZipArchive;
 
 /**
  * Gói cài đặt cho cPanel (docs/INSTALL.md): một file zip có sẵn vendor/ (không gói dev) và giao diện đã build, để server
- * chỉ cần PHP + MySQL + cron, không cần Composer, Node hay SSH. Chạy trên máy dev:
+ * chỉ cần PHP + MySQL, không cần cron, Composer, Node hay SSH. Chạy trên máy dev:
  *
  *   npm run build
  *   php artisan tm:package --composer="php C:/composer/composer.phar"

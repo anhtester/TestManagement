@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     CircleAlert,
     CircleCheck,
@@ -6,6 +6,7 @@ import {
     CircleX,
     CloudDownload,
     GitBranch,
+    Info,
     RefreshCw,
     Settings2,
     TriangleAlert,
@@ -24,6 +25,7 @@ import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import PasswordInput from '@/components/password-input';
 import SubTabs from '@/components/sub-tabs';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -94,15 +96,17 @@ export default function AutomationGitHub({
     can,
     source,
     fetches,
-    scheduler,
+    cron,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
     source: Source | null;
     fetches: Paginated<Fetch> | null;
-    scheduler: boolean;
+    /** Máy chủ có cron: lấy cả lúc không ai mở hệ thống */
+    cron: boolean;
 }) {
     const t = useT();
+    const isAdmin = Boolean(usePage().props.auth.user?.is_admin);
     const base = `/projects/${project.code}/automation`;
 
     return (
@@ -113,13 +117,16 @@ export default function AutomationGitHub({
                     pages={automationPages(project.code)}
                     label={t('automation.nav')}
                 />
-                {source && !scheduler && (
-                    <p className="callout callout-amber" role="alert">
-                        <TriangleAlert className="i" aria-hidden="true" />
+                {source?.is_active && !cron && (
+                    <p className="callout callout-blue">
+                        <Info className="i" aria-hidden="true" />
                         <span>
-                            <CodeText
-                                text={t('automation.github.scheduler_off')}
-                            />
+                            {t('automation.github.browser_only')}{' '}
+                            {isAdmin && (
+                                <TextLink href="/admin/background">
+                                    {t('automation.github.all_day')}
+                                </TextLink>
+                            )}
                         </span>
                     </p>
                 )}

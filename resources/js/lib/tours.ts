@@ -168,6 +168,7 @@ export const PAGES = [
     'admin/roles',
     'admin/backups',
     'admin/cleanup',
+    'admin/background',
     'admin/notifications',
     'admin/sso',
     'settings/profile',
@@ -341,6 +342,22 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="cleanup-keep"]',
             title: 'tour.cleanup.keep_title',
             text: 'tour.cleanup.keep_text',
+        },
+        // Quản trị → Chạy nền
+        {
+            el: '[data-tour="background-mode"]',
+            title: 'tour.background.mode_title',
+            text: 'tour.background.mode_text',
+        },
+        {
+            el: '[data-tour="background-tasks"]',
+            title: 'tour.background.tasks_title',
+            text: 'tour.background.tasks_text',
+        },
+        {
+            el: '[data-tour="background-cron"]',
+            title: 'tour.background.cron_title',
+            text: 'tour.background.cron_text',
         },
         // Cài đặt → Bảo mật: tài khoản Google / GitHub đã nối
         {

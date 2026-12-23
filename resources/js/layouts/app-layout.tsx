@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { TourContext, useTour } from '@/components/tour/tour';
+import { useBackground } from '@/hooks/use-background';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
 import { tourFor } from '@/lib/tours';
 import type { BreadcrumbItem } from '@/types';
@@ -18,6 +19,8 @@ export default function AppLayout({
     const tour = useTour(
         useMemo(() => tourFor(component, isAdmin), [component, isAdmin]),
     );
+
+    useBackground();
 
     return (
         <TourContext.Provider value={tour.start}>

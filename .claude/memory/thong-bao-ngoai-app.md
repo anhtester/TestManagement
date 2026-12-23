@@ -11,7 +11,7 @@ Người dùng giao 22-12-2026 "Làm cái Thông báo qua email, Telegram. Nhớ
 - **SMTP nhập trên web từ 23-12-2026** (người dùng hỏi "không cho cấu hình trên UI được sao"): lưu ở `system_settings`, đè lên `.env` qua `app/Notify/MailServer.php`; cấu hình nào Admin cần đổi thì làm ô trên giao diện, không bắt sửa `.env`.
 - **Lỗi gửi phải thấy trong Nhật ký hoạt động** (người dùng báo 23-12-2026, rồi "Kiểm tra các action chỗ khác luôn"): việc gửi ra ngoài hay thao tác mới thì ghi qua `app/Support/FailureLog.php` / `activity()`, khai ở `AuditTrail::EVENTS`, tên trường thêm `audit.field.*`.
 - Telegram nối bằng `getUpdates` (không webhook) để chạy được cả localhost lẫn shared hosting. Slack dùng Incoming Webhook riêng của từng người.
-- **Telegram đã chạy thật 22-12-2026** với bot `@anhtester_tm_bot` (người dùng tự tạo, tự dán token), nối vào tài khoản Admin: tin chào, Gửi thử, và ticket thử giao qua hàng đợi đều tới. Trên máy này hàng đợi chỉ chạy khi bật `php artisan queue:work` (hoặc `schedule:work`). Slack và email thật chưa thử; mail máy này là `log`.
+- **Telegram đã chạy thật 22-12-2026** với bot `@anhtester_tm_bot` (người dùng tự tạo, tự dán token), nối vào tài khoản Admin: tin chào, Gửi thử, và ticket thử giao qua hàng đợi đều tới. Hàng đợi tự chạy khi có người mở app (trang Quản trị → Chạy nền). Slack và email thật chưa thử; mail máy này là `log`.
 - Người dùng thấy chuông còn số dù đã xem tin Telegram: từ đó mở trang ticket / lần chạy / job thì thông báo của mục đó tự thành đã đọc, và thông báo của mục đã xoá không còn tính vào số.
 
 **Why:** người dùng muốn tự quyết nhận gì ở đâu; hệ thống phải chạy trên cPanel chỉ có cron.
