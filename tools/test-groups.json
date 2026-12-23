@@ -56,7 +56,7 @@
     },
     "thong-bao": {
       "about": "Thông báo trong app, email, Telegram, Slack",
-      "tests": ["NotificationPageTest", "NotificationSettingsTest", "NotificationChannelsTest"],
+      "tests": ["NotificationPageTest", "NotificationSettingsTest", "NotificationChannelsTest", "FailureLogTest"],
       "paths": ["app/Notify/", "app/Notifications/", "resources/js/pages/notifications.tsx"]
     },
     "quan-tri": {

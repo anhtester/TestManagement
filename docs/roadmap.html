@@ -336,7 +336,8 @@ const ITEMS=[
 {p:7,g:2,s:'done',d:'23-12-2026',n:'Trang Requirement → Tài liệu; REST, MCP, tm sync push',t:'Kho Tài liệu theo module, nhận mọi file Markdown'},
 {p:7,g:12,s:'done',d:'23-12-2026',n:'node tools/test.cjs, skill chay-test',t:'Skill chạy test: nhóm smoke cho các luồng chính, nhóm phụ theo từng tính năng'},
 {p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Quản trị → Kênh thông báo: máy chủ, cổng, mã hoá, tài khoản, mật khẩu (mã hoá), địa chỉ gửi; dùng cho thông báo, lời mời, đặt lại mật khẩu; chưa nhập thì dùng .env. Chưa gửi thử với mail thật',t:'Cấu hình máy chủ gửi mail (SMTP) trên giao diện'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Gửi email, Telegram, Slack, Chat AI, sao lưu hỏng đều có dòng kèm lý do (che bí mật); thêm / xoá cấu hình chạy, nối / gỡ kênh cũng ghi; chi tiết hiện chữ thay cho tên trường. Lời mời, đặt lại mật khẩu không còn lỗi 500 khi mail hỏng',t:'Nhật ký hoạt động ghi cả việc gửi lỗi và các thao tác còn thiếu'}
+{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Gửi email, Telegram, Slack, Chat AI, sao lưu hỏng đều có dòng kèm lý do (che bí mật); thêm / xoá cấu hình chạy, nối / gỡ kênh cũng ghi; chi tiết hiện chữ thay cho tên trường. Lời mời, đặt lại mật khẩu không còn lỗi 500 khi mail hỏng',t:'Nhật ký hoạt động ghi cả việc gửi lỗi và các thao tác còn thiếu'},
+{p:7,g:9,s:'doing',n:'Người dùng chốt 23-12-2026 (cách A). Nối repo GitHub cho từng dự án, hệ thống tự hỏi mỗi 5 phút, chạy được cả khi TM ở localhost; thông báo khi có test fail',t:'Tự lấy kết quả GitHub Actions về lần chạy automation'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -432,7 +433,8 @@ const LOG=[
 {d:'23-12-2026',t:'Bộ đọc file linh động: tên cột đồng nghĩa, giữ cột lạ, nhắc thay vì chặn; repo skills khai bản định dạng. Kho Tài liệu nhận mọi file Markdown không phải bảng dữ liệu, có phiên bản, hoàn tác, thùng rác, tìm kiếm; agent đọc qua tm_search_documents, tm_get_document. Đẩy thử toàn bộ docs/ thật: 77 file.'},
 {d:'23-12-2026',t:'Skill chạy test: nhóm smoke (114 test PHP, 52 bước giao diện) và 13 nhóm theo tính năng, một lệnh node tools/test.cjs. GitHub Actions chạy đạt trở lại (29 lỗi kiểu dữ liệu). README có cách cài bằng gói zip.'},
 {d:'23-12-2026',t:'Nhập máy chủ gửi mail (SMTP) ngay ở Quản trị → Kênh thông báo, không phải sửa .env; đổi máy chủ hay tài khoản phải nhập lại mật khẩu; gửi thử lỗi thì hiện lý do máy chủ mail trả về.'},
-{d:'23-12-2026',t:'Rà Nhật ký hoạt động: lỗi gửi mail, Telegram, Slack, Chat AI, sao lưu nay được ghi kèm lý do; thêm các thao tác còn thiếu; chi tiết đọc được bằng chữ. Mail hỏng không còn làm trang lời mời, quên mật khẩu báo lỗi 500.'}
+{d:'23-12-2026',t:'Rà Nhật ký hoạt động: lỗi gửi mail, Telegram, Slack, Chat AI, sao lưu nay được ghi kèm lý do; thêm các thao tác còn thiếu; chi tiết đọc được bằng chữ. Mail hỏng không còn làm trang lời mời, quên mật khẩu báo lỗi 500.'},
+{d:'23-12-2026',t:'Mở test case, requirement, AMB / RISK, tài liệu từ link ở trang khác: danh sách tự cuộn tới dòng đang mở (nền xanh). Bắt đầu tính năng tự lấy kết quả GitHub Actions.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

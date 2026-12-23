@@ -189,6 +189,31 @@ export default function AssetBrowser<T extends Row>({
         lastOpen.current = filters.open;
     }, [hasDetail, filters.open]);
 
+    // mở từ link ở trang khác (Automation, báo cáo, tìm nhanh): dòng đang mở có thể nằm dưới màn hình, đưa nó vào tầm nhìn.
+    // Chờ một nhịp vì Inertia cuộn trang về đầu ngay sau khi đổi trang; bấm thẳng vào dòng thì dòng đã thấy, không cuộn.
+    useEffect(() => {
+        if (!filters.open) {
+            return;
+        }
+
+        const timer = setTimeout(() => {
+            const row = list.current
+                ?.querySelector(`[data-key="${CSS.escape(filters.open)}"]`)
+                ?.closest('tr');
+            const box = row?.getBoundingClientRect();
+
+            // màn hẹp ẩn danh sách khi xem chi tiết: dòng không có chiều cao
+            if (
+                box?.height &&
+                (box.top < 80 || box.bottom > window.innerHeight)
+            ) {
+                row?.scrollIntoView({ block: 'center' });
+            }
+        }, 100);
+
+        return () => clearTimeout(timer);
+    }, [filters.open]);
+
     const openUrl = (key: string) =>
         `${url}?${new URLSearchParams(query({ ...filters, open: key }))}`;
     const open = (key: string) =>
