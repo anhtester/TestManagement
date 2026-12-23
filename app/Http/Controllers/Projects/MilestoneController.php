@@ -281,7 +281,7 @@ class MilestoneController extends PlanController
     }
 
     /** @return array<string, mixed> */
-    private static function props(Milestone $m): array
+    public static function props(Milestone $m): array
     {
         return [
             ...$m->only(['id', 'slug', 'name', 'version', 'status', 'decision']),
@@ -293,7 +293,7 @@ class MilestoneController extends PlanController
      * @param  array<string, mixed>  $report
      * @return array<string, mixed>
      */
-    private static function summary(array $report): array
+    public static function summary(array $report): array
     {
         return [
             'recommendation' => $report['recommendation'], 'total' => $report['total'], 'rate' => $report['rate'], 'bugs' => $report['bugs']['total'],

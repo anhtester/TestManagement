@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Queries\OverviewQuery;
 use App\Queries\ProgressQuery;
 use App\Support\Installer;
 use Illuminate\Http\Request;
@@ -18,17 +19,9 @@ class DashboardController extends Controller
         $projects = $user->accessibleProjects()->orderBy('code')->get();
 
         return Inertia::render('dashboard', [
-            'projects' => fn () => $projects->map(function (Project $p) use ($user): array {
-                // vai trò không được xem test case thì cũng không thấy kết quả chạy
-                $sees = $user->canInProject($p, 'test_case.view');
-
-                return [
-                    'code' => $p->code, 'name' => $p->name,
-                    'cases' => $sees ? ProgressQuery::cases($p)['total'] : null,
-                    'open_runs' => $sees ? $p->testRuns()->where('status', 'open')->count() : null,
-                    'open_bugs' => ProgressQuery::openBugs($p)['total'],
-                ];
-            }),
+            'projects' => fn () => $projects->map(fn (Project $p) => OverviewQuery::project($user, $p)),
+            'runs' => fn () => OverviewQuery::runs($user, $projects),
+            'milestones' => fn () => OverviewQuery::milestones($user, $projects),
             'work' => fn () => ProgressQuery::workOf($user, array_values(array_map(intval(...), $projects->modelKeys()))),
             // máy chủ chưa có cron: việc nền chỉ chạy khi có người mở hệ thống, gợi ý Admin xem trang Chạy nền
             'cron' => $user->is_admin && Installer::cronMissing(),

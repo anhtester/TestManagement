@@ -48,6 +48,7 @@ class WorkItemQuery
             'milestone' => ['nullable', 'string', 'max:120'],        // slug, hoặc none
             'release' => ['nullable', 'string', 'max:120'],          // slug của mốc: bug đang mở trong phạm vi mốc đó
             'state' => ['nullable', Rule::in(['open', 'closed'])],
+            'due' => ['nullable', Rule::in(['overdue'])],            // chưa xong mà đã qua hạn
             'tc_id' => ['nullable', 'string', 'max:60'],             // bug của test case này
             'confirm' => ['nullable', Rule::in(['waiting'])],         // bug do AI mở, chưa ai xác nhận
             'req_id' => ['nullable', 'string', 'max:60'],            // bug của test case gắn requirement này
@@ -92,6 +93,8 @@ class WorkItemQuery
             ->when($f('milestone') === self::NONE, fn ($q) => $q->whereNull('milestone_id'))
             ->when(! in_array($f('milestone'), ['', self::NONE], true), fn ($q) => $q->whereIn('milestone_id', Milestone::query()->where('project_id', $project->id)->where('slug', $f('milestone'))->select('id')))
             ->when($f('state') !== '', fn ($q) => $f('state') === 'open' ? $q->open() : $q->closed())
+            // "hôm nay" theo giờ của đội, như nhãn Quá hạn trên màn hình
+            ->when($f('due') !== '', fn ($q) => $q->open()->where('due_date', '<', now((string) config('app.local_timezone'))->format('Y-m-d')))
             ->when($f('tc_id') === self::NONE, fn ($q) => $q->where('type', WorkItemType::Bug)->whereDoesntHave('bug.testCase'))
             ->when(! in_array($f('tc_id'), ['', self::NONE], true), fn ($q) => $q->whereHas('bug', fn ($b) => $b->whereIn('test_case_id', TestCase::query()->where('project_id', $project->id)->where('tc_id', $f('tc_id'))->select('id'))))
             ->when($f('req_id') === self::NONE, fn ($q) => $q->where('type', WorkItemType::Bug)->whereDoesntHave('bug.testCase.requirements'))

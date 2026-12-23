@@ -79,6 +79,7 @@ export default function TicketToolbar({
         'milestone',
         'release',
         'state',
+        'due',
         'severity',
         'confirm',
         'platform',
@@ -385,6 +386,17 @@ export default function TicketToolbar({
                     ]}
                     onChange={(confirm) => apply({ confirm })}
                 />
+                {shows('due') && (
+                    <FilterSelect
+                        id="f-due"
+                        label={t('audit.field.due_date')}
+                        value={filters.due}
+                        options={[
+                            { value: 'overdue', label: t('tickets.overdue') },
+                        ]}
+                        onChange={(due) => apply({ due })}
+                    />
+                )}
                 {shows('platform') && (
                     <FilterSelect
                         id="f-platform"

@@ -1828,6 +1828,17 @@
             }
           },
           {
+            "name": "due",
+            "in": "query",
+            "description": "Chỉ ticket chưa xong mà đã quá hạn",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "overdue"
+              ]
+            }
+          },
+          {
             "name": "confirm",
             "in": "query",
             "description": "Bug do AI mở, chưa ai xác nhận",

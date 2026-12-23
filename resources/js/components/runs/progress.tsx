@@ -12,6 +12,8 @@ import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import { listUrl } from '@/lib/list-url';
 import { percent } from '@/lib/percent';
 import NumberLink from '@/components/number-link';
+import SplitLink from '@/components/split-link';
+import type { Part } from '@/components/split-link';
 import { cn } from '@/lib/utils';
 import { SEVERITIES } from '@/types/run';
 import type { RunStats, Severity } from '@/types/run';
@@ -36,13 +38,14 @@ export type OpenBugs = {
     severity: Partial<Record<Severity, number>>;
 };
 
-/** Thẻ số liệu; href: bấm vào thì mở danh sách tương ứng */
+/** Thẻ số liệu; href: bấm vào thì mở danh sách tương ứng; parts: số gộp nhiều dự án */
 export function Stat({
     icon: Icon,
     tone,
     value,
     label,
     href,
+    parts,
     children,
 }: {
     icon: LucideIcon;
@@ -50,10 +53,13 @@ export function Stat({
     value: string;
     label: string;
     href?: string;
+    parts?: Part[];
     children?: ReactNode;
 }) {
+    const linked = href || parts?.some((p) => p.count > 0);
+
     return (
-        <div className={cn('stat', href && 'stat--link')}>
+        <div className={cn('stat', linked && 'stat--link')}>
             <div className="stat__top">
                 <span className={`stat__icon ${tone}`} aria-hidden="true">
                     <Icon />
@@ -61,7 +67,13 @@ export function Stat({
                 <div>
                     <div className="stat__value">{value}</div>
                     <div className="stat__label">
-                        {href ? <Link href={href}>{label}</Link> : label}
+                        {parts ? (
+                            <SplitLink parts={parts}>{label}</SplitLink>
+                        ) : href ? (
+                            <Link href={href}>{label}</Link>
+                        ) : (
+                            label
+                        )}
                     </div>
                 </div>
             </div>

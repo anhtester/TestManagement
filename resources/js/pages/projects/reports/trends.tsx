@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { PlatformLabel } from '@/components/asset-pills';
 import Markdown from '@/components/markdown';
 import { OutcomeIcon, SeverityDot } from '@/components/runs/pills';
+import MonthChart from '@/components/reports/month-chart';
 import SubTabs from '@/components/sub-tabs';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -16,78 +17,7 @@ import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { TrendReport } from '@/types/report';
 import { SEVERITIES } from '@/types/run';
 
-const SERIES = ['found', 'closed'] as const;
 const KINDS = ['new_fail', 'repeated', 'flip', 'fail_once', 'blocked'] as const;
-
-/**
- * Cột cặp theo tháng: bug phát hiện và bug đóng. Mỗi cột ghi số ngay trên đầu nên đọc được không cần rê chuột;
- * trình đọc màn hình đọc theo từng tháng.
- */
-function MonthChart({
-    months,
-    href,
-}: {
-    months: TrendReport['months'];
-    href: (series: (typeof SERIES)[number], month: string) => string;
-}) {
-    const t = useT();
-    const locale = useLocale();
-    const top = Math.max(1, ...months.flatMap((m) => [m.found, m.closed]));
-    /** 2026-08 → 08/2026, giống nhau ở hai ngôn ngữ */
-    const name = (month: string) => month.split('-').reverse().join('/');
-
-    return (
-        <figure className="m-0 grid min-w-0 gap-4">
-            <figcaption className="flex flex-wrap gap-x-5 gap-y-1">
-                {SERIES.map((s) => (
-                    <span key={s} className="inline-flex items-center gap-2">
-                        <span className={`month-key is-${s}`} aria-hidden />
-                        {t(`reports.${s}`)}
-                    </span>
-                ))}
-            </figcaption>
-            <div className="overflow-x-auto">
-                <ol className="month-chart" data-test="month-chart">
-                    {months.map((m) => (
-                        <li key={m.month}>
-                            <span className="month-chart__bars">
-                                {SERIES.map((s) => (
-                                    <span
-                                        key={s}
-                                        className="month-chart__slot"
-                                        data-tip={`${t(`reports.${s}`)}: ${formatNumber(m[s], locale)}`}
-                                    >
-                                        <NumberLink
-                                            href={
-                                                m[s] > 0
-                                                    ? href(s, m.month)
-                                                    : null
-                                            }
-                                        >
-                                            <span className="sr-only">
-                                                {t(`reports.${s}`)}:{' '}
-                                            </span>
-                                            {formatNumber(m[s], locale)}
-                                        </NumberLink>
-                                        <span
-                                            className={`month-chart__bar is-${s}`}
-                                            style={{
-                                                height: `${Math.round((m[s] / top) * 150)}px`,
-                                            }}
-                                        />
-                                    </span>
-                                ))}
-                            </span>
-                            <span className="month-chart__name">
-                                {name(m.month)}
-                            </span>
-                        </li>
-                    ))}
-                </ol>
-            </div>
-        </figure>
-    );
-}
 
 function Section({
     title,
@@ -198,13 +128,24 @@ export default function TrendsPage({
                             ) : (
                                 <MonthChart
                                     months={report.months}
-                                    href={(series, month) =>
-                                        bugs(
-                                            series === 'found'
-                                                ? { found: month }
-                                                : { resolved: month },
-                                        )
-                                    }
+                                    number={(series, month, count) => (
+                                        <NumberLink
+                                            href={
+                                                count > 0
+                                                    ? bugs(
+                                                          series === 'found'
+                                                              ? { found: month }
+                                                              : {
+                                                                    resolved:
+                                                                        month,
+                                                                },
+                                                      )
+                                                    : null
+                                            }
+                                        >
+                                            {n(count)}
+                                        </NumberLink>
+                                    )}
                                 />
                             )}
                         </Section>

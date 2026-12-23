@@ -32,10 +32,8 @@ class DefectTrends
     /** @return array<string, mixed> */
     public static function build(Project $project): array
     {
-        $bugs = WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)
-            ->with(['bug.testCase.module', 'bug.testCase.requirements', 'module', 'retests'])->orderByDesc('number')->get()
-            ->reject(fn (WorkItem $b) => in_array($b->bug?->resolution, self::NOT_DEFECTS, true));
-        $found = fn (WorkItem $b): CarbonImmutable => CarbonImmutable::parse($b->bug->found_on ?? $b->created_at ?? now());
+        $bugs = self::defects($project, ['bug.testCase.module', 'bug.testCase.requirements', 'module', 'retests']);
+        $found = self::foundOn(...);
         $monthsWithBugs = $bugs->map(fn (WorkItem $b) => $found($b)->format('Y-m'))->unique()->count();
 
         return [
@@ -45,29 +43,57 @@ class DefectTrends
         ];
     }
 
+    /**
+     * Số bug phát hiện, số bug đóng của các tháng gần đây, kể cả tháng không có bug (biểu đồ ở Tổng quan).
+     *
+     * @return list<array{month: string, found: int, closed: int}>
+     */
+    public static function monthly(Project $project, int $count): array
+    {
+        return self::months(self::defects($project, ['bug']), self::foundOn(...), $count, true);
+    }
+
+    /**
+     * Lỗi thật: bỏ bug trùng, không tái hiện, không phải lỗi.
+     *
+     * @param  list<string>  $with
+     * @return Collection<int, WorkItem>
+     */
+    private static function defects(Project $project, array $with): Collection
+    {
+        return WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)->with($with)->orderByDesc('number')->get()
+            ->each(fn (WorkItem $b) => $b->setRelation('project', $project))
+            ->reject(fn (WorkItem $b) => in_array($b->bug?->resolution, self::NOT_DEFECTS, true));
+    }
+
+    private static function foundOn(WorkItem $b): CarbonImmutable
+    {
+        return CarbonImmutable::parse($b->bug->found_on ?? $b->created_at ?? now());
+    }
+
     private static function isOpen(WorkItem $b): bool
     {
         return ! $b->isClosed();
     }
 
     /**
-     * Số bug phát hiện và số bug đóng từng tháng, liền mạch từ tháng có dữ liệu đầu tiên trong MONTHS tháng gần đây.
+     * Số bug phát hiện và số bug đóng từng tháng, liền mạch từ tháng có dữ liệu đầu tiên trong các tháng gần đây.
      *
      * @param  Collection<int, WorkItem>  $bugs
      * @param  callable(WorkItem): CarbonImmutable  $found
      * @return list<array{month: string, found: int, closed: int}>
      */
-    private static function months(Collection $bugs, callable $found): array
+    private static function months(Collection $bugs, callable $found, int $count = self::MONTHS, bool $blank = false): array
     {
         $opened = $bugs->countBy(fn (WorkItem $b) => $found($b)->format('Y-m'));
         $closed = $bugs->filter(fn (WorkItem $b) => ! self::isOpen($b) && $b->resolved_at !== null)->countBy(fn (WorkItem $b) => CarbonImmutable::parse($b->resolved_at)->format('Y-m'));
         $months = [];
 
-        for ($i = self::MONTHS - 1; $i >= 0; $i--) {
+        for ($i = $count - 1; $i >= 0; $i--) {
             $month = now()->startOfMonth()->subMonths($i)->format('Y-m');
             $row = ['month' => $month, 'found' => (int) ($opened[$month] ?? 0), 'closed' => (int) ($closed[$month] ?? 0)];
 
-            if ($months !== [] || $row['found'] + $row['closed'] > 0) {
+            if ($blank || $months !== [] || $row['found'] + $row['closed'] > 0) {
                 $months[] = $row;
             }
         }

@@ -79,6 +79,16 @@ export function dashboardTour(isAdmin: boolean): TourStep[] {
             text: 'tour.dashboard.stats_text',
         },
         {
+            el: nav('dashboard-attention'),
+            title: 'tour.dashboard.attention_title',
+            text: 'tour.dashboard.attention_text',
+        },
+        {
+            el: nav('dashboard-charts'),
+            title: 'tour.dashboard.charts_title',
+            text: 'tour.dashboard.charts_text',
+        },
+        {
             el: '[data-test="sidebar-menu-button"]',
             alt: MENU,
             title: 'tour.dashboard.replay_title',

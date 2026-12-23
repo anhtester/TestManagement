@@ -93,7 +93,7 @@ class ProgressQuery
      * Việc đang chờ một người: test case được giao mà chưa chạy, ticket được giao mà chưa xong.
      *
      * @param  list<int>  $projectIds  project người đó còn vào được
-     * @return array{runs: list<array<string, mixed>>, tickets: list<array<string, mixed>>, tickets_total: int}
+     * @return array{runs: list<array<string, mixed>>, tickets: list<array<string, mixed>>, tickets_by: array<string, int>} tickets_by: số ticket theo mã dự án
      */
     public static function workOf(User $user, array $projectIds): array
     {
@@ -105,7 +105,8 @@ class ProgressQuery
 
         return [
             'runs' => array_values($runs->map(fn ($r) => ['project' => $r->code, 'number' => (int) $r->number, 'key' => "{$r->code}-R{$r->number}", 'name' => $r->name, 'count' => (int) $r->total])->all()),
-            'tickets_total' => (clone $tickets)->count(),
+            'tickets_by' => (clone $tickets)->join('projects', 'projects.id', '=', 'work_items.project_id')->toBase()->reorder()->groupBy('projects.code')
+                ->selectRaw('projects.code, count(*) as total')->pluck('total', 'code')->map(fn ($n) => (int) $n)->all(),
             'tickets' => array_values($tickets->with('project')->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('sort_order')->limit(8)->get()
                 ->map(fn (WorkItem $w) => [
                     'project' => $w->project->code, 'number' => $w->number, 'key' => $w->key(), 'type' => $w->type->value, 'title' => $w->title,

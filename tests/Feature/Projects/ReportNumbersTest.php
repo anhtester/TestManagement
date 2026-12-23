@@ -4,7 +4,9 @@ namespace Tests\Feature\Projects;
 
 use App\Automation\AutomationService;
 use App\Automation\ReportFile;
+use App\Models\IngestBatch;
 use App\Models\Milestone;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase as TestCaseModel;
@@ -151,6 +153,66 @@ class ReportNumbersTest extends TestCase
             foreach (['pass', 'fail', 'blocked', 'skipped', 'untested'] as $result) {
                 $this->same($m['counts'][$result], 'test-cases', ['module' => $m['prefix'], 'result' => $result]);
             }
+        }
+    }
+
+    /** Tổng quan toàn hệ thống: số của từng dự án trên trang chung cũng phải khớp danh sách nó mở ra */
+    public function test_the_dashboard_numbers()
+    {
+        $this->bug(['severity' => 'minor', 'due_date' => '2026-12-22']);
+        $this->bug(['due_date' => '2026-12-23']);                          // hôm nay: chưa quá hạn
+        $this->bug(['due_date' => '2026-12-01'], ['status' => 'done']);    // đã xong thì không tính
+        WorkItem::where('number', 1)->update(['source' => 'ai', 'assignee_id' => $this->pm->id]);
+        IngestBatch::create(['project_id' => $this->project->id, 'user_id' => $this->pm->id, 'source' => 'api', 'kind' => 'test_cases', 'status' => 'pending_review']);
+        ModuleNote::create(['project_id' => $this->project->id, 'module_id' => $this->cases['CART_TC_001']->module_id, 'kind' => 'ambiguity', 'code' => 'AMB-CART-01', 'title' => 'Chưa rõ', 'status' => 'open']);
+
+        $props = json_decode((string) json_encode($this->get('/dashboard')->assertOk()->viewData('page')['props']), true);
+        $this->assertCount(1, $props['projects']);
+        ['cases' => $cases, 'coverage' => $coverage, 'bugs' => $bugs, 'attention' => $attention] = $p = $props['projects'][0];
+
+        $this->same($cases['total'], 'test-cases', ['state' => 'active']);
+        $this->same($cases['total'] - $cases['untested'], 'test-cases', ['result' => 'ran']);
+        $this->same($p['automated'], 'automation/cases', ['kind' => 'automated']);
+        $this->same($coverage['covered'], 'requirements', ['covered' => 'yes']);
+        $this->same($coverage['total'] - $coverage['covered'], 'requirements', ['covered' => 'no']);
+
+        foreach (['pass', 'fail', 'blocked', 'skipped', 'untested'] as $result) {
+            $this->same($cases[$result], 'test-cases', ['result' => $result]);
+        }
+
+        $this->assertSame($p['open_runs'], $this->props('runs?status=open')['runs']['total']);
+        $this->assertSame($p['done_runs'], $this->props('runs?status=done')['runs']['total']);
+
+        $this->same($bugs['total'], 'tickets/list', ['type' => 'bug', 'state' => 'open']);
+        $this->assertGreaterThan(0, $none = $bugs['total'] - array_sum($bugs['severity']));
+
+        foreach ([...$bugs['severity'], 'none' => $none] as $severity => $count) {
+            $this->same($count, 'tickets/list', ['type' => 'bug', 'state' => 'open', 'severity' => $severity]);
+        }
+
+        // đủ 6 tháng kể cả tháng trống; cùng số với trang Xu hướng lỗi
+        $this->assertSame(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'], array_column($p['months'], 'month'));
+
+        foreach ($p['months'] as $m) {
+            $this->same($m['found'], 'tickets/list', ['type' => 'bug', 'defect' => 'real', 'found' => $m['month']]);
+            $this->same($m['closed'], 'tickets/list', ['type' => 'bug', 'defect' => 'real', 'resolved' => $m['month']]);
+        }
+
+        $this->assertSame(['overdue' => 1, 'unconfirmed' => 1, 'batches' => 1, 'ambiguities' => 1], $attention);
+        $this->same(1, 'tickets/list', ['due' => 'overdue']);
+        $this->same(1, 'tickets/list', ['confirm' => 'waiting']);
+        $this->same(1, 'requirements/ambiguities', ['status' => 'open']);
+        $this->assertSame(1, $this->props('imports?status=pending_review')['batches']['total']);
+
+        $this->assertSame(['CRM' => 1], $props['work']['tickets_by']);
+        $this->same(1, 'tickets/list', ['assignee' => 'me', 'state' => 'open']);
+
+        $release = $props['milestones'][0];
+        $this->assertSame(['CRM', 'v1', false], [$release['project'], $release['slug'], $release['scoped']]);
+        $this->same($release['report']['bugs'], 'tickets/list', ['type' => 'bug', 'state' => 'open', 'release' => 'v1']);
+
+        foreach (['pass', 'fail', 'blocked', 'skipped', 'untested'] as $result) {
+            $this->same($release['report']['total'][$result], 'test-cases', ['milestone' => 'v1', 'result' => $result]);
         }
     }
 

@@ -1828,6 +1828,17 @@
             }
           },
           {
+            "name": "due",
+            "in": "query",
+            "description": "Only tickets that are past due and not done",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "overdue"
+              ]
+            }
+          },
+          {
             "name": "confirm",
             "in": "query",
             "description": "Bugs opened by AI that nobody has confirmed",

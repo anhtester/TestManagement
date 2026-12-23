@@ -384,13 +384,14 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 .stat--link { position: relative; transition: border-color var(--ease), box-shadow var(--ease); }   /* cả thẻ bấm được */
 .stat--link:hover { border-color: var(--accent-line); box-shadow: var(--shadow-lg); }
 .stat--link a { color: inherit; text-decoration: none; }
-.stat--link a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-.stat--link a:focus-visible { box-shadow: none; }
-.stat--link:has(.stat__label a:focus-visible) { box-shadow: 0 0 0 3px var(--focus); }
+.stat--link :is(a, .stat__label button)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.stat--link :is(a, .stat__label button):focus-visible { box-shadow: none; }
+.stat--link:has(.stat__label :is(a, button):focus-visible) { box-shadow: 0 0 0 3px var(--focus); }
 .num-link { color: inherit; text-decoration: none; border-radius: var(--radius-sm); }   /* con số trong báo cáo, bấm mở danh sách tương ứng */
-.num-link:hover { color: var(--accent); }
+button.num-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: start; cursor: pointer; }   /* số gộp nhiều dự án: bấm ra menu chọn dự án */
+.num-link:is(:hover, [aria-expanded="true"]) { color: var(--accent); }
 .num-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
-.stat--link .stat__note a { position: relative; z-index: 1; border-radius: var(--radius-sm); }   /* link riêng ở dòng phụ: nằm trên vùng bấm của cả thẻ */
+.stat--link .stat__note :is(a, button) { position: relative; z-index: 1; border-radius: var(--radius-sm); }   /* link riêng ở dòng phụ: nằm trên vùng bấm của cả thẻ */
 .stat--link .stat__note a:hover { color: var(--accent); }
 .stat--link .stat__note a:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
 .stat__more { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: var(--fw-semibold); text-decoration: none; }
@@ -1301,9 +1302,23 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 .month-chart__slot { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; width: 32px; height: 100%; font-variant-numeric: tabular-nums; }
 .month-chart__bar { width: 24px; border-radius: 4px 4px 0 0; }
 .month-chart__name { padding: 0 var(--space-3); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.month-chart.is-wide { min-width: 100%; width: max-content; }   /* chia đều bề rộng thẻ, chật quá thì khung ngoài cuộn ngang */
+.month-chart.is-wide > li { flex: 1; }
+.month-chart.is-wide :is(.month-chart__bars, .month-chart__name) { padding-inline: var(--space-2); }
 .month-key { width: 14px; height: 14px; border-radius: 4px; }
 :is(.month-chart__bar, .month-key).is-found  { background: var(--chart-1); }
 :is(.month-chart__bar, .month-key).is-closed { background: var(--chart-pair); }
+
+/* Dòng số liệu bấm được cả dòng (Tổng quan: việc cần chú ý, bug theo mức độ); is-bars có thêm cột thanh, một màu vì chỉ so lớn bé */
+.num-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.num-rows > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-4); min-height: var(--control-md); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
+.num-rows.is-bars > li { grid-template-columns: calc(6.5 * var(--fs-base)) minmax(0, 1fr) minmax(calc(2 * var(--fs-base)), auto); }
+.num-rows > li:has(.num-link):hover { background: var(--accent-bg); }
+.num-rows > li:has(.num-link:focus-visible) { box-shadow: 0 0 0 3px var(--focus); }
+.num-rows .num-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.num-rows .num-link:focus-visible { box-shadow: none; }
+.num-rows .num-rows__value { font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; text-align: end; }
+.num-rows__bar { height: 16px; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--chart-1); }
 
 /* Thanh sửa hàng loạt: hiện khi đã tích ít nhất một dòng (đợt 4) */
 .bulk-bar { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--accent-line); border-radius: var(--radius-md); background: var(--accent-bg); }

@@ -34,6 +34,7 @@ class SearchWorkItems extends TmTool
             'req_id' => $schema->string()->description('Bugs of test cases linked to this requirement, for example REQ-LOGIN-01.'),
             'severity' => $schema->string()->enum(['critical', 'major', 'minor', 'trivial', 'none']),
             'state' => $schema->string()->enum(['open', 'closed']),
+            'due' => $schema->string()->enum(['overdue'])->description('Only tickets past their due date and not done.'),
             'milestone' => $schema->string()->description('Release milestone slug, or none.'),
             'page' => $schema->integer()->min(1),
         ];

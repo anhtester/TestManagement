@@ -15,6 +15,7 @@ use App\Models\IngestBatchItem;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Sort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,12 +41,12 @@ class ImportController extends Controller
     {
         $this->authorize('view', $project);
         $user = $request->user();
-        $all = $this->seesAll($user, $project);
+        $all = self::seesAll($user, $project);
         $filters = $request->validate([
             'status' => ['nullable', Rule::in(self::STATUSES)],
             'source' => ['nullable', Rule::in(self::SOURCES)],
         ]);
-        $visible = fn () => IngestBatch::query()->where('project_id', $project->id)->when(! $all, fn ($q) => $q->where('user_id', $user->id));
+        $visible = fn () => self::visible($user, $project);
 
         $batches = $visible()
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
@@ -237,9 +238,19 @@ class ImportController extends Controller
         ];
     }
 
-    private function seesAll(User $user, Project $project): bool
+    private static function seesAll(User $user, Project $project): bool
     {
         return $user->canInProject($project, 'batch.review') || $user->canInProject($project, 'batch.revert_any');
+    }
+
+    /**
+     * Các lô người này thấy ở danh sách; trang Tổng quan đếm bằng chính truy vấn này.
+     *
+     * @return Builder<IngestBatch>
+     */
+    public static function visible(User $user, Project $project): Builder
+    {
+        return IngestBatch::query()->where('project_id', $project->id)->when(! self::seesAll($user, $project), fn ($q) => $q->where('user_id', $user->id));
     }
 
     /** PM hoàn tác mọi lô; người khác hoàn tác lô của mình (docs/PLAN.md mục 9.1) */
@@ -253,6 +264,6 @@ class ImportController extends Controller
     {
         $this->authorize('view', $project);
         abort_unless($batch->project_id === $project->id, 404);
-        abort_unless($batch->user_id === $request->user()->id || $this->seesAll($request->user(), $project), 403);
+        abort_unless($batch->user_id === $request->user()->id || self::seesAll($request->user(), $project), 403);
     }
 }
