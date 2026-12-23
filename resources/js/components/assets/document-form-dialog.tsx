@@ -1,8 +1,8 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
-import Markdown from '@/components/markdown';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
@@ -17,7 +17,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
 
 type Item = { id: number; content: string | null };
@@ -29,10 +28,7 @@ type Props = {
     item: Item | null;
 };
 
-/**
- * Soạn bằng chữ Markdown thô, có tab xem trước: trình soạn thảo định dạng sẽ viết lại cả file, nên lần đẩy sau từ repo
- * skills sẽ thấy khác ở mọi dòng.
- */
+/** File đồng bộ với repo skills nên soạn ở chế độ exact: không để trình soạn thảo viết lại cả file, lần đẩy sau thấy khác mọi dòng. */
 function DocumentForm({
     project,
     modules,
@@ -41,7 +37,6 @@ function DocumentForm({
     onDone,
 }: Props & { onDone: () => void }) {
     const t = useT();
-    const [preview, setPreview] = useState(false);
     const form = useForm({ title: '', module, content: item?.content ?? '' });
     const err = form.errors as Partial<Record<string, string>>;
     const base = `/projects/${project}/requirements/documents`;
@@ -107,47 +102,15 @@ function DocumentForm({
                     </div>
                 </div>
             )}
-            <div className="field">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Label htmlFor="doc-content">
-                        {t('documents.content')}
-                    </Label>
-                    <div className="seg" role="group">
-                        {[false, true].map((on) => (
-                            <button
-                                key={String(on)}
-                                type="button"
-                                aria-pressed={preview === on}
-                                onClick={() => setPreview(on)}
-                            >
-                                {t(
-                                    on
-                                        ? 'documents.preview'
-                                        : 'documents.write',
-                                )}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-                {preview ? (
-                    <div className="max-h-[52svh] min-h-[240px] overflow-y-auto rounded-[12px] border border-[var(--border)] p-4">
-                        <Markdown rich text={form.data.content} />
-                    </div>
-                ) : (
-                    <Textarea
-                        id="doc-content"
-                        rows={18}
-                        className="max-h-[52svh] font-mono"
-                        spellCheck={false}
-                        value={form.data.content}
-                        aria-invalid={err.content ? true : undefined}
-                        onChange={(e) =>
-                            form.setData('content', e.target.value)
-                        }
-                    />
-                )}
-                <InputError message={err.content} />
-            </div>
+            <RichText
+                id="doc-content"
+                exact
+                rows={16}
+                label={t('documents.content')}
+                value={form.data.content}
+                error={err.content}
+                onChange={(v) => form.setData('content', v)}
+            />
             {!err.suspect && <InputError message={err.form} />}
             <SecretWarning
                 message={err.suspect ? err.form : undefined}

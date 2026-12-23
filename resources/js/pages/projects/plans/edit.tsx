@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
@@ -121,19 +122,16 @@ export default function MilestoneEdit({
     const defaults = data.criteria.filter((c) => c.text === null);
     const custom = data.criteria.filter((c) => c.text !== null);
     const area = (name: 'objectives' | 'out_of_scope' | 'description') => (
-        <div className="field">
-            <Label htmlFor={`m-${name}`}>{t(`plans.${name}`)}</Label>
-            <Textarea
-                id={`m-${name}`}
-                rows={3}
-                autosize
-                maxLength={20000}
-                value={data[name]}
-                placeholder={t(`plans.${name}_placeholder`)}
-                onChange={(e) => setData(name, e.target.value)}
-            />
-            <InputError message={errors[name]} />
-        </div>
+        <RichText
+            id={`m-${name}`}
+            rows={3}
+            maxLength={20000}
+            label={t(`plans.${name}`)}
+            value={data[name]}
+            placeholder={t(`plans.${name}_placeholder`)}
+            error={errors[name]}
+            onChange={(v) => setData(name, v)}
+        />
     );
 
     return (

@@ -107,7 +107,7 @@ export function HistoryDialog({
                 </Button>
             </DialogTrigger>
             <DialogContent>
-                <DialogTitle className="pr-8 leading-normal break-words">
+                <DialogTitle>
                     {t('audit.history_of', { key: itemKey })}
                 </DialogTitle>
                 <DialogDescription>{t('audit.history_help')}</DialogDescription>

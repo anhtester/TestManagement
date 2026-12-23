@@ -361,7 +361,9 @@ export default function ChecklistShow({
                             )}
                         </div>
                     </header>
-                    {checklist.scope && <Markdown text={checklist.scope} />}
+                    {checklist.scope && (
+                        <Markdown rich text={checklist.scope} />
+                    )}
                     {run && (
                         <div className="grid gap-2">
                             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

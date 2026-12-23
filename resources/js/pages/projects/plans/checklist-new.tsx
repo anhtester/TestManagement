@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import PlatformCards from '@/components/platform-cards';
 import CasePicker from '@/components/runs/case-picker';
@@ -149,23 +150,16 @@ export default function ChecklistNew({
                             />
                             <InputError message={errors.title} />
                         </div>
-                        <div className="field">
-                            <Label htmlFor="cl-scope">
-                                {t('checklists.scope')}
-                            </Label>
-                            <Textarea
-                                id="cl-scope"
-                                rows={2}
-                                autosize
-                                maxLength={5000}
-                                value={data.scope}
-                                placeholder={t('checklists.scope_placeholder')}
-                                onChange={(e) =>
-                                    setData('scope', e.target.value)
-                                }
-                            />
-                            <InputError message={errors.scope} />
-                        </div>
+                        <RichText
+                            id="cl-scope"
+                            rows={2}
+                            maxLength={5000}
+                            label={t('checklists.scope')}
+                            value={data.scope}
+                            placeholder={t('checklists.scope_placeholder')}
+                            error={errors.scope}
+                            onChange={(v) => setData('scope', v)}
+                        />
                     </section>
                     <section className="card grid gap-5">
                         <Heading

@@ -331,7 +331,7 @@ function Queue({
                     type="search"
                     aria-label={t('common.search')}
                     value={q}
-                    placeholder={t('assets.search_test_cases')}
+                    placeholder={t('runs.search_queue')}
                     onChange={(e) => setQ(e.target.value)}
                 />
             </div>

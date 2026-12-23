@@ -48,3 +48,13 @@ Phạm vi: toàn bộ test PHP trên SQLite (465 đạt) và trên MySQL 8.4 t�
 | L-21 | Thỉnh thoảng không báo "AI đã xong" cho tin nhắn tiếp theo | Hai mốc giờ của một lần gửi rơi vào hai giây khác nhau | `app/AiChat/ChatService.php:189` | Dùng chung một mốc giờ | Đọc mã | Đã sửa 24-12-2026 |
 | L-22 | Job runner mất kết nối có thể bị kết thúc hai lần, báo hai lần | Hai nơi cùng dọn đúng lúc job quá hạn | `app/Runners/JobService.php:248` | Khoá dòng, kiểm lại trạng thái như `cancel()` | Đọc mã | Đã sửa 24-12-2026 |
 | L-23 | Bộ test chỉ chạy trên SQLite nên không bắt được lỗi riêng của MySQL (L-11, L-19). Chạy trên MySQL có 7 test hỏng vì test viết theo SQLite: thứ tự khoá JSON, `id` ghi cứng là 1, câu lệnh SQLite | Chạy bộ test trên MySQL | `tests/`, `.github/workflows/tests.yml` | Sửa 7 test, thêm lượt chạy MySQL vào GitHub Actions | Tái hiện | Đã sửa 24-12-2026 |
+
+## Thanh tìm kiếm, 24-12-2026
+
+Người dùng báo Kanban tìm không ra. Đã gõ thử mọi thanh tìm trên app tạm chạy MySQL với dữ liệu mẫu: không dấu, đảo thứ tự từ, theo mã, và gõ chữ không có thật. Test giữ lại ở `tests/Feature/Projects/KnownBugsTest.php`.
+
+| Mã | Lỗi | Khi nào gặp | Chỗ sai | Hướng sửa | Kiểm chứng | Trạng thái |
+|---|---|---|---|---|---|---|
+| L-24 | **Kanban, Backlog tìm tên Epic không ra**, Danh sách thì ra | Tìm đúng tên hoặc mã của một Epic | `app/Http/Controllers/Projects/TicketController.php` (`visible`) | Chỉ ẩn Epic khi không tìm. Backlog chỉ có ticket chưa xong: không thấy thì có link tìm tiếp ở Danh sách | Tái hiện | Đã sửa 24-12-2026 |
+| L-25 | Ba thanh tìm không theo luật chung: kết quả automation và nội dung tài liệu phải gõ đúng cả cụm, đúng thứ tự, "d" không ra "đ"; ô chọn test case ghi "tag" nhưng không tìm theo tag | Gõ "khau dang nhap", gõ `@Smoke` lúc chọn test case | `AutomationController::show`, `app/Queries/DocumentQuery.php`, `RunController::cases` | Dùng chung `Search`; cột dài thì `Search::inDatabase()` | Tái hiện | Đã sửa 24-12-2026 |
+| L-26 | Nhật ký hoạt động không tìm được theo tên hiện trên dòng: mốc release, bộ test, checklist, change request, token, runner, lô nhập, vai trò; gõ hai từ thì phải liền nhau | Tìm tên mốc release, hoặc tên người kèm mã | `app/Support/AuditTrail.php` (`search`) | Tìm từng từ, trên mọi loại đối tượng có trong nhật ký | Tái hiện | Đã sửa 24-12-2026 |

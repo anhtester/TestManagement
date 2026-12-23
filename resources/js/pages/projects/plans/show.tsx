@@ -371,7 +371,7 @@ export default function MilestoneShow({
                     {texts.map(([label, text]) => (
                         <div key={label} className="grid gap-1">
                             <strong>{t(`plans.${label}`)}</strong>
-                            <Markdown text={text} />
+                            <Markdown rich text={text} />
                         </div>
                     ))}
                 </section>

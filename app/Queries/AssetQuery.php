@@ -94,7 +94,7 @@ abstract class AssetQuery
     }
 
     /** Cột JSON (tag, REQ ID) đọc thẳng từ CSDL là chuỗi: "\u1ea1" phải về lại chữ có dấu mới tìm được */
-    private static function searchable(mixed $value): ?string
+    public static function searchable(mixed $value): ?string
     {
         if (! is_string($value)) {
             return null;

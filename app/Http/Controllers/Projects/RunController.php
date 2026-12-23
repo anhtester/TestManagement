@@ -21,6 +21,7 @@ use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
+use App\Queries\AssetQuery;
 use App\Queries\LatestResults;
 use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
@@ -113,10 +114,10 @@ class RunController extends Controller
         foreach (TestCaseQuery::filtered($project, [...$filters, 'state' => 'active'])
             ->when($data['exclude'] ?? null, fn ($q, $run) => $q->whereNotIn('test_cases.id', TestResult::query()->where('test_run_id', $run)->select('test_case_id')))
             ->join('modules', 'modules.id', '=', 'test_cases.module_id')->orderBy('modules.prefix')->orderByRaw('length(tc_id)')->orderBy('tc_id')
-            ->toBase()->select(['test_cases.id', 'tc_id', 'scenario', 'priority', 'modules.prefix'])->cursor() as $row) {
+            ->toBase()->select(['test_cases.id', 'tc_id', 'scenario', 'priority', 'tags', 'group_name', 'modules.prefix'])->cursor() as $row) {
             $result = $last->get((int) $row->id)?->result;
 
-            if (! Search::matches($words, $row->tc_id, $row->scenario) || (isset($filters['last']) && $filters['last'] !== ($result ?? 'never'))) {
+            if (! Search::matches($words, $row->tc_id, $row->scenario, $row->group_name, AssetQuery::searchable($row->tags)) || (isset($filters['last']) && $filters['last'] !== ($result ?? 'never'))) {
                 continue;
             }
 

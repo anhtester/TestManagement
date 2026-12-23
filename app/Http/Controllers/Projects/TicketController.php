@@ -449,7 +449,7 @@ class TicketController extends Controller
     }
 
     /**
-     * Epic không phải việc để kéo: chỉ hiện trên Kanban, backlog khi lọc đúng loại Epic.
+     * Epic không phải việc để kéo: Kanban, backlog chỉ hiện Epic khi đang tìm chữ hoặc lọc đúng loại Epic.
      *
      * @param  array<string, string>  $filters
      * @return Builder<WorkItem>
@@ -457,7 +457,7 @@ class TicketController extends Controller
     private function visible(WorkItemAccess $access, array $filters): Builder
     {
         return WorkItemQuery::filtered($access->project, $access->user, [...$filters, 'status' => ''])
-            ->when($filters['type'] === '', fn ($q) => $q->where('type', '!=', WorkItemType::Epic));
+            ->when($filters['type'].$filters['q'] === '', fn ($q) => $q->where('type', '!=', WorkItemType::Epic));
     }
 
     /**

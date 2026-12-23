@@ -25,7 +25,7 @@ class DocumentQuery extends AssetQuery
     }
 
     /**
-     * Tìm ở tên và đường dẫn trước, rồi tới nội dung. Mục có ?open mà không có ?page thì mở trang chứa mục đó.
+     * Tìm ở tên, đường dẫn và nội dung; mục khớp ngay ở tên đứng trước. Mục có ?open mà không có ?page thì mở trang chứa mục đó.
      *
      * @param  array<string, string>  $filters
      * @return LengthAwarePaginator<int, int> trang chỉ gồm id
@@ -40,7 +40,8 @@ class DocumentQuery extends AssetQuery
 
         if ($words !== []) {
             // nội dung dài: để CSDL tìm, chỉ lấy id về
-            $inText = $query->whereRaw("content like ? escape '!'", [Search::like(trim($filters['q']))])->pluck('id')->flip();
+            Search::inDatabase($query, $filters['q'], 'content', 'path', 'title');
+            $inText = $query->pluck('id')->flip();
             [$named, $rest] = $rows->partition(fn ($row) => Search::matches($words, $row->path, $row->title));
             // đang chọn cột sắp thì giữ đúng thứ tự đó, không đưa mục khớp tên lên đầu
             $rows = $sorted

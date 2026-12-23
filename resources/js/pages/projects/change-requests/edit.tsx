@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { CaseActionPill } from '@/components/change-pills';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
+import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
@@ -286,25 +287,16 @@ export default function ChangeRequestEdit({
                                 <InputError message={errors.ticket} />
                             </div>
                         </div>
-                        <div className="field">
-                            <Label htmlFor="cr-description">
-                                {t('changes.description')}
-                            </Label>
-                            <Textarea
-                                id="cr-description"
-                                rows={3}
-                                autosize
-                                maxLength={20000}
-                                value={data.description}
-                                placeholder={t(
-                                    'changes.description_placeholder',
-                                )}
-                                onChange={(e) =>
-                                    setData('description', e.target.value)
-                                }
-                            />
-                            <InputError message={errors.description} />
-                        </div>
+                        <RichText
+                            id="cr-description"
+                            rows={4}
+                            maxLength={20000}
+                            label={t('changes.description')}
+                            value={data.description}
+                            placeholder={t('changes.description_placeholder')}
+                            error={errors.description}
+                            onChange={(v) => setData('description', v)}
+                        />
                     </section>
                     <section className="card grid gap-5">
                         <Heading

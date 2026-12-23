@@ -40,11 +40,13 @@ function BoardColumn({
     column,
     cards,
     moreUrl,
+    filtered,
 }: {
     project: string;
     column: Column;
     cards: Card[];
     moreUrl: string;
+    filtered: boolean;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -86,7 +88,11 @@ function BoardColumn({
                     ))}
                     {cards.length === 0 && (
                         <li className="kanban__empty">
-                            {t('tickets.column_empty')}
+                            {t(
+                                filtered
+                                    ? 'tickets.column_no_match'
+                                    : 'tickets.column_empty',
+                            )}
                         </li>
                     )}
                 </ul>
@@ -231,6 +237,7 @@ export default function TicketBoard({
     };
 
     const overlay = dragging === null ? undefined : cards.get(dragging);
+    const filtered = Object.values(context.filters).some((v) => v !== '');
     const listUrl = (status: TicketStatus) =>
         `/projects/${project.code}/tickets/list?${new URLSearchParams({
             ...Object.fromEntries(
@@ -271,6 +278,7 @@ export default function TicketBoard({
                                     (id) => cards.get(id) ?? [],
                                 )}
                                 moreUrl={listUrl(column.status)}
+                                filtered={filtered}
                             />
                         ))}
                     </div>

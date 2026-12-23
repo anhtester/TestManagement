@@ -270,7 +270,7 @@ export default function TwoFactorSetupModal({
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
             <DialogContent className="sm:max-w-md">
-                <DialogHeader className="grid justify-items-center text-center">
+                <DialogHeader className="grid justify-items-center px-9 text-center">
                     <span
                         className="stat__icon tone-blue mb-2"
                         aria-hidden="true"

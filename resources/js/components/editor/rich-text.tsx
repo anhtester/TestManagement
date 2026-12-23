@@ -25,6 +25,11 @@ export type RichTextProps = {
      * khối mã trong một ô bảng sẽ làm file xuất ra không nhập lại nguyên vẹn được.
      */
     basic?: boolean;
+    /**
+     * Nội dung là cả một file Markdown (kho Tài liệu, đồng bộ với repo): file nào trình soạn thảo sẽ viết lại khác đi thì
+     * mở sẵn ở chế độ gõ thẳng Markdown.
+     */
+    exact?: boolean;
 };
 
 // thư viện soạn thảo khá nặng: chỉ tải khi có ô cần tới

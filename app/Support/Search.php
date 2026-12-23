@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Normalizer;
 
 /**
@@ -35,6 +37,49 @@ class Search
         }
 
         return true;
+    }
+
+    /**
+     * Tìm ngay trong CSDL, cho cột dài hoặc bảng nhiều dòng: từ nào đã gõ cũng phải có trong ít nhất một cột.
+     * SQLite (chỉ dùng khi chạy test) không bỏ dấu được nên phải gõ đúng dấu, đúng hoa thường ở chữ có dấu.
+     *
+     * @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $query
+     * @param  literal-string  ...$columns
+     */
+    public static function inDatabase(Builder $query, string $term, string ...$columns): void
+    {
+        foreach (self::terms($term) as $word) {
+            $query->where(function (Builder $q) use ($word, $columns): void {
+                foreach ($columns as $column) {
+                    $q->orWhereRaw(self::column($column)." like ? escape '!'", [self::like($word)]);
+                }
+            });
+        }
+    }
+
+    /** @return list<string> các từ đem so bằng inDatabase() */
+    public static function terms(string $term): array
+    {
+        return self::foldsInDatabase() ? self::words($term)
+            : (preg_split('/\s+/u', trim($term), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+    }
+
+    /**
+     * Cột đem so: collation bỏ dấu và hoa thường (kể cả cột JSON vốn so từng byte), riêng "đ" phải tự đổi thành "d".
+     *
+     * @param  literal-string  $column
+     * @return literal-string
+     */
+    private static function column(string $column): string
+    {
+        return self::foldsInDatabase()
+            ? "replace(replace(convert({$column} using utf8mb4) collate utf8mb4_unicode_ci, 'đ', 'd'), 'Đ', 'd')"
+            : $column;
+    }
+
+    private static function foldsInDatabase(): bool
+    {
+        return in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true);
     }
 
     /**

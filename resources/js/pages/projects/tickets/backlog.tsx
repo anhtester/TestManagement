@@ -180,18 +180,23 @@ export default function TicketBacklog({
     const types = context.creatable.filter(
         (type) => type !== 'epic' && type !== 'subtask',
     );
+    const filtered = Object.values(context.filters).some((v) => v !== '');
+    /** Epic của một dòng; tìm ra chính Epic thì nó nằm trong nhóm của nó, còn lọc riêng loại Epic thì để chung một nhóm */
+    const epicOf = (c: Card) =>
+        c.type === 'epic' && context.filters.type === '' ? c.id : c.epic;
     const groups = [...context.epics, null]
         .map((epic) => ({
             epic,
             // Subtask nằm cùng nhóm với ticket cha của nó, kể cả khi ticket cha không có trong danh sách
-            rows: view.order.filter((c) => c.epic === (epic?.id ?? null)),
+            rows: view.order.filter((c) => epicOf(c) === (epic?.id ?? null)),
         }))
         // Epic trống vẫn hiện để tạo ticket vào đó, trừ khi đang lọc
-        .filter(
-            (g) =>
-                g.rows.length > 0 ||
-                Object.values(context.filters).every((v) => v === ''),
-        );
+        .filter((g) => g.rows.length > 0 || !filtered);
+
+    // backlog chỉ có việc chưa xong: không thấy thì tìm tiếp ở Danh sách với đúng bộ lọc đang có
+    const listUrl = `/projects/${project.code}/tickets/list?${new URLSearchParams(
+        Object.entries(context.filters).filter(([, v]) => v !== ''),
+    )}`;
 
     const onDragEnd =
         (rows: Card[]) =>
@@ -249,7 +254,12 @@ export default function TicketBacklog({
                 </p>
                 {groups.length === 0 && (
                     <section className="card">
-                        <div className="empty">{t('assets.no_match')}</div>
+                        <div className="empty">
+                            <span>{t('tickets.backlog_no_match')}</span>
+                            <Link href={listUrl} className="text-link">
+                                {t('tickets.search_in_list')}
+                            </Link>
+                        </div>
                     </section>
                 )}
                 {groups.map(({ epic, rows }) => (

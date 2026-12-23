@@ -161,7 +161,7 @@ export default function ChangeRequestShow({
                         </div>
                     </header>
                     {change.description && (
-                        <Markdown text={change.description} />
+                        <Markdown rich text={change.description} />
                     )}
                 </section>
 

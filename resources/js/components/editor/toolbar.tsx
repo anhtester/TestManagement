@@ -25,7 +25,7 @@ import {
     Undo2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,6 +42,8 @@ import {
 } from '@/components/ui/tooltip';
 import { returnFocusForKeyboard } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
+import { applyMarkdownTool } from '@/lib/markdown-tools';
+import type { MarkdownTool } from '@/lib/markdown-tools';
 
 const LEVELS = [1, 2, 3] as const;
 
@@ -219,13 +221,122 @@ function LinkTool({ editor, active }: { editor: Editor; active: boolean }) {
     );
 }
 
-/** Thanh công cụ của trình soạn thảo. raw: đang gõ thẳng Markdown, các nút định dạng nghỉ. */
+const RAW_TOOLS: {
+    tool: MarkdownTool;
+    icon: LucideIcon;
+    keys?: string;
+    /** Không có ở bản gọn */
+    full?: boolean;
+    /** Vạch ngăn đứng trước nút */
+    sep?: boolean;
+}[] = [
+    { tool: 'bold', icon: Bold, keys: 'Ctrl+B' },
+    { tool: 'italic', icon: Italic, keys: 'Ctrl+I' },
+    { tool: 'strike', icon: Strikethrough },
+    { tool: 'code', icon: Code, keys: 'Ctrl+E' },
+    { tool: 'link', icon: Link },
+    { tool: 'bullet', icon: List, sep: true },
+    { tool: 'ordered', icon: ListOrdered },
+    { tool: 'task', icon: ListTodo, full: true },
+    { tool: 'quote', icon: Quote, full: true, sep: true },
+    { tool: 'block', icon: SquareCode, full: true },
+    { tool: 'table', icon: Table, full: true },
+    { tool: 'rule', icon: Minus, full: true },
+];
+
+/** Các nút khi gõ thẳng Markdown: chèn cú pháp vào ô chữ có id này */
+function RawTools({ id, basic }: { id: string; basic: boolean }) {
+    const t = useT();
+    const withField = (act: (el: HTMLTextAreaElement) => void) => {
+        const el = document.getElementById(id);
+
+        if (el instanceof HTMLTextAreaElement) {
+            act(el);
+        }
+    };
+    const apply = (tool: MarkdownTool) =>
+        withField((el) => applyMarkdownTool(el, tool));
+    // trình duyệt tự giữ lịch sử gõ của ô chữ
+    const history = (command: 'undo' | 'redo') =>
+        withField((el) => {
+            el.focus();
+            document.execCommand(command);
+        });
+
+    return (
+        <>
+            {!basic && (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
+                            type="button"
+                            className="editor__tool editor__tool--text"
+                        >
+                            {t('editor.text')}
+                            <ChevronDown aria-hidden="true" />
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                        align="start"
+                        // con trỏ về ô chữ, không về nút
+                        onCloseAutoFocus={(e) => {
+                            e.preventDefault();
+                            withField((el) => el.focus());
+                        }}
+                    >
+                        {(['text', 'h1', 'h2', 'h3'] as const).map((tool) => (
+                            <DropdownMenuItem
+                                key={tool}
+                                className={
+                                    tool === 'text' ? undefined : `md__${tool}`
+                                }
+                                onSelect={() => apply(tool)}
+                            >
+                                {t(`editor.${tool}`)}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            )}
+            {!basic && <span className="editor__sep" />}
+            {RAW_TOOLS.filter((x) => !basic || !x.full).map((x) => (
+                <Fragment key={x.tool}>
+                    {x.sep && <span className="editor__sep" />}
+                    <Tool
+                        icon={x.icon}
+                        label={t(`editor.${x.tool}`)}
+                        keys={x.keys}
+                        onClick={() => apply(x.tool)}
+                    />
+                </Fragment>
+            ))}
+            <span className="editor__sep" />
+            <Tool
+                icon={Undo2}
+                label={t('editor.undo')}
+                keys="Ctrl+Z"
+                onClick={() => history('undo')}
+            />
+            <Tool
+                icon={Redo2}
+                label={t('editor.redo')}
+                keys="Ctrl+Y"
+                onClick={() => history('redo')}
+            />
+        </>
+    );
+}
+
+/** Thanh công cụ của trình soạn thảo. raw: đang gõ thẳng Markdown trong ô chữ có id này, các nút chèn cú pháp vào đó. */
 export default function EditorToolbar({
+    id,
     editor,
     basic = false,
     raw,
     onRaw,
 }: {
+    /** id của ô soạn thảo */
+    id: string;
     editor: Editor | null;
     basic?: boolean;
     raw: boolean;
@@ -280,6 +391,7 @@ export default function EditorToolbar({
             aria-label={t('editor.toolbar')}
             onKeyDown={onKeyDown}
         >
+            {raw && <RawTools id={id} basic={basic} />}
             {!raw && editor && on && (
                 <>
                     {!basic && (

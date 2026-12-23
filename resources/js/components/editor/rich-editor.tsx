@@ -15,6 +15,8 @@ import PersonRow from '@/components/person-row';
 import MentionTextarea from '@/components/tickets/mention-textarea';
 import { fromEditor, toEditor } from '@/lib/editor-markdown';
 import { useT } from '@/lib/i18n';
+import { applyMarkdownTool } from '@/lib/markdown-tools';
+import type { MarkdownTool } from '@/lib/markdown-tools';
 import { cellToMarkdown } from '@/lib/markdown';
 import { personNote } from '@/lib/people';
 import { cn } from '@/lib/utils';
@@ -26,8 +28,12 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const LOOKS_LIKE_MARKDOWN =
     /^(#{1,6} |[-*+] |\d+[.)] |> |```|\|.+\|)|\*\*[^*\n]+\*\*|\[[^\]\n]+\]\(https?:/m;
 
-// dữ liệu nhập từ bảng của repo skills xuống dòng bằng <br>
-const load = (value: string) => toEditor(cellToMarkdown(value));
+/** Phím tắt khi gõ thẳng Markdown, giống trình soạn thảo */
+const RAW_KEYS: Record<string, MarkdownTool> = {
+    b: 'bold',
+    i: 'italic',
+    e: 'code',
+};
 
 /** Trình soạn thảo có định dạng, đọc và ghi Markdown. Nạp chậm qua rich-text.tsx, đừng import thẳng file này. */
 export default function RichEditor({
@@ -45,9 +51,12 @@ export default function RichEditor({
     invalid,
     autoFocus,
     basic = false,
+    exact = false,
 }: RichTextProps & { labelId: string }) {
     const t = useT();
-    const [raw, setRaw] = useState(false);
+    // dữ liệu nhập từ bảng của repo skills xuống dòng bằng <br>; cả file thì <br> trong ô bảng phải còn nguyên
+    const load = (markdown: string) =>
+        toEditor(exact ? markdown : cellToMarkdown(markdown));
     const [mention, setMention] = useState<MentionState | null>(null);
     /** Bản Markdown trình soạn thảo vừa báo ra, để biết khi nào value bị đổi từ bên ngoài */
     const emitted = useRef(value);
@@ -179,6 +188,15 @@ export default function RichEditor({
     useEffect(() => {
         current.current = editor;
     }, [editor]);
+    /** Mở ra rồi lưu lại sẽ khác bản đang có, dù chưa sửa gì */
+    const [rewrites] = useState(
+        () =>
+            exact &&
+            value.trim() !== '' &&
+            fromEditor(editor.getMarkdown()) !==
+                value.replace(/\r\n?/g, '\n').trim(),
+    );
+    const [raw, setRaw] = useState(rewrites);
     // ô mở ra để gõ ngay (trả lời comment, ghi kết quả): đưa con trỏ vào khi trình soạn thảo đã sẵn sàng
     useEffect(() => {
         if (autoFocus && editor) {
@@ -203,8 +221,20 @@ export default function RichEditor({
         <div
             className={cn('editor', (invalid || over) && 'is-invalid')}
             data-test={`editor-${id}`}
+            onKeyDown={(e) => {
+                const tool =
+                    raw && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey
+                        ? RAW_KEYS[e.key.toLowerCase()]
+                        : undefined;
+
+                if (tool && e.target instanceof HTMLTextAreaElement) {
+                    e.preventDefault();
+                    applyMarkdownTool(e.target, tool);
+                }
+            }}
         >
             <EditorToolbar
+                id={id}
                 editor={editor}
                 basic={basic}
                 raw={raw}
@@ -258,6 +288,11 @@ export default function RichEditor({
                         ))}
                     </ul>
                 </div>
+            )}
+            {rewrites && (
+                <p className="editor__note">
+                    {t(raw ? 'editor.exact_raw' : 'editor.exact_rich')}
+                </p>
             )}
             {over && (
                 <p className="editor__limit" role="alert">

@@ -74,12 +74,11 @@ class AutomationController extends Controller
         $filters = $this->filters($request, [
             'show' => ['nullable', Rule::in(['fail', 'flaky', 'unlinked', 'skipped', 'pass'])], 'q' => ['nullable', 'string', 'max:100'],
         ]);
-        $like = Search::like($filters['q']);
-        $page = $run->results()
+        $page = AutomationResult::query()->where('automation_run_id', $run->id)
             ->when(in_array($filters['show'], ['fail', 'pass', 'skipped'], true), fn ($q) => $q->where('result', $filters['show']))
             ->when($filters['show'] === 'flaky', fn ($q) => $q->where('is_flaky', true))
             ->when($filters['show'] === 'unlinked', fn ($q) => $q->whereNull('tc_key'))
-            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w->whereRaw("title like ? escape '!'", [$like])->orWhereRaw("tc_key like ? escape '!'", [$like])->orWhereRaw("file like ? escape '!'", [$like])))
+            ->tap(fn ($q) => Search::inDatabase($q, $filters['q'], 'title', 'tc_key', 'file'))
             ->orderByRaw("case result when 'fail' then 0 when 'pass' then 1 else 2 end")->orderByDesc('is_flaky')->orderBy('tc_key')->orderBy('id')
             ->paginate(50)->withQueryString();
         $keys = array_values(array_filter(array_map(fn (AutomationResult $r) => $r->tc_key, $page->items())));

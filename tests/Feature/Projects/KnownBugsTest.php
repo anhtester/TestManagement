@@ -6,6 +6,7 @@ use App\Ingest\PullService;
 use App\Models\Attachment;
 use App\Models\BugRetest;
 use App\Models\IngestBatch;
+use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -14,10 +15,12 @@ use App\Models\TestResult;
 use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Planning\ExitCriteria;
 use App\Reports\DefectTrends;
 use App\TestRuns\TestRunService;
 use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -328,5 +331,62 @@ class KnownBugsTest extends TestCase
 
         $ticket->purge();
         $this->assertSame(0, Attachment::withTrashed()->count());
+    }
+
+    /** L-24 */
+    public function test_searching_the_board_and_backlog_finds_epics()
+    {
+        $epic = $this->ticket(['type' => 'epic', 'title' => 'Người dùng — Release 1.0']);
+        $this->ticket(['type' => 'story', 'title' => 'Đăng nhập', 'parent_id' => $epic->id]);
+        $board = fn (string $query): array => collect($this->get("/projects/CRM/tickets{$query}")->assertOk()->viewData('page')['props']['columns'])
+            ->flatMap(fn ($c) => array_column($c['cards'], 'title'))->all();
+        $backlog = fn (string $query): array => array_column($this->get("/projects/CRM/tickets/backlog{$query}")->assertOk()->viewData('page')['props']['cards'], 'title');
+
+        foreach ([$board, $backlog] as $titles) {
+            $this->assertSame(['Người dùng — Release 1.0'], $titles('?q='.urlencode('release nguoi dung')));
+            $this->assertSame(['Đăng nhập'], $titles('')); // không tìm thì vẫn không hiện Epic
+            $this->assertSame([], $titles('?type=story&q=release'));
+        }
+    }
+
+    /** L-25 */
+    public function test_every_search_box_matches_words_in_any_order()
+    {
+        $this->cases[1]->forceFill(['scenario' => 'Đăng nhập bằng mật khẩu đúng', 'tags' => ['@Smoke']])->save();
+        $junit = '<?xml version="1.0"?><testsuites><testsuite name="Login" timestamp="2026-12-20T01:00:00"><testcase name="CRM_LOGIN_TC_001 - Đăng nhập đúng mật khẩu" classname="LoginTest"/>'
+            .'<testcase name="CRM_LOGIN_TC_002 - Thoát" classname="LoginTest"/></testsuite></testsuites>';
+        $this->post('/projects/CRM/automation', ['file' => UploadedFile::fake()->createWithContent('results.xml', $junit)])->assertSessionHasNoErrors();
+        $this->post('/projects/CRM/requirements/documents', ['title' => 'Quy trình', 'module' => null, 'content' => 'Mở trang rồi đăng nhập bằng mật khẩu.'])->assertSessionHasNoErrors();
+        $this->post('/projects/CRM/requirements/documents', ['title' => 'Khác', 'module' => null, 'content' => 'Không liên quan 100%.'])->assertSessionHasNoErrors();
+
+        $results = fn (string $q): array => array_column($this->get('/projects/CRM/automation/CRM-A1?q='.urlencode($q))->assertOk()->viewData('page')['props']['results']['data'], 'key');
+        $documents = fn (string $q): array => array_column($this->get('/projects/CRM/requirements/documents?q='.urlencode($q))->assertOk()->viewData('page')['props']['items']['data'], 'title');
+        $picker = fn (string $q): array => array_column($this->getJson('/projects/CRM/runs/cases?platform=web&q='.urlencode($q))->assertOk()->json('data'), 'key');
+
+        $this->assertSame(['CRM_LOGIN_TC_001'], $results('khẩu Đăng'));
+        $this->assertSame([], $results('khẩu thoát'));
+        $this->assertSame(['Quy trình'], $documents('khẩu trang'));
+        $this->assertSame(['Quy trình'], $documents('quy khẩu')); // một từ ở tên, một từ ở nội dung
+        $this->assertSame(['Khác'], $documents('100%'));
+        $this->assertSame(['CRM_LOGIN_TC_001'], $picker('@smoke dang nhap')); // ô ghi "Mã, kịch bản, tag"
+
+        if (DB::getDriverName() === 'mysql') {
+            $this->assertSame(['CRM_LOGIN_TC_001'], $results('dang mat khau'));
+            $this->assertSame(['Quy trình'], $documents('DANG khau'));
+        }
+    }
+
+    /** L-26 */
+    public function test_audit_search_finds_everything_the_rows_show()
+    {
+        $token = $this->postJson('/projects/CRM/tokens', ['name' => 'Máy của Lan', 'agent' => 'codex', 'write' => true, 'days' => 30])->assertSuccessful();
+        $this->post('/projects/CRM/plans', ['name' => 'Bản tháng mười', 'status' => 'planned', 'scope' => [], 'criteria' => ExitCriteria::defaults()])->assertSessionHasNoErrors();
+        $subjects = fn (string $q): array => array_values(array_unique(array_column($this->get('/projects/CRM/audit?q='.urlencode($q))->assertOk()->viewData('page')['props']['logs']['data'], 'subject')));
+
+        $this->assertSame(['Máy của Lan'], $subjects('lan máy'));
+        $this->assertSame([Milestone::sole()->key()], $subjects('mười tháng'));
+        // tên người làm và mã đối tượng trong cùng một câu tìm
+        $this->assertSame(['Máy của Lan'], $subjects("{$this->pm->email} lan token_created"));
+        $this->assertSame([], $subjects('token_created mười'));
     }
 }

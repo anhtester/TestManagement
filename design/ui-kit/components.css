@@ -116,6 +116,9 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 @media (max-width: 1400px) { [data-text-large] .topbar .search span { display: none !important; } [data-text-large] .topbar .search { flex: none; width: var(--control-md) !important; min-width: 0; padding: 0; justify-content: center; } }
 @media (max-width: 480px) { [data-text-large] .topbar { --control-md: 42px; gap: var(--space-1); padding-inline: var(--space-2) !important; } [data-text-large] .topbar > div { gap: 4px; } [data-text-large] .topbar .seg :is(button, a) { padding: 0 8px; } }
 
+/* Thứ gì bấm được cũng có bàn tay; :where để class riêng vẫn đè được */
+:where(button, summary, [role="button"], [role="tab"], [role^="menuitem"]):where(:not(:disabled, [aria-disabled="true"])) { cursor: pointer; }
+
 /* ---------- Nút ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -632,6 +635,17 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .modal__body { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-6) var(--space-4); text-align: center; }
 .modal__title { font: var(--fw-bold) var(--fs-h3)/var(--lh-h3) var(--font-sans); }
 .modal__text { color: var(--muted); }
+/* Tiêu đề và nút đóng của mọi hộp thoại, khung trượt trong app (người dùng yêu cầu 24-12-2026): rê chuột thì nút nổi nền và viền */
+.dialog-title { font: var(--fw-bold) var(--fs-h2)/var(--lh-h2) var(--font-sans); overflow-wrap: anywhere; }
+[data-slot="dialog-header"] { padding-inline: var(--control-sm); }
+@media (min-width: 640px) { [data-slot="dialog-header"] { padding-left: 0; } }
+.dialog-close {
+  position: absolute; top: 14px; right: 14px; width: var(--control-sm); height: var(--control-sm); display: grid; place-items: center; padding: 0;
+  border: 1.5px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--muted); cursor: pointer;
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+}
+.dialog-close:hover { border-color: var(--border-strong); background: var(--sunken); color: var(--text); }
+.dialog-close:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
 .modal__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); padding: var(--space-4) var(--space-6) var(--space-6); }
 @media (max-width: 480px) { .modal__foot .btn { flex: 1 1 100%; } }
 .modal .stat__icon { width: 60px; height: 60px; border-radius: 18px; }
@@ -685,6 +699,14 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .input-icon { position: relative; }
 .input-icon > .i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .input-icon > .input { padding-left: 44px; }
+/* Nút x của ô tìm: vẽ lại nút của trình duyệt để có bàn tay và đậm lên khi rê chuột (người dùng yêu cầu 24-12-2026) */
+.input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin: 0 -8px 0 var(--space-1); cursor: pointer;
+  background: var(--muted); transition: background-color var(--ease);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / var(--icon-sm) no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / var(--icon-sm) no-repeat;
+}
+.input[type="search"]::-webkit-search-cancel-button:hover { background: var(--text); -webkit-mask-size: var(--icon-md); mask-size: var(--icon-md); }
 
 /* Thanh trên của bảng: ô tìm, nút Bộ lọc thu / mở, bên phải là tuỳ chỉnh cột và các nút (mẫu Vancor, người dùng chốt 22-12-2026) */
 .filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
@@ -1275,6 +1297,7 @@ button.dot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px;
 .editor__mention .dropdown__opt { min-height: 0; padding: 4px 10px; }
 .editor__mention .person { gap: var(--space-2); }
 .editor__link { width: min(360px, calc(100vw - 16px)); min-width: 0; display: grid; gap: var(--space-2); padding: var(--space-3); }
+.editor__note { margin: 0; padding: 8px 14px; border-top: 1px solid var(--border); color: var(--muted); }
 .editor__limit { margin: 0; padding: 8px 14px; border-top: 1px solid var(--border); color: var(--fail); }
 
 /* Hộp thoại rộng: nội dung dài bên trái, các ô chọn bên phải; hàng nút luôn thấy ở đáy */

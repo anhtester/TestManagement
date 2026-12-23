@@ -145,62 +145,73 @@ class AuditTrail
     }
 
     /**
-     * Tìm theo mã đối tượng (TC ID, REQ ID, CRM-12, prefix, mã project), tên / email người làm, IP và nội dung kèm theo.
+     * Tìm theo mọi thứ đọc được trên dòng nhật ký: mã hoặc tên đối tượng (TC ID, REQ ID, CRM-12, prefix, mốc release, token…),
+     * tên / email người làm, IP và nội dung kèm theo. Từ nào đã gõ cũng phải có mặt, không cần đúng thứ tự.
      *
      * @param  Builder<AuditLog>  $query
      */
     private static function search(Builder $query, string $term): void
     {
-        // "%" và "_" là chữ thường; cột JSON được CSDL so theo từng byte nên phải lower() cả hai phía
-        $like = Search::like($term);
-        $json = Search::like(mb_strtolower($term));
-        $has = fn (string ...$columns) => fn ($q) => $q->where(function ($w) use ($columns, $like): void {
-            foreach ($columns as $column) {
-                $w->orWhereRaw("{$column} like ? escape '!'", [$like]);
-            }
-        });
-        $people = User::query()->where($has('name', 'email'))->select('id');
+        foreach (array_unique(Search::terms($term)) as $word) {
+            self::searchWord($query, $word);
+        }
+    }
 
+    /** @param  Builder<AuditLog>  $query */
+    private static function searchWord(Builder $query, string $word): void
+    {
+        $people = self::idsOf($word, User::query(), 'name', 'email');
         $subjects = [
             User::class => $people,
-            Project::class => Project::withTrashed()->where($has('code'))->select('id'),
-            Module::class => Module::withTrashed()->where($has('prefix'))->select('id'),
-            Requirement::class => Requirement::withTrashed()->where($has('req_id'))->select('id'),
-            TestCase::class => TestCase::withTrashed()->where($has('tc_id'))->select('id'),
-            ModuleNote::class => ModuleNote::withTrashed()->where($has('code'))->select('id'),
-            ProjectDocument::class => ProjectDocument::withTrashed()->where($has('path', 'title'))->select('id'),
+            Project::class => self::idsOf($word, Project::withTrashed(), 'code'),
+            Module::class => self::idsOf($word, Module::withTrashed(), 'prefix'),
+            Requirement::class => self::idsOf($word, Requirement::withTrashed(), 'req_id'),
+            TestCase::class => self::idsOf($word, TestCase::withTrashed(), 'tc_id'),
+            ModuleNote::class => self::idsOf($word, ModuleNote::withTrashed(), 'code'),
+            ProjectDocument::class => self::idsOf($word, ProjectDocument::withTrashed(), 'path', 'title'),
+            Milestone::class => self::idsOf($word, Milestone::withTrashed(), 'slug', 'name'),
+            TestSuite::class => self::idsOf($word, TestSuite::withTrashed(), 'name'),
+            Checklist::class => self::idsOf($word, Checklist::withTrashed(), 'code', 'title'),
+            ChangeRequest::class => self::idsOf($word, ChangeRequest::withTrashed(), 'code', 'title'),
+            IngestBatch::class => self::idsOf($word, IngestBatch::query(), 'code', 'file_name'),
+            ApiToken::class => self::idsOf($word, ApiToken::query(), 'name'),
+            Runner::class => self::idsOf($word, Runner::query(), 'name'),
+            AiChat::class => self::idsOf($word, AiChat::query(), 'title'),
+            // tên vai trò có sẵn nằm trong file ngôn ngữ, không có trong CSDL
+            Role::class => Role::query()->get()->filter(fn (Role $r) => Search::matches(Search::words($word), $r->displayName()))->modelKeys(),
         ];
 
-        // mã ticket ghép từ mã project và số thứ tự
-        if (preg_match('/^([A-Z][A-Z0-9]*)-(\d{1,9})$/i', $term, $m)) {
-            $subjects[WorkItem::class] = WorkItem::withTrashed()->where('number', (int) $m[2])
+        // mã ghép từ mã project và số thứ tự: ticket CRM-12, lần chạy CRM-R4, automation CRM-A7, job CRM-J3
+        if (preg_match('/^([A-Z][A-Z0-9]*)-([RAJ]?)(\d{1,9})$/i', $word, $m)) {
+            $numbered = match (strtoupper($m[2])) {
+                'R' => TestRun::withTrashed(), 'A' => AutomationRun::withTrashed(), 'J' => AgentJob::query(), default => WorkItem::withTrashed(),
+            };
+            $subjects[$numbered->getModel()::class] = $numbered->where('number', (int) $m[3])
                 ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
         }
 
-        if (preg_match('/^([A-Z][A-Z0-9]*)-R(\d{1,9})$/i', $term, $m)) {
-            $subjects[TestRun::class] = TestRun::withTrashed()->where('number', (int) $m[2])
-                ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
-        }
-
-        if (preg_match('/^([A-Z][A-Z0-9]*)-A(\d{1,9})$/i', $term, $m)) {
-            $subjects[AutomationRun::class] = AutomationRun::withTrashed()->where('number', (int) $m[2])
-                ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
-        }
-
-        if (preg_match('/^([A-Z][A-Z0-9]*)-J(\d{1,9})$/i', $term, $m)) {
-            $subjects[AgentJob::class] = AgentJob::query()->where('number', (int) $m[2])
-                ->whereIn('project_id', Project::withTrashed()->where('code', strtoupper($m[1]))->select('id'))->select('id');
-        }
-
-        $query->where(function (Builder $q) use ($like, $json, $people, $subjects): void {
-            $q->whereRaw("event like ? escape '!'", [$like])
-                ->orWhereRaw("lower(properties) like ? escape '!'", [$json])
+        $query->where(function (Builder $q) use ($word, $people, $subjects): void {
+            $q->where(fn ($w) => Search::inDatabase($w, $word, 'event', 'properties'))
                 ->orWhere(fn ($w) => $w->where('causer_type', User::class)->whereIn('causer_id', $people));
 
             foreach ($subjects as $type => $ids) {
                 $q->orWhere(fn ($w) => $w->where('subject_type', $type)->whereIn('subject_id', $ids));
             }
         });
+    }
+
+    /**
+     * @template T of Model
+     *
+     * @param  Builder<T>  $items
+     * @param  literal-string  ...$columns
+     * @return Builder<T> id của các mục có từ này
+     */
+    private static function idsOf(string $word, Builder $items, string ...$columns): Builder
+    {
+        Search::inDatabase($items, $word, ...$columns);
+
+        return $items->select('id');
     }
 
     /**
