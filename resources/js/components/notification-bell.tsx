@@ -26,6 +26,7 @@ export type Notice = {
         | 'automation_failed'
         | 'chat_done'
         | 'chat_failed'
+        | 'chat_tests_failed'
         | 'chat_no_reply';
     /** số test case được giao */
     count?: number;

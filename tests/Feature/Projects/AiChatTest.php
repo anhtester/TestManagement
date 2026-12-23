@@ -34,6 +34,7 @@ class AiChatTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->freezeSecond(); // giờ GitHub chỉ tới giây: đồng hồ nhảy giữa chừng thì trả lời hoá ra sớm hơn lệnh
         $this->project = $this->project();
         $this->pm = $this->member($this->project, ['project_manager']);
     }
@@ -74,15 +75,74 @@ class AiChatTest extends TestCase
 
         $page = $this->get('/projects/CRM/chat')->assertOk();
         $this->assertStringNotContainsString(self::TOKEN, (string) $page->getContent());
-        $page->assertInertia(fn ($p) => $p->component('projects/chat')->where('setting.repo', 'acme/skills')->where('setting.login', 'tester-bot')->where('can.configureChat', true));
+        $page->assertInertia(fn ($p) => $p->component('projects/chat')->where('settings.0.repo', 'acme/skills')->where('settings.0.login', 'tester-bot')->where('settings.0.web', null)->where('can.configureChat', true));
 
         // để trống token: giữ token cũ
-        $this->put('/projects/CRM/chat/settings', ['repo' => 'acme/skills', 'branch' => 'main'])->assertSessionHasNoErrors();
+        $this->put('/projects/CRM/chat/settings', ['id' => $setting->id, 'repo' => 'acme/skills', 'branch' => 'main'])->assertSessionHasNoErrors();
         $this->assertSame(self::TOKEN, AiChatSetting::sole()->token);
         $this->assertSame('main', AiChatSetting::sole()->branch);
 
         $this->put('/projects/CRM/chat/settings', ['repo' => 'not a repo', 'token' => 'x'])->assertSessionHasErrors('repo');
         $this->put('/projects/CRM/chat/settings', ['repo' => 'acme/skills', 'branch' => 'bad branch'])->assertSessionHasErrors('branch');
+    }
+
+    public function test_code_repos_are_added_next_to_the_one_skills_repo()
+    {
+        $this->connect();
+        Http::fake([
+            self::API.'/user' => Http::response(['login' => 'tester-bot']),
+            self::API.'/repos/acme/web/contents/*' => Http::response(['name' => 'claude.yml']),
+            self::API.'/repos/acme/web/issues' => Http::response(['number' => 3, 'user' => ['login' => 'tester-bot']], 201),
+            self::API.'/repos/acme/web' => Http::response(['full_name' => 'acme/web', 'private' => true, 'has_issues' => true, 'permissions' => ['push' => true]]),
+            self::API.'/repos/acme/skills/issues' => Http::response(['number' => 7, 'user' => ['login' => 'tester-bot']], 201),
+        ]);
+        $data = ['repo' => 'acme/web', 'token' => self::TOKEN.'code'];
+        $this->actingAs($this->pm)->put('/projects/CRM/chat/settings', $data)->assertSessionHasErrors(['repo' => __('ai_chat.error.one_skills')]);
+        // tự đưa bản sửa trên web về chỉ dành cho repo skills
+        $this->put('/projects/CRM/chat/settings', [...$data, 'kind' => 'code', 'sync_web' => true])->assertSessionHasNoErrors();
+        $code = AiChatSetting::query()->where('kind', 'code')->sole();
+        $this->assertFalse($code->sync_web);
+        $this->put('/projects/CRM/chat/settings', [...$data, 'kind' => 'code'])->assertSessionHasErrors(['repo' => __('ai_chat.error.repo_used')]);
+
+        // không chọn repo thì vào repo skills; repo của dự án khác thì không dùng được
+        $this->post('/projects/CRM/chat', ['body' => 'Viết test case'])->assertSessionHasNoErrors();
+        $this->post('/projects/CRM/chat', ['body' => 'Sửa bug', 'repo_id' => $code->id])->assertSessionHasNoErrors();
+        $this->assertSame([['acme/skills', 'skills'], ['acme/web', 'code']], AiChat::query()->orderBy('id')->get()->map(fn (AiChat $c) => [$c->repo, $c->kind])->all());
+        Http::assertSent(fn (Request $r) => $r->url() === self::API.'/repos/acme/web/issues' && $r->hasHeader('Authorization', 'Bearer '.self::TOKEN.'code') && ! str_contains($r['body'], 'docs/'));
+
+        $other = $this->project('ERP');
+        $foreign = AiChatSetting::query()->create(['project_id' => $other->id, 'repo' => 'x/y', 'token' => 't', 'token_hint' => '…']);
+        $this->post('/projects/CRM/chat', ['body' => 'Sửa', 'repo_id' => $foreign->id])->assertNotFound();
+        $this->delete("/projects/CRM/chat/settings/{$foreign->id}")->assertNotFound();
+
+        // gỡ repo code: hội thoại cũ còn đó nhưng không mượn token của repo skills
+        $this->delete("/projects/CRM/chat/settings/{$code->id}")->assertSessionHasNoErrors();
+        $chat = AiChat::query()->where('kind', 'code')->sole();
+        $this->post("/projects/CRM/chat/{$chat->id}/messages", ['body' => 'Tiếp'])->assertSessionHasErrors(['body' => __('ai_chat.error.not_connected')]);
+    }
+
+    public function test_on_code_repos_the_test_result_of_the_workflow_decides()
+    {
+        $chat = new AiChat(['state' => 'open', 'kind' => 'code']);
+        $status = function (array ...$bots) use ($chat): string {
+            $messages = collect([new AiChatMessage(['user_id' => 1, 'author' => 'a', 'is_bot' => false, 'body' => 'Sửa bug', 'posted_at' => now()->subMinutes(10)])]);
+
+            foreach ($bots as [$author, $body, $ago]) {
+                $messages->push(new AiChatMessage(['author' => $author, 'is_bot' => true, 'body' => $body, 'posted_at' => now()->subSeconds($ago)]));
+            }
+
+            return ChatService::status($chat, $messages);
+        };
+        $agent = fn (int $ago) => ['claude[bot]', "**Claude finished @a's task in 1m**", $ago];
+
+        $this->assertSame('working', $status($agent(5)));
+        $this->assertSame('done', $status($agent(ChatService::CHECKS_GRACE + 5))); // chỉ trả lời câu hỏi, không có test để chờ
+        $this->assertSame('working', $status($agent(300), ['github-actions[bot]', '<!-- tm-checks:running --> Đang chạy test', 290]));
+        $this->assertSame('done', $status($agent(300), ['github-actions[bot]', '<!-- tm-checks:pass --> Test đạt', 290]));
+        $this->assertSame('tests_failed', $status($agent(300), ['github-actions[bot]', "<!-- tm-checks:fail -->\nlog <!-- tm-checks:pass -->", 290]));
+        // agent tự viết dấu thì không tính
+        $this->assertSame('done', $status(['claude[bot]', '<!-- tm-checks:fail --> Xong', 300]));
+        $this->assertSame('Test đạt', trim(ChatService::readable('<!-- tm-checks:pass --> Test đạt')));
     }
 
     public function test_a_read_only_token_is_refused()

@@ -146,6 +146,7 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     github_disconnected: ['danger', Unlink],
     github_fetch_failed: ['danger', TriangleAlert],
     chat_failed: ['danger', TriangleAlert],
+    chat_web_sync_failed: ['danger', TriangleAlert],
     backup_failed: ['danger', TriangleAlert],
     channel_linked: ['warn', BellRing],
     channel_unlinked: ['warn', BellOff],

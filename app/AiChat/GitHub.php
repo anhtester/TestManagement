@@ -84,6 +84,12 @@ class GitHub
         return $all;
     }
 
+    /** Gọi một workflow có workflow_dispatch; token cần quyền Actions: Read and write */
+    public function dispatch(string $repo, string $workflow, string $branch): void
+    {
+        $this->json(fn () => $this->http()->post("repos/{$repo}/actions/workflows/".rawurlencode($workflow).'/dispatches', ['ref' => $branch]));
+    }
+
     /** @return list<array<string, mixed>> workflow của repo: name, path */
     public function workflows(string $repo): array
     {

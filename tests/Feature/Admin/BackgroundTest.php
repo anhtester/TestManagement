@@ -54,11 +54,11 @@ class BackgroundTest extends TestCase
 
         $this->travel(1)->minutes();
         $this->ping();
-        $this->assertSame(['avatars' => 0, 'trash' => 0, 'jobs' => 0, 'chat' => 1, 'queue' => 1, 'telegram' => 1, 'github' => 0], $this->minutes());
+        $this->assertSame(['avatars' => 0, 'trash' => 0, 'jobs' => 0, 'web_sync' => 0, 'chat' => 1, 'queue' => 1, 'telegram' => 1, 'github' => 0], $this->minutes());
 
         $this->travel(4)->minutes();
         $this->ping();
-        $this->assertSame(['avatars' => 0, 'trash' => 0, 'jobs' => 5, 'chat' => 5, 'queue' => 5, 'telegram' => 5, 'github' => 5], $this->minutes());
+        $this->assertSame(['avatars' => 0, 'trash' => 0, 'jobs' => 5, 'web_sync' => 5, 'chat' => 5, 'queue' => 5, 'telegram' => 5, 'github' => 5], $this->minutes());
     }
 
     public function test_the_browser_stays_idle_while_cron_runs_and_takes_over_when_it_stops()

@@ -51,7 +51,7 @@
     },
     "agent": {
       "about": "REST API, MCP, runner, Chat AI",
-      "tests": ["McpTest", "McpPlanTest", "OpenApiTest", "PushApiTest", "PullApiTest", "RunApiTest", "TicketApiTest", "RunnerApiTest", "AiChatTest"],
+      "tests": ["McpTest", "McpPlanTest", "OpenApiTest", "PushApiTest", "PullApiTest", "RunApiTest", "TicketApiTest", "RunnerApiTest", "AiChatTest", "WebSyncTest"],
       "paths": ["app/Mcp/", "app/Runners/", "app/AiChat/", "app/Http/Controllers/Api/", "routes/api.php", "docs/openapi.json", "docs/en/openapi.json", "config/runner.php"]
     },
     "thong-bao": {

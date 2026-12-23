@@ -1034,6 +1034,10 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .chat { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) { .chat { grid-template-columns: 320px minmax(0, 1fr); } }
 .chat-repo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--muted); }
+/* Dải repo: mỗi repo một dòng, dòng phụ (bản sửa trên web chờ về) nằm dưới, nút bên phải */
+.chat-repos { display: grid; gap: var(--space-2); }
+.chat-repo__text { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 18rem; overflow-wrap: anywhere; }
+.chat-repo__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
 .chat-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-2); }
 @media (min-width: 1024px) { .chat-list { position: sticky; top: 88px; max-height: calc(100vh - var(--fit-top, 88px) - 32px); overflow-y: auto; } }
 .chat-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }

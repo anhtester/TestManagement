@@ -242,7 +242,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('chat/{chat}/messages', [AiChatController::class, 'message'])->whereNumber('chat')->name('chat.message');
             Route::post('chat/{chat}/close', [AiChatController::class, 'close'])->whereNumber('chat')->name('chat.close');
             Route::put('chat/settings', [AiChatController::class, 'settings'])->name('chat.settings');
-            Route::delete('chat/settings', [AiChatController::class, 'disconnect'])->name('chat.disconnect');
+            Route::delete('chat/settings/{repo}', [AiChatController::class, 'disconnect'])->whereNumber('repo')->name('chat.disconnect');
+            Route::post('chat/settings/{repo}/sync', [AiChatController::class, 'syncWeb'])->whereNumber('repo')->name('chat.sync-web');
         });
 
         // Agent: job giao từ web, runner trên máy tester, nhật ký hoạt động. {number} là số trong mã CRM-J5

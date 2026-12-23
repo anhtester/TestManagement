@@ -6,14 +6,17 @@ import {
     CircleCheck,
     CircleX,
     Clock,
+    CloudDownload,
     ExternalLink,
     GitBranch,
     GitPullRequestArrow,
     LoaderCircle,
     MessageSquarePlus,
+    Plus,
     RefreshCw,
     Send,
     Settings2,
+    TestTubeDiagonal,
     TriangleAlert,
     Unlink,
 } from 'lucide-react';
@@ -28,6 +31,7 @@ import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -45,21 +49,40 @@ import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
-type Status = 'queued' | 'working' | 'done' | 'failed' | 'no_reply' | 'closed';
+type Status =
+    | 'queued'
+    | 'working'
+    | 'done'
+    | 'failed'
+    | 'tests_failed'
+    | 'no_reply'
+    | 'closed';
+
+type Kind = 'skills' | 'code';
 
 type Setting = {
+    id: number;
+    kind: Kind;
     repo: string;
     branch: string | null;
     login: string | null;
     token_hint: string;
     updated_at: string | null;
     editor: string | null;
+    /** tự đưa bản sửa trên web về repo; null = đang tắt */
+    web: {
+        pending: number;
+        sent_at: string | null;
+        checked_at: string | null;
+        error: string | null;
+    } | null;
 };
 
 type ChatItem = {
     id: number;
     title: string;
     issue_number: number;
+    repo: string;
     status: Status;
     user: string | null;
     last_message_at: string | null;
@@ -84,6 +107,7 @@ type Thread = {
     issue_number: number;
     issue_url: string;
     repo: string;
+    kind: Kind;
     state: 'open' | 'closed';
     status: Status;
     pr_url: string | null;
@@ -98,7 +122,7 @@ type Thread = {
 type Props = {
     project: ProjectSummary;
     can: ProjectAbilities & { configureChat: boolean };
-    setting: Setting | null;
+    settings: Setting[];
     chats: ChatItem[];
     chat: Thread | null;
     workflow: string;
@@ -109,6 +133,7 @@ const STATUS: Record<Status, [pill: string, icon: LucideIcon]> = {
     working: ['pill-blue', LoaderCircle],
     done: ['pill-green', CircleCheck],
     failed: ['pill-red', CircleX],
+    tests_failed: ['pill-red', TestTubeDiagonal],
     no_reply: ['pill-amber', TriangleAlert],
     closed: ['', Ban],
 };
@@ -121,12 +146,19 @@ const POLL: Partial<Record<Status, number>> = {
 };
 
 /** Gợi ý lệnh cho hội thoại mới (khoá dịch) */
-const SUGGESTIONS = [
-    'ai_chat.suggest.write_cases',
-    'ai_chat.suggest.review_requirements',
-    'ai_chat.suggest.change_request',
-    'ai_chat.suggest.bug_report',
-];
+const SUGGESTIONS: Record<Kind, string[]> = {
+    skills: [
+        'ai_chat.suggest.write_cases',
+        'ai_chat.suggest.review_requirements',
+        'ai_chat.suggest.change_request',
+        'ai_chat.suggest.bug_report',
+    ],
+    code: [
+        'ai_chat.suggest.fix_bug',
+        'ai_chat.suggest.write_script',
+        'ai_chat.suggest.fix_test',
+    ],
+};
 
 function StatusPill({ status }: { status: Status }) {
     const t = useT();
@@ -205,18 +237,19 @@ function useThread(base: string, initial: Thread | null) {
 export default function Chat({
     project,
     can,
-    setting,
+    settings,
     chats,
     chat,
     workflow,
 }: Props) {
     const t = useT();
     const base = `/projects/${project.code}/chat`;
-    const [configuring, setConfiguring] = useState(false);
+    /** repo đang sửa, hoặc loại repo đang thêm */
+    const [configuring, setConfiguring] = useState<Setting | Kind | null>(null);
     const { thread, busy, refresh } = useThread(base, chat);
 
     const action =
-        setting && can.chatAi && chat ? (
+        settings.length > 0 && can.chatAi && chat ? (
             <Button asChild>
                 <Link href={base} data-test="chat-new">
                     <MessageSquarePlus />
@@ -235,7 +268,7 @@ export default function Chat({
                 }
             />
             <ProjectLayout project={project} can={can} action={action}>
-                {setting === null ? (
+                {settings.length === 0 ? (
                     <Connect
                         base={base}
                         canConfigure={can.configureChat}
@@ -243,15 +276,17 @@ export default function Chat({
                     />
                 ) : (
                     <>
-                        <Connection
-                            setting={setting}
+                        <Connections
+                            base={base}
+                            settings={settings}
                             canConfigure={can.configureChat}
-                            onEdit={() => setConfiguring(true)}
+                            onEdit={setConfiguring}
                         />
                         <div className="chat" data-tour="chat-layout">
                             <ChatList
                                 base={base}
                                 chats={chats}
+                                showRepo={settings.length > 1}
                                 current={thread?.id ?? null}
                                 live={thread}
                             />
@@ -265,16 +300,27 @@ export default function Chat({
                                     onRefresh={refresh}
                                 />
                             ) : (
-                                <NewChat base={base} canSend={can.chatAi} />
+                                <NewChat
+                                    base={base}
+                                    settings={settings}
+                                    canSend={can.chatAi}
+                                />
                             )}
                         </div>
                     </>
                 )}
-                {configuring && setting && (
+                {configuring && (
                     <SettingsDialog
                         base={base}
-                        setting={setting}
-                        onClose={() => setConfiguring(false)}
+                        setting={
+                            typeof configuring === 'string' ? null : configuring
+                        }
+                        kind={
+                            typeof configuring === 'string'
+                                ? configuring
+                                : configuring.kind
+                        }
+                        onClose={() => setConfiguring(null)}
                     />
                 )}
             </ProjectLayout>
@@ -326,7 +372,7 @@ function Connect({
             </ol>
             <GuideLink guide="chat" />
             {canConfigure ? (
-                <SettingsForm base={base} setting={null} />
+                <SettingsForm base={base} setting={null} kind="skills" />
             ) : (
                 <p className="callout callout-blue">
                     <CircleAlert className="i" aria-hidden="true" />
@@ -337,40 +383,130 @@ function Connect({
     );
 }
 
-/** Dải thông tin repo đang nối */
-function Connection({
-    setting,
+/** Các repo đang nối, mỗi repo một dòng */
+function Connections({
+    base,
+    settings,
     canConfigure,
     onEdit,
 }: {
-    setting: Setting;
+    base: string;
+    settings: Setting[];
     canConfigure: boolean;
-    onEdit: () => void;
+    onEdit: (target: Setting | Kind) => void;
 }) {
     const t = useT();
+    const locale = useLocale();
+    const [syncing, setSyncing] = useState(false);
+    const hasSkills = settings.some((s) => s.kind === 'skills');
 
     return (
-        <div className="chat-repo" data-test="chat-repo">
-            <GitBranch className="size-5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 break-words">
-                <CodeText
-                    text={t('ai_chat.connected_to', {
-                        repo: setting.repo,
-                        login: setting.login ?? '—',
-                    })}
-                />
-            </span>
+        <div className="chat-repos">
+            {settings.map((s) => (
+                <div key={s.id} className="chat-repo" data-test="chat-repo">
+                    <GitBranch className="size-5 shrink-0" aria-hidden="true" />
+                    <div className="chat-repo__text">
+                        <span>
+                            <CodeText
+                                text={t('ai_chat.connected_kind', {
+                                    kind: t(`ai_chat.kind.${s.kind}`),
+                                    repo: s.repo,
+                                    login: s.login ?? '—',
+                                })}
+                            />
+                        </span>
+                        {s.web && (
+                            <span
+                                className={
+                                    s.web.error ? 'text-[var(--fail)]' : ''
+                                }
+                                data-test="chat-web-sync"
+                            >
+                                {t(
+                                    s.web.pending > 0
+                                        ? 'ai_chat.web.pending'
+                                        : 'ai_chat.web.idle',
+                                    { count: s.web.pending },
+                                )}{' '}
+                                {s.web.error ? (
+                                    <CodeText
+                                        text={t(
+                                            `ai_chat.web.error.${s.web.error}`,
+                                        )}
+                                    />
+                                ) : (
+                                    s.web.pending > 0 &&
+                                    s.web.sent_at &&
+                                    t('ai_chat.web.sent', {
+                                        time: formatDateTime(
+                                            s.web.sent_at,
+                                            locale,
+                                        ),
+                                    })
+                                )}
+                            </span>
+                        )}
+                    </div>
+                    {canConfigure && (
+                        <div className="chat-repo__actions">
+                            {s.web && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={syncing}
+                                    onClick={() =>
+                                        router.post(
+                                            `${base}/settings/${s.id}/sync`,
+                                            {},
+                                            {
+                                                preserveScroll: true,
+                                                onStart: () => setSyncing(true),
+                                                onFinish: () =>
+                                                    setSyncing(false),
+                                            },
+                                        )
+                                    }
+                                    data-test="chat-sync-now"
+                                >
+                                    {syncing ? <Spinner /> : <CloudDownload />}
+                                    {t('ai_chat.web.now')}
+                                </Button>
+                            )}
+                            <Button
+                                variant="neutral"
+                                size="sm"
+                                onClick={() => onEdit(s)}
+                                data-test={`chat-settings-${s.kind}`}
+                            >
+                                <Settings2 />
+                                {t('ai_chat.settings')}
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            ))}
             {canConfigure && (
-                <Button
-                    variant="neutral"
-                    size="sm"
-                    className="ml-auto"
-                    onClick={onEdit}
-                    data-test="chat-settings"
-                >
-                    <Settings2 />
-                    {t('ai_chat.settings')}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    {!hasSkills && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onEdit('skills')}
+                        >
+                            <Plus />
+                            {t('ai_chat.add_skills')}
+                        </Button>
+                    )}
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onEdit('code')}
+                        data-test="chat-add-code"
+                    >
+                        <Plus />
+                        {t('ai_chat.add_code')}
+                    </Button>
+                </div>
             )}
         </div>
     );
@@ -379,11 +515,14 @@ function Connection({
 function ChatList({
     base,
     chats,
+    showRepo,
     current,
     live,
 }: {
     base: string;
     chats: ChatItem[];
+    /** nhiều repo thì mỗi hội thoại ghi tên repo */
+    showRepo: boolean;
     current: number | null;
     live: Thread | null;
 }) {
@@ -416,7 +555,11 @@ function ChatList({
                                     </span>
                                     <span className="chat-list__meta">
                                         <StatusPill status={status} />
-                                        <span>#{c.issue_number}</span>
+                                        <span>
+                                            {showRepo &&
+                                                `${c.repo.split('/').pop()} `}
+                                            #{c.issue_number}
+                                        </span>
                                         {c.user && <span>{c.user}</span>}
                                         <time
                                             dateTime={c.last_message_at ?? ''}
@@ -443,6 +586,7 @@ function Composer({
     placeholder,
     hint,
     fill,
+    extra,
     autoFocus = false,
     test,
 }: {
@@ -451,6 +595,8 @@ function Composer({
     hint: string;
     /** Gợi ý vừa bấm; n đổi mỗi lần bấm để bấm lại cùng gợi ý vẫn điền lại */
     fill?: { text: string; n: number };
+    /** gửi kèm nội dung, ví dụ repo nhận việc */
+    extra?: Record<string, number>;
     autoFocus?: boolean;
     test: string;
 }) {
@@ -494,6 +640,7 @@ function Composer({
             return;
         }
 
+        form.transform((data) => ({ ...data, ...extra }));
         form.post(url, {
             preserveScroll: true,
             onSuccess: () => form.reset(),
@@ -541,8 +688,20 @@ function Composer({
     );
 }
 
-function NewChat({ base, canSend }: { base: string; canSend: boolean }) {
+function NewChat({
+    base,
+    settings,
+    canSend,
+}: {
+    base: string;
+    settings: Setting[];
+    canSend: boolean;
+}) {
     const t = useT();
+    const [target, setTarget] = useState(settings[0].id);
+    // repo vừa bị gỡ thì về repo đầu tiên
+    const repo = settings.find((s) => s.id === target) ?? settings[0];
+    const code = repo.kind === 'code';
     const [pick, setPick] = useState<{ text: string; n: number }>();
 
     if (!canSend) {
@@ -563,11 +722,36 @@ function NewChat({ base, canSend }: { base: string; canSend: boolean }) {
                     {t('ai_chat.new_title')}
                 </h2>
                 <p className="text-[var(--muted)]">
-                    <CodeText text={t('ai_chat.new_lead')} />
+                    <CodeText
+                        text={t(
+                            code ? 'ai_chat.new_lead_code' : 'ai_chat.new_lead',
+                        )}
+                    />
                 </p>
             </div>
+            {settings.length > 1 && (
+                <div
+                    className="chat-suggest items-center"
+                    role="group"
+                    aria-label={t('ai_chat.pick_repo')}
+                >
+                    <span>{t('ai_chat.pick_repo')}</span>
+                    {settings.map((s) => (
+                        <button
+                            key={s.id}
+                            type="button"
+                            className="chip"
+                            aria-pressed={s.id === repo.id}
+                            onClick={() => setTarget(s.id)}
+                            data-test={`chat-target-${s.kind}`}
+                        >
+                            {s.repo}
+                        </button>
+                    ))}
+                </div>
+            )}
             <div className="chat-suggest" aria-label={t('ai_chat.suggestions')}>
-                {SUGGESTIONS.map((key) => (
+                {SUGGESTIONS[repo.kind].map((key) => (
                     <button
                         key={key}
                         type="button"
@@ -586,7 +770,12 @@ function NewChat({ base, canSend }: { base: string; canSend: boolean }) {
             <Composer
                 url={base}
                 fill={pick}
-                placeholder={t('ai_chat.new_placeholder')}
+                extra={{ repo_id: repo.id }}
+                placeholder={t(
+                    code
+                        ? 'ai_chat.new_placeholder_code'
+                        : 'ai_chat.new_placeholder',
+                )}
                 hint={t('ai_chat.new_hint')}
                 autoFocus
                 test="chat-new-body"
@@ -621,12 +810,26 @@ function ThreadView({
         end.current?.scrollIntoView({ block: 'nearest' });
     }, [count]);
 
+    const code = thread.kind === 'code';
     const callout = {
         queued: ['callout-blue', Clock, 'ai_chat.hint.queued'],
-        working: ['callout-blue', LoaderCircle, 'ai_chat.hint.working'],
+        working: [
+            'callout-blue',
+            LoaderCircle,
+            code ? 'ai_chat.hint.working_code' : 'ai_chat.hint.working',
+        ],
         no_reply: ['callout-amber', TriangleAlert, 'ai_chat.hint.no_reply'],
         failed: ['callout-red', CircleX, 'ai_chat.hint.failed'],
-        done: ['callout-green', CircleCheck, 'ai_chat.hint.done'],
+        tests_failed: [
+            'callout-red',
+            TestTubeDiagonal,
+            'ai_chat.hint.tests_failed',
+        ],
+        done: [
+            'callout-green',
+            CircleCheck,
+            code ? 'ai_chat.hint.done_code' : 'ai_chat.hint.done',
+        ],
         closed: null,
     }[thread.status] as [string, LucideIcon, string] | null;
     const CalloutIcon = callout?.[1];
@@ -748,7 +951,11 @@ function ThreadView({
                                 </span>
                             )}
                             <strong>
-                                {m.is_bot ? t('ai_chat.agent') : m.author}
+                                {!m.is_bot
+                                    ? m.author
+                                    : m.login === 'github-actions[bot]'
+                                      ? t('ai_chat.actions')
+                                      : t('ai_chat.agent')}
                             </strong>
                             {!m.from_web && !m.is_bot && (
                                 <span className="pill pill-no-dot">
@@ -837,11 +1044,13 @@ function ThreadView({
 function SettingsForm({
     base,
     setting,
+    kind,
     onDone,
     onCancel,
 }: {
     base: string;
     setting: Setting | null;
+    kind: Kind;
     onDone?: () => void;
     onCancel?: () => void;
 }) {
@@ -850,10 +1059,13 @@ function SettingsForm({
         repo: setting?.repo ?? '',
         branch: setting?.branch ?? '',
         token: '',
+        // nối mới thì bật sẵn: làm việc cùng AI thì web và repo phải khớp nhau
+        sync_web: kind === 'skills' && (setting ? setting.web !== null : true),
     });
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
+        form.transform((data) => ({ ...data, id: setting?.id ?? null, kind }));
         form.put(`${base}/settings`, {
             preserveScroll: true,
             onSuccess: () => {
@@ -919,6 +1131,23 @@ function SettingsForm({
                 </p>
                 <InputError message={form.errors.token} />
             </div>
+            {kind === 'skills' && (
+                <div className="grid gap-1">
+                    <label className="check">
+                        <Checkbox
+                            checked={form.data.sync_web}
+                            onCheckedChange={(on) =>
+                                form.setData('sync_web', on === true)
+                            }
+                            data-test="chat-sync-web"
+                        />
+                        <span>{t('ai_chat.sync_web')}</span>
+                    </label>
+                    <p className="help">
+                        <CodeText text={t('ai_chat.sync_web_help')} />
+                    </p>
+                </div>
+            )}
             <div className="form-actions">
                 {onCancel && (
                     <Button type="button" variant="neutral" onClick={onCancel}>
@@ -941,10 +1170,13 @@ function SettingsForm({
 function SettingsDialog({
     base,
     setting,
+    kind,
     onClose,
 }: {
     base: string;
-    setting: Setting;
+    /** null = nối repo mới */
+    setting: Setting | null;
+    kind: Kind;
     onClose: () => void;
 }) {
     const t = useT();
@@ -954,32 +1186,48 @@ function SettingsDialog({
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="sm:max-w-2xl">
-                <DialogTitle>{t('ai_chat.settings')}</DialogTitle>
+                <DialogTitle>
+                    {t(
+                        setting
+                            ? 'ai_chat.settings'
+                            : kind === 'code'
+                              ? 'ai_chat.add_code'
+                              : 'ai_chat.add_skills',
+                    )}
+                </DialogTitle>
                 <DialogDescription>
-                    {setting.editor
+                    {setting?.editor
                         ? t('ai_chat.settings_by', {
                               name: setting.editor,
                               time: formatDateTime(setting.updated_at, locale),
                           })
-                        : t('ai_chat.connect_title')}
+                        : t(
+                              kind === 'code'
+                                  ? 'ai_chat.add_code_lead'
+                                  : 'ai_chat.connect_title',
+                          )}
                 </DialogDescription>
+                {!setting && <GuideLink guide="chat" />}
                 <SettingsForm
                     base={base}
                     setting={setting}
+                    kind={kind}
                     onDone={onClose}
                     onCancel={onClose}
                 />
-                <DialogFooter className="!justify-start border-t border-[var(--border)] pt-4">
-                    <Button
-                        variant="ghost-danger"
-                        onClick={() => setRemoving(true)}
-                        data-test="chat-disconnect"
-                    >
-                        <Unlink />
-                        {t('ai_chat.disconnect')}
-                    </Button>
-                </DialogFooter>
-                {removing && (
+                {setting && (
+                    <DialogFooter className="!justify-start border-t border-[var(--border)] pt-4">
+                        <Button
+                            variant="ghost-danger"
+                            onClick={() => setRemoving(true)}
+                            data-test="chat-disconnect"
+                        >
+                            <Unlink />
+                            {t('ai_chat.disconnect')}
+                        </Button>
+                    </DialogFooter>
+                )}
+                {setting && removing && (
                     <ConfirmDialog
                         title={t('ai_chat.disconnect')}
                         description={t('ai_chat.disconnect_text', {
@@ -987,7 +1235,7 @@ function SettingsDialog({
                         })}
                         confirm={t('ai_chat.disconnect')}
                         onConfirm={() =>
-                            router.delete(`${base}/settings`, {
+                            router.delete(`${base}/settings/${setting.id}`, {
                                 preserveScroll: true,
                                 onFinish: () => {
                                     setRemoving(false);

@@ -73,7 +73,7 @@ class AuditTrail
             'runner_created', 'runner_updated', 'runner_token_renewed', 'runner_revoked',
             'job_created', 'job_started', 'job_finished', 'job_cancelled',
         ],
-        'ai_chat' => ['chat_connected', 'chat_settings_updated', 'chat_disconnected', 'chat_started', 'chat_message_sent', 'chat_closed', 'chat_failed'],
+        'ai_chat' => ['chat_connected', 'chat_settings_updated', 'chat_disconnected', 'chat_started', 'chat_message_sent', 'chat_closed', 'chat_failed', 'chat_web_sync', 'chat_web_sync_failed'],
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted', 'backup_failed'],
         'notify' => ['notify_settings_updated', 'notify_telegram_removed', 'notify_mail_removed', 'mail_failed', 'notify_failed', 'channel_linked', 'channel_unlinked'],
         'sso' => ['sso_settings_updated', 'sso_keys_removed'],

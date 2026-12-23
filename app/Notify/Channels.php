@@ -24,7 +24,7 @@ final class Channels
     {
         return match ($kind) {
             'job_done', 'job_failed' => 'job_finished',
-            'chat_done', 'chat_failed', 'chat_no_reply' => 'chat_finished',
+            'chat_done', 'chat_failed', 'chat_tests_failed', 'chat_no_reply' => 'chat_finished',
             default => $kind,
         };
     }

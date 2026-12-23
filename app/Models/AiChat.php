@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $user_id
  * @property string $title
  * @property string $repo
+ * @property string $kind skills | code: loại repo lúc mở hội thoại
  * @property int $issue_number
  * @property string $state
  * @property string|null $pr_url
@@ -28,10 +29,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Project $project
  * @property User|null $user
  */
-#[Fillable(['project_id', 'user_id', 'title', 'repo', 'issue_number', 'state', 'pr_url', 'branch_url', 'last_message_at', 'waiting_since', 'synced_at'])]
+#[Fillable(['project_id', 'user_id', 'title', 'repo', 'kind', 'issue_number', 'state', 'pr_url', 'branch_url', 'last_message_at', 'waiting_since', 'synced_at'])]
 class AiChat extends Model
 {
-    protected $attributes = ['state' => 'open'];
+    protected $attributes = ['state' => 'open', 'kind' => 'skills'];
 
     protected function casts(): array
     {

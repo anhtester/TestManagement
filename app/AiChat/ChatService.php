@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Chat AI (docs/AI-CHAT.md): mỗi hội thoại là một issue trên repo skills ở GitHub. Tin gửi từ web thành thân issue hoặc
+ * Chat AI (docs/AI-CHAT.md): mỗi hội thoại là một issue trên repo skills hoặc repo code của dự án ở GitHub. Tin gửi từ web thành thân issue hoặc
  * comment có @claude; workflow Claude Code trong repo chạy agent, trả lời bằng comment, đẩy nhánh / PR, rồi
  * tm sync push đưa dữ liệu về hệ thống. Server chỉ mở issue và đọc comment: không chạy agent, không giữ khoá AI.
  */
@@ -39,6 +39,12 @@ class ChatService
     /** Im lặng quá chừng này phút thì thôi chờ và báo người gửi. Dài hơn timeout-minutes (60) của workflow mẫu */
     public const GIVE_UP_MINUTES = 90;
 
+    /** Comment do workflow ghi (GITHUB_TOKEN), khác comment của agent (claude[bot]) */
+    private const ACTIONS_BOT = 'github-actions[bot]';
+
+    /** Giây chờ comment báo đang chạy test sau khi agent xong */
+    public const CHECKS_GRACE = 30;
+
     public const MAX_PROMPT = 20000;
 
     /** @var (callable(string): GitHub)|null */
@@ -56,13 +62,20 @@ class ChatService
     }
 
     /**
-     * Nối dự án với repo. Token để trống thì giữ token cũ. Kiểm thật với GitHub trước khi lưu.
+     * Nối dự án với repo, hoặc sửa repo đã nối ($current). Token để trống thì giữ token cũ. Kiểm thật với GitHub trước khi lưu.
      *
+     * @param  'skills'|'code'  $kind
      * @return list<string> cảnh báo (đuôi khoá ai_chat.warn.*): lưu được nhưng agent có thể chưa chạy
      */
-    public function configure(Project $project, User $user, string $repo, ?string $branch, ?string $token): array
+    public function configure(Project $project, User $user, string $repo, ?string $branch, ?string $token, string $kind = 'skills', ?AiChatSetting $current = null, bool $syncWeb = false): array
     {
-        $current = AiChatSetting::query()->where('project_id', $project->id)->first();
+        $kind = $current->kind ?? $kind;
+        $others = AiChatSetting::query()->where('project_id', $project->id)->when($current, fn ($q) => $q->whereKeyNot($current->id))->get();
+
+        if ($kind === 'skills' && $others->contains('kind', 'skills')) {
+            throw ValidationException::withMessages(['repo' => __('ai_chat.error.one_skills')]);
+        }
+
         $token = $token !== null && $token !== '' ? $token : $current?->token;
 
         if ($token === null) {
@@ -87,11 +100,22 @@ class ChatService
             throw ValidationException::withMessages(['repo' => __('ai_chat.error.issues_disabled')]);
         }
 
+        $name = (string) ($info['full_name'] ?? $repo);
+
+        if ($others->contains(fn (AiChatSetting $s) => strcasecmp($s->repo, $name) === 0)) {
+            throw ValidationException::withMessages(['repo' => __('ai_chat.error.repo_used')]);
+        }
+
+        $syncWeb = $syncWeb && $kind === 'skills';
         $warnings = [];
 
         try {
             if (! $github->hasFile($repo, self::WORKFLOW, $branch)) {
                 $warnings[] = 'workflow_missing';
+            }
+
+            if ($syncWeb && ! $github->hasFile($repo, '.github/workflows/'.WebSync::WORKFLOW, $branch)) {
+                $warnings[] = 'pull_missing';
             }
         } catch (GitHubError) {
             $warnings[] = 'workflow_unknown';
@@ -101,32 +125,34 @@ class ChatService
             $warnings[] = 'public_repo';
         }
 
-        $setting = AiChatSetting::query()->updateOrCreate(['project_id' => $project->id], [
-            'repo' => (string) ($info['full_name'] ?? $repo),
+        $setting = ($current ?? new AiChatSetting(['project_id' => $project->id, 'kind' => $kind]))->fill([
+            'repo' => $name,
             'branch' => $branch,
             'token' => $token,
             'token_hint' => '…'.Str::substr($token, -4),
             'github_login' => $login !== '' ? $login : null,
             'updated_by' => $user->id,
+            'sync_web' => $syncWeb,
+            // vừa đổi token hay repo: quên lỗi cũ, thử lại từ đầu
+            'web_sent' => null, 'web_attempts' => 0, 'web_error' => null,
         ]);
+        $setting->save();
         $this->log($project, $user, $current ? 'chat_settings_updated' : 'chat_connected', ['repo' => $setting->repo, 'login' => $login]);
 
         return $warnings;
     }
 
-    public function disconnect(Project $project, User $user): void
+    public function disconnect(AiChatSetting $setting, User $user): void
     {
-        $setting = AiChatSetting::query()->where('project_id', $project->id)->first();
-
-        if ($setting) {
-            $setting->delete();
-            $this->log($project, $user, 'chat_disconnected', ['repo' => $setting->repo]);
-        }
+        $setting->delete();
+        $this->log($setting->project, $user, 'chat_disconnected', ['repo' => $setting->repo]);
     }
 
-    public function start(Project $project, User $user, string $prompt): AiChat
+    /** @param  AiChatSetting|null  $setting  repo nhận việc; null = repo skills, không có thì repo đầu tiên */
+    public function start(Project $project, User $user, string $prompt, ?AiChatSetting $setting = null): AiChat
     {
-        $setting = $this->setting($project);
+        $setting ??= AiChatSetting::query()->where('project_id', $project->id)->orderByRaw("case when kind = 'skills' then 0 else 1 end")->orderBy('id')->first()
+            ?? throw ValidationException::withMessages(['body' => __('ai_chat.error.not_connected')]);
         $this->guard($prompt);
         $title = Str::limit((string) Str::of($prompt)->trim()->explode("\n")->first(), 80, '…');
 
@@ -134,7 +160,7 @@ class ChatService
 
         return DB::transaction(function () use ($project, $user, $setting, $issue, $title, $prompt): AiChat {
             $chat = AiChat::query()->create([
-                'project_id' => $project->id, 'user_id' => $user->id, 'title' => $title, 'repo' => $setting->repo,
+                'project_id' => $project->id, 'user_id' => $user->id, 'title' => $title, 'repo' => $setting->repo, 'kind' => $setting->kind,
                 'issue_number' => (int) $issue['number'], 'last_message_at' => now(), 'waiting_since' => now(), 'synced_at' => now(),
             ]);
             $chat->messages()->create([
@@ -153,7 +179,7 @@ class ChatService
             throw ValidationException::withMessages(['body' => __('ai_chat.error.closed')]);
         }
 
-        $setting = $this->setting($chat->project);
+        $setting = $this->setting($chat);
         $this->guard($prompt);
         $comment = $this->call(fn () => $this->client($setting->token)->comment($chat->repo, $chat->issue_number, $this->compose($prompt, $chat->project, $user, $setting)), $chat, $user);
 
@@ -173,7 +199,7 @@ class ChatService
 
     public function close(AiChat $chat, User $user): void
     {
-        $setting = $this->setting($chat->project);
+        $setting = $this->setting($chat);
         $this->call(function () use ($setting, $chat): array {
             $this->client($setting->token)->close($chat->repo, $chat->issue_number);
 
@@ -214,7 +240,7 @@ class ChatService
     /** @return string|null đuôi khoá ai_chat.error.* khi không đọc được */
     private function read(AiChat $chat): ?string
     {
-        $setting = AiChatSetting::query()->where('project_id', $chat->project_id)->first();
+        $setting = $this->settingOf($chat);
 
         if ($setting === null) {
             return 'not_connected';
@@ -280,7 +306,7 @@ class ChatService
             }
 
             $messages = $row->messages()->with('user')->get();
-            $outcome = self::outcome($messages);
+            $outcome = self::outcome($row, $messages);
 
             if ($outcome === null && $row->state !== 'closed') {
                 $last = $messages->map(fn (AiChatMessage $m) => $m->edited_at ?? $m->posted_at)->push($row->waiting_since)->max();
@@ -320,7 +346,7 @@ class ChatService
      */
     public static function readable(string $body): string
     {
-        $body = preg_replace('/<img\b[^>]*>/i', '', $body) ?? $body;
+        $body = preg_replace(['/<!--.*?-->/s', '/<img\b[^>]*>/i'], '', $body) ?? $body;
         $body = preg_replace('/<summary\b[^>]*>\s*(.*?)\s*<\/summary>/is', "**$1**\n\n", $body) ?? $body;
         $body = preg_replace('/<br\s*\/?>/i', "\n", $body) ?? $body;
         $body = preg_replace('/<\/?(details|sub|sup|div|span|p|picture|source)\b[^>]*>/i', '', $body) ?? $body;
@@ -346,7 +372,7 @@ class ChatService
         $reply = self::reply($messages);
 
         if ($reply !== null) {
-            return self::outcome($messages) ?? 'working';
+            return self::outcome($chat, $messages) ?? 'working';
         }
 
         if ($ask === null) {
@@ -357,14 +383,28 @@ class ChatService
     }
 
     /**
-     * Kết quả của lệnh gần nhất, null khi agent chưa trả lời hoặc còn đang làm.
+     * Kết quả của lệnh gần nhất, null khi agent chưa trả lời hoặc còn đang làm. Repo code: agent xong rồi workflow còn
+     * chạy test, ghi kết quả thành comment có dấu tm-checks, nên phải chờ dấu đó.
      *
      * @param  Collection<int, AiChatMessage>  $messages
-     * @return 'done'|'failed'|null
+     * @return 'done'|'failed'|'tests_failed'|null
      */
-    private static function outcome(Collection $messages): ?string
+    private static function outcome(AiChat $chat, Collection $messages): ?string
     {
-        $body = self::reply($messages)?->body;
+        $reply = self::reply($messages);
+        $body = $reply?->body;
+
+        if ($reply !== null && $chat->kind === 'code') {
+            // chỉ tin dấu ở đầu comment do workflow ghi, không tin chữ trong bài trả lời của agent hay trong log test
+            if ($reply->author === self::ACTIONS_BOT && preg_match('/^\s*<!--\s*tm-checks:(running|pass|fail)\s*-->/', $reply->body, $m)) {
+                return ['running' => null, 'pass' => 'done', 'fail' => 'tests_failed'][$m[1]];
+            }
+
+            // agent vừa xong: chờ một nhịp xem workflow có bắt đầu chạy test không
+            if (preg_match('/^\W*Claude finished\b/iu', $reply->body) && ($reply->edited_at ?? $reply->posted_at)->gt(now()->subSeconds(self::CHECKS_GRACE))) {
+                return null;
+            }
+        }
 
         return match (true) {
             $body === null => null,
@@ -404,15 +444,23 @@ class ChatService
     public function compose(string $prompt, Project $project, User $user, AiChatSetting $setting): string
     {
         $folder = 'docs/'.($project->namespace ? $project->namespace.'/' : '');
-        $footer = __('ai_chat.footer', ['project' => "{$project->code} · {$project->name}", 'folder' => $folder, 'user' => $user->name]);
+        $footer = __($setting->kind === 'code' ? 'ai_chat.footer_code' : 'ai_chat.footer', ['project' => "{$project->code} · {$project->name}", 'folder' => $folder, 'user' => $user->name]);
         $branch = $setting->branch ? "\n".__('ai_chat.footer_branch', ['branch' => $setting->branch]) : '';
 
         return self::TRIGGER.' '.trim($prompt)."\n\n---\n<sub>{$footer}{$branch}</sub>";
     }
 
-    private function setting(Project $project): AiChatSetting
+    /** Cấu hình của repo mà hội thoại nằm trên đó. Repo skills đổi sang repo khác thì hội thoại cũ vẫn đọc bằng token mới. */
+    private function settingOf(AiChat $chat): ?AiChatSetting
     {
-        return AiChatSetting::query()->where('project_id', $project->id)->first()
+        $all = AiChatSetting::query()->where('project_id', $chat->project_id)->get();
+
+        return $all->firstWhere('repo', $chat->repo) ?? ($chat->kind === 'skills' ? $all->firstWhere('kind', 'skills') : null);
+    }
+
+    private function setting(AiChat $chat): AiChatSetting
+    {
+        return $this->settingOf($chat)
             ?? throw ValidationException::withMessages(['body' => __('ai_chat.error.not_connected')]);
     }
 

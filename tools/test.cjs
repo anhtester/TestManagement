@@ -196,6 +196,17 @@ async function ui(bin, tmp) {
   }
 }
 
+/** docs/roadmap.html sửa tay mỗi ngày: thiếu một dấu phẩy là cả trang trắng */
+function roadmap() {
+  try {
+    [...readFileSync(join(ROOT, 'docs/roadmap.html'), 'utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].forEach((m) => new (require('node:vm').Script)(m[1]));
+
+    return { code: 0, out: '' };
+  } catch (e) {
+    return { code: 1, out: String(e.stack).split('\n').slice(0, 4).join('\n').slice(0, 600) };
+  }
+}
+
 /** Các bước kiểm mã của GitHub Actions, chạy cùng lúc */
 async function code(bin) {
   // npx trên Windows là file .cmd, phải gọi qua cmd
@@ -205,6 +216,7 @@ async function code(bin) {
     'PHPStan': run(bin, ['vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=1G'], { XDEBUG_MODE: 'off' }),
     'TypeScript': node('tsc', ['--noEmit']),
     'Định dạng, lint giao diện (vp)': node('vp', ['check']),
+    'Trang lộ trình': roadmap(),
   };
   let ok = true;
 

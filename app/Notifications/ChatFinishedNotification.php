@@ -10,12 +10,12 @@ use Illuminate\Support\Collection;
 /** Agent trong Chat AI đã trả lời, báo lỗi, hoặc im lặng quá lâu: người gửi lệnh thường không ngồi chờ, có khi chỉ cầm điện thoại. */
 class ChatFinishedNotification extends Notification
 {
-    /** @param  'done'|'failed'|'no_reply'  $outcome */
+    /** @param  'done'|'failed'|'tests_failed'|'no_reply'  $outcome */
     public function __construct(private AiChat $chat, private string $outcome) {}
 
     /**
      * @param  Collection<int, User>  $users  người đã gửi lệnh
-     * @param  'done'|'failed'|'no_reply'  $outcome
+     * @param  'done'|'failed'|'tests_failed'|'no_reply'  $outcome
      */
     public static function send(AiChat $chat, Collection $users, string $outcome): void
     {

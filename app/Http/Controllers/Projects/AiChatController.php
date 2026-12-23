@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Projects;
 
 use App\AiChat\ChatService;
+use App\AiChat\WebSync;
 use App\Http\Controllers\Controller;
 use App\Models\AiChat;
 use App\Models\AiChatMessage;
@@ -14,10 +15,11 @@ use App\Support\GitHubRepo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Chat AI (docs/AI-CHAT.md): ra lệnh cho Claude Code chạy trên GitHub Actions của repo skills. */
+/** Chat AI (docs/AI-CHAT.md): ra lệnh cho Claude Code chạy trên GitHub Actions của repo skills hoặc repo code. */
 class AiChatController extends Controller
 {
     /** Hội thoại hiện ở cột trái */
@@ -60,8 +62,9 @@ class AiChatController extends Controller
     public function store(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('chatAi', $project);
-        $data = $request->validate(['body' => ['required', 'string', 'max:'.ChatService::MAX_PROMPT]]);
-        $chat = $this->chats->start($project, $request->user(), $data['body']);
+        $data = $request->validate(['body' => ['required', 'string', 'max:'.ChatService::MAX_PROMPT], 'repo_id' => ['nullable', 'integer']]);
+        $setting = isset($data['repo_id']) ? $this->repo($project, (int) $data['repo_id']) : null;
+        $chat = $this->chats->start($project, $request->user(), $data['body'], $setting);
 
         return to_route('projects.chat.show', [$project, $chat->id]);
     }
@@ -92,14 +95,19 @@ class AiChatController extends Controller
             'repo' => ['required', 'string', 'max:200'],
             'branch' => ['nullable', 'string', 'max:100', 'regex:/^[\w.\/-]+$/'],
             'token' => ['nullable', 'string', 'max:255'],
+            // sửa repo đã nối thì có id; nối mới thì cho biết là repo skills hay repo code
+            'id' => ['nullable', 'integer'],
+            'kind' => ['nullable', Rule::in(AiChatSetting::KINDS)],
+            'sync_web' => ['nullable', 'boolean'],
         ]);
+        $current = isset($data['id']) ? $this->repo($project, (int) $data['id']) : null;
         $repo = GitHubRepo::name($data['repo']);
 
         if ($repo === null) {
             return back()->withErrors(['repo' => __('ai_chat.error.repo_format')]);
         }
 
-        $warnings = $this->chats->configure($project, $request->user(), $repo, $data['branch'] ?? null, $data['token'] ?? null);
+        $warnings = $this->chats->configure($project, $request->user(), $repo, $data['branch'] ?? null, $data['token'] ?? null, $data['kind'] ?? 'skills', $current, (bool) ($data['sync_web'] ?? false));
         Inertia::flash('toast', $warnings === []
             ? ['type' => 'success', 'message' => __('ai_chat.connected')]
             : ['type' => 'warning', 'message' => implode(' ', array_map(fn (string $w) => __('ai_chat.warn.'.$w), $warnings))]);
@@ -107,37 +115,67 @@ class AiChatController extends Controller
         return back();
     }
 
-    public function disconnect(Request $request, Project $project): RedirectResponse
+    public function disconnect(Request $request, Project $project, int $repo): RedirectResponse
     {
         $this->authorize('update', $project);
-        $this->chats->disconnect($project, $request->user());
+        $this->chats->disconnect($this->repo($project, $repo), $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('ai_chat.disconnected')]);
 
         return back();
     }
 
+    /** Đưa bản sửa trên web về repo skills ngay, không chờ việc nền */
+    public function syncWeb(Request $request, Project $project, int $repo, WebSync $sync): RedirectResponse
+    {
+        $this->authorize('update', $project);
+        $setting = $this->repo($project, $repo);
+        abort_unless($setting->kind === 'skills' && $setting->sync_web, 404);
+        $sync->now($setting, $request->user());
+        Inertia::flash('toast', match (true) {
+            $setting->web_error !== null => ['type' => 'error', 'message' => __('ai_chat.web.error.'.$setting->web_error)],
+            $setting->web_pending === 0 => ['type' => 'info', 'message' => __('ai_chat.web.nothing')],
+            default => ['type' => 'success', 'message' => __('ai_chat.web.started', ['count' => (string) $setting->web_pending])],
+        });
+
+        return back();
+    }
+
+    private function repo(Project $project, int $id): AiChatSetting
+    {
+        return AiChatSetting::query()->where('project_id', $project->id)->findOrFail($id);
+    }
+
     private function page(Request $request, Project $project, ?AiChat $chat, ?string $error = null): Response
     {
         $user = $request->user();
-        $setting = AiChatSetting::query()->with('editor')->where('project_id', $project->id)->first();
+        $settings = AiChatSetting::query()->with('editor')->where('project_id', $project->id)->orderByRaw("case when kind = 'skills' then 0 else 1 end")->orderBy('id')->get();
         $list = AiChat::query()->where('project_id', $project->id)->with(['user', 'messages'])
             ->orderByDesc('last_message_at')->orderByDesc('id')->limit(self::LIST)->get();
 
         return Inertia::render('projects/chat', [
             'project' => ProjectController::projectProps($project),
             'can' => [...ProjectController::abilities($user, $project), 'configureChat' => $user->can('update', $project)],
-            'setting' => $setting ? [
+            'settings' => $settings->map(fn (AiChatSetting $setting) => [
+                'id' => $setting->id,
+                'kind' => $setting->kind,
                 'repo' => $setting->repo,
                 'branch' => $setting->branch,
                 'login' => $setting->github_login,
                 'token_hint' => $setting->token_hint,
                 'updated_at' => $setting->updated_at?->toIso8601String(),
                 'editor' => $setting->editor?->name,
-            ] : null,
+                'web' => $setting->sync_web ? [
+                    'pending' => $setting->web_pending,
+                    'sent_at' => $setting->web_sent_at?->toIso8601String(),
+                    'checked_at' => $setting->web_checked_at?->toIso8601String(),
+                    'error' => $setting->web_error,
+                ] : null,
+            ]),
             'chats' => $list->map(fn (AiChat $c) => [
                 'id' => $c->id,
                 'title' => $c->title,
                 'issue_number' => $c->issue_number,
+                'repo' => $c->repo,
                 'status' => ChatService::status($c, $c->messages),
                 'user' => $c->user?->name,
                 'last_message_at' => $c->last_message_at?->toIso8601String(),
@@ -158,6 +196,7 @@ class AiChatController extends Controller
             'issue_number' => $chat->issue_number,
             'issue_url' => $chat->issueUrl(),
             'repo' => $chat->repo,
+            'kind' => $chat->kind,
             'state' => $chat->state,
             'status' => ChatService::status($chat, $messages),
             'pr_url' => $chat->pr_url,

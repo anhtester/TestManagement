@@ -481,6 +481,8 @@ Người dùng chốt 22-12-2026. Hướng dẫn cài đặt: [AI-CHAT.md](AI-CH
 - **Agent không chạy trên server, server không giữ khoá AI**: khoá nằm ở GitHub Secrets. Server chỉ giữ fine-grained token GitHub của dự án (Issues: đọc / ghi), mã hoá bằng `APP_KEY`, bảng riêng `ai_chat_settings` để token không lọt vào activity log của project.
 - Trả lời về bằng cách trình duyệt hỏi định kỳ, server đọc comment qua REST của GitHub (không cần webhook hay websocket, chạy được trên shared hosting). Trạng thái tính từ comment theo dõi của agent: chờ nhận, đang làm, đã trả lời, lỗi, chưa thấy trả lời.
 - **Tự báo khi agent xong** (người dùng giao 23-12-2026): việc nền `chat:poll` mỗi phút chỉ hỏi GitHub về hội thoại đang chờ (`ai_chats.waiting_since`), xong / lỗi / quá 90 phút thì báo một lần cho những người đã gửi lệnh, qua mọi kênh thông báo.
+- **Repo code** (người dùng giao 23-12-2026): mỗi dự án một repo skills và nhiều repo code, mỗi repo một token. Workflow mẫu cho repo code có ba job: Claude sửa mã → `checks` chạy lại test (chỉ quyền đọc, không secret, vì chạy mã do agent viết) → `report` mở PR khi đạt, gửi đoạn cuối log về issue khi hỏng. Hệ thống đọc kết quả từ dấu `<!-- tm-checks:running|pass|fail -->` ở đầu comment của `github-actions[bot]`, không tin lời agent. Hệ thống không tự cài workflow vào repo của người dùng.
+- **Tự đưa bản sửa trên web về repo skills** (người dùng giao 23-12-2026): việc nền `repo:sync-web` mỗi 5 phút, có mục chờ và người dùng đã ngừng sửa thì gọi `workflow_dispatch` của `tm-pull.yml`; workflow kéo, commit, push rồi mới `tm sync ack`. Server không ghi vào repo. Cùng một bộ mục gọi tối đa 3 lần rồi dừng và cảnh báo. Repo nối từ trước mặc định tắt, nối mới thì bật sẵn.
 - **Ngoại lệ có chủ đích** của quy tắc "không nhận prompt tự do từ web" (mục 9): lệnh tự do chỉ đi tới GitHub, không tới runner trên máy tester. Bù lại: quyền riêng `ai.chat`, audit log ghi nội dung lệnh, chặn bí mật trước khi gửi, kết quả vào hệ thống thành lô hoàn tác được và nội dung vào repo qua PR.
 
 ### 6.6. Việc cần làm ở repo skills
@@ -589,7 +591,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 - **Phân quyền**: **Admin** là quyền cao nhất toàn hệ thống; trong từng project có bốn vai trò **Project Manager, QA (Tester), Developer, BA** (người dùng chốt 21-12-2026, thay cho Admin / Lead / Tester / Viewer và "Super Admin"). Kiểm tra ở tầng policy cho cả web, REST và MCP. Ma trận quyền ở mục 9.1.
 - **Token**: chỉ lưu bản băm, có phạm vi (project, quyền đọc / ghi / runner), có hạn dùng, thu hồi được, hiện lần dùng cuối.
 - **Runner**: token riêng, chỉ nhận job của project mình; job chỉ chọn workflow trong danh sách cho phép, không nhận prompt tự do từ web.
-- **Chat AI** (mục 6.5): lệnh tự do từ web chỉ tới GitHub Actions của repo skills, không tới runner. Cần quyền `ai.chat`, ghi audit kèm nội dung lệnh, chặn bí mật; token GitHub của dự án mã hoá, không trả ra trình duyệt.
+- **Chat AI** (mục 6.5): lệnh tự do từ web chỉ tới GitHub Actions của repo đã nối (skills, code), không tới runner. Cần quyền `ai.chat`, ghi audit kèm nội dung lệnh, chặn bí mật; token GitHub của dự án mã hoá, không trả ra trình duyệt.
 - **Nội dung gửi cho agent là dữ liệu, không phải lệnh**: trả về có đánh dấu nguồn, **kể cả mô tả ticket và comment**.
 - **Cổng ghi** (file, REST, MCP; mục 6.2): cùng một bộ kiểm tra; quyền của token không vượt quyền của người sở hữu trong project; mỗi lần ghi là một lô trong `ingest_batches`, có phiên bản, cờ nguồn gốc (agent, model, token, người sở hữu token) và audit log.
   - **Ghi thường: ghi thẳng, hoàn tác được theo lô.** Thao tác nguy hiểm (xoá, Deprecated hàng loạt, thay đổi vượt ngưỡng) của token thường vào **hàng chờ duyệt**.
@@ -657,7 +659,7 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Kế hoạch | Tạo, sửa mốc release, tiêu chí exit, bộ test, checklist; chấm tiêu chí riêng | ✔ | ✔ | — | — |
 | Kế hoạch | Quyết định go / no-go, duyệt ngoại lệ tiêu chí | ✔ | — | — | — |
 | Runner | Đăng ký runner của mình; giao job cho agent (cần cả quyền chấm kết quả); xem job và nhật ký chạy thì theo quyền xem test case | ✔ | ✔ | — | — |
-| Chat AI | Ra lệnh cho Claude làm trên repo skills qua GitHub (mục 6.5); xem hội thoại theo quyền xem test case; nối repo GitHub là việc của Project Manager | ✔ | ✔ | — | ✔ |
+| Chat AI | Ra lệnh cho Claude làm trên repo skills, repo code qua GitHub (mục 6.5); xem hội thoại theo quyền xem test case; nối repo GitHub là việc của Project Manager | ✔ | ✔ | — | ✔ |
 | Runner | Gỡ runner, dừng job của người khác (theo quyền quản lý token) | ✔ | — | — | — |
 | Token API / MCP | Tạo, thu hồi token của mình (quyền không vượt vai trò của mình) | ✔ | ✔ | ✔ | ✔ |
 | Token API / MCP | Đánh dấu "tin cậy"; thu hồi token của người khác | ✔ | — | — | — |

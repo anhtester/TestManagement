@@ -24,6 +24,8 @@ class BackgroundTasks
         'trash' => ['command' => 'trash:purge', 'cron' => '15 3 * * *', 'minutes' => 1440],
         // kết thúc job của agent đã mất kết nối hoặc quá hạn, xoá nhật ký chạy cũ
         'jobs' => ['command' => 'jobs:sweep', 'cron' => '*/5 * * * *', 'minutes' => 5],
+        // bản sửa trên web → repo skills: có mục đang chờ thì gọi workflow của repo kéo về
+        'web_sync' => ['command' => 'repo:sync-web', 'cron' => '*/5 * * * *', 'minutes' => 5],
         // Chat AI: đọc trả lời của agent trên GitHub, xong thì báo người gửi lệnh. Đặt trước hàng đợi để tin đi luôn trong phút đó
         'chat' => ['command' => 'chat:poll', 'cron' => '* * * * *', 'minutes' => 1],
         // thông báo ra email / Telegram / Slack nằm trong hàng đợi database: xử lý hết rồi thoát (shared hosting không có
