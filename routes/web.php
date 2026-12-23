@@ -18,6 +18,7 @@ use App\Http\Controllers\Projects\AiChatController;
 use App\Http\Controllers\Projects\AttachmentController;
 use App\Http\Controllers\Projects\AutomationController;
 use App\Http\Controllers\Projects\AutomationReportController;
+use App\Http\Controllers\Projects\AutomationSourceController;
 use App\Http\Controllers\Projects\ChangeRequestController;
 use App\Http\Controllers\Projects\ChecklistController;
 use App\Http\Controllers\Projects\DocumentController;
@@ -209,6 +210,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Automation: kết quả CI, trạng thái automate từng test case. {number} là số trong mã CRM-A12
         Route::get('automation', [AutomationController::class, 'index'])->name('automation.index');
         Route::get('automation/cases', [AutomationController::class, 'cases'])->name('automation.cases');
+        // tự lấy kết quả từ GitHub Actions
+        Route::get('automation/github', [AutomationSourceController::class, 'show'])->name('automation.github');
+        Route::middleware('throttle:20,1')->group(function (): void {
+            Route::put('automation/github', [AutomationSourceController::class, 'update'])->name('automation.github.update');
+            Route::patch('automation/github', [AutomationSourceController::class, 'toggle'])->name('automation.github.toggle');
+            Route::post('automation/github/fetch', [AutomationSourceController::class, 'fetch'])->name('automation.github.fetch');
+            Route::delete('automation/github', [AutomationSourceController::class, 'destroy'])->name('automation.github.destroy');
+        });
         Route::get('automation/{number}', [AutomationController::class, 'show'])->where('number', ItemKey::PATTERN)->name('automation.show');
         Route::post('automation', [AutomationController::class, 'store'])->middleware('throttle:30,1')->name('automation.store');
         Route::patch('automation/{number}', [AutomationController::class, 'update'])->where('number', ItemKey::PATTERN)->name('automation.update');

@@ -25,7 +25,7 @@ export type AutomationRun = {
     report_pruned: boolean;
     milestone: { id: number; slug: string; name: string } | null;
     duration_ms: number;
-    source: 'web' | 'api';
+    source: 'web' | 'api' | 'github';
     creator: string | null;
     started_at: string;
 };

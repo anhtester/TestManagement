@@ -150,9 +150,15 @@ class Installer
      */
     public static function cronMissing(): bool
     {
+        return app()->isProduction() && ! self::schedulerRunning();
+    }
+
+    /** Lịch nền có chạy trong 15 phút qua không, ở mọi môi trường: việc tự động (lấy kết quả GitHub) đứng yên khi không có nó */
+    public static function schedulerRunning(): bool
+    {
         $last = Cache::get(self::HEARTBEAT);
 
-        return app()->isProduction() && (! is_int($last) || $last < now()->subMinutes(15)->getTimestamp());
+        return is_int($last) && $last >= now()->subMinutes(15)->getTimestamp();
     }
 
     private static function phpBinary(): string

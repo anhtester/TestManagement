@@ -1,0 +1,633 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    CircleAlert,
+    CircleCheck,
+    CircleMinus,
+    CircleX,
+    CloudDownload,
+    GitBranch,
+    RefreshCw,
+    Settings2,
+    TriangleAlert,
+    Unlink,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import CodeText from '@/components/code-text';
+import ColumnMenu from '@/components/column-menu';
+import ConfirmDialog from '@/components/confirm-dialog';
+import DataTable from '@/components/data-table';
+import ExternalLink from '@/components/external-link';
+import InputError from '@/components/input-error';
+import Pager from '@/components/pager';
+import type { Paginated } from '@/components/pager';
+import PasswordInput from '@/components/password-input';
+import SubTabs from '@/components/sub-tabs';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
+import { useColumns } from '@/hooks/use-columns';
+import ProjectLayout from '@/layouts/project-layout';
+import { formatDateTime } from '@/lib/audit';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { automationPages } from '@/lib/project-tabs';
+import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+
+type Source = {
+    repo: string;
+    branch: string | null;
+    workflow: string | null;
+    artifact: string | null;
+    with_report: boolean;
+    is_active: boolean;
+    /** mã lỗi của lần hỏi gần nhất, chữ ở automation.github.error.* */
+    error: string | null;
+    token_hint: string;
+    login: string | null;
+    editor: string | null;
+    url: string;
+    checked_at: string | null;
+    updated_at: string | null;
+};
+
+type Status = 'imported' | 'exists' | 'skipped' | 'failed';
+
+/** Một lượt chạy trên GitHub đã xét */
+type Fetch = {
+    id: number;
+    title: string;
+    branch: string | null;
+    conclusion: string | null;
+    url: string;
+    attempt: number;
+    status: Status;
+    reason: string | null;
+    message: string | null;
+    kept: number;
+    dropped: number;
+    /** CRM-A12, null nếu không lấy được hoặc lần chạy đã xoá */
+    run: string | null;
+    ran_at: string;
+};
+
+const STATUS: Record<Status, [string, LucideIcon]> = {
+    imported: ['pill-green', CircleCheck],
+    exists: ['pill-blue', CircleCheck],
+    skipped: ['', CircleMinus],
+    failed: ['pill-red', CircleX],
+};
+
+const NEW_TOKEN = 'https://github.com/settings/personal-access-tokens/new';
+
+export default function AutomationGitHub({
+    project,
+    can,
+    source,
+    fetches,
+    scheduler,
+}: {
+    project: ProjectSummary;
+    can: ProjectAbilities;
+    source: Source | null;
+    fetches: Paginated<Fetch> | null;
+    scheduler: boolean;
+}) {
+    const t = useT();
+    const base = `/projects/${project.code}/automation`;
+
+    return (
+        <>
+            <Head title={`${t('automation.github.tab')} · ${project.code}`} />
+            <ProjectLayout project={project} can={can}>
+                <SubTabs
+                    pages={automationPages(project.code)}
+                    label={t('automation.nav')}
+                />
+                {source && !scheduler && (
+                    <p className="callout callout-amber" role="alert">
+                        <TriangleAlert className="i" aria-hidden="true" />
+                        <span>
+                            <CodeText
+                                text={t('automation.github.scheduler_off')}
+                            />
+                        </span>
+                    </p>
+                )}
+                {source ? (
+                    <Connection base={base} source={source} can={can} />
+                ) : (
+                    <section
+                        className="card grid gap-5"
+                        data-tour="github-connect"
+                    >
+                        <header className="grid gap-2">
+                            <h2>{t('automation.github.title')}</h2>
+                            <p className="muted">
+                                <CodeText text={t('automation.github.lead')} />
+                            </p>
+                        </header>
+                        {can.update ? (
+                            <>
+                                <ol className="chat-steps">
+                                    {(
+                                        ['artifact', 'report', 'token'] as const
+                                    ).map((step) => (
+                                        <li key={step}>
+                                            <span>
+                                                <CodeText
+                                                    text={t(
+                                                        `automation.github.step.${step}`,
+                                                    )}
+                                                />{' '}
+                                                {step === 'token' && (
+                                                    <ExternalLink
+                                                        href={NEW_TOKEN}
+                                                    >
+                                                        {t('link.github_token')}
+                                                    </ExternalLink>
+                                                )}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ol>
+                                <SourceForm base={base} source={null} />
+                            </>
+                        ) : (
+                            <p className="callout callout-blue">
+                                <CircleAlert className="i" aria-hidden="true" />
+                                <span>
+                                    {t('automation.github.ask_manager')}
+                                </span>
+                            </p>
+                        )}
+                    </section>
+                )}
+                {source && fetches && (
+                    <Fetches
+                        base={base}
+                        code={project.code}
+                        fetches={fetches}
+                    />
+                )}
+            </ProjectLayout>
+        </>
+    );
+}
+
+/** Repo đang nối: trạng thái, lần hỏi gần nhất, tạm dừng, lấy ngay */
+function Connection({
+    base,
+    source,
+    can,
+}: {
+    base: string;
+    source: Source;
+    can: ProjectAbilities;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const [editing, setEditing] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const send = (method: 'post' | 'patch', url: string, data = {}) =>
+        router[method](url, data, {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+        });
+
+    return (
+        <section className="card grid gap-5" data-tour="github-status">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="grid gap-2">
+                    <h2 className="[overflow-wrap:anywhere]">
+                        <ExternalLink href={source.url} test="github-repo">
+                            {source.repo}
+                        </ExternalLink>
+                    </h2>
+                    <p className="flex flex-wrap gap-x-5 gap-y-1 text-[var(--muted)]">
+                        <span className="inline-flex items-center gap-2">
+                            <GitBranch
+                                className="size-4 shrink-0"
+                                aria-hidden="true"
+                            />
+                            {source.branch ??
+                                t('automation.github.all_branches')}
+                        </span>
+                        <span>
+                            {source.workflow ??
+                                t('automation.github.all_workflows')}
+                        </span>
+                        <span>
+                            {source.checked_at
+                                ? t('automation.github.checked', {
+                                      time: formatDateTime(
+                                          source.checked_at,
+                                          locale,
+                                      ),
+                                  })
+                                : t('automation.github.never')}
+                        </span>
+                    </p>
+                </div>
+                <Switch
+                    checked={source.is_active}
+                    disabled={!can.update || busy}
+                    label={t('automation.github.active')}
+                    data-test="github-active"
+                    onChange={(is_active) =>
+                        send('patch', `${base}/github`, { is_active })
+                    }
+                />
+            </div>
+            {source.error && (
+                <p
+                    className="callout callout-red"
+                    role="alert"
+                    data-test="github-error"
+                >
+                    <TriangleAlert className="i" aria-hidden="true" />
+                    <span>
+                        <CodeText
+                            text={t(`automation.github.error.${source.error}`)}
+                        />
+                    </span>
+                </p>
+            )}
+            {(can.update || can.manageRuns) && (
+                <div className="form-actions">
+                    {can.update && (
+                        <Button
+                            variant="neutral"
+                            onClick={() => setEditing(true)}
+                            data-test="github-settings"
+                        >
+                            <Settings2 />
+                            {t('automation.github.settings')}
+                        </Button>
+                    )}
+                    {can.manageRuns && (
+                        <Button
+                            disabled={busy}
+                            onClick={() => send('post', `${base}/github/fetch`)}
+                            data-test="github-fetch"
+                        >
+                            {busy ? <Spinner /> : <RefreshCw />}
+                            {t('automation.github.fetch_now')}
+                        </Button>
+                    )}
+                </div>
+            )}
+            {editing && (
+                <SettingsDialog
+                    base={base}
+                    source={source}
+                    onClose={() => setEditing(false)}
+                />
+            )}
+        </section>
+    );
+}
+
+/** Các lượt chạy đã xét: lấy vào lần chạy nào, hoặc vì sao bỏ qua */
+function Fetches({
+    base,
+    code,
+    fetches,
+}: {
+    base: string;
+    code: string;
+    fetches: Paginated<Fetch>;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const columns = useColumns<Fetch>('automation-github', [
+        {
+            id: 'run',
+            label: t('automation.github.run'),
+            cell: (f) => (
+                <span className="grid gap-1 [overflow-wrap:anywhere]">
+                    <span>
+                        <ExternalLink href={f.url}>{f.title}</ExternalLink>
+                    </span>
+                    <span className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--muted)]">
+                        {f.branch && (
+                            <span className="inline-flex items-center gap-2">
+                                <GitBranch
+                                    className="size-4 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                {f.branch}
+                            </span>
+                        )}
+                        {f.attempt > 1 && (
+                            <span>
+                                {t('automation.github.attempt', {
+                                    count: f.attempt,
+                                })}
+                            </span>
+                        )}
+                    </span>
+                </span>
+            ),
+        },
+        {
+            id: 'result',
+            label: t('automation.github.result'),
+            cell: (f) => {
+                const [tone, Icon] = STATUS[f.status];
+
+                return (
+                    <span className="grid justify-items-start gap-1">
+                        <span className={`pill pill-no-dot ${tone}`}>
+                            <Icon className="i" aria-hidden="true" />
+                            {t(`automation.github.status.${f.status}`)}
+                        </span>
+                        {f.status === 'imported' && (
+                            <span>
+                                {t(
+                                    f.dropped > 0
+                                        ? 'automation.github.counts_other'
+                                        : 'automation.github.counts',
+                                    {
+                                        kept: formatNumber(f.kept, locale),
+                                        dropped: formatNumber(
+                                            f.dropped,
+                                            locale,
+                                        ),
+                                    },
+                                )}
+                            </span>
+                        )}
+                        {f.reason && (
+                            <span>
+                                <CodeText
+                                    text={t(
+                                        `automation.github.reason.${f.reason}`,
+                                        { code },
+                                    )}
+                                />
+                            </span>
+                        )}
+                        {f.message && (
+                            <span className="[overflow-wrap:anywhere] text-[var(--muted)]">
+                                {f.message}
+                            </span>
+                        )}
+                    </span>
+                );
+            },
+        },
+        {
+            id: 'into',
+            label: t('automation.github.into'),
+            cell: (f) =>
+                f.run ? (
+                    <Link className="code-chip" href={`${base}/${f.run}`}>
+                        {f.run}
+                    </Link>
+                ) : (
+                    '—'
+                ),
+        },
+        {
+            id: 'date',
+            label: t('runs.date'),
+            className: 'whitespace-nowrap',
+            cell: (f) => formatDateTime(f.ran_at, locale),
+        },
+    ]);
+
+    return (
+        <section className="card grid gap-4" data-tour="github-history">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2>{t('automation.github.history')}</h2>
+                <ColumnMenu columns={columns} />
+            </div>
+            {fetches.data.length === 0 ? (
+                <div className="empty">
+                    {t('automation.github.history_empty')}
+                </div>
+            ) : (
+                <DataTable
+                    columns={columns}
+                    rows={fetches.data}
+                    minWidth={900}
+                />
+            )}
+            <Pager page={fetches} />
+        </section>
+    );
+}
+
+function SourceForm({
+    base,
+    source,
+    onDone,
+    onCancel,
+}: {
+    base: string;
+    source: Source | null;
+    onDone?: () => void;
+    onCancel?: () => void;
+}) {
+    const t = useT();
+    const form = useForm({
+        repo: source?.repo ?? '',
+        token: '',
+        branch: source?.branch ?? '',
+        workflow: source?.workflow ?? '',
+        artifact: source?.artifact ?? '',
+        with_report: source?.with_report ?? true,
+    });
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        form.put(`${base}/github`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset('token');
+                onDone?.();
+            },
+        });
+    };
+    const text = (
+        name: 'repo' | 'branch' | 'workflow' | 'artifact',
+        placeholder: string,
+        className = '',
+    ) => (
+        <div className={`field ${className}`}>
+            <Label htmlFor={`github-${name}`}>
+                {t(`automation.github.${name}`)}
+            </Label>
+            <Input
+                id={`github-${name}`}
+                value={form.data[name]}
+                onChange={(e) => form.setData(name, e.target.value)}
+                placeholder={placeholder}
+                aria-invalid={form.errors[name] ? true : undefined}
+                autoComplete="off"
+            />
+            <p className="help">
+                <CodeText text={t(`automation.github.${name}_help`)} />
+            </p>
+            <InputError message={form.errors[name]} />
+        </div>
+    );
+
+    return (
+        <form
+            noValidate
+            onSubmit={submit}
+            className="grid gap-5"
+            data-test="github-form"
+        >
+            <div className="grid gap-5 md:grid-cols-2">
+                {text('repo', 'owner/repo', 'md:col-span-2')}
+                <div className="field md:col-span-2">
+                    <Label htmlFor="github-token">
+                        {t('automation.github.token')}
+                    </Label>
+                    <PasswordInput
+                        id="github-token"
+                        value={form.data.token}
+                        onChange={(e) => form.setData('token', e.target.value)}
+                        placeholder="github_pat_…"
+                        aria-invalid={form.errors.token ? true : undefined}
+                        autoComplete="new-password"
+                    />
+                    <p className="help">
+                        <CodeText
+                            text={
+                                source
+                                    ? t('automation.github.token_keep', {
+                                          hint: source.token_hint,
+                                      })
+                                    : t('automation.github.token_help')
+                            }
+                        />
+                        {source && (
+                            <>
+                                {'. '}
+                                <ExternalLink href={NEW_TOKEN}>
+                                    {t('link.github_token')}
+                                </ExternalLink>
+                            </>
+                        )}
+                    </p>
+                    <InputError message={form.errors.token} />
+                </div>
+                {text('branch', 'main')}
+                {text('workflow', 'playwright.yml')}
+                {text('artifact', 'allure-results')}
+                <div className="field">
+                    <Switch
+                        checked={form.data.with_report}
+                        label={t('automation.github.with_report')}
+                        onChange={(on) => form.setData('with_report', on)}
+                        className="justify-self-start"
+                    />
+                    <p className="help">
+                        {t('automation.github.with_report_help')}
+                    </p>
+                </div>
+            </div>
+            <div className="form-actions">
+                {onCancel && (
+                    <Button type="button" variant="neutral" onClick={onCancel}>
+                        {t('common.cancel')}
+                    </Button>
+                )}
+                <Button
+                    type="submit"
+                    disabled={form.processing}
+                    data-test="github-save"
+                >
+                    {form.processing ? (
+                        <Spinner />
+                    ) : (
+                        !source && <CloudDownload />
+                    )}
+                    {t(source ? 'common.save' : 'automation.github.connect')}
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+function SettingsDialog({
+    base,
+    source,
+    onClose,
+}: {
+    base: string;
+    source: Source;
+    onClose: () => void;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    const [removing, setRemoving] = useState(false);
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="sm:max-w-3xl">
+                <DialogTitle>{t('automation.github.settings')}</DialogTitle>
+                <DialogDescription>
+                    {source.editor
+                        ? t('automation.github.settings_by', {
+                              name: source.editor,
+                              time: formatDateTime(source.updated_at, locale),
+                          })
+                        : t('automation.github.title')}
+                </DialogDescription>
+                <SourceForm
+                    base={base}
+                    source={source}
+                    onDone={onClose}
+                    onCancel={onClose}
+                />
+                <DialogFooter className="!justify-start border-t border-[var(--border)] pt-4">
+                    <Button
+                        variant="ghost-danger"
+                        onClick={() => setRemoving(true)}
+                        data-test="github-disconnect"
+                    >
+                        <Unlink />
+                        {t('automation.github.disconnect')}
+                    </Button>
+                </DialogFooter>
+                {removing && (
+                    <ConfirmDialog
+                        title={t('automation.github.disconnect')}
+                        description={t('automation.github.disconnect_text', {
+                            repo: source.repo,
+                        })}
+                        confirm={t('automation.github.disconnect')}
+                        onConfirm={() =>
+                            router.delete(`${base}/github`, {
+                                preserveScroll: true,
+                                onFinish: () => {
+                                    setRemoving(false);
+                                    onClose();
+                                },
+                            })
+                        }
+                        onClose={() => setRemoving(false)}
+                    />
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+AutomationGitHub.layout = {
+    breadcrumbs: [{ title: 'nav.projects', href: '/projects' }],
+};

@@ -7,6 +7,7 @@ import {
     ChartColumn,
     CircleHelp,
     CirclePlay,
+    CloudDownload,
     Columns3,
     ClipboardCheck,
     FileClock,
@@ -169,7 +170,7 @@ export function planPages(code: string): ProjectPage[] {
     ];
 }
 
-/** Hai mục của tab Automation */
+/** Ba mục của tab Automation */
 export function automationPages(code: string): ProjectPage[] {
     const base = `/projects/${code}/automation`;
 
@@ -179,6 +180,11 @@ export function automationPages(code: string): ProjectPage[] {
             href: `${base}/cases`,
             label: 'automation.cases',
             icon: BadgeCheck,
+        },
+        {
+            href: `${base}/github`,
+            label: 'automation.github.tab',
+            icon: CloudDownload,
         },
     ];
 }

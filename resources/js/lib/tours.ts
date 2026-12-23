@@ -201,6 +201,7 @@ export const PAGES = [
     'projects/automation/cases',
     'projects/automation/show',
     'projects/automation/report',
+    'projects/automation/github',
     'projects/reports/traceability',
     'projects/reports/risk',
     'projects/reports/trends',
@@ -308,6 +309,22 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="automation-report"]',
             title: 'tour.automation.report_title',
             text: 'tour.automation.report_text',
+        },
+        // Automation → Tự lấy từ GitHub
+        {
+            el: '[data-tour="github-connect"]',
+            title: 'tour.github.connect_title',
+            text: 'tour.github.connect_text',
+        },
+        {
+            el: '[data-tour="github-status"]',
+            title: 'tour.github.status_title',
+            text: 'tour.github.status_text',
+        },
+        {
+            el: '[data-tour="github-history"]',
+            title: 'tour.github.history_title',
+            text: 'tour.github.history_text',
         },
         // Quản trị → Dọn dẹp dữ liệu
         {

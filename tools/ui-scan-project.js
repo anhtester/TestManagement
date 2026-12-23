@@ -52,7 +52,7 @@ async (page) => {
     '/plans/checklists', '/plans/checklists/new', checklist && `/plans/checklists/${checklist}`,
     '/plans/suites', '/plans/suites/new', suite && `/plans/suites/${suite}/edit`,
     '/runs', '/runs/new', run && `/run/${run}`,
-    '/automation', '/automation/cases', auto && `/automation/${auto}`,
+    '/automation', '/automation/cases', '/automation/github', auto && `/automation/${auto}`,
     '/reports', '/reports/bugs', '/reports/compare', '/reports/risk', '/reports/select', '/reports/trends',
     '/jobs', '/jobs/runners', '/jobs/activity', '/chat', chat && `/chat/${chat}`,
     '/members', '/imports', '/imports/new', batch && `/imports/${batch}`, '/tokens', '/audit', '/trash',

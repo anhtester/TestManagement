@@ -14,6 +14,12 @@ return [
     // file kết quả automation (JUnit, Playwright JSON, Allure .zip): phải nhỏ hơn upload_max_filesize
     'automation_max_kb' => 11 * 1024,
 
+    // tự lấy kết quả từ GitHub Actions: một artifact lớn nhất, và số lượt chạy lấy mỗi lần cron gọi
+    'github' => [
+        'artifact_max_mb' => (int) env('GITHUB_ARTIFACT_MAX_MB', 300),
+        'runs_per_check' => 10,
+    ],
+
     // REST API, MCP: cỡ một lô và số lần gọi mỗi phút
     'api' => [
         'max_rows' => (int) env('INGEST_API_MAX_ROWS', 500),

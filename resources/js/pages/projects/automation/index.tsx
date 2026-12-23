@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Bot, GitBranch } from 'lucide-react';
+import { Bot, GitBranch, TriangleAlert } from 'lucide-react';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConnectCi from '@/components/automation/connect-ci';
 import { formatDuration } from '@/components/automation/pills';
@@ -13,6 +13,7 @@ import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
 import SubTabs from '@/components/sub-tabs';
+import TextLink from '@/components/text-link';
 import { useColumns } from '@/hooks/use-columns';
 import { useFilters } from '@/hooks/use-filters';
 import ProjectLayout from '@/layouts/project-layout';
@@ -30,12 +31,15 @@ export default function AutomationIndex({
     runs,
     filters,
     endpoint,
+    githubError,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
     runs: Paginated<Row>;
     filters: Record<'q' | 'platform' | 'result', string>;
     endpoint: string;
+    /** mã lỗi của lần hỏi GitHub gần nhất; null: không nối hoặc đang chạy tốt */
+    githubError: string | null;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -112,7 +116,7 @@ export default function AutomationIndex({
     ]);
     const actions = (
         <>
-            <ConnectCi endpoint={endpoint} />
+            <ConnectCi endpoint={endpoint} github={`${base}/github`} />
             {can.manageRuns && <UploadReport project={project.code} />}
         </>
     );
@@ -125,6 +129,25 @@ export default function AutomationIndex({
                     pages={automationPages(project.code)}
                     label={t('automation.nav')}
                 />
+                {githubError && (
+                    <p
+                        className="callout callout-red"
+                        role="alert"
+                        data-test="github-error"
+                    >
+                        <TriangleAlert className="i" aria-hidden="true" />
+                        <span>
+                            <CodeText
+                                text={t(
+                                    `automation.github.error.${githubError}`,
+                                )}
+                            />{' '}
+                            <TextLink href={`${base}/github`}>
+                                {t('automation.github.tab')}
+                            </TextLink>
+                        </span>
+                    </p>
+                )}
                 {runs.total === 0 && !f.filtered ? (
                     <section className="card">
                         <div className="empty">

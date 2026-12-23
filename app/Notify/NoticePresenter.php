@@ -3,6 +3,8 @@
 namespace App\Notify;
 
 use App\Models\AgentJob;
+use App\Models\AutomationResult;
+use App\Models\AutomationRun;
 use App\Models\IngestBatch;
 use App\Models\ModuleNote;
 use App\Models\TestRun;
@@ -28,13 +30,17 @@ final class NoticePresenter
         $jobs = AgentJob::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.agent_job_id')->filter()->unique())->with(['testRun', 'workItem', 'module'])->get()->keyBy('id');
 
         $notes = ModuleNote::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.module_note_id')->filter()->unique())->get()->keyBy('id');
+        // lần chạy automation có test fail: số fail đếm lúc đọc, vì CI chia máy gửi nhiều file
+        $ci = AutomationRun::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.automation_run_id')->filter()->unique())->get()->keyBy('id');
+        $fails = $ci->isEmpty() ? collect() : AutomationResult::query()->whereIn('automation_run_id', $ci->keys())->where('result', 'fail')
+            ->toBase()->selectRaw('automation_run_id, count(*) as total')->groupBy('automation_run_id')->pluck('total', 'automation_run_id');
         // lô còn chờ đếm lúc đọc: duyệt hết rồi thì không hiện nữa
         $waitingIn = $rows->filter(fn (DatabaseNotification $n) => $n->data['kind'] === 'batch_waiting')->pluck('data.project_id')->intersect($projects->keys());
         $waiting = $waitingIn->isEmpty() ? collect() : IngestBatch::query()->whereIn('project_id', $waitingIn)->where('status', 'pending_review')
             ->toBase()->selectRaw('project_id, count(*) as total')->groupBy('project_id')->pluck('total', 'project_id');
         $batches = fn (DatabaseNotification $n): int => $n->data['kind'] === 'batch_waiting' ? (int) ($waiting[$n->data['project_id']] ?? 0) : 0;
 
-        return array_values($rows->filter(fn (DatabaseNotification $n) => $batches($n) > 0 || $notes->has($n->data['module_note_id'] ?? 0) || $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0) || $jobs->has($n->data['agent_job_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $jobs, $notes, $batches, $projects): array {
+        return array_values($rows->filter(fn (DatabaseNotification $n) => $batches($n) > 0 || $fails->has($n->data['automation_run_id'] ?? 0) || $notes->has($n->data['module_note_id'] ?? 0) || $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0) || $jobs->has($n->data['agent_job_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $jobs, $notes, $batches, $ci, $fails, $projects): array {
             if (($count = $batches($n)) > 0) {
                 $code = $projects[$n->data['project_id']];
 
@@ -42,6 +48,16 @@ final class NoticePresenter
                     'id' => $n->id, 'kind' => 'batch_waiting', 'actor' => $n->data['actor'], 'status' => null, 'count' => $count,
                     'key' => $code, 'title' => null, 'read' => $n->read_at !== null,
                     'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/imports?status=pending_review",
+                ];
+            }
+
+            if ($fails->has($n->data['automation_run_id'] ?? 0) && $run = $ci->get($n->data['automation_run_id'])) {
+                $code = $projects[$run->project_id];
+
+                return [
+                    'id' => $n->id, 'kind' => 'automation_failed', 'actor' => null, 'status' => null, 'count' => (int) $fails[$run->id],
+                    'key' => "{$code}-A{$run->number}", 'title' => $run->name, 'read' => $n->read_at !== null,
+                    'created_at' => $n->created_at?->toIso8601String(), 'url' => "/projects/{$code}/automation/{$code}-A{$run->number}?show=fail",
                 ];
             }
 
@@ -135,10 +151,10 @@ final class NoticePresenter
     }
 
     /**
-     * Người dùng đã mở trang của mục (ticket, lần chạy, job): thông báo chưa đọc về mục đó thành đã đọc, dù vào bằng
+     * Người dùng đã mở trang của mục (ticket, lần chạy, lần chạy automation, job): thông báo chưa đọc về mục đó thành đã đọc, dù vào bằng
      * chuông, link trong email / Telegram / Slack hay gõ địa chỉ.
      *
-     * @param  'work_item_id'|'test_run_id'|'agent_job_id'|'module_note_id'  $field
+     * @param  'work_item_id'|'test_run_id'|'agent_job_id'|'module_note_id'|'automation_run_id'  $field
      */
     public static function markSeen(?User $user, string $field, int $id): void
     {

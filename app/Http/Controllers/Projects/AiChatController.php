@@ -9,6 +9,7 @@ use App\Models\AiChatMessage;
 use App\Models\AiChatSetting;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\GitHubRepo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,7 +86,7 @@ class AiChatController extends Controller
             'branch' => ['nullable', 'string', 'max:100', 'regex:/^[\w.\/-]+$/'],
             'token' => ['nullable', 'string', 'max:255'],
         ]);
-        $repo = $this->repoName($data['repo']);
+        $repo = GitHubRepo::name($data['repo']);
 
         if ($repo === null) {
             return back()->withErrors(['repo' => __('ai_chat.error.repo_format')]);
@@ -175,15 +176,5 @@ class AiChatController extends Controller
     private function find(Project $project, int $id): AiChat
     {
         return AiChat::query()->where('project_id', $project->id)->findOrFail($id);
-    }
-
-    /** owner/name, hoặc địa chỉ https://github.com/owner/name(.git) */
-    private function repoName(string $input): ?string
-    {
-        $input = trim($input);
-        $input = (string) preg_replace('~^(?:https?://[^/]+/|git@[^:]+:)~i', '', $input);
-        $input = (string) preg_replace('~(?:\.git)?/*$~i', '', $input);
-
-        return preg_match('~^[\w.-]+/[\w.-]+$~', $input) ? $input : null;
     }
 }

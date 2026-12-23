@@ -15,6 +15,7 @@ use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\User;
+use App\Notifications\AutomationFailedNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -52,22 +53,31 @@ class AutomationService extends BatchWriter
 
     /**
      * @param  array<string, mixed>  $data  FIELDS và run_id, đã kiểm
+     * @param  'api'|'github'|'web'|null  $source  null: có token là api, không thì web
      * @return array{batch: IngestBatch|null, replayed: bool, run: AutomationRun|null}
      */
-    public function store(Project $project, User $user, ReportFile $report, array $data, ?ApiToken $token = null, ?string $key = null): array
+    public function store(Project $project, User $user, ReportFile $report, array $data, ?ApiToken $token = null, ?string $key = null, ?string $source = null): array
     {
-        $done = $this->batch($project, $token, $user, 'automation', ['data' => $data, 'tests' => $report->tests], $token === null ? 'upload_ci' : 'api', null, $key,
-            fn (IngestBatch $batch): array => [$this->row('automation_run', $data['run_id'] ?? $data['name'] ?? '', 'record', fn (): array => $this->write($project, $user, $report, $data, $batch, $token !== null))]);
+        $source ??= $token === null ? 'web' : 'api';
+        $done = $this->batch($project, $token, $user, 'automation', ['data' => $data, 'tests' => $report->tests], $source === 'web' ? 'upload_ci' : $source, null, $key,
+            fn (IngestBatch $batch): array => [$this->row('automation_run', $data['run_id'] ?? $data['name'] ?? '', 'record', fn (): array => $this->write($project, $user, $report, $data, $batch, $source))]);
         $run = AutomationRun::query()->whereKey($done['batch']?->items()->value('entity_id') ?? 0)->first();
 
-        return [...$done, 'run' => $run?->setRelation('project', $project)];
+        $run?->setRelation('project', $project);
+
+        // người tải file lên bằng tay đang nhìn kết quả rồi; máy gửi thì báo khi có test fail
+        if ($run !== null && $source !== 'web' && ! $done['replayed']) {
+            AutomationFailedNotification::send($run);
+        }
+
+        return [...$done, 'run' => $run];
     }
 
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function write(Project $project, User $user, ReportFile $report, array $data, IngestBatch $batch, bool $fromCi): array
+    private function write(Project $project, User $user, ReportFile $report, array $data, IngestBatch $batch, string $source): array
     {
         $this->allow($user->canInProject($project, 'test_run.manage'), 'test_run.manage');
         $this->clean(array_intersect_key($data, array_flip(self::FIELDS)));
@@ -97,7 +107,7 @@ class AutomationService extends BatchWriter
                 'platform' => $data['platform'] ?? $this->platform($project, $report),
                 'project_id' => $project->id, 'milestone_id' => $milestone, 'number' => $number, 'external_code' => $external, 'format' => $report->format,
                 // đồng hồ máy CI chạy sai: không để lần chạy nằm ở tương lai
-                'started_at' => $startedAt->isAfter(now()->addDay()) ? now() : $startedAt, 'duration_ms' => $report->durationMs, 'source' => $fromCi ? 'api' : 'web',
+                'started_at' => $startedAt->isAfter(now()->addDay()) ? now() : $startedAt, 'duration_ms' => $report->durationMs, 'source' => $source,
             ]);
             $run->forceFill(['created_by' => $user->id])->save();
         } else {

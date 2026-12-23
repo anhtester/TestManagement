@@ -8,7 +8,8 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Gọi REST API của GitHub bằng token của dự án. Chỉ những việc Chat AI cần: đọc repo, mở issue, comment, đọc comment.
+ * Gọi REST API của GitHub bằng token của dự án: Chat AI (đọc repo, issue, comment) và tự lấy kết quả automation
+ * (App\Automation\GitHubFetcher: đọc lượt chạy Actions, tải artifact).
  * Địa chỉ API đổi được (services.github.api) cho GitHub Enterprise và để thử với máy chủ giả.
  */
 class GitHub
@@ -81,6 +82,47 @@ class GitHub
         }
 
         return $all;
+    }
+
+    /** @return list<array<string, mixed>> workflow của repo: name, path */
+    public function workflows(string $repo): array
+    {
+        return array_values((array) ($this->json(fn () => $this->http()->get("repos/{$repo}/actions/workflows", ['per_page' => 100]))['workflows'] ?? []));
+    }
+
+    /**
+     * Lượt chạy đã kết thúc, mới nhất trước.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function runs(string $repo, ?string $workflow, ?string $branch, ?string $since, int $perPage = 100, int $page = 1): array
+    {
+        $path = "repos/{$repo}/actions/".($workflow === null ? 'runs' : 'workflows/'.rawurlencode($workflow).'/runs');
+        $query = array_filter(['status' => 'completed', 'branch' => $branch, 'created' => $since === null ? null : ">={$since}", 'per_page' => $perPage, 'page' => $page]);
+
+        return array_values((array) ($this->json(fn () => $this->http()->get($path, $query))['workflow_runs'] ?? []));
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function artifacts(string $repo, int $run): array
+    {
+        return array_values((array) ($this->json(fn () => $this->http()->get("repos/{$repo}/actions/runs/{$run}/artifacts", ['per_page' => 100]))['artifacts'] ?? []));
+    }
+
+    /** Token tải được artifact không: GitHub trả địa chỉ tải (302), chưa tải gì. Repo public vẫn cần quyền này. */
+    public function checkDownload(string $repo, int $artifact): void
+    {
+        $response = $this->send(fn () => $this->http()->withoutRedirecting()->get("repos/{$repo}/actions/artifacts/{$artifact}/zip"));
+
+        if (! $response->redirect()) {
+            $this->json($response);
+        }
+    }
+
+    /** Tải artifact (.zip) thẳng ra file, không giữ trong bộ nhớ */
+    public function download(string $repo, int $artifact, string $path): void
+    {
+        $this->json(fn () => $this->http()->timeout(300)->sink($path)->get("repos/{$repo}/actions/artifacts/{$artifact}/zip"));
     }
 
     private function http(): PendingRequest

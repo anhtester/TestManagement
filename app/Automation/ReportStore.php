@@ -84,7 +84,7 @@ class ReportStore
     }
 
     /** HTML thật và là report Allure; đọc từng khúc vì file có thể vài chục MB */
-    private static function isReport(string $file): bool
+    public static function isReport(string $file): bool
     {
         $stream = fopen($file, 'rb');
 

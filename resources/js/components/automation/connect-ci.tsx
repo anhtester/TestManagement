@@ -3,6 +3,7 @@ import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import CopyBox from '@/components/copy-box';
 import GuideLink from '@/components/guide-link';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -46,7 +47,14 @@ const reportSteps = (endpoint: string) => [
 ];
 
 /** Lệnh gửi kết quả từ CI, chép là chạy được; token lấy ở tab API */
-export default function ConnectCi({ endpoint }: { endpoint: string }) {
+export default function ConnectCi({
+    endpoint,
+    github,
+}: {
+    endpoint: string;
+    /** Trang tự lấy kết quả từ GitHub Actions: khỏi thêm lệnh nào vào CI */
+    github: string;
+}) {
     const t = useT();
     const [tool, setTool] = useState<Tool>('playwright');
     const { make, file } = TOOLS[tool];
@@ -77,6 +85,14 @@ export default function ConnectCi({ endpoint }: { endpoint: string }) {
                     <CodeText text={t('automation.connect_help')} />
                 </DialogDescription>
                 <div className="grid min-w-0 gap-4">
+                    <p className="callout callout-blue">
+                        <span>
+                            {t('automation.github.hint')}{' '}
+                            <TextLink href={github}>
+                                {t('automation.github.tab')}
+                            </TextLink>
+                        </span>
+                    </p>
                     <div
                         className="seg justify-self-start"
                         role="group"

@@ -30,7 +30,7 @@ class ImportController extends Controller
 {
     private const STATUSES = ['pending_review', 'applied', 'reverted', 'rejected', 'blocked'];
 
-    private const SOURCES = ['upload_md', 'upload_xlsx', 'upload_ci', 'api', 'mcp'];
+    private const SOURCES = ['upload_md', 'upload_xlsx', 'upload_ci', 'github', 'api', 'mcp'];
 
     public function __construct(private IngestService $ingest, private PushService $push) {}
 

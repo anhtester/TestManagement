@@ -33,7 +33,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/WorkItems/` | Nghiệp vụ ticket: tạo, sửa, kéo thả, comment, đính kèm, thông báo, quyền theo loại ticket; web, API và MCP cùng gọi vào đây |
 | `app/TestRuns/` | Nghiệp vụ lần chạy test: tạo, phân công, chấm kết quả, tải evidence chia khúc; web, API, MCP và nhập báo cáo cùng gọi vào đây |
 | `app/Runners/` | Runner và hàng đợi job giao cho agent; danh sách workflow, lựa chọn ở `config/runner.php`. Chương trình runner nằm ở repo skills |
-| `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright JSON / Allure, trạng thái automate, test không ổn định; `ReportStore` giữ report HTML, mở trong khung cách ly |
+| `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright JSON / Allure, trạng thái automate, test không ổn định; `ReportStore` giữ report HTML, mở trong khung cách ly; `GitHubFetcher` tự lấy kết quả từ GitHub Actions (cron `automation:fetch`) |
 | `app/Cleanup/` | Dọn file chiếm chỗ (trang Quản trị → Dọn dẹp dữ liệu); chỉ xoá file, không đụng dữ liệu |
 | `app/Planning/` | Tiêu chí exit của mốc release, checklist `CL-…` (tạo, rà, nhập) |
 | `app/Changes/` | Change request: tính test case bị ảnh hưởng, nhập `impact_*.md` |

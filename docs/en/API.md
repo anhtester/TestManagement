@@ -249,6 +249,8 @@ A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work
 
 ## Automation results from CI
 
+If the repo is on GitHub you can skip this section: connect it in Automation → Fetch from GitHub, and results are fetched every 5 minutes.
+
 `POST /projects/{code}/automation`, with the file as `multipart/form-data`. Needs the "Create test runs, record results" permission. Each file is one batch and can be undone.
 
 ```bash

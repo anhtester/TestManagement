@@ -79,6 +79,23 @@ class ReportFile
         }
     }
 
+    /**
+     * Repo automation dùng chung cho nhiều dự án: chỉ giữ test mang TC ID của dự án này. Trả về số test đã bỏ.
+     */
+    public function onlyLinked(): int
+    {
+        $all = count($this->tests);
+        $this->tests = array_values(array_filter($this->tests, fn (array $t): bool => $t['tc_key'] !== null));
+
+        if (count($this->tests) !== $all) {
+            $times = array_filter(array_column($this->tests, 'at'));
+            $this->startedAt = $times === [] ? $this->startedAt : min($times);
+            $this->durationMs = array_sum(array_column($this->tests, 'duration_ms'));
+        }
+
+        return $all - count($this->tests);
+    }
+
     /** @return list<string> */
     private function unzip(string $path): array
     {

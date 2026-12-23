@@ -221,6 +221,17 @@ Thêm ngày 23-12-2026 sau đợt rà tính năng, để người và AI làm c�
 | Lô chờ duyệt | Báo cho người có quyền duyệt; mỗi dự án chỉ một thông báo chưa đọc, số lô đếm lúc xem |
 | Agent tránh mở bug trùng | `tm_search_work_items` lọc theo `tc_id`, `state`; `tm_view_attachment` xem ảnh và log |
 
+### 4.4. Tự lấy kết quả GitHub Actions
+
+Người dùng chốt 23-12-2026: nối repo một lần, sau đó kết quả tự về, không thêm lệnh nào vào CI. Trang Automation → Tự lấy từ GitHub, riêng từng dự án.
+
+- **Hệ thống chỉ gọi ra ngoài.** Cron (`automation:fetch`, mỗi 5 phút) hỏi GitHub có lượt chạy nào vừa xong, nên dùng được cả khi máy chủ không có địa chỉ Internet. Máy chủ tắt thì bật lên lấy bù (tối đa 90 ngày, bằng hạn giữ artifact của GitHub).
+- **Tải artifact**, tìm Allure → Playwright JSON → JUnit (lấy một loại, gộp khi CI chia máy), kèm report Allure một file nếu có. Ghi qua `AutomationService` như khi CI gửi tới: vẫn là một lô, hoàn tác được.
+- **Repo dùng chung nhiều dự án**: chỉ giữ test có `testId` mang mã của dự án, số test bỏ đi hiện trên bảng.
+- **Mỗi lượt chạy xét một lần**, kể cả chạy lại (mã `<run id>-<attempt>`). CI hoặc `tm allure push` đã gửi rồi thì không lấy lại. Lượt không lấy được có lý do trên bảng.
+- **Token** fine-grained, quyền Actions: Read-only (repo public vẫn cần, vì GitHub không cho tải artifact khi chưa đăng nhập), mã hoá, không trả ra trình duyệt. Kết quả ghi dưới tên người nối repo; người đó mất quyền thì ngừng lấy và báo lỗi.
+- **Có test fail** thì báo người quản lý lần chạy qua chuông, email, Telegram, Slack (tuỳ người bật); mỗi lần chạy báo một lần.
+
 ## 5. Mô hình dữ liệu chính
 
 | Khái niệm trong repo skills | Thực thể | Ghi chú |
@@ -239,6 +250,7 @@ Thêm ngày 23-12-2026 sau đợt rà tính năng, để người và AI làm c�
 | `evidence/`, `video/` | `attachments` | Đa hình: gắn vào kết quả từng TC, ticket, comment |
 | `BUG_<module>_<ts>_<TC_ID>` | `work_items` (`type = bug`) + `bug_details` + `bug_retests` | Mã gốc lưu ở `external_code`. Evidence chỉ liên kết, không nhân bản |
 | Kết quả automation | `automation_runs` + `automation_results` | Mã hiển thị `<PROJECT>-A<số>`; nối về TC theo mã (`tc_key` = `testId`), không theo id, nên TC nhập sau vẫn khớp. Tách khỏi `test_runs`: số automation không cộng vào số chạy tay |
+| Nối GitHub Actions | `automation_sources` + `automation_fetches` | Mỗi dự án một repo, token mã hoá; `automation_fetches` ghi từng lượt chạy đã xét và lý do bỏ qua (mục 4.4) |
 | Ticket, impact, delta | `change_requests` + `change_request_requirements`, `change_request_cases` | Mỗi module một dòng như `impact_<TICKET>.md`. Test case bị ảnh hưởng tính từ requirement đổi hoặc lấy từ impact report; việc còn mở thì test case hiện cờ "Cần xem lại". Nối theo REQ ID, TC ID |
 | RTM, báo cáo | — | Tính trực tiếp, không lưu (`app/Reports/`): truy vết và mức độ phủ, go / no-go theo mốc, rủi ro release, xu hướng lỗi. Thang và ngưỡng lấy đúng `skills-coverage-traceability`, `skills-test-summary-reporter`, `skills-quality-insights` |
 | — | `work_items`, `work_item_comments`, `work_item_links`, `work_item_watchers`, `labels` | Quản lý công việc (mục 5.1) |

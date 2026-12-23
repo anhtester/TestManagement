@@ -22,10 +22,12 @@ export type Notice = {
         | 'retested'
         | 'run_assigned'
         | 'job_done'
-        | 'job_failed';
+        | 'job_failed'
+        | 'automation_failed';
     /** số test case được giao */
     count?: number;
-    actor: string;
+    /** null: do hệ thống báo, không có người làm */
+    actor: string | null;
     status: string | null;
     /** tên cột lúc đổi; thông báo cũ không có thì dịch theo khoá */
     status_name?: string | null;
@@ -46,8 +48,8 @@ export function NoticeBody({ notice: n }: { notice: Notice }) {
             <span>
                 {t(`notices.${n.kind}`, {
                     actor: n.kind.startsWith('job_')
-                        ? agentName(n.actor)
-                        : n.actor,
+                        ? agentName(n.actor ?? '')
+                        : (n.actor ?? ''),
                     key: n.key,
                     count: n.count ?? 0,
                     status: n.status

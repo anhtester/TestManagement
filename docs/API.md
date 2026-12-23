@@ -249,6 +249,8 @@ Mã lần chạy là `CRM-R12`; mã `run_…` của repo skills cũng nhận. C�
 
 ## Kết quả automation từ CI
 
+Repo nằm trên GitHub thì không cần phần này: nối repo ở Automation → Tự lấy từ GitHub, hệ thống tự lấy kết quả mỗi 5 phút.
+
 `POST /projects/{mã}/automation`, gửi file dạng `multipart/form-data`. Cần quyền "Tạo lần chạy, chấm kết quả". Mỗi file là một lô, hoàn tác được.
 
 ```bash

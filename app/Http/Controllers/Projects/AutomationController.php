@@ -10,10 +10,12 @@ use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
+use App\Models\AutomationSource;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\WorkItem;
+use App\Notify\NoticePresenter;
 use App\Queries\AutomationQuery;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
@@ -40,6 +42,8 @@ class AutomationController extends Controller
             ...$this->shared($request, $project), 'filters' => $filters,
             'runs' => $page->through(fn (AutomationRun $r) => [...self::runProps($r->setRelation('project', $project)), 'stats' => $stats[$r->id]]),
             'endpoint' => url("/api/v1/projects/{$project->code}/automation"),
+            // repo đang nối bị lỗi: nói ngay ở trang này, không đợi người dùng thấy thiếu kết quả
+            'githubError' => AutomationSource::query()->where('project_id', $project->id)->where('is_active', true)->value('error'),
         ]);
     }
 
@@ -60,6 +64,7 @@ class AutomationController extends Controller
     {
         $this->authorize('viewRuns', $project);
         $run = $this->find($project, $number)->load(['creator', 'milestone']);
+        NoticePresenter::markSeen($request->user(), 'automation_run_id', $run->id);
         $filters = $this->filters($request, [
             'show' => ['nullable', Rule::in(['fail', 'flaky', 'unlinked', 'skipped', 'pass'])], 'q' => ['nullable', 'string', 'max:100'],
         ]);

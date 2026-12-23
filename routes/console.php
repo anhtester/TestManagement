@@ -24,3 +24,6 @@ Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=1')->every
 
 // nối Telegram: đọc lệnh /start <mã> của người vừa bấm Start trong bot, chỉ khi có người đang chờ nối
 Schedule::call(fn () => TelegramLink::pending() && rescue(fn () => TelegramLink::poll(), 0))->everyMinute()->name('telegram-link');
+
+// lấy kết quả automation từ GitHub Actions của các dự án đã nối repo. Đặt cuối: tải artifact có thể lâu, việc khác chạy trước
+Schedule::command('automation:fetch')->everyFiveMinutes()->withoutOverlapping(30);
