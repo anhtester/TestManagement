@@ -1,6 +1,6 @@
 # Git và ghi tiến độ
 
-- **Xong một việc và kiểm tra đạt thì tự commit, push luôn, không hỏi.** Người dùng nhắc lại ngày 22-12-2026: "Tôi bảo là lúc nào cũng commit push mà sao hỏi quài vậy". Áp dụng cho cả repo này và repo skills `claude-testing-skills-new`.
+- **Xong một việc và kiểm tra đạt thì tự commit, push luôn, không hỏi.** Người dùng nhắc lại ngày 22-12-2026: "Tôi bảo là lúc nào cũng commit push mà sao hỏi quài vậy". Áp dụng cho repo này, repo skills `claude-testing-skills-new` và repo dạy học `playwright-typescript-framework-ai` (nhắc lại 23-12-2026: "Luôn commit push khỏi hỏi").
 - Nhiều phiên có thể cùng sửa một thư mục: chỉ `git add` đúng file của việc mình làm; file có thay đổi của phiên khác thì tách ra, không gộp phần đang làm dở của họ.
 - **Commit xong thì push ngay** lên `origin main`, không hỏi lại. Người dùng đã yêu cầu vậy để máy khác luôn pull được bản mới nhất.
 - Commit message bằng tiếng Anh, thể mệnh lệnh, như các commit hiện có (`Add project plan for ...`).
