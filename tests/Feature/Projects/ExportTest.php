@@ -4,12 +4,14 @@ namespace Tests\Feature\Projects;
 
 use App\Export\ExcelFile;
 use App\Ingest\TableDocument;
+use App\Models\Checklist;
 use App\Models\IngestBatch;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase as TestCaseModel;
 use App\Models\User;
 use App\TestRuns\TestRunService;
+use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -175,6 +177,54 @@ class ExportTest extends TestCase
         $totals = $this->totals($docs);
         $this->assertSame([0, 0, 0], [$totals['created'], $totals['updated'], $totals['blocked']]);
         $this->assertGreaterThan(0, $totals['unchanged']);
+    }
+
+    /**
+     * Gói của dự án có thư mục hệ thống (_book-api) nhập trọn vào một dự án trống cùng mã: đủ lần chạy, bug, checklist, tài
+     * liệu; trạng thái bug giữ nguyên; nhập lần nữa không đổi gì. Trước đây lần chạy và bug thiếu thư mục hệ thống nên bị bỏ qua.
+     */
+    public function test_whole_project_zip_fills_an_empty_project()
+    {
+        $this->project->update(['namespace' => '_book-api']);
+        $case = TestCaseModel::query()->where('tc_id', 'CRM_LOGIN_TC_001')->sole();
+        $module = $this->project->modules()->sole();
+        $service = app(TestRunService::class);
+
+        foreach ([1, 2] as $i) {
+            $service->create($this->project, $this->pm, ['name' => "Lần {$i}", 'platform' => 'web'], [$case->id]);
+        }
+
+        WorkItemService::nextNumber($this->project->id); // số 1 đã dùng cho Story ở setUp
+        $bug = app(WorkItemService::class)->create($this->project, $this->pm, [
+            'type' => 'bug', 'title' => 'Nút Lưu không phản hồi', 'severity' => 'major', 'priority' => 'high', 'platform' => 'web', 'test_case_id' => $case->id, 'module_id' => $module->id,
+        ]);
+        app(WorkItemService::class)->update($bug, $this->pm, ['status' => 'in_progress']);
+        $this->post('/projects/CRM/imports', $this->payload([
+            'docs/checklists/_book-api/login/web/checklist_smoke_20261222.md' => "## Checklist Smoke\n\n**Mã checklist:** `CL-smoke_20261222`\n\n### Nhóm: Trang đăng nhập\n\n| # | Trạng thái | Hạng mục kiểm tra | Kết quả kỳ vọng | Priority | REQ ID | TC ID liên quan | Execution ID |\n|---|---|---|---|---|---|---|---|\n| 1 | ☐ | Mở trang | Thấy form | P1 | REQ-LOGIN-01 | CRM_LOGIN_TC_001 | — |\n",
+            'docs/user-guides/_book-api/login/user_guide_login.md' => "# Hướng dẫn đăng nhập\n\nMở trang.\n",
+        ]))->assertSessionHasNoErrors();
+
+        $old = $this->files($this->get('/projects/CRM/export.zip'));
+        $docs = array_filter($old, fn ($path) => str_starts_with($path, 'docs/'), ARRAY_FILTER_USE_KEY);
+
+        foreach (['executions', 'bugs', 'checklists', 'user-guides'] as $branch) {
+            $this->assertNotEmpty(preg_grep("~^docs/{$branch}/_book-api/~", array_keys($docs)), $branch);
+            $this->assertEmpty(preg_grep("~^docs/{$branch}/(?!_book-api/)~", array_keys($docs)), $branch);
+        }
+
+        $this->project->update(['code' => 'OLD']);
+        $empty = $this->project();
+        $empty->update(['namespace' => '_book-api']);
+        $this->actingAs($this->member($empty, ['project_manager']));
+        $this->post('/projects/CRM/imports', $this->payload($docs))->assertSessionHasNoErrors();
+
+        $this->assertSame([3, 3, 2, 1, 1], [$empty->requirements()->count(), $empty->testCases()->count(), $empty->testRuns()->count(), Checklist::query()->where('project_id', $empty->id)->count(), $empty->documents()->count()]);
+        $this->assertSame('in_progress', $empty->workItems()->where('type', 'bug')->sole()->status);
+        $this->assertSame(['Lần 1', 'Lần 2'], $empty->testRuns()->orderBy('number')->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(array_keys($docs), array_values(preg_grep('~^docs/~', array_keys($this->files($this->get('/projects/CRM/export.zip'))))));
+
+        $again = $this->totals($docs);
+        $this->assertSame([0, 0, 0], [$again['created'], $again['updated'], $again['blocked']]);
     }
 
     public function test_export_follows_filters_and_permission()

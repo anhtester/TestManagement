@@ -1,5 +1,11 @@
 import { Head, router } from '@inertiajs/react';
-import { FileText, FolderOpen, TriangleAlert, Upload } from 'lucide-react';
+import {
+    FileArchive,
+    FileText,
+    FolderOpen,
+    TriangleAlert,
+    Upload,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
@@ -17,16 +23,25 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import ProjectLayout from '@/layouts/project-layout';
 import { postJson } from '@/lib/http';
+import {
+    docsPath,
+    hasData,
+    isExcel,
+    isZip,
+    packageCode,
+} from '@/lib/import-files';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { takeOver } from '@/lib/pending-files';
+import { unzipText, UnzipError } from '@/lib/unzip';
 import type { FileReport, ImportFile, ImportResult } from '@/types/import';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
-/** File không có một trong các cột này thì chắc chắn không có gì để nhập: khỏi gửi lên server */
-const HAS_TABLE =
-    /TC ID|REQ ID|Story ID|Assumption tạm|Tóm tắt thay đổi|^# \[BUG\]|Mã bug/m;
-
-const isExcel = (name: string) => /\.xlsx$/i.test(name);
+/** Ba cách chọn: từng file, cả thư mục docs/, gói zip của nút Xuất cả dự án */
+const PICKERS = [
+    { kind: 'files', icon: FileText, accept: '.md,.xlsx' },
+    { kind: 'folder', icon: FolderOpen, accept: '.md' },
+    { kind: 'zip', icon: FileArchive, accept: '.zip' },
+] as const;
 
 /** File Excel gửi đi dạng base64: đọc bằng data URL rồi bỏ phần đầu */
 function readBase64(file: File): Promise<string> {
@@ -139,10 +154,53 @@ export default function ImportCreate({
         }
     };
 
+    const openFile = async (f: File): Promise<ImportFile[]> => [
+        {
+            path: f.webkitRelativePath || f.name,
+            content: isExcel(f.name) ? await readBase64(f) : await f.text(),
+        },
+    ];
+
+    /** Gói Xuất cả dự án: lấy mọi file Markdown; Excel ticket trong gói chỉ để xem */
+    const openZip = async (f: File): Promise<ImportFile[]> => {
+        let found: ImportFile[];
+
+        try {
+            found = await unzipText(
+                f,
+                (path) => /\.md$/i.test(path) && !path.startsWith('__MACOSX/'),
+                limits.totalKb * 1024,
+            );
+        } catch (e) {
+            throw new Error(
+                e instanceof UnzipError && e.reason === 'too_large'
+                    ? t('ingest.total_too_large', { mb: limits.totalKb / 1024 })
+                    : t('imports.bad_zip', { name: f.name }),
+            );
+        }
+
+        const code = packageCode(found);
+
+        if (code !== null && code !== project.code) {
+            throw new Error(
+                t('imports.zip_of_other_project', {
+                    name: f.name,
+                    code,
+                    own: project.code,
+                }),
+            );
+        }
+
+        // README đầu gói chỉ ghi số liệu, không phải dữ liệu
+        return found.filter(
+            ({ path }) => !/^(?:[^/]+\/)?README\.md$/i.test(path),
+        );
+    };
+
     const choose = async (picked: ArrayLike<File> | null, folder: boolean) => {
         // chọn cả thư mục thì chỉ lấy Markdown: file Excel lẫn trong đó thường không phải để nhập
         const all = Array.from(picked ?? []).filter((f) =>
-            (folder ? /\.md$/i : /\.(md|xlsx)$/i).test(f.name),
+            (folder ? /\.md$/i : /\.(md|xlsx|zip)$/i).test(f.name),
         );
 
         if (!picked?.length) {
@@ -157,7 +215,9 @@ export default function ImportCreate({
             return;
         }
 
-        const big = all.find((f) => f.size > limits.fileKb * 1024);
+        const big = all.find(
+            (f) => !isZip(f.name) && f.size > limits.fileKb * 1024,
+        );
 
         if (big) {
             setError(
@@ -171,14 +231,23 @@ export default function ImportCreate({
         }
 
         setBusy('read');
-        const read = await Promise.all(
-            all.map(async (f) => ({
-                path: f.webkitRelativePath || f.name,
-                content: isExcel(f.name) ? await readBase64(f) : await f.text(),
-            })),
-        );
-        const hasData = (f: ImportFile) =>
-            isExcel(f.path) || HAS_TABLE.test(f.content);
+        let read: ImportFile[];
+
+        try {
+            read = (
+                await Promise.all(
+                    all.map((f) => (isZip(f.name) ? openZip(f) : openFile(f))),
+                )
+            )
+                .flat()
+                .map((f) => ({ ...f, path: docsPath(f.path) }));
+        } catch (e) {
+            setBusy(null);
+            setError((e as Error).message || t('imports.read_failed'));
+
+            return;
+        }
+
         const useful = read.filter(hasData);
         const empty = read.filter((f) => !hasData(f)).map((f) => f.path);
         setSkipped(empty.length > 0 ? { [t('ingest.no_table')]: empty } : {});
@@ -252,16 +321,14 @@ export default function ImportCreate({
                         title={t('imports.new')}
                         description={t('imports.new_help')}
                     />
-                    <div className="grid gap-4 md:grid-cols-2">
-                        {(['files', 'folder'] as const).map((kind) => (
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        {PICKERS.map(({ kind, icon: Icon, accept: types }) => (
                             <label key={kind} className="file">
                                 <input
                                     className="file__input"
                                     type="file"
-                                    multiple
-                                    accept={
-                                        kind === 'folder' ? '.md' : '.md,.xlsx'
-                                    }
+                                    multiple={kind !== 'zip'}
+                                    accept={types}
                                     disabled={busy !== null}
                                     data-test={`import-${kind}`}
                                     // chọn cả thư mục docs/ của repo skills
@@ -280,11 +347,7 @@ export default function ImportCreate({
                                     className="ico ico-accent"
                                     aria-hidden="true"
                                 >
-                                    {kind === 'files' ? (
-                                        <FileText />
-                                    ) : (
-                                        <FolderOpen />
-                                    )}
+                                    <Icon />
                                 </span>
                                 <span className="file__body">
                                     <span className="file__title">

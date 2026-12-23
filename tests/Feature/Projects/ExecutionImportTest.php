@@ -260,6 +260,21 @@ class ExecutionImportTest extends TestCase
         $this->assertSame([$count, 1], [WorkItem::count(), $web->retests()->count()]);
     }
 
+    /** Ô "Retest report" của file gốc không khớp lần chạy nào: file xuất ra ghi "—", nhập lại vẫn là lần retest cũ */
+    public function test_exported_retests_are_recognised_when_imported_back()
+    {
+        $path = 'docs/bugs/login/web/BUG_login_1787226513_TC002.md';
+        $original = self::BUG."\n| 15-10-2026 | 1.1 | NOT FIXED | retest_1787300000 | Vẫn lỗi |";
+        $this->actingAs($this->qa)->post('/projects/CRM/imports', $this->files([$path => $original]))->assertSessionHasNoErrors();
+        $bug = WorkItem::query()->where('type', 'bug')->sole();
+        $this->assertSame(1, $bug->retests()->count());
+
+        $this->assertSame(['unchanged' => 1], array_filter($this->previewTotals($this->exported())));
+        $this->assertSame(['unchanged' => 1], array_filter($this->previewTotals($this->files([$path => $original])['files'])));
+        $this->post('/projects/CRM/imports', ['files' => $this->exported()])->assertSessionHasNoErrors();
+        $this->assertSame(1, $bug->retests()->count());
+    }
+
     public function test_tickets_export_to_excel_and_csv()
     {
         app(WorkItemService::class)->create($this->project, $this->qa, ['type' => 'task', 'title' => 'Viết | test']);

@@ -75,6 +75,7 @@ Requirement và test case vào hệ thống bằng ba đường, **cùng một b
 - `execution_report.md` và `BUG_*.md` nhập cùng màn này: run nhận ra bằng Run ID, kết quả bằng TC ID, bug bằng mã `BUG_…`. Giờ trong báo cáo hiểu là giờ `APP_LOCAL_TIMEZONE`. Bug đã có thì chỉ nội dung theo file; trạng thái, priority, người phụ trách do người làm giữ, trừ khi file có thêm dòng retest.
 - Ảnh và video không nằm trong Markdown: tải ở màn lần chạy ("Tải nhiều evidence" ghép theo mã TC trong tên file).
 - Nhận theo **cột của bảng**, không theo tên file: requirement còn nằm ở `stories/story_*.md` và file index, test case còn nằm ở `parts/part_*.md`. Chọn cả thư mục `docs/` thì chỉ lấy phần có namespace của project.
+- **Nhập cả dự án** (23-12-2026): nút cạnh Xuất cả dự án nhận thẳng file `.zip` vừa xuất. Trình duyệt tự giải nén (`resources/js/lib/unzip.ts`) rồi gửi chữ như khi chọn từng file, nên không vướng `upload_max_filesize` và server không phải mở file nén lạ. Dự án nhận phải **cùng mã** với gói, vì mã nằm trong TC ID. Epic, Task, Subtask, thành viên, mốc release, bộ test, comment, tệp đính kèm không có trong gói nhập.
 - Tên Story lấy từ bảng "Phân rã Epic / Story"; tên ở tiêu đề mục chỉ dùng khi chưa có Story đó, vì mỗi nền tảng đặt tiêu đề một kiểu.
 - Module chưa có thì tạo theo prefix, nếu người nhập có quyền quản lý module.
 - Mỗi file là một lô. Nhập lại mà không có gì đổi thì không tạo lô.

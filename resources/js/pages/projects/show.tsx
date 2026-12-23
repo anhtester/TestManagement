@@ -1,7 +1,7 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { tableWidth } from '@/lib/utils';
-import { Boxes, Download, Pencil, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { Boxes, Download, Pencil, Plus, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
@@ -24,6 +24,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { handOver } from '@/lib/pending-files';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 /** Ô tên dài xuống dòng thay vì bị cắt, nhưng tên vẫn là một dòng: Enter gửi form như ô một dòng */
@@ -219,6 +220,7 @@ export default function ProjectShow({
     bugs: OpenBugs;
 }) {
     const t = useT();
+    const packageFile = useRef<HTMLInputElement>(null);
 
     return (
         <>
@@ -227,17 +229,52 @@ export default function ProjectShow({
                 project={project}
                 can={can}
                 action={
-                    // xuất cả dự án: một file zip đúng cây docs/ của repo skills
-                    <Button variant="outline" asChild>
-                        <a
-                            href={`/projects/${project.code}/export.zip`}
-                            data-tip={t('projects.export_all_help')}
-                            data-test="export-project"
-                        >
-                            <Download />
-                            {t('projects.export_all')}
-                        </a>
-                    </Button>
+                    <>
+                        {can.import && (
+                            <>
+                                <input
+                                    ref={packageFile}
+                                    type="file"
+                                    hidden
+                                    accept=".zip"
+                                    data-test="project-zip"
+                                    onChange={(e) => {
+                                        const files = [
+                                            ...(e.target.files ?? []),
+                                        ];
+                                        e.target.value = ''; // chọn lại đúng file đó vẫn được
+
+                                        if (files.length > 0) {
+                                            handOver(files);
+                                            router.visit(
+                                                `/projects/${project.code}/imports/new`,
+                                            );
+                                        }
+                                    }}
+                                />
+                                <Button
+                                    variant="outline"
+                                    data-tip={t('projects.import_all_help')}
+                                    data-test="import-project"
+                                    onClick={() => packageFile.current?.click()}
+                                >
+                                    <Upload />
+                                    {t('projects.import_all')}
+                                </Button>
+                            </>
+                        )}
+                        {/* một file zip đúng cây docs/ của repo skills */}
+                        <Button variant="outline" asChild>
+                            <a
+                                href={`/projects/${project.code}/export.zip`}
+                                data-tip={t('projects.export_all_help')}
+                                data-test="export-project"
+                            >
+                                <Download />
+                                {t('projects.export_all')}
+                            </a>
+                        </Button>
+                    </>
                 }
             >
                 <Progress

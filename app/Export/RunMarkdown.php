@@ -23,11 +23,11 @@ final class RunMarkdown
             ? $run->external_code : 'run_'.($run->created_at?->copy()->setTimezone((string) config('app.local_timezone'))->format('Ymd_Hi') ?? 'web').'_r'.$run->number;
     }
 
-    public static function path(TestRun $run): string
+    public static function path(Project $project, TestRun $run): string
     {
         $folder = $run->module?->folder ?: ($run->module ? strtolower($run->module->prefix) : 'chung');
 
-        return "docs/executions/{$folder}/{$run->platform->value}/".self::code($run).'/execution_report.md';
+        return MarkdownExport::branch($project, 'executions')."{$folder}/{$run->platform->value}/".self::code($run).'/execution_report.md';
     }
 
     public static function render(Project $project, TestRun $run): string

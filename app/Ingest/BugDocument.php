@@ -47,6 +47,8 @@ class BugDocument extends TableDocument
             // file do TestManagement xuất: mã ticket để khớp bug tạo trên web (chưa có mã BUG_… lưu sẵn)
             'ticket' => preg_match('/\b([A-Z][A-Z0-9]*)-(\d+)\b/', $info['Ticket'] ?? '', $t) ? ['code' => $t[1], 'number' => (int) $t[2]] : null,
             'runs' => $runs,
+            // tên cột Kanban nếu file do TestManagement xuất; file của repo skills ghi kiểu khác thì theo danh mục bug
+            'status' => $info['Trạng thái'] ?? null,
             'attributes' => [
                 'severity' => Severity::fromCell($info['Severity'] ?? '')?->value,
                 'priority' => preg_match('/\bP([1-4])\b/', $info['Priority'] ?? '', $m) ? ['critical', 'high', 'medium', 'low'][(int) $m[1] - 1] : null,

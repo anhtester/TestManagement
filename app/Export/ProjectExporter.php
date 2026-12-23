@@ -50,13 +50,13 @@ class ProjectExporter
             $runs = TestRun::query()->where('project_id', $project->id)->with(['module', 'results.testCase'])->orderBy('number')->get();
 
             foreach ($runs as $run) {
-                $files[RunMarkdown::path($run)] = RunMarkdown::render($project, $run->setRelation('project', $project));
+                $files[RunMarkdown::path($project, $run)] = RunMarkdown::render($project, $run->setRelation('project', $project));
             }
 
             $checklists = Checklist::query()->where('project_id', $project->id)->with(['items', 'module'])->orderBy('id')->get();
 
             foreach ($checklists as $checklist) {
-                $files[ChecklistMarkdown::path($checklist)] = ChecklistMarkdown::render($checklist);
+                $files[ChecklistMarkdown::path($project, $checklist)] = ChecklistMarkdown::render($checklist);
             }
 
             $counts += ['runs' => $runs->count(), 'checklists' => $checklists->count()];
@@ -64,10 +64,10 @@ class ProjectExporter
 
         $tickets = WorkItem::query()->where('project_id', $project->id)->orderBy('number');
         $bugs = (clone $tickets)->where('type', 'bug')->with(TicketExporter::WITH)->get();
-        $files['docs/bugs/README.md'] = BugMarkdown::index($bugs);
+        $files[MarkdownExport::branch($project, 'bugs').'README.md'] = BugMarkdown::index($bugs);
 
         foreach ($bugs as $bug) {
-            $files[BugMarkdown::path($bug)] = BugMarkdown::render($project, $bug);
+            $files[BugMarkdown::path($project, $bug)] = BugMarkdown::render($project, $bug);
         }
 
         $all = $tickets->with(TicketExporter::WITH)->get();

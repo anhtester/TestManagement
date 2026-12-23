@@ -213,6 +213,12 @@ class MarkdownExport
 
     private function path(string $branch, string $folder): string
     {
-        return "docs/{$branch}/".($this->project->namespace !== null ? $this->project->namespace.'/' : '').$folder.'/';
+        return self::branch($this->project, $branch).$folder.'/';
+    }
+
+    /** Nhánh docs/ của dự án, kèm thư mục hệ thống (_book-api): thiếu thư mục này thì khi nhập lại file bị coi là của hệ thống khác */
+    public static function branch(Project $project, string $branch): string
+    {
+        return "docs/{$branch}/".($project->namespace !== null ? $project->namespace.'/' : '');
     }
 }

@@ -188,7 +188,9 @@ class IngestService
             $d->requirements !== [] => 1,
             default => 2,
         };
-        usort($documents, fn ($a, $b) => [$rank($a), $a->path] <=> [$rank($b), $b->path]);
+        // lần chạy theo số thứ tự cũ, để nhập cả dự án vào chỗ trống thì R1, R2… vẫn đúng thứ tự
+        $order = fn (Document $d) => [$rank($d), $d->run['local']['number'] ?? 0, $d->path];
+        usort($documents, fn ($a, $b) => $order($a) <=> $order($b));
 
         foreach ($documents as $document) {
             $this->storyMap += $document->storyOfRequirement;

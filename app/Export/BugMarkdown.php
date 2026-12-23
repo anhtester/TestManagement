@@ -36,11 +36,11 @@ final class BugMarkdown
     }
 
     /** docs/bugs/<module>/<nền tảng>/BUG_….md như cây thư mục của repo skills */
-    public static function path(WorkItem $bug): string
+    public static function path(Project $project, WorkItem $bug): string
     {
         $platform = $bug->bug?->platform->value ?? 'web';
 
-        return 'docs/bugs/'.self::folder($bug)."/{$platform}/".self::code($bug).'.md';
+        return MarkdownExport::branch($project, 'bugs').self::folder($bug)."/{$platform}/".self::code($bug).'.md';
     }
 
     /** Ô "Retest report" của một lần retest: mã lần chạy (nếu có), không thì "—" */
@@ -49,10 +49,20 @@ final class BugMarkdown
         return self::cell($retest->testResult?->run?->external_code);
     }
 
-    /** Cùng công thức với BugDocument khi nhập, để xuất rồi nhập lại không sinh lần retest mới */
-    public static function fingerprint(BugRetest $retest): string
+    /**
+     * Cùng công thức với BugDocument khi nhập, để xuất rồi nhập lại không sinh lần retest mới. Lần retest nhập từ file có hai
+     * dấu: của file gốc, và của file xuất ra (ô "Retest report" gốc không được giữ nên file xuất ghi khác).
+     *
+     * @return list<string>
+     */
+    public static function fingerprints(BugRetest $retest): array
     {
-        return $retest->fingerprint ?? sha1(($retest->retested_on->format('Y-m-d')).'|'.$retest->result->value.'|'.self::report($retest));
+        return array_values(array_filter([$retest->fingerprint, self::exportedFingerprint($retest)]));
+    }
+
+    private static function exportedFingerprint(BugRetest $retest): string
+    {
+        return sha1(($retest->retested_on->format('Y-m-d')).'|'.$retest->result->value.'|'.self::report($retest));
     }
 
     public static function render(Project $project, WorkItem $bug): string

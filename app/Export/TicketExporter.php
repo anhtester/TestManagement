@@ -43,10 +43,10 @@ final class TicketExporter
         if ($format === 'md') {
             $bugs = (clone $query)->where('type', 'bug')->with($with)->orderBy('number')->get();
             $this->log('md', $bugs->count(), $filters);
-            $files = ['docs/bugs/README.md' => BugMarkdown::index($bugs)];
+            $files = [MarkdownExport::branch($this->project, 'bugs').'README.md' => BugMarkdown::index($bugs)];
 
             foreach ($bugs as $bug) {
-                $files[BugMarkdown::path($bug)] = BugMarkdown::render($this->project, $bug);
+                $files[BugMarkdown::path($this->project, $bug)] = BugMarkdown::render($this->project, $bug);
             }
 
             return $this->zip($files, "bugs_{$code}");

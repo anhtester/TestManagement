@@ -72,7 +72,7 @@ class ChecklistController extends PlanController
 
         return response(ChecklistMarkdown::render($c), 200, [
             'Content-Type' => 'text/markdown; charset=UTF-8', 'Cache-Control' => 'no-store',
-            'Content-Disposition' => 'attachment; filename="'.basename(ChecklistMarkdown::path($c)).'"',
+            'Content-Disposition' => 'attachment; filename="'.basename(ChecklistMarkdown::path($project, $c)).'"',
         ]);
     }
 

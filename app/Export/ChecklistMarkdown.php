@@ -4,6 +4,7 @@ namespace App\Export;
 
 use App\Models\Checklist;
 use App\Models\ChecklistItem;
+use App\Models\Project;
 
 /**
  * Checklist ra checklist_*.md đúng mẫu skills-rbt-manual-testing (mode checklist); nhập lại không đổi gì (ChecklistDocument).
@@ -11,12 +12,12 @@ use App\Models\ChecklistItem;
  */
 final class ChecklistMarkdown
 {
-    public static function path(Checklist $checklist): string
+    public static function path(Project $project, Checklist $checklist): string
     {
         $folder = $checklist->module?->folder ?: ($checklist->module ? strtolower($checklist->module->prefix) : '_system');
         $name = 'checklist_'.preg_replace('/^CL-/', '', $checklist->code);
 
-        return "docs/checklists/{$folder}/{$checklist->platform->value}/{$name}.md";
+        return MarkdownExport::branch($project, 'checklists')."{$folder}/{$checklist->platform->value}/{$name}.md";
     }
 
     public static function render(Checklist $checklist): string

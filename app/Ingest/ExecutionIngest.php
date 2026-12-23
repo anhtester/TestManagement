@@ -181,7 +181,7 @@ class ExecutionIngest
             $data = array_filter([...$entry['attributes'], ...$links, 'title' => $entry['title']], fn ($value) => $value !== null);
 
             try {
-                return $ticket === null ? $this->createBug($row, $entry['key'], $data, $entry['retests'], $statuses[$entry['key']] ?? null)
+                return $ticket === null ? $this->createBug($row, $entry['key'], $data, $entry['retests'], [$entry['status'] ?? null, $statuses[$entry['key']] ?? null])
                     : $this->updateBug($row, $ticket, $data, $entry['retests'], $trashed);
             } catch (ValidationException $e) {
                 return [[...$row, 'result' => 'blocked', 'message' => mb_substr($e->getMessage(), 0, 255)], null];
@@ -193,9 +193,10 @@ class ExecutionIngest
      * @param  PlannedRow  $row
      * @param  array<string, mixed>  $data
      * @param  list<array<string, string|null>>  $retests
+     * @param  list<string|null>  $states  trạng thái ghi trong file, rồi trong danh mục: lấy cái đầu tiên dự án này có
      * @return array{0: PlannedRow, 1: array<string, mixed>|null}
      */
-    private function createBug(array $row, string $code, array $data, array $retests, ?string $status): array
+    private function createBug(array $row, string $code, array $data, array $retests, array $states): array
     {
         $row['result'] = 'created';
 
@@ -205,7 +206,7 @@ class ExecutionIngest
 
         $last = $retests === [] ? null : $retests[count($retests) - 1]['result'];
         $statuses = Statuses::for($this->project);
-        $status = $status === null ? null : $statuses->resolve($status);
+        $status = collect($states)->filter()->map(fn (string $state) => $statuses->resolve($state))->first(fn (?string $key) => $key !== null);
         $status ??= $last === RetestResult::Fixed->value ? $statuses->closed() : $statuses->initial();
         $ticket = $this->tickets->create($this->project, $this->user, [
             ...$data, 'type' => 'bug', 'status' => $status, 'priority' => $data['priority'] ?? Priority::Medium->value,
@@ -226,7 +227,7 @@ class ExecutionIngest
     {
         $ticket->setRelation('project', $this->project);
         // retest ghi trên web không có dấu vân tay: tính như khi xuất ra file, để nhập lại không thành lần retest mới
-        $known = $ticket->retests()->with('testResult.run')->get()->map(BugMarkdown::fingerprint(...))->all();
+        $known = $ticket->retests()->with('testResult.run')->get()->flatMap(BugMarkdown::fingerprints(...))->all();
         $new = array_values(array_filter($retests, fn (array $r) => ! in_array($r['fingerprint'], $known, true)));
         $data = array_intersect_key($data, array_flip(self::BUG_CONTENT));
 
