@@ -367,17 +367,6 @@ class PushApiTest extends TestCase
         $this->actingAs($this->pm)->get('/projects/CRM/audit?log=token')->assertOk()->assertInertia(fn ($p) => $p->has('logs.data', 2)->where('logs.data.0.subject_type', 'token'));
     }
 
-    public function test_write_calls_are_rate_limited()
-    {
-        config(['ingest.api.write_per_minute' => 2]);
-        $token = $this->token($this->qa);
-        $push = fn () => $this->api('POST', 'projects/CRM/batches', $token, ['test_cases' => [$this->tc(1)]]);
-        $push()->assertOk();
-        $push()->assertOk();
-        $this->assertNotNull($push()->assertStatus(429)->headers->get('Retry-After'));
-        $this->api('GET', 'me', $token)->assertOk(); // đọc có giới hạn riêng
-    }
-
     public function test_story_and_review_status_can_be_changed_on_the_web()
     {
         $r = new Requirement(['project_id' => $this->project->id, 'module_id' => $this->project->modules()->sole()->id]);

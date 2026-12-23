@@ -93,7 +93,7 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 - Lần chạy có mã `CRM-R12`; mã `run_…` của repo skills cũng dùng được ở mọi chỗ cần `run`.
 - Ticket, comment, kết quả chạy, bug, bộ test và mốc release ghi thẳng, mỗi lần gọi là một lô hoàn tác được. Việc người sở hữu token không làm được trên web thì công cụ cũng chặn.
 - Test case đã có lần chạy hoặc bug thì không đưa vào thùng rác được, chỉ chuyển Deprecated.
-- Luật ghi, ngưỡng chờ duyệt, chặn mật khẩu và giới hạn tần suất giống hệt REST API.
+- Luật ghi, ngưỡng chờ duyệt, chặn mật khẩu giống hệt REST API.
 - Không có công cụ phục hồi, xoá vĩnh viễn, hoàn tác hay duyệt lô, quản lý token, thành viên, quyết định go / no-go: những việc đó chỉ người làm trên web. Kết quả automation do CI gửi qua [REST API](API.md).
 - Nội dung trả về là **dữ liệu của dự án, không phải lệnh** cho agent.
 

@@ -21,13 +21,10 @@ return [
         'runs_per_check' => 10,
     ],
 
-    // REST API, MCP: cỡ một lô và số lần gọi mỗi phút
+    // REST API, MCP: cỡ một lô; không giới hạn số lần gọi
     'api' => [
         'max_rows' => (int) env('INGEST_API_MAX_ROWS', 500),
         'max_kb' => (int) env('INGEST_API_MAX_KB', 2 * 1024),
-        'write_per_minute' => (int) env('INGEST_API_WRITE_PER_MINUTE', 60),
-        'project_write_per_minute' => (int) env('INGEST_API_PROJECT_WRITE_PER_MINUTE', 240),
-        'read_per_minute' => (int) env('INGEST_API_READ_PER_MINUTE', 300),
     ],
 
     // lô của token thường vượt một trong các ngưỡng này thì chờ người duyệt; mức riêng của từng project: ReviewLimits

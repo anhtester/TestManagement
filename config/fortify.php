@@ -117,7 +117,9 @@ return [
     'limiters' => [
         'login' => 'login',
         'two-factor' => 'two-factor',
-        'passkeys' => 'passkeys',
+        'confirm-password' => 'confirm-password',
+        'passkeys' => 'unlimited',
+        'verification' => 'unlimited',
     ],
 
     /*

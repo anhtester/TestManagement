@@ -11,7 +11,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 
-/** Phần chung của các công cụ ghi ticket, comment: cùng giới hạn tần suất và cùng dạng kết quả với TmWriteTool. */
+/** Phần chung của các công cụ ghi ticket, comment: cùng dạng kết quả với TmWriteTool. */
 abstract class TmTicketTool extends TmWriteTool
 {
     /** @return array<string, Type> */
@@ -44,7 +44,6 @@ abstract class TmTicketTool extends TmWriteTool
     protected function write(Request $request, callable $write): array
     {
         $key = $this->key($request);
-        $this->throttle();
         $result = $write(app(TicketPushService::class), $request->get('model'), $key);
 
         return $result['batch'] === null ? ['status' => 'unchanged']

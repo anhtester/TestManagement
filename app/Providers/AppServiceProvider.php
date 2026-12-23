@@ -13,8 +13,6 @@ use App\Support\FailureLog;
 use App\Support\ItemKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Notifications\Events\NotificationSent;
@@ -24,7 +22,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -113,18 +110,6 @@ class AppServiceProvider extends ServiceProvider
             && $token->revoked_at === null
             && $token->tokenable instanceof User
             && ! $token->tokenable->isDisabled());
-
-        // theo token và theo dự án; vượt thì trả 429 kèm Retry-After
-        $token = fn (Request $request): string => (string) ($request->user()?->currentAccessToken()->id ?? $request->ip());
-        // tải evidence từng khúc: cả nhóm test có thể chung một IP
-        // trình cài đặt: bộ đếm riêng, không dùng chung với lần mở trang hay đổi ngôn ngữ
-        RateLimiter::for('install', fn (Request $request) => Limit::perMinute(10)->by('install:'.$request->ip()));
-        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(1200)->by('upload:'.$request->ip()));
-        RateLimiter::for('api-read', fn (Request $request) => Limit::perMinute(config('ingest.api.read_per_minute'))->by('read:'.$token($request)));
-        RateLimiter::for('api-write', fn (Request $request) => [
-            Limit::perMinute(config('ingest.api.write_per_minute'))->by('write:'.$token($request)),
-            Limit::perMinute(config('ingest.api.project_write_per_minute'))->by('write-project:'.($request->user()?->currentAccessToken()->project_id ?? $request->ip())),
-        ]);
     }
 
     /**

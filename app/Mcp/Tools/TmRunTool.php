@@ -29,7 +29,6 @@ abstract class TmRunTool extends TmWriteTool
     protected function write(Request $request, callable $write): array
     {
         $key = $this->key($request);
-        $this->throttle();
         $result = $write(app(RunPushService::class), $request->get('model'), $key);
 
         return $result['batch'] === null ? ['status' => 'unchanged']

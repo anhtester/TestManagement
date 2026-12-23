@@ -7,15 +7,13 @@ use App\Ingest\Payload;
 use App\Ingest\PushPayload;
 use App\Ingest\PushService;
 use App\Models\IngestBatch;
-use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Mcp\Request;
 
 /**
- * Công cụ ghi: cùng cổng với REST API (PushService), cùng giới hạn tần suất, cùng hàng chờ duyệt.
+ * Công cụ ghi: cùng cổng với REST API (PushService), cùng hàng chờ duyệt.
  *
  * @phpstan-import-type FileReport from IngestService
  */
@@ -72,22 +70,8 @@ abstract class TmWriteTool extends TmTool
     protected function pushPayload(array $payload, ?string $key): array
     {
         PushPayload::validate($payload, $key);
-        $this->throttle();
 
         return $this->result(app(PushService::class)->push($this->project(), $this->token(), $this->user(), $payload, 'mcp', $key));
-    }
-
-    /** Dùng chung bộ đếm với REST API (middleware throttle băm khoá như dưới đây) */
-    protected function throttle(): void
-    {
-        $limiter = RateLimiter::limiter('api-write');
-
-        foreach ($limiter === null ? [] : Arr::wrap($limiter(request())) as $limit) {
-            /** @var Limit $limit */
-            $key = md5('api-write'.$limit->key);
-            abort_if(RateLimiter::tooManyAttempts($key, $limit->maxAttempts), 429, __('mcp.too_many', ['seconds' => RateLimiter::availableIn($key)]));
-            RateLimiter::hit($key, $limit->decaySeconds);
-        }
     }
 
     protected function key(Request $request): ?string

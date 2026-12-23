@@ -969,7 +969,6 @@
     "search.failed": "Search failed. Try typing again.",
     "mcp.not_found": "No such item in this project.",
     "mcp.failed": "This request could not be completed.",
-    "mcp.too_many": "Too many writes. Wait :seconds seconds and try again.",
     "ingest.trash_code": "Invalid ID. Use REQ IDs, TC IDs, AMB, RISK, ticket keys, or document paths.",
     "ingest.not_found": "No such item in this project.",
     "ingest.already_in_trash": "Already in the trash.",

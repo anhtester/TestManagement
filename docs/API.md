@@ -188,7 +188,7 @@ Cùng một lô còn nhận ba danh sách sau:
 - Module chưa có được tạo tự động nếu người tạo token có quyền quản lý module.
 - Dòng có mật khẩu, token bị chặn. Trường lạ cũng bị chặn, để gõ sai tên trường là biết ngay.
 - Mục đã sửa trên web không bị ghi đè âm thầm: gửi lại đúng nội dung cũ thì giữ bản web (`unchanged`, có cảnh báo); gửi nội dung khác thì dòng bị chặn (`blocked`, lý do ở `message`). Người dùng chọn bản nào trên màn Nhập dữ liệu, hoặc Xuất Markdown bản web về repo.
-- Tối đa 500 dòng và 2 MB mỗi lô; 60 lần ghi mỗi phút cho một token. Quá thì nhận `429` kèm `Retry-After`.
+- Tối đa 500 dòng và 2 MB mỗi lô. Không giới hạn số lần gọi.
 - Nên gửi header `Idempotency-Key` riêng cho mỗi lô: mất mạng rồi gửi lại cùng khoá thì nhận lại đúng kết quả cũ. Khoá cũ với nội dung khác trả `409`.
 
 **Kết quả**
@@ -219,7 +219,6 @@ Một dòng lỗi không làm hỏng cả lô: xem `result` và `message` của 
 | `404` | Không có mục này, hoặc token thuộc dự án khác |
 | `409` | `Idempotency-Key` đã dùng cho nội dung khác |
 | `413`, `422` | Lô quá lớn, hoặc sai khung JSON |
-| `429` | Gọi quá nhanh, chờ theo `Retry-After` |
 
 ## Ticket và comment
 

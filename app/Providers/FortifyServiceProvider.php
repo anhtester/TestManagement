@@ -13,9 +13,11 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Symfony\Component\HttpFoundation\Response;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -94,24 +96,31 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configure rate limiting.
+     * Chống dò mật khẩu, mã 2 lớp: chỉ đếm lần sai, quá 5 lần trong một phút thì báo ngay dưới ô nhập, không trả 429.
+     * Ngoài các chỗ này hệ thống không giới hạn tần suất ở đâu nữa (người dùng chốt 24-12-2026, RateLimitTest canh).
      */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
+        RateLimiter::for('login', fn (Request $request) => $this->guard(
+            Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip()), Fortify::username(),
+        ));
+        RateLimiter::for('two-factor', fn (Request $request) => $this->guard(
+            (string) ($request->session()->get('login.id') ?? $request->ip()), $request->filled('recovery_code') ? 'recovery_code' : 'code',
+        ));
+        RateLimiter::for('confirm-password', fn (Request $request) => $this->guard((string) $request->user()?->getAuthIdentifier(), 'password'));
+        RateLimiter::for('password-change', fn (Request $request) => $this->guard((string) $request->user()?->getAuthIdentifier(), 'current_password'));
 
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+        // passkey là chữ ký số, không dò được; link xác minh email đã ký sẵn
+        RateLimiter::for('unlimited', fn () => Limit::none());
+    }
 
-            return Limit::perMinute(5)->by($throttleKey);
-        });
-
-        RateLimiter::for('passkeys', function (Request $request) {
-            return Limit::perMinute(10)->by(
-                ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
-            );
-        });
+    private function guard(string $key, string $field): Limit
+    {
+        return Limit::perMinute(5)->by($key)
+            ->after(fn (Response $response): bool => $response->getStatusCode() === 422
+                || (in_array('errors', (array) session('_flash.new', []), true) && session('errors')?->has($field)))
+            ->response(fn (Request $request, array $headers) => throw ValidationException::withMessages([
+                $field => __('auth.throttle', ['seconds' => $headers['Retry-After'] ?? 60]),
+            ]));
     }
 }

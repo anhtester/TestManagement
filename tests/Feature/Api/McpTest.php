@@ -4,7 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Models\ApiToken;
 use App\Models\IngestBatch;
-use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase as TestCaseModel;
@@ -215,18 +214,5 @@ class McpTest extends TestCase
         $this->assertSame('applied', $this->use('tm_trash_items', ['ids' => ['CRM_LOGIN_TC_003']], $token)['status']);
         $this->assertSoftDeleted('test_cases', ['tc_id' => 'CRM_LOGIN_TC_003']);
         $this->assertSame('unchanged', $this->use('tm_trash_items', ['ids' => ['CRM_LOGIN_TC_003']], $token)['status']);
-    }
-
-    public function test_write_limit_is_shared_with_the_rest_api()
-    {
-        config(['ingest.api.write_per_minute' => 2]);
-        $token = $this->token($this->qa);
-        $note = fn (int $n) => [['amb_id' => "AMB-LOGIN-0{$n}", 'question' => 'Hỏi?']];
-        $this->use('tm_push_notes', ['ambiguities' => $note(1)], $token);
-        $this->app['auth']->forgetGuards();
-        $this->postJson('/api/v1/projects/CRM/batches', ['ambiguities' => $note(2)], ['Authorization' => "Bearer {$token}"])->assertOk();
-        $this->assertStringContainsString('giây', $this->fails('tm_push_notes', ['ambiguities' => $note(3)], $token));
-        $this->assertSame(2, ModuleNote::count());
-        $this->use('tm_list_modules', [], $token); // đọc vẫn được
     }
 }

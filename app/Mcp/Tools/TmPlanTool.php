@@ -8,7 +8,7 @@ use App\Models\IngestBatch;
 use Illuminate\Support\Arr;
 use Laravel\Mcp\Request;
 
-/** Phần chung của công cụ ghi bộ test, mốc release: cùng giới hạn tần suất và cùng dạng kết quả với TmWriteTool. */
+/** Phần chung của công cụ ghi bộ test, mốc release: cùng dạng kết quả với TmWriteTool. */
 abstract class TmPlanTool extends TmWriteTool
 {
     protected const PERMISSIONS = ['plan.manage'];
@@ -20,7 +20,6 @@ abstract class TmPlanTool extends TmWriteTool
     protected function write(Request $request, callable $write): array
     {
         $key = $this->key($request);
-        $this->throttle();
         $fields = array_filter(Arr::except($request->all(), ['model', 'idempotency_key']), fn ($value) => $value !== null);
         $result = $write(app(PlanPushService::class), $fields, $request->get('model'), $key);
 

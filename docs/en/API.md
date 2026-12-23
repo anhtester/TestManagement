@@ -188,7 +188,7 @@ The same batch can also carry these three lists:
 - Missing modules are created automatically if the token's creator may manage modules.
 - Rows that contain a password or token are blocked. Unknown fields are blocked too, so a misspelled field name shows up at once.
 - Items edited on the web are never overwritten silently: sending the same old content keeps the web version (`unchanged`, with a warning); sending different content blocks the row (`blocked`, with the reason in `message`). People choose which version wins on the Import screen, or export the web version to Markdown back into the repo.
-- At most 500 rows and 2 MB per batch; 60 writes per minute per token. Beyond that you get `429` with `Retry-After`.
+- At most 500 rows and 2 MB per batch. There is no limit on the number of calls.
 - Send a separate `Idempotency-Key` header for each batch: if the connection drops, sending again with the same key returns the original result. An old key with different content returns `409`.
 
 **Result**
@@ -219,7 +219,6 @@ One bad row does not break the batch: check `result` and `message` on each row. 
 | `404` | No such item, or the token belongs to another project |
 | `409` | The `Idempotency-Key` was already used for different content |
 | `413`, `422` | The batch is too large, or the JSON has the wrong shape |
-| `429` | Too many calls; wait as told by `Retry-After` |
 
 ## Tickets and comments
 

@@ -15,10 +15,10 @@ use Illuminate\Support\Facades\Route;
  * Không có đường xoá, hoàn tác, duyệt lô hay quản lý token ở đây: những việc đó chỉ người làm trên web.
  */
 // URL ký có hạn thay cho token: trình duyệt và agent dùng chung (UploadController)
-Route::put('uploads/{upload}', [UploadController::class, 'append'])->middleware(['signed:relative,offset', 'throttle:uploads'])->name('uploads.append');
+Route::put('uploads/{upload}', [UploadController::class, 'append'])->middleware('signed:relative,offset')->name('uploads.append');
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::middleware(['throttle:api-read', 'token:read'])->group(function () {
+    Route::middleware('token:read')->group(function () {
         Route::get('me', [AssetController::class, 'me']);
         Route::get('projects/{project}/modules', [AssetController::class, 'modules']);
         Route::get('projects/{project}/stories', [AssetController::class, 'stories']);
@@ -44,14 +44,14 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // tm-runner: token riêng, chỉ hỏi việc và báo tiến độ (docs/RUNNER.md)
-    Route::prefix('runner')->middleware(['throttle:api-read', 'token:runner'])->group(function () {
+    Route::prefix('runner')->middleware('token:runner')->group(function () {
         Route::post('hello', [RunnerController::class, 'hello']);
         Route::post('jobs/next', [RunnerController::class, 'next']);
         Route::post('jobs/{number}/events', [RunnerController::class, 'events'])->whereNumber('number');
         Route::post('jobs/{number}/finish', [RunnerController::class, 'finish'])->whereNumber('number');
     });
 
-    Route::middleware(['throttle:api-write', 'token:write'])->group(function () {
+    Route::middleware('token:write')->group(function () {
         Route::post('projects/{project}/batches', [BatchController::class, 'store']);
         Route::post('projects/{project}/work-items', [WorkItemController::class, 'store']);
         Route::patch('projects/{project}/work-items/{key}', [WorkItemController::class, 'update']);

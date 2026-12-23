@@ -27,7 +27,6 @@ class TrashItems extends TmWriteTool
     {
         $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:'.config('ingest.api.max_rows')], 'ids.*' => ['string', 'max:255'], 'model' => ['nullable', 'string', 'max:100']]);
         $key = $this->key($request);
-        $this->throttle();
 
         return $this->result(app(PushService::class)->trash($this->project(), $this->token(), $this->user(), array_values($data['ids']), 'mcp', $data['model'] ?? null, $key));
     }

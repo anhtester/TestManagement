@@ -57,33 +57,33 @@ Route::redirect('/', '/dashboard')->name('home');
 
 // Trình cài đặt web cho cPanel (docs/INSTALL.md): chỉ mở khi .env có APP_INSTALLER=true (RedirectToInstaller)
 Route::get('install', [InstallController::class, 'show'])->name('install.show');
-Route::post('install', [InstallController::class, 'store'])->middleware('throttle:install')->name('install.store');
+Route::post('install', [InstallController::class, 'store'])->name('install.store');
 
 // Việc chạy nền khi máy chủ không có cron: trình duyệt gọi ngầm mỗi phút. Không phiên, không đăng nhập (BackgroundController)
-Route::post('background/run', BackgroundController::class)->withoutMiddleware('web')->middleware('throttle:30,1')->name('background.ping');
+Route::post('background/run', BackgroundController::class)->withoutMiddleware('web')->name('background.ping');
 
 // Nhận lời mời: Admin tạo tài khoản, người được mời tự đặt mật khẩu (không có đăng ký công khai)
-Route::middleware(['guest', 'throttle:10,1'])->group(function () {
+Route::middleware('guest')->group(function () {
     Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitation.show');
     Route::post('invitation/{token}', [InvitationController::class, 'store'])->name('invitation.store');
 });
 
 // Đăng nhập bằng Google / GitHub (Admin bật ở Quản trị → Đăng nhập Google / GitHub). Người đã đăng nhập đi cùng đường
 // này để nối thêm tài khoản (Cài đặt → Bảo mật)
-Route::middleware('throttle:20,1')->whereIn('provider', ['google', 'github'])->group(function () {
+Route::whereIn('provider', ['google', 'github'])->group(function () {
     Route::get('auth/{provider}/redirect', [SsoController::class, 'redirect'])->name('sso.redirect');
     Route::get('auth/{provider}/callback', [SsoController::class, 'callback'])->name('sso.callback');
 });
-Route::delete('settings/sso/{provider}', [SsoController::class, 'unlink'])->middleware(['auth', 'throttle:20,1'])->whereIn('provider', ['google', 'github'])->name('sso.unlink');
+Route::delete('settings/sso/{provider}', [SsoController::class, 'unlink'])->middleware('auth')->whereIn('provider', ['google', 'github'])->name('sso.unlink');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // tour hướng dẫn: đã xem / xem lại từ đầu
-    Route::post('onboarding', [OnboardingController::class, 'update'])->middleware('throttle:60,1')->name('onboarding.update');
+    Route::post('onboarding', [OnboardingController::class, 'update'])->name('onboarding.update');
 
     // Ctrl+K
-    Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');
+    Route::get('search', SearchController::class)->name('search');
 
     // Hướng dẫn REST API, MCP, Runner: đọc từ docs/*.md
     Route::get('guides/{guide}', GuideController::class)->whereIn('guide', array_keys(Guide::FILES))->name('guides.show');
@@ -101,7 +101,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
-    Route::get('projects/{project}/export.zip', [ProjectController::class, 'export'])->middleware('throttle:5,1')->name('projects.export');
+    Route::get('projects/{project}/export.zip', [ProjectController::class, 'export'])->name('projects.export');
     Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
     Route::patch('projects/{project}/review-limits', [ProjectController::class, 'reviewLimits'])->name('projects.review-limits');
 
@@ -120,31 +120,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('tickets', [TicketController::class, 'board'])->name('tickets.board');
         Route::get('tickets/backlog', [TicketController::class, 'backlog'])->name('tickets.backlog');
         Route::get('tickets/list', [TicketController::class, 'list'])->name('tickets.list');
-        Route::get('tickets/export', [TicketController::class, 'export'])->middleware('throttle:20,1')->name('tickets.export');
-        Route::get('tickets/candidates', [TicketController::class, 'candidates'])->middleware('throttle:120,1')->name('tickets.candidates');
+        Route::get('tickets/export', [TicketController::class, 'export'])->name('tickets.export');
+        Route::get('tickets/candidates', [TicketController::class, 'candidates'])->name('tickets.candidates');
 
-        Route::middleware('throttle:120,1')->group(function () {
-            Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
-            Route::post('tickets/bulk', [TicketController::class, 'bulk'])->middleware('throttle:30,1')->name('tickets.bulk');
-            Route::patch('ticket/{number}', [TicketController::class, 'update'])->where('number', ItemKey::PATTERN)->name('tickets.update');
-            Route::post('ticket/{number}/move', [TicketController::class, 'move'])->where('number', ItemKey::PATTERN)->name('tickets.move');
-            Route::delete('ticket/{number}', [TicketController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('tickets.destroy');
-            Route::post('ticket/{number}/watch', [TicketController::class, 'watch'])->where('number', ItemKey::PATTERN)->name('tickets.watch');
-            Route::post('ticket/{number}/links', [TicketController::class, 'link'])->where('number', ItemKey::PATTERN)->name('tickets.link');
-            Route::delete('ticket/{number}/links/{link}', [TicketController::class, 'unlink'])->where('number', ItemKey::PATTERN)->withoutScopedBindings()->name('tickets.unlink');
-            Route::post('ticket/{number}/reject', [TicketController::class, 'reject'])->where('number', ItemKey::PATTERN)->name('tickets.reject');
-            Route::post('ticket/{number}/confirm', [TicketController::class, 'confirm'])->where('number', ItemKey::PATTERN)->name('tickets.confirm');
-            Route::post('ticket/{number}/retests', [TicketController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('tickets.retests');
-            Route::post('ticket/{number}/test-cases', [TicketController::class, 'testCase'])->where('number', ItemKey::PATTERN)->name('tickets.test-cases');
-        });
+        Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
+        Route::post('tickets/bulk', [TicketController::class, 'bulk'])->name('tickets.bulk');
+        Route::patch('ticket/{number}', [TicketController::class, 'update'])->where('number', ItemKey::PATTERN)->name('tickets.update');
+        Route::post('ticket/{number}/move', [TicketController::class, 'move'])->where('number', ItemKey::PATTERN)->name('tickets.move');
+        Route::delete('ticket/{number}', [TicketController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('tickets.destroy');
+        Route::post('ticket/{number}/watch', [TicketController::class, 'watch'])->where('number', ItemKey::PATTERN)->name('tickets.watch');
+        Route::post('ticket/{number}/links', [TicketController::class, 'link'])->where('number', ItemKey::PATTERN)->name('tickets.link');
+        Route::delete('ticket/{number}/links/{link}', [TicketController::class, 'unlink'])->where('number', ItemKey::PATTERN)->withoutScopedBindings()->name('tickets.unlink');
+        Route::post('ticket/{number}/reject', [TicketController::class, 'reject'])->where('number', ItemKey::PATTERN)->name('tickets.reject');
+        Route::post('ticket/{number}/confirm', [TicketController::class, 'confirm'])->where('number', ItemKey::PATTERN)->name('tickets.confirm');
+        Route::post('ticket/{number}/retests', [TicketController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('tickets.retests');
+        Route::post('ticket/{number}/test-cases', [TicketController::class, 'testCase'])->where('number', ItemKey::PATTERN)->name('tickets.test-cases');
 
-        Route::middleware('throttle:30,1')->group(function () {
-            Route::post('ticket/{number}/comments', [TicketCommentController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.comments.store');
-            Route::patch('comments/{comment}', [TicketCommentController::class, 'update'])->withoutScopedBindings()->name('comments.update');
-            Route::delete('comments/{comment}', [TicketCommentController::class, 'destroy'])->withoutScopedBindings()->name('comments.destroy');
-            Route::post('ticket/{number}/attachments', [AttachmentController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.attachments.store');
-            Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->withoutScopedBindings()->name('attachments.destroy');
-        });
+        Route::post('ticket/{number}/comments', [TicketCommentController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.comments.store');
+        Route::patch('comments/{comment}', [TicketCommentController::class, 'update'])->withoutScopedBindings()->name('comments.update');
+        Route::delete('comments/{comment}', [TicketCommentController::class, 'destroy'])->withoutScopedBindings()->name('comments.destroy');
+        Route::post('ticket/{number}/attachments', [AttachmentController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.attachments.store');
+        Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->withoutScopedBindings()->name('attachments.destroy');
 
         Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->middleware('signed:relative')->withoutScopedBindings()->name('attachments.show');
         Route::get('ticket/{number}', [TicketController::class, 'show'])->where('number', ItemKey::PATTERN)->name('tickets.show');
@@ -153,25 +149,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Lần chạy test: {number} là số trong mã CRM-R12
         Route::get('runs', [RunController::class, 'index'])->name('runs.index');
         Route::get('runs/new', [RunController::class, 'create'])->name('runs.create');
-        Route::get('runs/cases', [RunController::class, 'cases'])->middleware('throttle:120,1')->name('runs.cases');
-        Route::get('run/{number}/report.md', [RunController::class, 'export'])->where('number', ItemKey::PATTERN)->middleware('throttle:20,1')->name('runs.export');
+        Route::get('runs/cases', [RunController::class, 'cases'])->name('runs.cases');
+        Route::get('run/{number}/report.md', [RunController::class, 'export'])->where('number', ItemKey::PATTERN)->name('runs.export');
         Route::get('run/{number}', [RunController::class, 'show'])->where('number', ItemKey::PATTERN)->name('runs.show');
         Route::get('runs/{number}', [RunController::class, 'show'])->where('number', ItemKey::PATTERN)->name('runs.legacy'); // địa chỉ cũ: CanonicalItemKey chuyển sang /run/…
-        Route::middleware('throttle:240,1')->group(function () {
-            Route::post('runs', [RunController::class, 'store'])->name('runs.store');
-            Route::post('run-environments', [RunEnvironmentController::class, 'store'])->name('run-environments.store');
-            Route::delete('run-environments/{environment}', [RunEnvironmentController::class, 'destroy'])->withoutScopedBindings()->name('run-environments.destroy');
-            Route::patch('run/{number}', [RunController::class, 'update'])->where('number', ItemKey::PATTERN)->name('runs.update');
-            Route::delete('run/{number}', [RunController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('runs.destroy');
-            Route::post('run/{number}/status', [RunController::class, 'status'])->where('number', ItemKey::PATTERN)->name('runs.status');
-            Route::post('run/{number}/retest', [RunController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('runs.retest');
-            Route::post('run/{number}/duplicate', [RunController::class, 'duplicate'])->where('number', ItemKey::PATTERN)->name('runs.duplicate');
-            Route::post('run/{number}/cases', [RunController::class, 'addCases'])->where('number', ItemKey::PATTERN)->name('runs.add-cases');
-            Route::post('run/{number}/assign', [RunController::class, 'assign'])->where('number', ItemKey::PATTERN)->name('runs.assign');
-            Route::patch('run/{number}/results/{result}', [RunController::class, 'record'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.record');
-            Route::delete('run/{number}/results/{result}', [RunController::class, 'removeCase'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.remove-case');
-            Route::post('run/{number}/results/{result}/evidence', [RunController::class, 'evidence'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.evidence');
-        });
+        Route::post('runs', [RunController::class, 'store'])->name('runs.store');
+        Route::post('run-environments', [RunEnvironmentController::class, 'store'])->name('run-environments.store');
+        Route::delete('run-environments/{environment}', [RunEnvironmentController::class, 'destroy'])->withoutScopedBindings()->name('run-environments.destroy');
+        Route::patch('run/{number}', [RunController::class, 'update'])->where('number', ItemKey::PATTERN)->name('runs.update');
+        Route::delete('run/{number}', [RunController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('runs.destroy');
+        Route::post('run/{number}/status', [RunController::class, 'status'])->where('number', ItemKey::PATTERN)->name('runs.status');
+        Route::post('run/{number}/retest', [RunController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('runs.retest');
+        Route::post('run/{number}/duplicate', [RunController::class, 'duplicate'])->where('number', ItemKey::PATTERN)->name('runs.duplicate');
+        Route::post('run/{number}/cases', [RunController::class, 'addCases'])->where('number', ItemKey::PATTERN)->name('runs.add-cases');
+        Route::post('run/{number}/assign', [RunController::class, 'assign'])->where('number', ItemKey::PATTERN)->name('runs.assign');
+        Route::patch('run/{number}/results/{result}', [RunController::class, 'record'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.record');
+        Route::delete('run/{number}/results/{result}', [RunController::class, 'removeCase'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.remove-case');
+        Route::post('run/{number}/results/{result}/evidence', [RunController::class, 'evidence'])->whereNumber('result')->where('number', ItemKey::PATTERN)->name('runs.evidence');
 
         // Kế hoạch: bộ test, checklist, rồi mốc release ({slug} là mã mốc, đứng sau cùng vì nhận mọi chữ)
         Route::prefix('plans')->name('plans.')->group(function () {
@@ -186,16 +180,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('checklists/new', [ChecklistController::class, 'create'])->name('checklists.create');
             Route::post('checklists', [ChecklistController::class, 'store'])->name('checklists.store');
             Route::get('checklists/{checklist}', [ChecklistController::class, 'show'])->whereNumber('checklist')->name('checklists.show');
-            Route::get('checklists/{checklist}/export.md', [ChecklistController::class, 'export'])->whereNumber('checklist')->middleware('throttle:20,1')->name('checklists.export');
+            Route::get('checklists/{checklist}/export.md', [ChecklistController::class, 'export'])->whereNumber('checklist')->name('checklists.export');
             Route::delete('checklists/{checklist}', [ChecklistController::class, 'destroy'])->whereNumber('checklist')->name('checklists.destroy');
             Route::post('checklists/{checklist}/runs', [ChecklistController::class, 'start'])->whereNumber('checklist')->name('checklists.start');
-            Route::patch('checklists/{checklist}/runs/{run}', [ChecklistController::class, 'record'])->whereNumber(['checklist', 'run'])->middleware('throttle:240,1')->name('checklists.record');
+            Route::patch('checklists/{checklist}/runs/{run}', [ChecklistController::class, 'record'])->whereNumber(['checklist', 'run'])->name('checklists.record');
             Route::post('checklists/{checklist}/runs/{run}/finish', [ChecklistController::class, 'finish'])->whereNumber(['checklist', 'run'])->name('checklists.finish');
 
             Route::get('', [MilestoneController::class, 'index'])->name('index');
             Route::get('new', [MilestoneController::class, 'create'])->name('create');
             Route::post('', [MilestoneController::class, 'store'])->name('store');
-            Route::get('{slug}/report.md', [MilestoneController::class, 'export'])->middleware('throttle:20,1')->name('export');
+            Route::get('{slug}/report.md', [MilestoneController::class, 'export'])->name('export');
             Route::get('{slug}', [MilestoneController::class, 'show'])->name('show');
             Route::get('{slug}/edit', [MilestoneController::class, 'edit'])->name('edit');
             Route::patch('{slug}', [MilestoneController::class, 'update'])->name('update');
@@ -206,7 +200,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Báo cáo: truy vết, rủi ro release, xu hướng lỗi. Go / no-go nằm ở từng mốc release
         Route::get('reports', [ReportController::class, 'traceability'])->name('reports.traceability');
-        Route::get('reports/traceability.csv', [ReportController::class, 'export'])->middleware('throttle:20,1')->name('reports.export');
+        Route::get('reports/traceability.csv', [ReportController::class, 'export'])->name('reports.export');
         Route::get('reports/risk', [ReportController::class, 'risk'])->name('reports.risk');
         Route::get('reports/trends', [ReportController::class, 'trends'])->name('reports.trends');
         Route::get('reports/select', [ReportController::class, 'select'])->name('reports.select');
@@ -218,34 +212,30 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('automation/cases', [AutomationController::class, 'cases'])->name('automation.cases');
         // tự lấy kết quả từ GitHub Actions
         Route::get('automation/github', [AutomationSourceController::class, 'show'])->name('automation.github');
-        Route::middleware('throttle:20,1')->group(function (): void {
-            Route::put('automation/github', [AutomationSourceController::class, 'update'])->name('automation.github.update');
-            Route::patch('automation/github', [AutomationSourceController::class, 'toggle'])->name('automation.github.toggle');
-            Route::post('automation/github/fetch', [AutomationSourceController::class, 'fetch'])->name('automation.github.fetch');
-            Route::delete('automation/github', [AutomationSourceController::class, 'destroy'])->name('automation.github.destroy');
-        });
+        Route::put('automation/github', [AutomationSourceController::class, 'update'])->name('automation.github.update');
+        Route::patch('automation/github', [AutomationSourceController::class, 'toggle'])->name('automation.github.toggle');
+        Route::post('automation/github/fetch', [AutomationSourceController::class, 'fetch'])->name('automation.github.fetch');
+        Route::delete('automation/github', [AutomationSourceController::class, 'destroy'])->name('automation.github.destroy');
         Route::get('automation/{number}', [AutomationController::class, 'show'])->where('number', ItemKey::PATTERN)->name('automation.show');
-        Route::post('automation', [AutomationController::class, 'store'])->middleware('throttle:30,1')->name('automation.store');
+        Route::post('automation', [AutomationController::class, 'store'])->name('automation.store');
         Route::patch('automation/{number}', [AutomationController::class, 'update'])->where('number', ItemKey::PATTERN)->name('automation.update');
         Route::delete('automation/{number}', [AutomationController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('automation.destroy');
         // report Allure: trang xem nhúng file HTML trong khung cách ly (AutomationReportController)
         Route::get('automation/{number}/report', [AutomationReportController::class, 'show'])->where('number', ItemKey::PATTERN)->name('automation.report');
         Route::get('automation/{number}/report/file', [AutomationReportController::class, 'file'])->where('number', ItemKey::PATTERN)->name('automation.report.file');
-        Route::post('automation/{number}/report', [AutomationReportController::class, 'store'])->where('number', ItemKey::PATTERN)->middleware('throttle:30,1')->name('automation.report.store');
+        Route::post('automation/{number}/report', [AutomationReportController::class, 'store'])->where('number', ItemKey::PATTERN)->name('automation.report.store');
         Route::delete('automation/{number}/report', [AutomationReportController::class, 'destroy'])->where('number', ItemKey::PATTERN)->name('automation.report.destroy');
 
         // Chat AI: ra lệnh cho Claude Code trên GitHub Actions của repo skills (docs/AI-CHAT.md). {chat} là id hội thoại
         Route::get('chat', [AiChatController::class, 'index'])->name('chat.index');
         Route::get('chat/{chat}', [AiChatController::class, 'show'])->whereNumber('chat')->name('chat.show');
-        Route::get('chat/{chat}/feed', [AiChatController::class, 'feed'])->whereNumber('chat')->middleware('throttle:120,1')->name('chat.feed');
-        Route::middleware('throttle:20,1')->group(function () {
-            Route::post('chat', [AiChatController::class, 'store'])->name('chat.store');
-            Route::post('chat/{chat}/messages', [AiChatController::class, 'message'])->whereNumber('chat')->name('chat.message');
-            Route::post('chat/{chat}/close', [AiChatController::class, 'close'])->whereNumber('chat')->name('chat.close');
-            Route::put('chat/settings', [AiChatController::class, 'settings'])->name('chat.settings');
-            Route::delete('chat/settings/{repo}', [AiChatController::class, 'disconnect'])->whereNumber('repo')->name('chat.disconnect');
-            Route::post('chat/settings/{repo}/sync', [AiChatController::class, 'syncWeb'])->whereNumber('repo')->name('chat.sync-web');
-        });
+        Route::get('chat/{chat}/feed', [AiChatController::class, 'feed'])->whereNumber('chat')->name('chat.feed');
+        Route::post('chat', [AiChatController::class, 'store'])->name('chat.store');
+        Route::post('chat/{chat}/messages', [AiChatController::class, 'message'])->whereNumber('chat')->name('chat.message');
+        Route::post('chat/{chat}/close', [AiChatController::class, 'close'])->whereNumber('chat')->name('chat.close');
+        Route::put('chat/settings', [AiChatController::class, 'settings'])->name('chat.settings');
+        Route::delete('chat/settings/{repo}', [AiChatController::class, 'disconnect'])->whereNumber('repo')->name('chat.disconnect');
+        Route::post('chat/settings/{repo}/sync', [AiChatController::class, 'syncWeb'])->whereNumber('repo')->name('chat.sync-web');
 
         // Agent: job giao từ web, runner trên máy tester, nhật ký hoạt động. {number} là số trong mã CRM-J5
         Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
@@ -254,16 +244,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('jobs/runners', [RunnerController::class, 'index'])->name('runners.index');
         Route::get('job/{number}', [JobController::class, 'show'])->where('number', ItemKey::PATTERN)->name('jobs.show');
         Route::get('jobs/{number}', [JobController::class, 'show'])->where('number', ItemKey::PATTERN)->name('jobs.legacy'); // địa chỉ cũ: CanonicalItemKey chuyển sang /job/…
-        Route::get('job/{number}/feed', [JobController::class, 'feed'])->where('number', ItemKey::PATTERN)->middleware('throttle:120,1')->name('jobs.feed');
-        Route::middleware('throttle:60,1')->group(function () {
-            Route::post('jobs', [JobController::class, 'store'])->name('jobs.store');
-            Route::post('job/{number}/cancel', [JobController::class, 'cancel'])->where('number', ItemKey::PATTERN)->name('jobs.cancel');
-            Route::post('job/{number}/again', [JobController::class, 'again'])->where('number', ItemKey::PATTERN)->name('jobs.again');
-            Route::post('jobs/runners', [RunnerController::class, 'store'])->name('runners.store');
-            Route::patch('jobs/runners/{runner}', [RunnerController::class, 'update'])->withoutScopedBindings()->name('runners.update');
-            Route::post('jobs/runners/{runner}/token', [RunnerController::class, 'token'])->withoutScopedBindings()->name('runners.token');
-            Route::delete('jobs/runners/{runner}', [RunnerController::class, 'destroy'])->withoutScopedBindings()->name('runners.destroy');
-        });
+        Route::get('job/{number}/feed', [JobController::class, 'feed'])->where('number', ItemKey::PATTERN)->name('jobs.feed');
+        Route::post('jobs', [JobController::class, 'store'])->name('jobs.store');
+        Route::post('job/{number}/cancel', [JobController::class, 'cancel'])->where('number', ItemKey::PATTERN)->name('jobs.cancel');
+        Route::post('job/{number}/again', [JobController::class, 'again'])->where('number', ItemKey::PATTERN)->name('jobs.again');
+        Route::post('jobs/runners', [RunnerController::class, 'store'])->name('runners.store');
+        Route::patch('jobs/runners/{runner}', [RunnerController::class, 'update'])->withoutScopedBindings()->name('runners.update');
+        Route::post('jobs/runners/{runner}/token', [RunnerController::class, 'token'])->withoutScopedBindings()->name('runners.token');
+        Route::delete('jobs/runners/{runner}', [RunnerController::class, 'destroy'])->withoutScopedBindings()->name('runners.destroy');
 
         Route::post('labels', [LabelController::class, 'store'])->name('labels.store');
         Route::patch('labels/{label}', [LabelController::class, 'update'])->withoutScopedBindings()->name('labels.update');
@@ -276,12 +264,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Xem requirement, test case; ?open=<mã> mở chi tiết bên phải
     Route::get('projects/{project}/requirements', [RequirementController::class, 'index'])->name('projects.requirements.index');
-    Route::get('projects/{project}/requirements/export', [RequirementController::class, 'export'])->middleware('throttle:20,1')->name('projects.requirements.export');
-    Route::get('projects/{project}/test-cases/export', [TestCaseController::class, 'export'])->middleware('throttle:20,1')->name('projects.test-cases.export');
+    Route::get('projects/{project}/requirements/export', [RequirementController::class, 'export'])->name('projects.requirements.export');
+    Route::get('projects/{project}/test-cases/export', [TestCaseController::class, 'export'])->name('projects.test-cases.export');
     Route::get('projects/{project}/requirements/ambiguities', [NoteController::class, 'ambiguities'])->name('projects.ambiguities.index');
     Route::patch('projects/{project}/requirements/ambiguities/{code}/assignee', [NoteController::class, 'assign'])->name('projects.ambiguities.assign');
-    Route::get('projects/{project}/requirements/ambiguities/export', [NoteController::class, 'export'])->defaults('kind', 'ambiguity')->middleware('throttle:20,1')->name('projects.ambiguities.export');
-    Route::get('projects/{project}/requirements/risks/export', [NoteController::class, 'export'])->defaults('kind', 'risk')->middleware('throttle:20,1')->name('projects.risks.export');
+    Route::get('projects/{project}/requirements/ambiguities/export', [NoteController::class, 'export'])->defaults('kind', 'ambiguity')->name('projects.ambiguities.export');
+    Route::get('projects/{project}/requirements/risks/export', [NoteController::class, 'export'])->defaults('kind', 'risk')->name('projects.risks.export');
     Route::get('projects/{project}/requirements/risks', [NoteController::class, 'risks'])->name('projects.risks.index');
     Route::prefix('projects/{project}/requirements/documents')->name('projects.documents.')->group(function () {
         Route::get('', [DocumentController::class, 'index'])->name('index');
@@ -295,7 +283,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('', [ChangeRequestController::class, 'index'])->name('index');
         Route::get('new', [ChangeRequestController::class, 'create'])->name('create');
         Route::post('', [ChangeRequestController::class, 'store'])->name('store');
-        Route::post('preview', [ChangeRequestController::class, 'preview'])->middleware('throttle:120,1')->name('preview');
+        Route::post('preview', [ChangeRequestController::class, 'preview'])->name('preview');
         Route::get('{change}', [ChangeRequestController::class, 'show'])->whereNumber('change')->name('show');
         Route::get('{change}/edit', [ChangeRequestController::class, 'edit'])->whereNumber('change')->name('edit');
         Route::patch('{change}', [ChangeRequestController::class, 'update'])->whereNumber('change')->name('update');
@@ -304,34 +292,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('projects/{project}/test-cases', [TestCaseController::class, 'index'])->name('projects.test-cases.index');
     Route::patch('projects/{project}/requirements/{reqId}/story', [RequirementController::class, 'story'])->name('projects.requirements.story');
-    Route::post('projects/{project}/requirements/bulk', [RequirementController::class, 'bulk'])->middleware('throttle:30,1')->name('projects.requirements.bulk');
+    Route::post('projects/{project}/requirements/bulk', [RequirementController::class, 'bulk'])->name('projects.requirements.bulk');
     Route::post('projects/{project}/assets/{kind}', [RequirementEditController::class, 'store'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.store');
     Route::patch('projects/{project}/assets/{kind}/{key}', [RequirementEditController::class, 'update'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.update');
     Route::delete('projects/{project}/assets/{kind}/{key}', [RequirementEditController::class, 'destroy'])->whereIn('kind', ['requirement', 'ambiguity', 'risk'])->name('projects.assets.destroy');
     Route::patch('projects/{project}/test-cases/{tcId}/review', [TestCaseController::class, 'review'])->name('projects.test-cases.review');
     Route::post('projects/{project}/test-cases', [TestCaseController::class, 'store'])->name('projects.test-cases.store');
-    Route::post('projects/{project}/test-cases/bulk', [TestCaseController::class, 'bulk'])->middleware('throttle:30,1')->name('projects.test-cases.bulk');
+    Route::post('projects/{project}/test-cases/bulk', [TestCaseController::class, 'bulk'])->name('projects.test-cases.bulk');
     Route::patch('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'update'])->name('projects.test-cases.update');
     Route::patch('projects/{project}/test-cases/{tcId}/deprecate', [TestCaseController::class, 'deprecate'])->name('projects.test-cases.deprecate');
     Route::delete('projects/{project}/test-cases/{tcId}', [TestCaseController::class, 'destroy'])->name('projects.test-cases.destroy');
     Route::get('projects/{project}/versions/{type}/{id}', [VersionController::class, 'index'])->whereIn('type', ['requirement', 'test_case', 'module_note', 'project_document'])->whereNumber('id')->name('projects.versions');
 
     Route::get('projects/{project}/audit', [AuditLogController::class, 'project'])->name('projects.audit');
-    Route::get('projects/{project}/audit/export', [AuditLogController::class, 'exportProject'])->middleware('throttle:10,1')->name('projects.audit.export');
+    Route::get('projects/{project}/audit/export', [AuditLogController::class, 'exportProject'])->name('projects.audit.export');
     Route::get('projects/{project}/history/{type}/{id}', [AuditLogController::class, 'history'])->whereNumber('id')->name('projects.history');
 
     // Nhập Markdown của repo skills; mỗi file là một lô, hoàn tác được
     Route::get('projects/{project}/imports', [ImportController::class, 'index'])->name('projects.imports.index');
     Route::get('projects/{project}/imports/new', [ImportController::class, 'create'])->name('projects.imports.create');
     Route::get('projects/{project}/imports/templates/{kind}', [ImportController::class, 'template'])->whereIn('kind', ['requirements', 'test_cases'])->name('projects.imports.template');
-    Route::post('projects/{project}/imports/preview', [ImportController::class, 'preview'])->middleware('throttle:60,1')->name('projects.imports.preview');
-    Route::post('projects/{project}/imports', [ImportController::class, 'store'])->middleware('throttle:30,1')->name('projects.imports.store');
+    Route::post('projects/{project}/imports/preview', [ImportController::class, 'preview'])->name('projects.imports.preview');
+    Route::post('projects/{project}/imports', [ImportController::class, 'store'])->name('projects.imports.store');
     Route::get('projects/{project}/imports/{batch:code}', [ImportController::class, 'show'])->withoutScopedBindings()->name('projects.imports.show');
     Route::post('projects/{project}/imports/{batch:code}/revert', [ImportController::class, 'revert'])->withoutScopedBindings()->name('projects.imports.revert');
 
     // Token API / MCP; duyệt, từ chối lô đang chờ
     Route::get('projects/{project}/tokens', [TokenController::class, 'index'])->name('projects.tokens.index');
-    Route::post('projects/{project}/tokens', [TokenController::class, 'store'])->middleware('throttle:20,1')->name('projects.tokens.store');
+    Route::post('projects/{project}/tokens', [TokenController::class, 'store'])->name('projects.tokens.store');
     Route::patch('projects/{project}/tokens/{token}/trust', [TokenController::class, 'trust'])->withoutScopedBindings()->name('projects.tokens.trust');
     Route::post('projects/{project}/tokens/{token}/revoke', [TokenController::class, 'revoke'])->withoutScopedBindings()->name('projects.tokens.revoke');
     Route::post('projects/{project}/imports/{batch:code}/approve', [ImportController::class, 'approve'])->withoutScopedBindings()->name('projects.imports.approve');
@@ -354,27 +342,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('roles/{role}', [RoleController::class, 'rename'])->name('roles.rename');
         Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
         Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
-        Route::post('backups', [BackupController::class, 'store'])->middleware('throttle:6,1')->name('backups.store');
+        Route::post('backups', [BackupController::class, 'store'])->name('backups.store');
         Route::get('backups/{name}', [BackupController::class, 'download'])->name('backups.download');
         Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
         Route::get('cleanup', [CleanupController::class, 'index'])->name('cleanup.index');
-        Route::delete('cleanup', [CleanupController::class, 'destroy'])->middleware('throttle:20,1')->name('cleanup.destroy');
-        Route::put('cleanup/settings', [CleanupController::class, 'settings'])->middleware('throttle:20,1')->name('cleanup.settings');
-        Route::post('demo', [DataController::class, 'demo'])->middleware('throttle:6,1')->name('demo.store');
-        Route::delete('demo', [DataController::class, 'removeDemo'])->middleware('throttle:6,1')->name('demo.destroy');
-        Route::delete('data', [DataController::class, 'wipe'])->middleware('throttle:6,1')->name('data.wipe');
+        Route::delete('cleanup', [CleanupController::class, 'destroy'])->name('cleanup.destroy');
+        Route::put('cleanup/settings', [CleanupController::class, 'settings'])->name('cleanup.settings');
+        Route::post('demo', [DataController::class, 'demo'])->name('demo.store');
+        Route::delete('demo', [DataController::class, 'removeDemo'])->name('demo.destroy');
+        Route::delete('data', [DataController::class, 'wipe'])->name('data.wipe');
         Route::get('background', [AdminBackgroundController::class, 'index'])->name('background.index');
-        Route::post('background', [AdminBackgroundController::class, 'run'])->middleware('throttle:20,1')->name('background.run');
+        Route::post('background', [AdminBackgroundController::class, 'run'])->name('background.run');
         Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
-        Route::put('sso', [SsoSettingsController::class, 'update'])->middleware('throttle:20,1')->name('sso.update');
+        Route::put('sso', [SsoSettingsController::class, 'update'])->name('sso.update');
         Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', ['google', 'github'])->name('sso.forget');
         Route::get('notifications', [NotificationChannelController::class, 'index'])->name('notifications.index');
-        Route::put('notifications', [NotificationChannelController::class, 'update'])->middleware('throttle:20,1')->name('notifications.update');
+        Route::put('notifications', [NotificationChannelController::class, 'update'])->name('notifications.update');
         Route::delete('notifications/telegram', [NotificationChannelController::class, 'removeTelegram'])->name('notifications.telegram.remove');
         Route::delete('notifications/mail', [NotificationChannelController::class, 'removeMail'])->name('notifications.mail.remove');
-        Route::post('notifications/test-email', [NotificationChannelController::class, 'testEmail'])->middleware('throttle:6,1,mail-test')->name('notifications.test-email');
+        Route::post('notifications/test-email', [NotificationChannelController::class, 'testEmail'])->name('notifications.test-email');
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
-        Route::get('audit/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit.export');
+        Route::get('audit/export', [AuditLogController::class, 'export'])->name('audit.export');
     });
 });
 

@@ -969,7 +969,6 @@
     "search.failed": "Không tìm được lúc này. Thử gõ lại.",
     "mcp.not_found": "Không tìm thấy mục này trong dự án.",
     "mcp.failed": "Không thực hiện được yêu cầu này.",
-    "mcp.too_many": "Ghi quá nhanh. Chờ :seconds giây rồi thử lại.",
     "ingest.trash_code": "Mã không hợp lệ. Nhận REQ ID, TC ID, mã AMB, RISK, mã ticket và đường dẫn tài liệu.",
     "ingest.not_found": "Không có mục này trong dự án.",
     "ingest.already_in_trash": "Đang ở thùng rác rồi.",

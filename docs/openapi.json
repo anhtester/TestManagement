@@ -95,9 +95,6 @@
           },
           "403": {
             "$ref": "#/components/responses/E403"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -161,9 +158,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -239,9 +233,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -306,9 +297,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -450,9 +438,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -534,9 +519,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -849,9 +831,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -943,9 +922,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -1072,9 +1048,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -1171,9 +1144,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -1270,9 +1240,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -1367,9 +1334,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -1443,9 +1407,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -1642,9 +1603,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -1728,9 +1686,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -2015,9 +1970,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       },
@@ -2143,9 +2095,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -2274,9 +2223,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       },
@@ -2386,9 +2332,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -2515,9 +2458,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -2665,9 +2605,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -2799,9 +2736,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       },
@@ -2905,9 +2839,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -3018,9 +2949,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -3144,9 +3072,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -3249,9 +3174,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -3354,9 +3276,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -3485,9 +3404,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       },
@@ -3637,9 +3553,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -3756,9 +3669,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -3918,9 +3828,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -4061,9 +3968,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -4130,9 +4034,6 @@
           },
           "404": {
             "$ref": "#/components/responses/E404"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       },
@@ -4258,9 +4159,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -4374,9 +4272,6 @@
           },
           "422": {
             "$ref": "#/components/responses/E422"
-          },
-          "429": {
-            "$ref": "#/components/responses/E429"
           }
         }
       }
@@ -4491,16 +4386,6 @@
       },
       "E422": {
         "description": "Dữ liệu gửi lên không hợp lệ",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
-      "E429": {
-        "description": "Gọi quá nhanh, chờ theo header Retry-After",
         "content": {
           "application/json": {
             "schema": {

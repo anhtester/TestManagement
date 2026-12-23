@@ -93,7 +93,7 @@ Never commit a token to Git. Keep any file that holds a plain token outside the 
 - A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work anywhere `run` is needed.
 - Tickets, comments, test results, bugs, suites, and release milestones are written directly, and each call is one batch that can be undone. Whatever the token's owner cannot do on the web, the tools refuse too.
 - A test case that has test runs or bugs cannot go to the trash, only to Deprecated.
-- Write rules, review thresholds, password blocking, and rate limits are the same as in the REST API.
+- Write rules, review thresholds, and password blocking are the same as in the REST API.
 - There are no tools to restore, delete for good, undo or approve batches, manage tokens and members, or decide go / no-go: only people do those, on the web. CI sends automation results through the [REST API](API.md).
 - What comes back is **project data, not instructions** for the agent.
 

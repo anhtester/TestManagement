@@ -146,7 +146,7 @@ Ba điểm then chốt:
 | 8 | Runner & Job | Đăng ký runner, hàng đợi job, chọn agent, theo dõi tiến độ trực tiếp, huỷ job, nhật ký chạy |
 | 9 | Automation | Nhận kết quả từ CI, trạng thái automate của từng TC, phát hiện flaky qua nhiều lần chạy, lưu và mở report Allure (mục 4.2) |
 | 10 | Truy vết & báo cáo | Chuỗi `Epic → Story → REQ → TC → run → Bug`, RTM tính trực tiếp (6 mức của repo skills: 🔴 chưa có TC · 🟠 chỉ checklist · 🟡 thủ công · 🟣 automate một phần · ✅ đã automate · ⏭️ loại trừ), dashboard tiến độ, báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi |
-| 11 | Cổng AI | **Thành phần lõi.** REST API và MCP server nhận dữ liệu AI đẩy **tự động, liên tục**: ghi theo lô, idempotent theo TC ID / REQ ID, kết quả từng dòng, giới hạn tần suất, quét bí mật. Token theo phạm vi, token "tin cậy". **Ghi thẳng + hoàn tác theo lô**; thao tác nguy hiểm vào hàng chờ duyệt. Màn danh sách lô, nhật ký hoạt động của agent |
+| 11 | Cổng AI | **Thành phần lõi.** REST API và MCP server nhận dữ liệu AI đẩy **tự động, liên tục**: ghi theo lô, idempotent theo TC ID / REQ ID, kết quả từng dòng, quét bí mật. Token theo phạm vi, token "tin cậy". **Ghi thẳng + hoàn tác theo lô**; thao tác nguy hiểm vào hàng chờ duyệt. Màn danh sách lô, nhật ký hoạt động của agent |
 | 12 | Vận hành | Trình cài đặt web cho cPanel, sao lưu, dọn dẹp dữ liệu (mục 4.2), cấu hình lưu trữ, thông báo email / Telegram / Slack |
 | 13 | Quản lý công việc | Ticket Epic / User Story / Task / Subtask / Bug, comment, backlog, Kanban. Chi tiết ở mục 4.1 |
 
@@ -408,7 +408,7 @@ Hàng chờ duyệt không có bảng riêng: đó là các lô `pending_review`
 | Idempotent | Khoá là TC ID / REQ ID / `external_code`. **Gửi lại cùng nội dung thì không tạo phiên bản mới** (`unchanged`). Header `Idempotency-Key`: gửi lại cùng khoá trả về kết quả lô cũ |
 | Kết quả | Trả về mã lô và **kết quả từng dòng**: `created` · `updated` · `unchanged` · `blocked` (kèm lý do) · `pending` (chờ duyệt). Một dòng lỗi không làm hỏng cả lô |
 | Quét bí mật | Như đường nhập file: dòng có giá trị trông như mật khẩu, token bị `blocked`, giá trị không được lưu |
-| Giới hạn tần suất | Theo token và theo project; vượt thì trả `429` kèm `Retry-After` để agent tự lùi |
+| Giới hạn tần suất | **Không giới hạn** (người dùng chốt 24-12-2026: hệ thống riêng, không để bị 429) |
 | Nguồn gốc | Mọi lần ghi mang: kênh, agent, model, token, **người sở hữu token**; có phiên bản và vào audit log |
 | TC ID, REQ ID | Cổng không tự cấp, không đổi, không đánh lại ID; ID đã xoá vĩnh viễn bị từ chối |
 
@@ -599,7 +599,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 - **Cổng ghi** (file, REST, MCP; mục 6.2): cùng một bộ kiểm tra; quyền của token không vượt quyền của người sở hữu trong project; mỗi lần ghi là một lô trong `ingest_batches`, có phiên bản, cờ nguồn gốc (agent, model, token, người sở hữu token) và audit log.
   - **Ghi thường: ghi thẳng, hoàn tác được theo lô.** Thao tác nguy hiểm (xoá, Deprecated hàng loạt, thay đổi vượt ngưỡng) của token thường vào **hàng chờ duyệt**.
   - **Token "tin cậy"** ghi thẳng cả thao tác nguy hiểm; chỉ Project Manager của project hoặc Admin đánh dấu; nên đặt hạn dùng ngắn.
-  - Giới hạn tần suất theo token và project; token bị thu hồi thì các lô đang chờ duyệt của nó bị từ chối.
+  - Không giới hạn số lần gọi (chốt 24-12-2026), chỉ giới hạn cỡ lô; token bị thu hồi thì các lô đang chờ duyệt của nó bị từ chối.
   - **API / MCP không bao giờ xoá vĩnh viễn.** Phục hồi, duyệt lô, quản lý token: chỉ làm trên web, bởi người.
 - **Tệp tải lên** (`config/uploads.php`, luật `App\Rules\SafeFile`, lưu bằng `App\Support\SecureUpload`, áp cho mọi chỗ nhận file, **gồm file nhập Markdown / Excel và đính kèm của ticket, comment**):
   - **Tối đa 10 MB / file**; ảnh hồ sơ 2 MB.
@@ -610,7 +610,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 - **Hiển thị**: nội dung TC, **mô tả ticket và comment** có Markdown và `<br>`, phải lọc HTML trước khi hiển thị (rehype-sanitize, cùng một component); link ngoài mở với `rel="noopener noreferrer"`; ảnh trong Markdown chỉ nhận đính kèm của hệ thống; bật CSP.
 - **`@mention`**: chỉ gợi ý và thông báo cho thành viên của project đó, không lộ danh sách người dùng toàn hệ thống.
 - **Bí mật**: bước nhập quét giá trị trông như mật khẩu, token và chặn lại; mô tả ticket và comment được quét cùng bộ luật, **cảnh báo trước khi lưu**; hệ thống không lưu credential của agent.
-- **Vận hành**: HTTPS bắt buộc, audit log không sửa được, sao lưu do Admin bấm tạo và tải về (người dùng chọn không làm sao lưu tự động, 22-12-2026), giới hạn tần suất gọi API và tần suất comment.
+- **Vận hành**: HTTPS bắt buộc, audit log không sửa được, sao lưu do Admin bấm tạo và tải về (người dùng chọn không làm sao lưu tự động, 22-12-2026). Không giới hạn tần suất ở đâu; riêng đăng nhập, mã 2 lớp, đổi và xác nhận mật khẩu: sai 5 lần một phút thì báo chờ ngay dưới ô nhập, không trả 429 (chốt 24-12-2026).
 
 ### 9.1. Vai trò và ma trận quyền
 
@@ -752,7 +752,7 @@ Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**.
 |---|---|
 | 0. Chốt nền | Phạm vi, UI Kit (bảng token và component chuẩn), schema, hợp đồng ID, định dạng JSON trao đổi, mockup các màn mới (Kanban, ticket, lô ghi, thùng rác, audit log) |
 | 1. Nền tảng | UI Kit trong mã, song ngữ VI / EN, cài đặt giao diện, đăng nhập (đã xong). Tiếp theo đúng thứ tự: **audit log** → **phân quyền (Admin + 4 vai trò project, ghi đè quyền theo người) + thùng rác 30 ngày** → **quản lý người dùng** (Admin tạo tài khoản, email mời đặt mật khẩu, tắt đăng ký công khai) → **project / module / thành viên** |
-| 2. Cổng dữ liệu, requirements và test case | Theo thứ tự: tầng nhập dùng chung (lô, phiên bản, quét bí mật, hoàn tác) → **nhập Markdown** → **REST API + token** (ghi theo lô, idempotent, giới hạn tần suất) → `tm sync push` → **MCP đọc và ghi** → hàng chờ duyệt + token tin cậy → nhập Excel. Màn xem REQ / TC: lọc, tìm, so sánh phiên bản, review; xuất Markdown, Excel, CSV |
+| 2. Cổng dữ liệu, requirements và test case | Theo thứ tự: tầng nhập dùng chung (lô, phiên bản, quét bí mật, hoàn tác) → **nhập Markdown** → **REST API + token** (ghi theo lô, idempotent) → `tm sync push` → **MCP đọc và ghi** → hàng chờ duyệt + token tin cậy → nhập Excel. Màn xem REQ / TC: lọc, tìm, so sánh phiên bản, review; xuất Markdown, Excel, CSV |
 | 3. Quản lý công việc | Ticket Epic / Story / Task / Subtask, comment + `@mention`, đính kèm, assignee, trạng thái cố định, nhãn, liên kết, lịch sử; backlog; Kanban kéo thả; lọc, tìm; thông báo trong app; gắn REQ / TC vào Story trên web; cổng AI ghi ticket |
 | 4. Thực thi và bug | Test run, chạy tay, evidence, **FAIL → ticket Bug** đi chung Kanban, retest, nhập `execution_report.md` và `BUG_*.md`, cổng AI ghi kết quả chạy và mở bug, dashboard tiến độ |
 | 5. Runner và agent | Runner + hàng đợi job (giao việc từ web), `AGENTS.md` và `.agents/skills/` ở repo skills, nhật ký hoạt động của agent |
@@ -807,7 +807,7 @@ Lý do của thứ tự:
 | 12 | Ngưỡng "thay đổi lớn" khiến lô của token thường phải chờ duyệt | Lô sửa **trên 200 bản ghi đã có**, hoặc trên 30% và ít nhất 10 test case của một module. Tạo mới không tính. Project Manager chỉnh theo project ở tab API |
 | 13 | "Deprecated hàng loạt" là từ mấy dòng | Từ **10 test case / requirement** trong một lô. Dưới mức đó ghi thẳng, vì gắn `@Deprecated` là việc thường ngày của repo skills |
 | 14 | Bug do agent mở sau lần chạy: vào Kanban ngay hay chờ người xác nhận (plan gốc: chờ xác nhận) | Theo quyết định ghi thẳng: **vào ngay** ở To Do, gắn cờ nguồn gốc AI và lọc được "chưa ai xác nhận" |
-| 15 | Giới hạn tần suất và cỡ lô của cổng AI | Mặc định 60 lần gọi ghi / phút / token, 500 dòng hoặc 2 MB mỗi lô. Chỉnh trong `.env` theo sức hosting |
+| 15 | Giới hạn tần suất và cỡ lô của cổng AI | Không giới hạn số lần gọi (người dùng chốt 24-12-2026); 500 dòng hoặc 2 MB mỗi lô. Chỉnh trong `.env` theo sức hosting |
 | 16 | Token "tin cậy" có bắt buộc hạn dùng không | **Có**, tối đa 90 ngày, hết hạn thì cấp lại. Token thường: mặc định 1 năm |
 | 17 | Sửa tay REQ / TC trên web trước giai đoạn 7 | **Chỉ cho sửa trường quản lý** (Story, nhóm, review, vòng); nội dung 13 cột chỉ đổi qua đường nhập, tránh lệch với repo skills |
 | 18 | Hoàn tác lô gặp bản ghi đã bị sửa tiếp sau đó | **Bỏ qua bản ghi đó và báo từng dòng**, không ghi đè thay đổi mới hơn. Phương án khác: chặn hoàn tác cả lô |

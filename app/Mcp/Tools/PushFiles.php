@@ -45,7 +45,6 @@ class PushFiles extends TmWriteTool
             'dry_run' => ['nullable', 'boolean'], 'model' => ['nullable', 'string', 'max:100'],
         ]);
         $dryRun = (bool) ($data['dry_run'] ?? false);
-        $this->throttle(); // như REST: xem trước cũng tính vào giới hạn ghi
         set_time_limit(300);
         $results = app(PushService::class)->files($this->project(), $this->token(), $this->user(), array_values($data['files']), $dryRun, null, $data['model'] ?? null, 'mcp');
 
