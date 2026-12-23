@@ -2,11 +2,12 @@
 
 /** Giới hạn của cổng nhập (docs/PLAN.md mục 2.2, 6.2, 11.1). */
 return [
-    'max_files' => 200,
+    'max_files' => (int) env('INGEST_MAX_FILES', 1000),
 
-    // một file Markdown, và tổng một lần gửi: phải nhỏ hơn post_max_size của hosting (public/.user.ini)
+    // một file Markdown, và tổng một lần gửi. Máy chủ cho ít bộ nhớ hay post_max_size thấp thì tổng tự hạ xuống
+    // (ImportFiles::maxTotalKb), không phải sửa ở đây
     'max_file_kb' => 10 * 1024,
-    'max_total_kb' => 20 * 1024,
+    'max_total_kb' => (int) env('INGEST_MAX_TOTAL_KB', 50 * 1024),
 
     // một file vào kho Tài liệu: mỗi phiên bản giữ cả nội dung
     'max_document_kb' => 1024,

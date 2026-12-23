@@ -182,14 +182,17 @@ export default function ImportCreate({
         const useful = read.filter(hasData);
         const empty = read.filter((f) => !hasData(f)).map((f) => f.path);
         setSkipped(empty.length > 0 ? { [t('ingest.no_table')]: empty } : {});
-        const size = useful.reduce((n, f) => n + f.content.length, 0);
+        // đếm byte như server: chữ có dấu chiếm 2–3 byte
+        const size = new Blob(useful.map((f) => f.content)).size;
 
         if (useful.length === 0 || useful.length > limits.files) {
             setBusy(null);
             setError(
                 useful.length === 0
                     ? t('imports.nothing')
-                    : t('imports.too_many', { max: limits.files }),
+                    : t('imports.too_many', {
+                          max: formatNumber(limits.files, locale),
+                      }),
             );
         } else if (size > limits.totalKb * 1024) {
             setBusy(null);
@@ -300,6 +303,12 @@ export default function ImportCreate({
                             </label>
                         ))}
                     </div>
+                    <p className="muted" data-test="import-limits">
+                        {t('imports.limits', {
+                            files: formatNumber(limits.files, locale),
+                            mb: formatNumber(limits.totalKb / 1024, locale),
+                        })}
+                    </p>
                     <div className="grid gap-3">
                         <span className="muted">
                             {t('imports.template_help')}

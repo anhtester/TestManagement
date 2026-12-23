@@ -10,6 +10,7 @@ Gói zip đã có sẵn `vendor/` và giao diện đã build: server chỉ cần
 | Extension PHP | `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `gd`, `dom`, `simplexml`, `ctype`, `tokenizer`; PHP phải băm được mật khẩu bằng Argon2id |
 | MySQL | 8 hoặc MariaDB 10.6+, một database **trống** và một user có `ALL PRIVILEGES` trên database đó |
 | Tải lên | `upload_max_filesize` nên từ 10M để đính kèm evidence |
+| Bộ nhớ PHP | `memory_limit` nên từ 512M: mỗi lần nhập được khoảng 34 MB. Thấp hơn vẫn chạy, mức nhập mỗi lần tự hạ xuống (128M được 8 MB); từ 768M thì được đủ 50 MB |
 
 Trình cài đặt tự kiểm tra các mục trên và báo mục nào thiếu.
 

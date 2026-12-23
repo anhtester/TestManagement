@@ -66,7 +66,7 @@ Danh sách có `page`, `per_page` (tối đa 200); số trang nằm ở `meta`. 
 - Gửi file index (`*_SUMMARY.md`) cùng lần gọi với các file của module để requirement gắn đúng User Story.
 - Nhận requirement, impact report, test case, checklist, `execution_report.md`, `BUG_*.md`. File Markdown khác (test plan, hướng dẫn sử dụng, báo cáo phân tích…) vào **kho Tài liệu** nguyên văn, tối đa 1 MB mỗi file; `README.md` thì bỏ qua. Gửi test case trước các file trỏ tới TC ID (`tm sync push` tự xếp thứ tự).
 - Dòng có chuỗi trông như mật khẩu bị chặn, trừ khi mục đó đã có y nguyên trong hệ thống (người đã xác nhận khi nhập trên web).
-- Tối đa 200 file, 20 MB mỗi lần gọi.
+- Tối đa 1.000 file, 50 MB mỗi lần gọi. Máy chủ có `memory_limit` hay `post_max_size` thấp thì mức MB thấp hơn, câu báo lỗi ghi rõ mức đang áp dụng.
 - Đổi định dạng tài liệu không làm hỏng việc đồng bộ: tên cột đồng nghĩa vẫn nhận, cột phụ thiếu thì giữ giá trị cũ, cột chưa biết thì giữ lại ở `extra`, giá trị chưa biết thì bỏ qua ô đó. Mỗi trường hợp có một câu trong `warnings`, không chặn gì. Danh sách cột và tên đồng nghĩa ở `config/formats.php`.
 - Trạng thái từng file: `ready` (xem trước) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
 

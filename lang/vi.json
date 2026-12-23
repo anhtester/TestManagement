@@ -537,6 +537,7 @@
     "imports.read_failed": "Không đọc được. Thử lại.",
     "imports.no_markdown": "Không có file `.md` hoặc `.xlsx` nào.",
     "imports.nothing": "Không tìm thấy requirement hay test case nào cho dự án này.",
+    "imports.limits": "Mỗi lần nhập tối đa :files file có dữ liệu, tổng :mb MB.",
     "imports.too_many": "Nhiều hơn :max file có dữ liệu. Chia thành nhiều lần nhập.",
     "imports.preview": "Xem trước",
     "imports.preview_help": "Kiểm tra rồi bấm Nhập. Mục trùng mã được cập nhật và giữ lịch sử, không tạo bản trùng.",

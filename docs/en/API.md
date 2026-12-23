@@ -66,7 +66,7 @@ Lists take `page` and `per_page` (200 at most); page numbers are in `meta`. At m
 - Send the index file (`*_SUMMARY.md`) in the same call as the module's files so that requirements are linked to the right user story.
 - Accepts requirements, impact reports, test cases, checklists, `execution_report.md` and `BUG_*.md`. Any other Markdown file (test plan, user guide, analysis report…) goes to **Documents** as it is, 1 MB per file at most; `README.md` is skipped. Send test cases before the files that point to TC IDs (`tm sync push` orders them for you).
 - Rows with something that looks like a password are blocked, unless the item is already in the system unchanged (a person confirmed it when importing on the web).
-- At most 200 files and 20 MB per call.
+- At most 1,000 files and 50 MB per call. A server with a low `memory_limit` or `post_max_size` allows fewer MB; the error message states the limit in force.
 - Changing the document format does not break syncing: known synonyms of a column name are accepted, a missing secondary column keeps the old value, an unknown column is kept in `extra`, and an unknown value skips that cell. Each case adds a sentence to `warnings` and blocks nothing. Columns and synonyms are listed in `config/formats.php`.
 - Status of each file: `ready` (preview) · `applied` · `unchanged` · `pending_review` · `blocked` · `ignored` · `denied`.
 

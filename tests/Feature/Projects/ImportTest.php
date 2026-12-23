@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Ingest\ImportFiles;
 use App\Models\IngestBatch;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -281,6 +282,43 @@ class ImportTest extends TestCase
 
         $this->import($pm, ['requirements_login_web.md' => $this->requirements()]);
         $this->assertCount(2, TestCaseModel::query()->sole()->requirements);
+    }
+
+    public function test_a_whole_project_with_hundreds_of_files_goes_in_one_import()
+    {
+        [, $pm] = $this->setUpProject();
+        $files = [];
+
+        foreach (range(1, 300) as $i) {
+            $id = 'CRM_LOGIN_TC_'.str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            $files["docs/testcases/login/web/test_cases_login_{$i}_web.md"] = $this->tcFile([$this->tc($id)]);
+        }
+
+        $this->import($pm, $files);
+        $this->assertSame(300, TestCaseModel::query()->count());
+
+        config(['ingest.max_files' => 299]);
+        $this->actingAs($pm)->postJson('/projects/CRM/imports/preview', $this->payload($files))->assertJsonValidationErrorFor('files');
+    }
+
+    public function test_the_total_size_follows_what_the_server_can_take()
+    {
+        $mb = fn (string $post, string $memory) => ImportFiles::capTotalKb(50 * 1024, ini_parse_quantity($post), ini_parse_quantity($memory)) / 1024;
+
+        $this->assertSame(50, $mb('64M', '1G'));
+        $this->assertSame(50, $mb('0', '-1')); // cả hai không giới hạn
+        $this->assertSame(34, $mb('64M', '512M'));
+        $this->assertSame(8, $mb('64M', '128M'));
+        $this->assertSame(6, $mb('8M', '512M'));
+        $this->assertSame(1, $mb('1M', '8M'));
+
+        // vượt mức đang áp dụng thì báo đúng số MB đó
+        [, $pm] = $this->setUpProject();
+        config(['ingest.max_total_kb' => 1024]);
+        $big = $this->tcFile([$this->tc()])."\n".str_repeat('a', 700 * 1024);
+        $this->actingAs($pm)->postJson('/projects/CRM/imports/preview', $this->payload(['a.md' => $big, 'b.md' => $big]))
+            ->assertJsonPath('errors.files.0', __('ingest.total_too_large', ['mb' => 1]));
+        $this->get('/projects/CRM/imports/new')->assertInertia(fn ($p) => $p->where('limits.totalKb', 1024)->where('limits.files', 1000));
     }
 
     public function test_choosing_the_whole_docs_folder_only_takes_this_project()

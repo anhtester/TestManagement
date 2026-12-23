@@ -537,6 +537,7 @@
     "imports.read_failed": "Could not read the files. Try again.",
     "imports.no_markdown": "There are no `.md` or `.xlsx` files.",
     "imports.nothing": "No requirements or test cases found for this project.",
+    "imports.limits": "Each import takes up to :files files with data, :mb MB in total.",
     "imports.too_many": "More than :max files have data. Split them into several imports.",
     "imports.preview": "Preview",
     "imports.preview_help": "Check the result, then import. Items with an existing ID are updated and keep their history; no duplicates are created.",

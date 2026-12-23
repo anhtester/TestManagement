@@ -3975,7 +3975,7 @@
                         }
                       }
                     },
-                    "maxItems": 200
+                    "maxItems": 1000
                   },
                   "dry_run": {
                     "type": "boolean",

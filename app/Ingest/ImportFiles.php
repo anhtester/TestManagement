@@ -21,6 +21,32 @@ class ImportFiles
     /** Tổng dung lượng sau khi giải nén của một file Excel: chặn file nén độc hại */
     private const MAX_UNZIPPED = 100 * 1024 * 1024;
 
+    /** Ghi một gói cần 10–13 lần dung lượng của nó trong bộ nhớ (đo 23-12-2026: 19 MB cần 196 MB; 8 MB chia 1.000 file cần 106 MB) */
+    private const MEMORY_FACTOR = 15;
+
+    /** Tổng dung lượng một lần nhập mà máy chủ này chịu được: mức trong config, hạ theo post_max_size và memory_limit */
+    public static function maxTotalKb(): int
+    {
+        $post = ini_parse_quantity((string) ini_get('post_max_size'));
+        $memory = ini_parse_quantity((string) ini_get('memory_limit'));
+
+        return self::capTotalKb((int) config('ingest.max_total_kb'), $post, $memory);
+    }
+
+    /** 0 (post_max_size) và -1 (memory_limit) là không giới hạn */
+    public static function capTotalKb(int $kb, int $post, int $memory): int
+    {
+        if ($post > 0) {
+            $kb = min($kb, intdiv($post, 1024) * 8 / 10); // chừa chỗ cho phần JSON bọc ngoài
+        }
+        if ($memory > 0) {
+            $kb = min($kb, intdiv($memory, 1024 * self::MEMORY_FACTOR));
+        }
+
+        // tròn MB để câu báo lỗi ghi đúng số
+        return max(1, intdiv((int) $kb, 1024)) * 1024;
+    }
+
     /** @return array<string, mixed> */
     public static function rules(bool $excel = false): array
     {
@@ -64,8 +90,8 @@ class ImportFiles
             $documents[] = $isExcel ? self::excel($file, $content) : self::document($file);
         }
 
-        if ($total > config('ingest.max_total_kb') * 1024) {
-            throw ValidationException::withMessages(['files' => Message::get('total_too_large', ['mb' => config('ingest.max_total_kb') / 1024])]);
+        if ($total > self::maxTotalKb() * 1024) {
+            throw ValidationException::withMessages(['files' => Message::get('total_too_large', ['mb' => self::maxTotalKb() / 1024])]);
         }
 
         return $documents;

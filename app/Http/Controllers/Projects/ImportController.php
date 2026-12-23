@@ -78,7 +78,7 @@ class ImportController extends Controller
             'limits' => [
                 'files' => (int) config('ingest.max_files'),
                 'fileKb' => (int) config('ingest.max_file_kb'),
-                'totalKb' => (int) config('ingest.max_total_kb'),
+                'totalKb' => ImportFiles::maxTotalKb(),
             ],
         ]);
     }
