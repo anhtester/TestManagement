@@ -58,13 +58,13 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | Công cụ | Việc |
 |---|---|
 | `tm_list_modules` | Module, thành viên, cột Kanban (trạng thái ticket của dự án), nhãn, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
-| `tm_list_stories`, `tm_search_work_items` | User Story; tìm ticket theo chữ, loại, trạng thái, Epic, module, mốc release, việc của tôi, bug của một test case |
+| `tm_list_stories`, `tm_search_work_items` | User Story; tìm ticket theo chữ, loại, trạng thái, Epic, module, mốc release, việc của tôi, bug của một test case hay requirement |
 | `tm_get_work_item` | Một ticket: mô tả, ticket con, liên kết, comment; Story kèm requirement và độ phủ |
 | `tm_create_work_item`, `tm_update_work_item` | Tạo (tối đa 50 ticket mỗi lô), sửa ticket |
 | `tm_add_comment` | Comment vào ticket; `@` + họ tên thì người đó nhận thông báo |
 | `tm_search_requirements`, `tm_get_requirement` | Tìm, đọc đầy đủ requirement |
 | `tm_search_documents`, `tm_get_document` | Tìm, đọc tài liệu trong kho: test plan, hướng dẫn sử dụng, báo cáo phân tích. Tài liệu dài trả từng phần |
-| `tm_search_testcases`, `tm_get_testcase` | Tìm, đọc đầy đủ test case |
+| `tm_search_testcases`, `tm_get_testcase` | Tìm (theo kết quả gần nhất, Risk Level, requirement, đã có script chưa…), đọc đầy đủ test case |
 | `tm_get_traceability` | Truy vết requirement → test case → kết quả gần nhất → bug, kèm mức độ phủ, của cả dự án hoặc một module |
 | `tm_get_release_report` | Số liệu go / no-go của một mốc release: tiêu chí exit, kết quả theo module, phần chưa kiểm thử, bug mở, rủi ro |
 | `tm_get_report` | Xu hướng lỗi, tổng hợp bug theo nhóm, so sánh hai lần chạy, chọn test hồi quy theo thay đổi và quỹ thời gian |

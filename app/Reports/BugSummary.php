@@ -67,22 +67,22 @@ class BugSummary
     }
 
     /**
-     * Nhóm của một bug: khoá, tên hiện, bộ lọc của trang Danh sách ticket (null nếu trang đó không lọc được theo nhóm này)
+     * Nhóm của một bug: khoá, tên hiện, bộ lọc của trang Danh sách ticket ra đúng các bug đó
      *
-     * @return list<array{0: string, 1: string|null, 2: array<string, string>|null}>
+     * @return list<array{0: string, 1: string|null, 2: array<string, string>}>
      */
     private static function keys(WorkItem $b, string $by, Statuses $statuses): array
     {
         $case = $b->bug?->testCase;
 
         return array_values(match ($by) {
-            'module' => [($m = $b->module ?? $case?->module) === null ? ['', null, null] : [$m->prefix, $m->prefix.' · '.$m->name, $b->module ? ['module' => $m->prefix] : null]],
-            'severity' => [($s = $b->bug?->severity?->value) === null ? ['', null, null] : [$s, $s, ['severity' => $s]]],
+            'module' => [($m = $b->module ?? $case?->module) === null ? ['', null, ['module' => 'none']] : [$m->prefix, $m->prefix.' · '.$m->name, ['module' => $m->prefix]]],
+            'severity' => [($s = $b->bug?->severity?->value) === null ? ['', null, ['severity' => 'none']] : [$s, $s, ['severity' => $s]]],
             'status' => [[$b->status, $statuses->get($b->status)?->label() ?? $b->status, ['status' => $b->status]]],
             'assignee' => [$b->assignee === null ? ['', null, ['assignee' => 'none']] : [(string) $b->assignee->id, $b->assignee->name, ['assignee' => (string) $b->assignee->id]]],
-            'test_case' => [$case === null ? ['', null, null] : [$case->tc_id, $case->tc_id.' · '.$case->scenario, null]],
-            default => $case === null || $case->requirements->isEmpty() ? [['', null, null]]
-                : $case->requirements->map(fn ($r) => [$r->req_id, $r->req_id.' · '.$r->title, null])->values()->all(),
+            'test_case' => [$case === null ? ['', null, ['tc_id' => 'none']] : [$case->tc_id, $case->tc_id.' · '.$case->scenario, ['tc_id' => $case->tc_id]]],
+            default => $case === null || $case->requirements->isEmpty() ? [['', null, ['req_id' => 'none']]]
+                : $case->requirements->map(fn ($r) => [$r->req_id, $r->req_id.' · '.$r->title, ['req_id' => $r->req_id]])->values()->all(),
         });
     }
 

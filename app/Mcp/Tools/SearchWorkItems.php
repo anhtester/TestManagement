@@ -31,6 +31,8 @@ class SearchWorkItems extends TmTool
             'epic' => $schema->string()->description('The number in the epic key: 12 for CRM-12. Use none for tickets outside any epic.'),
             'module' => $schema->string()->description('Module prefix, for example LOGIN.'),
             'tc_id' => $schema->string()->description('Bugs found by this test case, for example CRM_LOGIN_TC_001.'),
+            'req_id' => $schema->string()->description('Bugs of test cases linked to this requirement, for example REQ-LOGIN-01.'),
+            'severity' => $schema->string()->enum(['critical', 'major', 'minor', 'trivial', 'none']),
             'state' => $schema->string()->enum(['open', 'closed']),
             'milestone' => $schema->string()->description('Release milestone slug, or none.'),
             'page' => $schema->integer()->min(1),

@@ -1,4 +1,5 @@
 import { CircleCheck, CircleDashed } from 'lucide-react';
+import NumberLink from '@/components/number-link';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { percent } from '@/lib/percent';
 import { METRICS } from '@/types/report';
@@ -12,10 +13,13 @@ export function MetricList({
     counts,
     total,
     onPick,
+    href,
 }: {
     counts: Record<Metric, number>;
     total: number;
     onPick?: (metric: Metric) => void;
+    /** Các requirement đã đạt chỉ số: đúng con số bên phải */
+    href?: (metric: Metric) => string;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -47,11 +51,14 @@ export function MetricList({
                             style={{ width: `${percent(counts[m], total)}%` }}
                         />
                     </span>
-                    <span className="whitespace-nowrap tabular-nums">
+                    <NumberLink
+                        href={href?.(m)}
+                        className="whitespace-nowrap tabular-nums"
+                    >
                         {formatNumber(counts[m], locale)} /{' '}
                         {formatNumber(total, locale)} ·{' '}
                         {percent(counts[m], total)}%
-                    </span>
+                    </NumberLink>
                 </li>
             ))}
         </ul>
@@ -76,9 +83,11 @@ export function countMetrics(
 export function MetricLine({
     counts,
     total,
+    href,
 }: {
     counts: Record<Metric, number>;
     total: number;
+    href?: (metric: Metric) => string;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -86,13 +95,17 @@ export function MetricLine({
     return (
         <span className="flex flex-wrap gap-x-4 gap-y-1 text-[var(--muted)]">
             {METRICS.map((m) => (
-                <span key={m} className="whitespace-nowrap">
+                <NumberLink
+                    key={m}
+                    href={href?.(m)}
+                    className="whitespace-nowrap"
+                >
                     {t(`reports.metric.${m}`)}{' '}
                     <strong className="font-semibold text-[var(--text)] tabular-nums">
                         {formatNumber(counts[m], locale)}/
                         {formatNumber(total, locale)}
                     </strong>
-                </span>
+                </NumberLink>
             ))}
         </span>
     );

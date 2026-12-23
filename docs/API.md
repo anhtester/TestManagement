@@ -30,7 +30,7 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | `GET /projects/{mã}/modules` | Module kèm số requirement, test case, và `next`: mã REQ, TC, AMB, RISK kế tiếp (tính cả mục đã xoá, không bao giờ cấp lại). Trước khi sinh mã mới trong repo, lấy số lớn hơn giữa `next` và danh mục `README.md` | |
 | `GET /projects/{mã}/stories` | User Story | |
 | `GET /projects/{mã}/ticket-options` | Cột Kanban, thành viên, nhãn dùng được cho ticket | |
-| `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, id thành viên), `epic` (số của Epic, `none`), `label` (id nhãn), `module`, `severity`, `confirm=waiting` (bug do AI mở, chưa ai xác nhận), `milestone` (slug mốc release, `none`), `state` (`open`, `closed`), `tc_id` (bug của một test case). Các id lấy ở `ticket-options` |
+| `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, id thành viên), `epic` (số của Epic, `none`), `label` (id nhãn), `module`, `severity`, `confirm=waiting` (bug do AI mở, chưa ai xác nhận), `milestone` (slug mốc release, `none`), `state` (`open`, `closed`), `tc_id` (bug của một test case, `none`), `req_id` (bug của các test case gắn requirement, `none`), `platform`, `defect` (`real`, `old`, `not_fixed`), `found`, `resolved` (tháng, `2026-12`). Các id lấy ở `ticket-options` |
 | `GET /projects/{mã}/work-items/{CRM-12}` | Một ticket kèm ticket con, liên kết, comment | |
 | `GET /projects/{mã}/runs` | Lần chạy, mới nhất trước, kèm số lượng từng kết quả | `q`, `platform`, `status` (`open`, `done`), `module` |
 | `GET /projects/{mã}/runs/{CRM-R12}` | Một lần chạy kèm kết quả từng test case | |
@@ -38,7 +38,7 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | `GET /projects/{mã}/automation/cases` | Trạng thái automate từng test case | `module` `platform` `kind=automated\|planned\|manual` `last` `flaky=yes` `q` |
 | `GET /projects/{mã}/requirements` | Danh sách requirement | `module` `platform` `status` `covered=yes\|no` `q` |
 | `GET /projects/{mã}/requirements/{REQ ID}` | Một requirement, kèm TC ID đang phủ | |
-| `GET /projects/{mã}/test-cases` | Danh sách test case | `module` `platform` `priority` `automation` `tag` `round` `state=active\|deprecated` `flag=review` `q` |
+| `GET /projects/{mã}/test-cases` | Danh sách test case | `module` `platform` `priority` `automation` `tag` `round` `state=active\|deprecated` `flag=review` `risk` (`serious`: High + Critical) `review` `result=pass\|fail\|blocked\|skipped\|ran\|untested` `milestone` `environment` `trend` `script=yes\|no` `linked=yes\|no` `req_id` `suite` `q` |
 | `GET /projects/{mã}/test-cases/{TC ID}` | Một test case | |
 | `GET /projects/{mã}/ambiguities` | Điểm chưa rõ (AMB) | `module` `status` `level` `q` |
 | `GET /projects/{mã}/risks` | Rủi ro (RISK) | `module` `q` |

@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Bug, FolderKanban, ListChecks, Play } from 'lucide-react';
+import NumberLink from '@/components/number-link';
 import CodeText from '@/components/code-text';
 import CopyBox from '@/components/copy-box';
 import Heading from '@/components/heading';
@@ -234,11 +235,14 @@ export default function Dashboard({
                                                 >
                                                     {p.name}
                                                 </Link>
-                                                <span className="ml-auto text-[var(--muted)]">
+                                                <NumberLink
+                                                    href={`/projects/${p.code}/tickets/list?type=bug&state=open`}
+                                                    className="ml-auto text-[var(--muted)]"
+                                                >
                                                     {t('dashboard.bugs', {
                                                         count: p.open_bugs,
                                                     })}
-                                                </span>
+                                                </NumberLink>
                                             </span>
                                             {p.cases &&
                                                 (p.cases.total > 0 ? (
@@ -248,6 +252,9 @@ export default function Dashboard({
                                                         />
                                                         <OutcomeLegend
                                                             stats={p.cases}
+                                                            href={(result) =>
+                                                                `/projects/${p.code}/test-cases?result=${result}`
+                                                            }
                                                         />
                                                     </>
                                                 ) : (

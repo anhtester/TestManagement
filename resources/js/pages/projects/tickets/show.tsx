@@ -806,7 +806,10 @@ function TestingBlock({
                                                     href={assetUrl(
                                                         project.code,
                                                         'test-cases',
-                                                        { q: r.key },
+                                                        {
+                                                            req_id: r.key,
+                                                            state: 'active',
+                                                        },
                                                     )}
                                                 >
                                                     {t('tickets.case_count', {
@@ -827,6 +830,17 @@ function TestingBlock({
                                         {r.test_cases > 0 && (
                                             <OutcomeLegend
                                                 stats={withUntested(r.results)}
+                                                href={(result) =>
+                                                    assetUrl(
+                                                        project.code,
+                                                        'test-cases',
+                                                        {
+                                                            req_id: r.key,
+                                                            state: 'active',
+                                                            result,
+                                                        },
+                                                    )
+                                                }
                                             />
                                         )}
                                     </span>

@@ -7,6 +7,8 @@ import {
     MonitorSmartphone,
     Play,
 } from 'lucide-react';
+import { listUrl } from '@/lib/list-url';
+import NumberLink from '@/components/number-link';
 import { PlatformLabel, RequirementStatusPill } from '@/components/asset-pills';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
@@ -183,6 +185,96 @@ export default function TraceabilityPage({
     const withScope = (extra: string) =>
         [extra, scope].filter(Boolean).join('&');
 
+    /** Requirement của module đang xem (hoặc cả dự án) ở một mức; giữ mốc release, môi trường */
+    const inMatrix = (coverage: string, module = filters.module) =>
+        `${base}?${withScope(new URLSearchParams({ ...(module && { module }), coverage }).toString())}`;
+    /** Test case mà báo cáo đếm: đang dùng và có gắn requirement */
+    const inCases = (extra: Record<string, string>, module = filters.module) =>
+        listUrl(`${root}/test-cases`, { linked: 'yes', module, ...extra });
+    const byResult = (result: string, module = filters.module) =>
+        inCases(
+            {
+                result,
+                milestone: filters.milestone,
+                environment: filters.environment,
+            },
+            module,
+        );
+    const filterBar = (
+        <FilterBar
+            id="traceability"
+            search={{
+                id: 'rtm-q',
+                value: f.q,
+                placeholder: t('reports.search'),
+                onChange: f.setQ,
+                onSubmit: () => f.apply({}),
+            }}
+            active={[filters.coverage, filters.module].filter(Boolean).length}
+            onClear={
+                filters.coverage + f.q !== ''
+                    ? () => {
+                          f.setQ('');
+                          f.apply({ coverage: '', q: '' });
+                      }
+                    : undefined
+            }
+        >
+            <FilterSelect
+                id="rtm-coverage"
+                label={t('reports.coverage')}
+                value={filters.coverage}
+                options={[
+                    ...COVERAGES.map((value) => ({
+                        value: value as string,
+                        label: t(`reports.level.${value}`),
+                    })),
+                    {
+                        value: 'covered',
+                        label: t('reports.covered'),
+                    },
+                    {
+                        value: 'platform_gap',
+                        label: t('reports.platform_gap'),
+                    },
+                    {
+                        value: 'failing',
+                        label: t('reports.failing'),
+                    },
+                    {
+                        value: 'bugs',
+                        label: t('reports.has_bugs'),
+                    },
+                    ...(
+                        ['tested', 'reviewed', 'executed', 'passed'] as const
+                    ).flatMap((m) => [
+                        {
+                            value: m as string,
+                            label: t(`reports.is_metric.${m}`),
+                        },
+                        {
+                            value: `not_${m}`,
+                            label: t(`reports.not_metric.${m}`),
+                        },
+                    ]),
+                ]}
+                onChange={(coverage) => f.apply({ coverage })}
+            />
+            <FilterSelect
+                id="rtm-module"
+                searchable
+                label={t('assets.module')}
+                value={filters.module}
+                options={modules.map((m) => ({
+                    value: m.prefix,
+                    label: `${m.prefix} · ${m.name}`,
+                }))}
+                onChange={(module) => f.apply({ module })}
+            />
+        </FilterBar>
+    );
+    const filtering = filters.coverage !== '' || filters.q !== '';
+
     return (
         <>
             <Head title={`${t('reports.traceability')} · ${project.code}`} />
@@ -232,12 +324,22 @@ export default function TraceabilityPage({
                         tone="tone-teal"
                         value={`${percent(shown.covered, shown.in_scope)}%`}
                         label={t('reports.requirement_coverage')}
+                        href={inMatrix('covered')}
                     >
                         {t('reports.covered_of', {
                             covered: n(shown.covered),
                             total: n(shown.in_scope),
-                            excluded: n(shown.coverage.excluded),
                         })}
+                        {shown.coverage.excluded > 0 && (
+                            <>
+                                {', '}
+                                <Link href={inMatrix('excluded')}>
+                                    {t('reports.excluded_count', {
+                                        count: n(shown.coverage.excluded),
+                                    })}
+                                </Link>
+                            </>
+                        )}
                     </Stat>
                     <Stat
                         icon={MonitorSmartphone}
@@ -249,12 +351,23 @@ export default function TraceabilityPage({
                             covered: n(shown.platforms.covered),
                             total: n(shown.platforms.total),
                         })}
+                        {shown.platforms.gaps > 0 && (
+                            <>
+                                {'. '}
+                                <NumberLink href={inMatrix('platform_gap')}>
+                                    {t('reports.platform_gaps', {
+                                        count: n(shown.platforms.gaps),
+                                    })}
+                                </NumberLink>
+                            </>
+                        )}
                     </Stat>
                     <Stat
                         icon={Bot}
                         tone="tone-purple"
                         value={`${percent(shown.automated, shown.cases)}%`}
                         label={t('reports.automation_coverage')}
+                        href={inCases({ script: 'yes' })}
                     >
                         {t('reports.scripts_of', {
                             automated: n(shown.automated),
@@ -266,10 +379,13 @@ export default function TraceabilityPage({
                         tone="tone-green"
                         value={`${percent(shown.results.pass, shown.results.total - shown.results.untested - shown.results.skipped)}%`}
                         label={t('plans.pass_rate')}
+                        href={byResult('pass')}
                     >
-                        {t('reports.untested', {
-                            count: n(shown.results.untested),
-                        })}
+                        <Link href={byResult('untested')}>
+                            {t('reports.untested', {
+                                count: n(shown.results.untested),
+                            })}
+                        </Link>
                     </Stat>
                 </div>
 
@@ -281,15 +397,13 @@ export default function TraceabilityPage({
                     <MetricList
                         counts={shown.metrics}
                         total={shown.in_scope}
-                        onPick={
-                            current
-                                ? (m) => f.apply({ coverage: `not_${m}` })
-                                : undefined
-                        }
+                        href={(m) => inMatrix(m)}
+                        onPick={(m) => f.apply({ coverage: `not_${m}` })}
                     />
                 </section>
 
-                {!current ? (
+                {!current && <section className="card">{filterBar}</section>}
+                {!current && filtering ? null : !current ? (
                     <section className="card grid gap-5">
                         <header className="grid gap-1">
                             <h3>{t('reports.by_module')}</h3>
@@ -325,28 +439,71 @@ export default function TraceabilityPage({
                                                 {m.name}
                                             </Link>
                                             <span className="text-[var(--muted)]">
-                                                {t('reports.module_line', {
-                                                    requirements: n(
-                                                        m.requirements,
-                                                    ),
-                                                    cases: n(m.cases),
-                                                    automated: n(m.automated),
-                                                })}
+                                                <NumberLink
+                                                    href={listUrl(
+                                                        `${root}/requirements`,
+                                                        { module: m.prefix },
+                                                    )}
+                                                >
+                                                    {t(
+                                                        'reports.module_requirements',
+                                                        {
+                                                            count: n(
+                                                                m.requirements,
+                                                            ),
+                                                        },
+                                                    )}
+                                                </NumberLink>
+                                                {', '}
+                                                <NumberLink
+                                                    href={inCases({}, m.prefix)}
+                                                >
+                                                    {t('reports.module_cases', {
+                                                        count: n(m.cases),
+                                                    })}
+                                                </NumberLink>
+                                                {', '}
+                                                <NumberLink
+                                                    href={inCases(
+                                                        { script: 'yes' },
+                                                        m.prefix,
+                                                    )}
+                                                >
+                                                    {t(
+                                                        'reports.module_automated',
+                                                        {
+                                                            count: n(
+                                                                m.automated,
+                                                            ),
+                                                        },
+                                                    )}
+                                                </NumberLink>
                                             </span>
                                             <MetricLine
                                                 counts={m.metrics}
                                                 total={m.in_scope}
+                                                href={(metric) =>
+                                                    inMatrix(metric, m.prefix)
+                                                }
                                             />
                                         </span>
                                         <span className="grid content-start gap-2">
                                             <CoverageBar counts={m.coverage} />
                                             <CoverageLegend
                                                 counts={m.coverage}
+                                                href={(level) =>
+                                                    inMatrix(level, m.prefix)
+                                                }
                                             />
                                         </span>
                                         <span className="grid content-start gap-2">
                                             <ResultBar stats={m.results} />
-                                            <OutcomeLegend stats={m.results} />
+                                            <OutcomeLegend
+                                                stats={m.results}
+                                                href={(result) =>
+                                                    byResult(result, m.prefix)
+                                                }
+                                            />
                                         </span>
                                     </li>
                                 ))}
@@ -366,72 +523,19 @@ export default function TraceabilityPage({
                             </h3>
                         </header>
                         <CoverageBar counts={current.coverage} />
-                        <CoverageLegend counts={current.coverage} />
-                        <FilterBar
-                            id="traceability"
-                            search={{
-                                id: 'rtm-q',
-                                value: f.q,
-                                placeholder: t('reports.search'),
-                                onChange: f.setQ,
-                                onSubmit: () => f.apply({}),
-                            }}
-                            active={filters.coverage === '' ? 0 : 1}
-                            onClear={
-                                filters.coverage + f.q !== ''
-                                    ? () => {
-                                          f.setQ('');
-                                          f.apply({ coverage: '', q: '' });
-                                      }
-                                    : undefined
-                            }
-                        >
-                            <FilterSelect
-                                id="rtm-coverage"
-                                label={t('reports.coverage')}
-                                value={filters.coverage}
-                                options={[
-                                    ...COVERAGES.map((value) => ({
-                                        value,
-                                        label: t(`reports.level.${value}`),
-                                    })),
-                                    {
-                                        value: 'failing',
-                                        label: t('reports.failing'),
-                                    },
-                                    {
-                                        value: 'bugs',
-                                        label: t('reports.has_bugs'),
-                                    },
-                                    ...(
-                                        [
-                                            'tested',
-                                            'reviewed',
-                                            'executed',
-                                            'passed',
-                                        ] as const
-                                    ).map((m) => ({
-                                        value: `not_${m}`,
-                                        label: t(`reports.not_metric.${m}`),
-                                    })),
-                                ]}
-                                onChange={(coverage) => f.apply({ coverage })}
-                            />
-                            <FilterSelect
-                                id="rtm-module"
-                                searchable
-                                label={t('assets.module')}
-                                value={filters.module}
-                                options={modules.map((m) => ({
-                                    value: m.prefix,
-                                    label: `${m.prefix} · ${m.name}`,
-                                }))}
-                                onChange={(module) => f.apply({ module })}
-                            />
-                        </FilterBar>
+                        <CoverageLegend
+                            counts={current.coverage}
+                            href={(level) => inMatrix(level)}
+                        />
+                        {filterBar}
                     </section>
                 )}
 
+                {matrix && filtering && matrix.length > 0 && (
+                    <p className="muted" role="status" data-test="matrix-count">
+                        {t('reports.matrix_count', { count: n(matrix.length) })}
+                    </p>
+                )}
                 {matrix &&
                     (matrix.length === 0 ? (
                         <section className="card">

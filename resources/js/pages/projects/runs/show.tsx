@@ -1,4 +1,11 @@
-import { Head, Link, router, useForm, usePoll } from '@inertiajs/react';
+import {
+    Head,
+    Link,
+    router,
+    useForm,
+    usePage,
+    usePoll,
+} from '@inertiajs/react';
 import {
     Bot,
     CircleCheck,
@@ -489,9 +496,20 @@ export default function RunShow({
 }: Props) {
     const t = useT();
     const locale = useLocale();
+    const { url: currentUrl } = usePage();
     const base = `/projects/${project.code}/runs`;
     const url = `/projects/${project.code}/run/${run.key}`;
-    const [filter, setFilter] = useState<Filter>('');
+    // mở từ một con số của báo cáo (?show=fail): lọc sẵn hàng đợi đúng các mục đó
+    const [filter, setFilter] = useState<Filter>(() => {
+        const show = new URL(
+            currentUrl,
+            window.location.origin,
+        ).searchParams.get('show');
+
+        return ([...OUTCOMES, 'untested'] as string[]).includes(show ?? '')
+            ? (show as Filter)
+            : '';
+    });
     const [q, setQ] = useState('');
     /** Mục đang tải: ẩn mục cũ đi để không chấm nhầm vào nó khi bấm phím nhanh */
     const [target, setTarget] = useState<string | null>(null);
@@ -547,7 +565,8 @@ export default function RunShow({
 
     // màn rộng: mở sẵn mục đầu tiên chưa chạy, khỏi phải bấm
     const openFirst = () => {
-        const start = results.find((r) => r.result === null) ?? results[0];
+        const start =
+            rows.find((r) => r.result === null) ?? rows[0] ?? results[0];
 
         if (start && window.matchMedia('(min-width: 1024px)').matches) {
             openItem(start.key, true);
@@ -617,7 +636,10 @@ export default function RunShow({
                     )}
                     <div className="grid gap-2">
                         <ResultBar stats={stats} />
-                        <OutcomeLegend stats={stats} />
+                        <OutcomeLegend
+                            stats={stats}
+                            href={(show) => `${url}?show=${show}`}
+                        />
                     </div>
                     <dl className="facts facts-roomy">
                         {run.module && (

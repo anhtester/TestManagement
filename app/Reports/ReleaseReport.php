@@ -76,7 +76,8 @@ class ReleaseReport
         ]);
 
         return [
-            'units' => $units, 'total' => $total, 'rate' => self::rate($total), 'criteria' => $criteria, 'recommendation' => self::recommend($criteria, $done),
+            // chưa khai phạm vi: mốc tính cả dự án, nên số tổng mở được danh sách của cả dự án
+            'scoped' => ($milestone->scope ?? []) !== [], 'units' => $units, 'total' => $total, 'rate' => self::rate($total), 'criteria' => $criteria, 'recommendation' => self::recommend($criteria, $done),
             'units_run' => $ran, 'bugs' => $bugs, 'critical_requirements' => $critical, 'coverage' => self::coverage($project, $scope),
             'automation' => self::automation($project, $cases), 'checklists' => self::checklists($project, $milestone),
             'criteria_changed_late' => $milestone->criteria_changed_at !== null,

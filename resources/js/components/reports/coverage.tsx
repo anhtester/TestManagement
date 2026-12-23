@@ -7,6 +7,7 @@ import {
     SkipForward,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import NumberLink from '@/components/number-link';
 import { useT } from '@/lib/i18n';
 import { COVERAGES } from '@/types/report';
 import type { Coverage } from '@/types/report';
@@ -72,8 +73,10 @@ export function CoverageBar({ counts }: { counts: Record<Coverage, number> }) {
 
 export function CoverageLegend({
     counts,
+    href,
 }: {
     counts: Record<Coverage, number>;
+    href?: (coverage: Coverage) => string;
 }) {
     const parts = COVERAGES.filter((c) => counts[c] > 0);
 
@@ -84,7 +87,9 @@ export function CoverageLegend({
     ) : (
         <span className="flex flex-wrap gap-2">
             {parts.map((c) => (
-                <CoveragePill key={c} coverage={c} count={counts[c]} />
+                <NumberLink key={c} href={href?.(c)}>
+                    <CoveragePill coverage={c} count={counts[c]} />
+                </NumberLink>
             ))}
         </span>
     );

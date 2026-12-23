@@ -9,7 +9,9 @@ import {
     SeverityDot,
 } from '@/components/runs/pills';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { listUrl } from '@/lib/list-url';
 import { percent } from '@/lib/percent';
+import NumberLink from '@/components/number-link';
 import { cn } from '@/lib/utils';
 import { SEVERITIES } from '@/types/run';
 import type { RunStats, Severity } from '@/types/run';
@@ -85,6 +87,8 @@ export default function Progress({
     const base = `/projects/${project}`;
     const n = (value: number) => formatNumber(value, locale);
     const ran = progress ? progress.total.total - progress.total.untested : 0;
+    const cases = (filters: Record<string, string>) =>
+        listUrl(`${base}/test-cases`, filters);
 
     return (
         <>
@@ -128,14 +132,16 @@ export default function Progress({
                     <Stat
                         icon={Play}
                         tone="tone-green"
-                        value={`${percent(progress.total.pass, ran)}%`}
+                        value={`${percent(progress.total.pass, ran - progress.total.skipped)}%`}
                         label={t('dashboard.stat.pass_rate')}
-                        href={`${base}/runs`}
+                        href={cases({ result: 'pass' })}
                     >
-                        {t('dashboard.ran', {
-                            ran: n(ran),
-                            total: n(progress.total.total),
-                        })}
+                        <Link href={cases({ result: 'ran' })}>
+                            {t('dashboard.ran', {
+                                ran: n(ran),
+                                total: n(progress.total.total),
+                            })}
+                        </Link>
                     </Stat>
                 )}
                 <Stat
@@ -147,10 +153,18 @@ export default function Progress({
                 >
                     <span className="flex flex-wrap gap-x-4 gap-y-1">
                         {SEVERITIES.filter((s) => bugs.severity[s]).map((s) => (
-                            <span key={s} className="inline-flex gap-2">
+                            <NumberLink
+                                key={s}
+                                href={listUrl(`${base}/tickets/list`, {
+                                    type: 'bug',
+                                    state: 'open',
+                                    severity: s,
+                                })}
+                                className="inline-flex gap-2"
+                            >
                                 <SeverityDot severity={s} />
                                 {n(bugs.severity[s] ?? 0)}
-                            </span>
+                            </NumberLink>
                         ))}
                     </span>
                 </Stat>
@@ -170,11 +184,20 @@ export default function Progress({
                                     <span className="flex flex-wrap items-center justify-between gap-x-3">
                                         <Link
                                             className="text-link"
-                                            href={`${base}/test-cases?module=${m.prefix}`}
+                                            href={cases({
+                                                module: m.prefix,
+                                                state: 'active',
+                                            })}
                                         >
                                             {m.name}
                                         </Link>
-                                        <span className="text-[var(--muted)]">
+                                        <NumberLink
+                                            href={cases({
+                                                module: m.prefix,
+                                                result: 'ran',
+                                            })}
+                                            className="text-[var(--muted)]"
+                                        >
                                             {t('dashboard.ran', {
                                                 ran: n(
                                                     m.counts.total -
@@ -182,10 +205,15 @@ export default function Progress({
                                                 ),
                                                 total: n(m.counts.total),
                                             })}
-                                        </span>
+                                        </NumberLink>
                                     </span>
                                     <ResultBar stats={m.counts} />
-                                    <OutcomeLegend stats={m.counts} />
+                                    <OutcomeLegend
+                                        stats={m.counts}
+                                        href={(result) =>
+                                            cases({ module: m.prefix, result })
+                                        }
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -216,7 +244,12 @@ export default function Progress({
                                             {r.name}
                                         </Link>
                                         <ResultBar stats={r.stats} />
-                                        <OutcomeLegend stats={r.stats} />
+                                        <OutcomeLegend
+                                            stats={r.stats}
+                                            href={(show) =>
+                                                `${base}/run/${r.key}?show=${show}`
+                                            }
+                                        />
                                     </li>
                                 ))}
                             </ul>

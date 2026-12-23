@@ -98,7 +98,12 @@ export default function RunIndex({
             cell: (run) => (
                 <span className="grid gap-2">
                     <ResultBar stats={run.stats} />
-                    <OutcomeLegend stats={run.stats} />
+                    <OutcomeLegend
+                        stats={run.stats}
+                        href={(show) =>
+                            `/projects/${project.code}/run/${run.key}?show=${show}`
+                        }
+                    />
                 </span>
             ),
         },

@@ -75,6 +75,8 @@ class ReleaseRisk
             $out[] = [
                 'module' => ['prefix' => $module->prefix, 'name' => $module->name], 'platform' => $unit['platform'], 'factors' => $f, 'score' => $score,
                 'level' => $score >= 15 || $forced ? 'high' : ($score >= 8 ? 'medium' : 'low'), 'forced' => $forced && $score < 15, 'no_data' => $mine === [],
+                // requirement đã đổi, để người đọc mở đúng cái nào
+                'changed' => $changed['items'],
                 'facts' => [
                     'changes' => $changed['count'], 'removed' => $changed['removed'], 'uncovered' => $changed['uncovered'], 'bugs' => count($open), 'points' => $points,
                     'critical' => $severities['critical'] ?? 0, 'fail_rate' => round($failRate, 1), 'shaky' => $shaky, 'cases' => $total, 'ran' => round($ran, 1), 'serious' => round($impact, 1),
@@ -127,7 +129,7 @@ class ReleaseRisk
      * Thay đổi áp lên một nền tảng: REQ có test case ở đó; REQ chưa có test case ở đâu thì tính cho mọi nền tảng của module.
      *
      * @param  array<string, array{kind: string, module_id: int|null, platforms: list<string>}>  $changes
-     * @return array{count: int, removed: int, uncovered: int}
+     * @return array{count: int, removed: int, uncovered: int, items: list<array{key: string, kind: string, uncovered: bool}>}
      */
     private static function changesOn(array $changes, Module $module, string $platform): array
     {
@@ -136,6 +138,7 @@ class ReleaseRisk
         return [
             'count' => count($own), 'removed' => count(array_filter($own, fn (array $c) => $c['kind'] === 'removed')),
             'uncovered' => count(array_filter($own, fn (array $c) => $c['platforms'] === [] && $c['kind'] !== 'removed')),
+            'items' => array_map(fn (string $key, array $c) => ['key' => $key, 'kind' => $c['kind'], 'uncovered' => $c['platforms'] === [] && $c['kind'] !== 'removed'], array_map(strval(...), array_keys($own)), $own),
         ];
     }
 }

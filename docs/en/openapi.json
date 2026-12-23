@@ -641,6 +641,121 @@
             }
           },
           {
+            "name": "risk",
+            "in": "query",
+            "description": "serious: High or Critical",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "serious"
+              ]
+            }
+          },
+          {
+            "name": "review",
+            "in": "query",
+            "description": "Review status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "result",
+            "in": "query",
+            "description": "Latest result; ran: has a result, untested: never run",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "blocked",
+                "skipped",
+                "ran",
+                "untested"
+              ]
+            }
+          },
+          {
+            "name": "milestone",
+            "in": "query",
+            "description": "Only count results of this release milestone (slug)",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Only count results on this environment",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trend",
+            "in": "query",
+            "description": "Trend of the results across runs",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new_fail",
+                "repeated",
+                "flip",
+                "fail_once",
+                "blocked",
+                "shaky",
+                "failing",
+                "judged"
+              ]
+            }
+          },
+          {
+            "name": "script",
+            "in": "query",
+            "description": "Whether an automation script has reported results",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          },
+          {
+            "name": "linked",
+            "in": "query",
+            "description": "Whether it is linked to a requirement",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          },
+          {
+            "name": "req_id",
+            "in": "query",
+            "description": "Test cases linked to exactly this requirement",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "suite",
+            "in": "query",
+            "description": "Test suite id",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "description": "Keywords",
@@ -1693,7 +1808,7 @@
           {
             "name": "module",
             "in": "query",
-            "description": "Module prefix",
+            "description": "Module prefix, or none",
             "schema": {
               "type": "string"
             }
@@ -1707,7 +1822,8 @@
                 "critical",
                 "major",
                 "minor",
-                "trivial"
+                "trivial",
+                "none"
               ]
             }
           },
@@ -1746,10 +1862,63 @@
           {
             "name": "tc_id",
             "in": "query",
-            "description": "Bugs found by this test case",
+            "description": "Bugs found by this test case, or none",
             "schema": {
               "type": "string",
               "maxLength": 60
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "description": "Bug platform",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web",
+                "mobile",
+                "api"
+              ]
+            }
+          },
+          {
+            "name": "req_id",
+            "in": "query",
+            "description": "Bugs of test cases linked to this requirement, or none",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "defect",
+            "in": "query",
+            "description": "real: real defects; old: real defects open for 30 days or more; not_fixed: real defects that failed a retest",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "real",
+                "old",
+                "not_fixed"
+              ]
+            }
+          },
+          {
+            "name": "found",
+            "in": "query",
+            "description": "Month found, yyyy-mm",
+            "schema": {
+              "type": "string",
+              "example": "2026-12"
+            }
+          },
+          {
+            "name": "resolved",
+            "in": "query",
+            "description": "Month closed, yyyy-mm",
+            "schema": {
+              "type": "string",
+              "example": "2026-12"
             }
           },
           {

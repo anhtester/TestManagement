@@ -126,6 +126,16 @@ class Traceability
     }
 
     /**
+     * Requirement trong phạm vi khai một nền tảng mà chưa có test case nào ở đó
+     *
+     * @param  Row  $row
+     */
+    public static function missesPlatform(array $row): bool
+    {
+        return $row['coverage'] !== 'excluded' && array_diff($row['platforms'], array_column($row['test_cases'], 'platform')) !== [];
+    }
+
+    /**
      * Số REQ theo mức độ phủ, tỷ lệ phủ trên phần trong phạm vi (đã trừ loại trừ), độ phủ từng nền tảng mà REQ khai.
      *
      * @param  list<Row>  $rows
@@ -136,7 +146,7 @@ class Traceability
         $counts = [...array_fill_keys(self::COVERAGE, 0), ...array_count_values(array_column($rows, 'coverage'))];
         $in = count($rows) - $counts['excluded'];
         $cases = [];
-        $pairs = ['total' => 0, 'covered' => 0];
+        $pairs = ['total' => 0, 'covered' => 0, 'gaps' => 0];
 
         foreach ($rows as $row) {
             foreach ($row['test_cases'] as $c) {
@@ -147,6 +157,7 @@ class Traceability
                 $have = array_unique(array_column($row['test_cases'], 'platform'));
                 $pairs['total'] += count($row['platforms']);
                 $pairs['covered'] += count(array_intersect($row['platforms'], $have));
+                $pairs['gaps'] += self::missesPlatform($row) ? 1 : 0;
             }
         }
 

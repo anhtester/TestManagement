@@ -2,21 +2,43 @@
 
 namespace App\Queries;
 
+use App\Automation\AutomationStatus;
 use App\Enums\Automation;
 use App\Enums\Platform;
 use App\Enums\Priority;
+use App\Enums\ReviewStatus;
+use App\Enums\RiskLevel;
 use App\Models\ChangeRequest;
 use App\Models\ChangeRequestCase;
+use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
+use App\Reports\TestTrends;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/** Lọc test case: module, group ("mã|tên"), platform, priority, risk, automation, round, review, tag, state, q. */
+/**
+ * Lọc test case: module, group ("mã|tên"), platform, priority, risk, automation, round, review, tag, state, q; theo kết quả:
+ * result (gần nhất, trong milestone / environment nếu có), trend, script; theo liên kết: linked, req_id, suite.
+ * Mọi con số ở Tổng quan và Báo cáo mở danh sách này nên phải đếm bằng đúng các lớp mà báo cáo dùng.
+ */
 class TestCaseQuery extends AssetQuery
 {
+    /** Risk Level High hoặc Critical, như trang Rủi ro release */
+    public const SERIOUS = 'serious';
+
+    /** ran: đã có kết quả bất kỳ, kể cả Skipped */
+    public const RESULTS = ['pass', 'fail', 'blocked', 'skipped', 'ran', 'untested'];
+
+    /**
+     * Xu hướng qua các lần chạy tay (TestTrends, bỏ qua Skipped) => các loại gộp vào; null: xét kết quả thật gần nhất.
+     * Cùng cách gộp với trang Xu hướng lỗi và Rủi ro release.
+     */
+    public const TRENDS = ['new_fail' => ['new_fail'], 'repeated' => ['repeated'], 'flip' => ['flip'], 'fail_once' => ['fail_once'], 'blocked' => ['blocked'], 'shaky' => ['new_fail', 'flip'], 'failing' => null, 'judged' => null];
+
     /** Các bộ lọc so thẳng với một cột */
     private const COLUMNS = ['platform' => 'platform', 'priority' => 'priority', 'risk' => 'risk_level', 'automation' => 'automation', 'round' => 'round', 'review' => 'review_status'];
 
@@ -30,11 +52,21 @@ class TestCaseQuery extends AssetQuery
         return [...self::COMMON,
             'platform' => ['nullable', Rule::enum(Platform::class)],
             'priority' => ['nullable', Rule::enum(Priority::class)],
+            'risk' => ['nullable', Rule::in([...array_column(RiskLevel::cases(), 'value'), self::SERIOUS])],
             'automation' => ['nullable', Rule::enum(Automation::class)],
+            'review' => ['nullable', Rule::enum(ReviewStatus::class)],
             'tag' => ['nullable', 'string', 'max:100'],
             'round' => ['nullable', Rule::in(['V1', 'V2', 'V3', 'V4'])],
             'state' => ['nullable', Rule::in(['active', 'deprecated'])],
             'flag' => ['nullable', Rule::in(['review'])], // có change request chờ xử lý
+            'result' => ['nullable', Rule::in(self::RESULTS)],
+            'milestone' => ['nullable', 'string', 'max:120'],   // slug: result chỉ tính lần chạy thuộc mốc
+            'environment' => ['nullable', 'string', 'max:500'], // result chỉ tính lần chạy trên môi trường này
+            'trend' => ['nullable', Rule::in(array_keys(self::TRENDS))],
+            'script' => ['nullable', Rule::in(['yes', 'no'])],  // đã có script automation gửi kết quả về
+            'linked' => ['nullable', Rule::in(['yes', 'no'])],  // có gắn requirement
+            'req_id' => ['nullable', 'string', 'max:60'],
+            'suite' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -53,7 +85,7 @@ class TestCaseQuery extends AssetQuery
      */
     public static function filtered(Project $project, array $filters): Builder
     {
-        $filters += array_fill_keys(['module', 'group', 'tag', 'state', 'flag', ...array_keys(self::COLUMNS)], '');
+        $filters += array_fill_keys(['module', 'group', 'tag', 'state', 'flag', 'result', 'milestone', 'environment', 'trend', 'script', 'linked', 'req_id', 'suite', ...array_keys(self::COLUMNS)], '');
         $query = TestCase::query()->where('test_cases.project_id', $project->id);
 
         if ($filters['module'] !== '') {
@@ -66,7 +98,9 @@ class TestCaseQuery extends AssetQuery
         }
 
         foreach (self::COLUMNS as $filter => $column) {
-            if ($filters[$filter] !== '') {
+            if ($filter === 'risk' && $filters[$filter] === self::SERIOUS) {
+                $query->whereIn('test_cases.risk_level', [RiskLevel::High, RiskLevel::Critical]);
+            } elseif ($filters[$filter] !== '') {
                 $query->where("test_cases.{$column}", $filters[$filter]);
             }
         }
@@ -79,11 +113,59 @@ class TestCaseQuery extends AssetQuery
             $query->where('test_cases.is_deprecated', $filters['state'] === 'deprecated');
         }
 
+        // báo cáo không tính Deprecated: lọc theo số liệu của báo cáo thì cũng vậy, trừ khi người dùng chọn rõ trạng thái
+        if ($filters['state'] === '' && $filters['result'].$filters['trend'].$filters['script'].$filters['linked'] !== '') {
+            $query->where('test_cases.is_deprecated', false);
+        }
+
+        if ($filters['result'] !== '') {
+            self::byResult($query, $project, $filters);
+        }
+
+        if ($filters['trend'] !== '') {
+            $kinds = self::TRENDS[$filters['trend']];
+            $query->whereIn('test_cases.id', array_keys(array_filter(TestTrends::for($project), fn (array $t): bool => match (true) {
+                $kinds !== null => in_array($t['kind'], $kinds, true), $filters['trend'] === 'failing' => $t['last'] === 'fail', default => true
+            })));
+        }
+
+        if ($filters['script'] !== '') {
+            $query->whereIn('test_cases.tc_id', array_map(strval(...), array_keys(AutomationStatus::for($project))), not: $filters['script'] === 'no');
+        }
+
+        if ($filters['linked'] !== '') {
+            $filters['linked'] === 'yes' ? $query->whereHas('requirements') : $query->whereDoesntHave('requirements');
+        }
+
+        if ($filters['req_id'] !== '') {
+            $query->whereHas('requirements', fn ($q) => $q->where('req_id', $filters['req_id']));
+        }
+
+        if ($filters['suite'] !== '') {
+            $query->whereIn('test_cases.id', DB::table('test_case_test_suite')->join('test_suites', 'test_suites.id', '=', 'test_suite_id')
+                ->where('test_suites.project_id', $project->id)->where('test_suites.id', (int) $filters['suite'])->select('test_case_id'));
+        }
+
         if ($filters['flag'] === 'review') {
             $query->whereIn('test_cases.tc_id', self::flagged($project)->select('tc_key'));
         }
 
         return $query;
+    }
+
+    /**
+     * Kết quả gần nhất, đúng lớp mà Tổng quan và Báo cáo dùng. Mốc release không có thì bỏ qua, như trang báo cáo.
+     *
+     * @param  Builder<TestCase>  $query
+     * @param  array<string, string>  $filters
+     */
+    private static function byResult(Builder $query, Project $project, array $filters): void
+    {
+        $milestone = $filters['milestone'] === '' ? null : Milestone::query()->where('project_id', $project->id)->where('slug', $filters['milestone'])->first();
+        $latest = LatestResults::for($project, null, $milestone, environment: $filters['environment'] ?: null);
+        $wanted = $filters['result'];
+        $ids = in_array($wanted, ['ran', 'untested'], true) ? $latest->keys() : $latest->where('result', $wanted)->keys();
+        $query->whereIn('test_cases.id', $ids->all(), not: $wanted === 'untested');
     }
 
     /**

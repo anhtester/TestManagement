@@ -339,7 +339,7 @@ export default function AutomationShow({
                                                         project.code,
                                                         bug.number,
                                                     )}
-                                                    title={bug.title}
+                                                    data-tip={bug.title}
                                                 >
                                                     <Bug
                                                         className="size-4 shrink-0 text-[var(--fail)]"

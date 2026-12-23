@@ -30,7 +30,7 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | `GET /projects/{code}/modules` | Modules with their number of requirements and test cases, and `next`: the next REQ, TC, AMB, RISK IDs (deleted ones count, IDs are never reused). Before minting new IDs in the repo, take the larger of `next` and the `README.md` catalog | |
 | `GET /projects/{code}/stories` | User stories | |
 | `GET /projects/{code}/ticket-options` | Kanban columns, members, and labels to use in tickets | |
-| `GET /projects/{code}/work-items` | Tickets | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, a member id), `epic` (Epic number, `none`), `label` (label id), `module`, `severity`, `confirm=waiting` (bugs opened by AI that nobody has confirmed), `milestone` (release milestone slug, `none`), `state` (`open`, `closed`), `tc_id` (bugs of one test case). Get the ids from `ticket-options` |
+| `GET /projects/{code}/work-items` | Tickets | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, a member id), `epic` (Epic number, `none`), `label` (label id), `module`, `severity`, `confirm=waiting` (bugs opened by AI that nobody has confirmed), `milestone` (release milestone slug, `none`), `state` (`open`, `closed`), `tc_id` (bugs of one test case, `none`), `req_id` (bugs of the test cases linked to a requirement, `none`), `platform`, `defect` (`real`, `old`, `not_fixed`), `found`, `resolved` (month, `2026-12`). Get the ids from `ticket-options` |
 | `GET /projects/{code}/work-items/{CRM-12}` | One ticket with its child tickets, links, and comments | |
 | `GET /projects/{code}/runs` | Test runs, newest first, with a count of each result | `q`, `platform`, `status` (`open`, `done`), `module` |
 | `GET /projects/{code}/runs/{CRM-R12}` | One test run with the result of each test case | |
@@ -38,7 +38,7 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | `GET /projects/{code}/automation/cases` | Automation status of each test case | `module` `platform` `kind=automated\|planned\|manual` `last` `flaky=yes` `q` |
 | `GET /projects/{code}/requirements` | Requirement list | `module` `platform` `status` `covered=yes\|no` `q` |
 | `GET /projects/{code}/requirements/{REQ ID}` | One requirement with the TC IDs that cover it | |
-| `GET /projects/{code}/test-cases` | Test case list | `module` `platform` `priority` `automation` `tag` `round` `state=active\|deprecated` `flag=review` `q` |
+| `GET /projects/{code}/test-cases` | Test case list | `module` `platform` `priority` `automation` `tag` `round` `state=active\|deprecated` `flag=review` `risk` (`serious`: High + Critical) `review` `result=pass\|fail\|blocked\|skipped\|ran\|untested` `milestone` `environment` `trend` `script=yes\|no` `linked=yes\|no` `req_id` `suite` `q` |
 | `GET /projects/{code}/test-cases/{TC ID}` | One test case | |
 | `GET /projects/{code}/ambiguities` | Ambiguities (AMB) | `module` `status` `level` `q` |
 | `GET /projects/{code}/risks` | Risks (RISK) | `module` `q` |

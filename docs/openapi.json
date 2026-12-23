@@ -641,6 +641,121 @@
             }
           },
           {
+            "name": "risk",
+            "in": "query",
+            "description": "serious: High hoặc Critical",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "serious"
+              ]
+            }
+          },
+          {
+            "name": "review",
+            "in": "query",
+            "description": "Trạng thái duyệt",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "result",
+            "in": "query",
+            "description": "Kết quả gần nhất; ran: đã chạy, untested: chưa chạy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "blocked",
+                "skipped",
+                "ran",
+                "untested"
+              ]
+            }
+          },
+          {
+            "name": "milestone",
+            "in": "query",
+            "description": "Chỉ tính kết quả trong mốc release này (slug)",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "description": "Chỉ tính kết quả trên môi trường này",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trend",
+            "in": "query",
+            "description": "Xu hướng kết quả qua các lần chạy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new_fail",
+                "repeated",
+                "flip",
+                "fail_once",
+                "blocked",
+                "shaky",
+                "failing",
+                "judged"
+              ]
+            }
+          },
+          {
+            "name": "script",
+            "in": "query",
+            "description": "Đã có script automation gửi kết quả hay chưa",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          },
+          {
+            "name": "linked",
+            "in": "query",
+            "description": "Có gắn requirement hay không",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          },
+          {
+            "name": "req_id",
+            "in": "query",
+            "description": "Test case gắn đúng requirement này",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "suite",
+            "in": "query",
+            "description": "id của bộ test",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "description": "Từ khoá",
@@ -1693,7 +1808,7 @@
           {
             "name": "module",
             "in": "query",
-            "description": "Prefix của module",
+            "description": "Prefix của module, hoặc none",
             "schema": {
               "type": "string"
             }
@@ -1707,7 +1822,8 @@
                 "critical",
                 "major",
                 "minor",
-                "trivial"
+                "trivial",
+                "none"
               ]
             }
           },
@@ -1746,10 +1862,63 @@
           {
             "name": "tc_id",
             "in": "query",
-            "description": "Bug tìm ra từ test case này",
+            "description": "Bug tìm ra từ test case này, hoặc none",
             "schema": {
               "type": "string",
               "maxLength": 60
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "description": "Nền tảng của bug",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web",
+                "mobile",
+                "api"
+              ]
+            }
+          },
+          {
+            "name": "req_id",
+            "in": "query",
+            "description": "Bug của test case gắn requirement này, hoặc none",
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "defect",
+            "in": "query",
+            "description": "real: lỗi thật; old: lỗi thật còn mở từ 30 ngày; not_fixed: lỗi thật từng retest chưa hết",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "real",
+                "old",
+                "not_fixed"
+              ]
+            }
+          },
+          {
+            "name": "found",
+            "in": "query",
+            "description": "Tháng phát hiện, yyyy-mm",
+            "schema": {
+              "type": "string",
+              "example": "2026-12"
+            }
+          },
+          {
+            "name": "resolved",
+            "in": "query",
+            "description": "Tháng đóng, yyyy-mm",
+            "schema": {
+              "type": "string",
+              "example": "2026-12"
             }
           },
           {

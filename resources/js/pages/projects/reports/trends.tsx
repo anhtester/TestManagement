@@ -1,4 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import { listUrl } from '@/lib/list-url';
+import NumberLink from '@/components/number-link';
 import { tableWidth } from '@/lib/utils';
 import { ChartColumn } from 'lucide-react';
 import { useState } from 'react';
@@ -21,7 +23,13 @@ const KINDS = ['new_fail', 'repeated', 'flip', 'fail_once', 'blocked'] as const;
  * Cột cặp theo tháng: bug phát hiện và bug đóng. Mỗi cột ghi số ngay trên đầu nên đọc được không cần rê chuột;
  * trình đọc màn hình đọc theo từng tháng.
  */
-function MonthChart({ months }: { months: TrendReport['months'] }) {
+function MonthChart({
+    months,
+    href,
+}: {
+    months: TrendReport['months'];
+    href: (series: (typeof SERIES)[number], month: string) => string;
+}) {
     const t = useT();
     const locale = useLocale();
     const top = Math.max(1, ...months.flatMap((m) => [m.found, m.closed]));
@@ -49,11 +57,18 @@ function MonthChart({ months }: { months: TrendReport['months'] }) {
                                         className="month-chart__slot"
                                         data-tip={`${t(`reports.${s}`)}: ${formatNumber(m[s], locale)}`}
                                     >
-                                        <span
-                                            aria-label={`${t(`reports.${s}`)}: ${m[s]}`}
+                                        <NumberLink
+                                            href={
+                                                m[s] > 0
+                                                    ? href(s, m.month)
+                                                    : null
+                                            }
                                         >
+                                            <span className="sr-only">
+                                                {t(`reports.${s}`)}:{' '}
+                                            </span>
                                             {formatNumber(m[s], locale)}
-                                        </span>
+                                        </NumberLink>
                                         <span
                                             className={`month-chart__bar is-${s}`}
                                             style={{
@@ -109,6 +124,13 @@ export default function TrendsPage({
     const locale = useLocale();
     const root = `/projects/${project.code}`;
     const n = (value: number) => formatNumber(value, locale);
+    /** Danh sách bug đúng cách đếm của trang này: chỉ lỗi thật */
+    const bugs = (filters: Record<string, string>) =>
+        listUrl(`${root}/tickets/list`, {
+            type: 'bug',
+            defect: 'real',
+            ...filters,
+        });
     const [kind, setKind] = useState('');
     const count = (k: string) =>
         report.cases.filter((c) => c.kind === k).length;
@@ -140,11 +162,23 @@ export default function TrendsPage({
                     <>
                         <Section
                             title={t('reports.by_month')}
-                            help={t('reports.by_month_help', {
-                                total: n(report.total),
-                                open: n(report.open),
-                            })}
+                            help={t('reports.by_month_help')}
                         >
+                            <p className="flex flex-wrap gap-x-5 gap-y-1">
+                                <NumberLink href={bugs({})} test="trend-total">
+                                    {t('reports.trend_total', {
+                                        count: n(report.total),
+                                    })}
+                                </NumberLink>
+                                <NumberLink
+                                    href={bugs({ state: 'open' })}
+                                    test="trend-open"
+                                >
+                                    {t('reports.trend_open', {
+                                        count: n(report.open),
+                                    })}
+                                </NumberLink>
+                            </p>
                             {!report.enough && (
                                 <div className="callout callout-blue">
                                     <span>
@@ -162,7 +196,16 @@ export default function TrendsPage({
                                     {t('reports.no_recent')}
                                 </div>
                             ) : (
-                                <MonthChart months={report.months} />
+                                <MonthChart
+                                    months={report.months}
+                                    href={(series, month) =>
+                                        bugs(
+                                            series === 'found'
+                                                ? { found: month }
+                                                : { resolved: month },
+                                        )
+                                    }
+                                />
                             )}
                         </Section>
 
@@ -214,18 +257,20 @@ export default function TrendsPage({
                                             {report.modules.map((m) => (
                                                 <tr key={m.prefix ?? ''}>
                                                     <td>
-                                                        {m.prefix ? (
-                                                            <Link
-                                                                className="text-link"
-                                                                href={`${root}/tickets/list?type=bug&module=${m.prefix}`}
-                                                            >
-                                                                {m.name}
-                                                            </Link>
-                                                        ) : (
-                                                            t(
-                                                                'reports.no_module',
-                                                            )
-                                                        )}
+                                                        <Link
+                                                            className="text-link"
+                                                            href={bugs({
+                                                                module:
+                                                                    m.prefix ??
+                                                                    'none',
+                                                            })}
+                                                        >
+                                                            {m.prefix
+                                                                ? m.name
+                                                                : t(
+                                                                      'reports.no_module',
+                                                                  )}
+                                                        </Link>
                                                     </td>
                                                     <td className="text-right">
                                                         <strong>
@@ -233,8 +278,26 @@ export default function TrendsPage({
                                                         </strong>
                                                     </td>
                                                     <td className="text-right whitespace-nowrap">
-                                                        {n(m.open)} /{' '}
-                                                        {n(m.total)}
+                                                        <NumberLink
+                                                            href={bugs({
+                                                                module:
+                                                                    m.prefix ??
+                                                                    'none',
+                                                                state: 'open',
+                                                            })}
+                                                        >
+                                                            {n(m.open)}
+                                                        </NumberLink>{' '}
+                                                        /{' '}
+                                                        <NumberLink
+                                                            href={bugs({
+                                                                module:
+                                                                    m.prefix ??
+                                                                    'none',
+                                                            })}
+                                                        >
+                                                            {n(m.total)}
+                                                        </NumberLink>
                                                     </td>
                                                     <td>
                                                         <span className="flex flex-wrap gap-x-4 gap-y-1">
@@ -244,8 +307,16 @@ export default function TrendsPage({
                                                                         s
                                                                     ],
                                                             ).map((s) => (
-                                                                <span
+                                                                <NumberLink
                                                                     key={s}
+                                                                    href={bugs({
+                                                                        module:
+                                                                            m.prefix ??
+                                                                            'none',
+                                                                        state: 'open',
+                                                                        severity:
+                                                                            s,
+                                                                    })}
                                                                     className="inline-flex gap-2"
                                                                 >
                                                                     <SeverityDot
@@ -259,15 +330,33 @@ export default function TrendsPage({
                                                                             s
                                                                         ] ?? 0,
                                                                     )}
-                                                                </span>
+                                                                </NumberLink>
                                                             ))}
                                                         </span>
                                                     </td>
                                                     <td className="text-right">
-                                                        {n(m.old)}
+                                                        <NumberLink
+                                                            href={bugs({
+                                                                module:
+                                                                    m.prefix ??
+                                                                    'none',
+                                                                defect: 'old',
+                                                            })}
+                                                        >
+                                                            {n(m.old)}
+                                                        </NumberLink>
                                                     </td>
                                                     <td className="text-right">
-                                                        {n(m.not_fixed)}
+                                                        <NumberLink
+                                                            href={bugs({
+                                                                module:
+                                                                    m.prefix ??
+                                                                    'none',
+                                                                defect: 'not_fixed',
+                                                            })}
+                                                        >
+                                                            {n(m.not_fixed)}
+                                                        </NumberLink>
                                                     </td>
                                                 </tr>
                                             ))}

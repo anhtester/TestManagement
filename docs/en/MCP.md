@@ -58,13 +58,13 @@ Never commit a token to Git. Keep any file that holds a plain token outside the 
 | Tool | What it does |
 |---|---|
 | `tm_list_modules` | Modules, members, Kanban columns (the project's ticket statuses), labels, the token's access, batch limits. Agents should call this first |
-| `tm_list_stories`, `tm_search_work_items` | User stories; find tickets by text, type, status, Epic, module, release milestone, assigned to me, or bugs of one test case |
+| `tm_list_stories`, `tm_search_work_items` | User stories; find tickets by text, type, status, Epic, module, release milestone, assigned to me, or bugs of one test case or requirement |
 | `tm_get_work_item` | One ticket: description, child tickets, links, comments; a story also has its requirements and coverage |
 | `tm_create_work_item`, `tm_update_work_item` | Create (up to 50 tickets per batch) and edit tickets |
 | `tm_add_comment` | Comment on a ticket; `@` + a full name notifies that person |
 | `tm_search_requirements`, `tm_get_requirement` | Find requirements and read them in full |
 | `tm_search_documents`, `tm_get_document` | Find and read documents: test plans, user guides, analysis reports. A long document comes in parts |
-| `tm_search_testcases`, `tm_get_testcase` | Find test cases and read them in full |
+| `tm_search_testcases`, `tm_get_testcase` | Find test cases (by latest result, Risk Level, requirement, whether a script exists…) and read them in full |
 | `tm_get_traceability` | Requirement → test case → latest result → bug, with coverage levels, for the project or one module |
 | `tm_get_release_report` | Go / no-go figures of a release milestone: exit criteria, results by module, untested areas, open bugs, risk |
 | `tm_get_report` | Defect trends, bug summaries by group, comparison of two test runs, regression test selection by change and time budget |

@@ -41,7 +41,7 @@
     },
     "ke-hoach": {
       "about": "Mốc release, bộ test, checklist, báo cáo",
-      "tests": ["PlanTest", "McpPlanTest", "ReportTest", "TestSelectionTest"],
+      "tests": ["PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest"],
       "paths": ["app/Planning/", "app/Reports/", "resources/js/pages/projects/plans/", "resources/js/pages/projects/reports/"]
     },
     "automation": {

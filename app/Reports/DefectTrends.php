@@ -27,7 +27,7 @@ class DefectTrends
     public const OLD_DAYS = 30;
 
     /** Bug đóng với các kết luận này không phải lỗi thật */
-    private const NOT_DEFECTS = [Resolution::Duplicate, Resolution::CannotReproduce, Resolution::NotABug];
+    public const NOT_DEFECTS = [Resolution::Duplicate, Resolution::CannotReproduce, Resolution::NotABug];
 
     /** @return array<string, mixed> */
     public static function build(Project $project): array

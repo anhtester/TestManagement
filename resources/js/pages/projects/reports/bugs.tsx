@@ -1,5 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Bug, CircleCheck, CircleDot } from 'lucide-react';
+import { listUrl } from '@/lib/list-url';
+import NumberLink from '@/components/number-link';
 import { SeverityDot } from '@/components/runs/pills';
 import { Stat } from '@/components/runs/progress';
 import SubTabs from '@/components/sub-tabs';
@@ -24,8 +26,8 @@ const SEVERITIES: Severity[] = ['critical', 'major', 'minor', 'trivial'];
 type Group = {
     key: string;
     label: string | null;
-    /** bộ lọc của trang Danh sách ticket; null: trang đó không lọc được theo nhóm này */
-    link: Record<string, string> | null;
+    /** bộ lọc của trang Danh sách ticket ra đúng các bug của nhóm */
+    link: Record<string, string>;
     total: number;
     open: number;
     closed: number;
@@ -40,7 +42,13 @@ type Group = {
 };
 
 /** Mức độ của các bug đang mở trong một nhóm: "2 Critical · 1 Major" */
-function Severities({ counts }: { counts: Record<Severity, number> }) {
+function Severities({
+    counts,
+    href,
+}: {
+    counts: Record<Severity, number>;
+    href: (severity: Severity) => string;
+}) {
     const t = useT();
     const parts = SEVERITIES.filter((s) => counts[s] > 0);
 
@@ -49,12 +57,16 @@ function Severities({ counts }: { counts: Record<Severity, number> }) {
     ) : (
         <span className="flex flex-wrap gap-x-3 gap-y-1">
             {parts.map((s) => (
-                <span key={s} className="inline-flex items-center gap-1">
+                <NumberLink
+                    key={s}
+                    href={href(s)}
+                    className="inline-flex items-center gap-1"
+                >
                     <strong className="font-semibold tabular-nums">
                         {counts[s]}
                     </strong>
                     <SeverityDot severity={s} />
-                </span>
+                </NumberLink>
             ))}
             <span className="sr-only">{t('reports.bugs_open')}</span>
         </span>
@@ -98,8 +110,10 @@ export default function BugsPage({
             ),
             { preserveScroll: true, preserveState: true, replace: true },
         );
-    const listUrl = (filters: Record<string, string>) =>
-        `${root}/tickets/list?${new URLSearchParams({ type: 'bug', ...filters })}`;
+    const bugs = (filters: Record<string, string>) =>
+        listUrl(`${root}/tickets/list`, { type: 'bug', ...filters });
+    /** Các bug đang hiện trong bảng: chỉ đang mở, hoặc cả đã đóng */
+    const shown = state === 'all' ? '' : 'open';
 
     return (
         <>
@@ -115,16 +129,27 @@ export default function BugsPage({
                         tone="tone-red"
                         value={n(totals.open)}
                         label={t('reports.bugs_open')}
+                        href={bugs({ state: 'open' })}
                     >
-                        <Severities counts={totals.severity} />
+                        <Severities
+                            counts={totals.severity}
+                            href={(severity) =>
+                                bugs({ state: 'open', severity })
+                            }
+                        />
                     </Stat>
                     <Stat
                         icon={CircleCheck}
                         tone="tone-green"
                         value={n(totals.closed)}
                         label={t('reports.bugs_closed')}
+                        href={bugs({ state: 'closed' })}
                     >
-                        {t('reports.bugs_total', { count: n(totals.total) })}
+                        <Link href={bugs({})}>
+                            {t('reports.bugs_total', {
+                                count: n(totals.total),
+                            })}
+                        </Link>
                     </Stat>
                 </div>
                 <section className="card grid gap-4">
@@ -191,15 +216,24 @@ export default function BugsPage({
                                         <tr key={g.key || '-'}>
                                             <td className="min-w-[220px]">
                                                 {g.label === null ? (
-                                                    <span className="text-[var(--muted)]">
+                                                    <NumberLink
+                                                        href={bugs({
+                                                            ...g.link,
+                                                            state: shown,
+                                                        })}
+                                                        className="text-[var(--muted)]"
+                                                    >
                                                         {t(
                                                             `reports.bugs_none_${by}`,
                                                         )}
-                                                    </span>
-                                                ) : g.link ? (
+                                                    </NumberLink>
+                                                ) : (
                                                     <Link
                                                         className="text-link"
-                                                        href={listUrl(g.link)}
+                                                        href={bugs({
+                                                            ...g.link,
+                                                            state: shown,
+                                                        })}
                                                     >
                                                         {by === 'severity' ? (
                                                             <SeverityDot
@@ -211,21 +245,40 @@ export default function BugsPage({
                                                             g.label
                                                         )}
                                                     </Link>
-                                                ) : (
-                                                    g.label
                                                 )}
                                             </td>
                                             <td className="tabular-nums">
-                                                {n(g.open)}
+                                                <NumberLink
+                                                    href={bugs({
+                                                        ...g.link,
+                                                        state: 'open',
+                                                    })}
+                                                >
+                                                    {n(g.open)}
+                                                </NumberLink>
                                             </td>
                                             {state === 'all' && (
                                                 <td className="tabular-nums">
-                                                    {n(g.closed)}
+                                                    <NumberLink
+                                                        href={bugs({
+                                                            ...g.link,
+                                                            state: 'closed',
+                                                        })}
+                                                    >
+                                                        {n(g.closed)}
+                                                    </NumberLink>
                                                 </td>
                                             )}
                                             <td className="whitespace-nowrap">
                                                 <Severities
                                                     counts={g.severity}
+                                                    href={(severity) =>
+                                                        bugs({
+                                                            ...g.link,
+                                                            state: 'open',
+                                                            severity,
+                                                        })
+                                                    }
                                                 />
                                             </td>
                                             <td>
@@ -246,7 +299,13 @@ export default function BugsPage({
                                                         </Link>
                                                     ))}
                                                     {g.total > listed && (
-                                                        <span className="text-[var(--muted)]">
+                                                        <NumberLink
+                                                            href={bugs({
+                                                                ...g.link,
+                                                                state: shown,
+                                                            })}
+                                                            className="text-[var(--muted)]"
+                                                        >
                                                             {t(
                                                                 'reports.bugs_more',
                                                                 {
@@ -256,7 +315,7 @@ export default function BugsPage({
                                                                     ),
                                                                 },
                                                             )}
-                                                        </span>
+                                                        </NumberLink>
                                                     )}
                                                 </span>
                                             </td>

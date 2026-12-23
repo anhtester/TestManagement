@@ -2,7 +2,9 @@
 
 namespace App\Queries;
 
+use App\Enums\Platform;
 use App\Enums\Priority;
+use App\Enums\RetestResult;
 use App\Enums\Severity;
 use App\Enums\WorkItemType;
 use App\Models\Milestone;
@@ -10,7 +12,9 @@ use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Reports\DefectTrends;
 use App\Support\Search;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 
@@ -35,11 +39,16 @@ class WorkItemQuery
             'epic' => ['nullable', 'string', 'regex:/^(none|\d{1,9})$/'],   // số của Epic: 12 trong CRM-12
             'label' => ['nullable', 'integer', 'min:1'],
             'module' => ['nullable', 'string', 'max:30'],
-            'severity' => ['nullable', Rule::enum(Severity::class)],
+            'severity' => ['nullable', Rule::in([self::NONE, ...array_column(Severity::cases(), 'value')])],
+            'platform' => ['nullable', Rule::enum(Platform::class)],  // của bug; bug không ghi nền tảng thì tính cho mọi nền tảng
             'milestone' => ['nullable', 'string', 'max:120'],        // slug, hoặc none
             'state' => ['nullable', Rule::in(['open', 'closed'])],
             'tc_id' => ['nullable', 'string', 'max:60'],             // bug của test case này
             'confirm' => ['nullable', Rule::in(['waiting'])],         // bug do AI mở, chưa ai xác nhận
+            'req_id' => ['nullable', 'string', 'max:60'],            // bug của test case gắn requirement này
+            'defect' => ['nullable', Rule::in(['real', 'old', 'not_fixed'])],
+            'found' => ['nullable', 'date_format:Y-m'],              // tháng phát hiện
+            'resolved' => ['nullable', 'date_format:Y-m'],           // tháng đóng
         ];
     }
 
@@ -58,13 +67,30 @@ class WorkItemQuery
             ->when($f('assignee') === self::ME, fn ($q) => $q->where('assignee_id', $user->id))
             ->when(ctype_digit($f('assignee')), fn ($q) => $q->where('assignee_id', (int) $f('assignee')))
             ->when($f('label') !== '', fn ($q) => $q->whereHas('labels', fn ($l) => $l->whereKey((int) $f('label'))))
-            ->when($f('severity') !== '', fn ($q) => $q->whereHas('bug', fn ($b) => $b->where('severity', $f('severity'))))
+            ->when($f('severity') === self::NONE, fn ($q) => $q->where('type', WorkItemType::Bug)->whereDoesntHave('bug', fn ($b) => $b->whereNotNull('severity')))
+            ->when(! in_array($f('severity'), ['', self::NONE], true), fn ($q) => $q->whereHas('bug', fn ($b) => $b->where('severity', $f('severity'))))
+            ->when($f('platform') !== '', fn ($q) => $q->whereHas('bug', fn ($b) => $b->where(fn ($w) => $w->whereNull('platform')->orWhere('platform', $f('platform')))))
             ->when($f('confirm') !== '', fn ($q) => $q->where('type', WorkItemType::Bug)->where('source', 'ai')->whereHas('bug', fn ($b) => $b->whereNull('confirmed_at')->whereNull('resolution')))
             ->when($f('milestone') === self::NONE, fn ($q) => $q->whereNull('milestone_id'))
             ->when(! in_array($f('milestone'), ['', self::NONE], true), fn ($q) => $q->whereIn('milestone_id', Milestone::query()->where('project_id', $project->id)->where('slug', $f('milestone'))->select('id')))
             ->when($f('state') !== '', fn ($q) => $f('state') === 'open' ? $q->open() : $q->closed())
-            ->when($f('tc_id') !== '', fn ($q) => $q->whereHas('bug', fn ($b) => $b->whereIn('test_case_id', TestCase::query()->where('project_id', $project->id)->where('tc_id', $f('tc_id'))->select('id'))))
-            ->when($f('module') !== '', fn ($q) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $f('module'))->select('id')));
+            ->when($f('tc_id') === self::NONE, fn ($q) => $q->where('type', WorkItemType::Bug)->whereDoesntHave('bug.testCase'))
+            ->when(! in_array($f('tc_id'), ['', self::NONE], true), fn ($q) => $q->whereHas('bug', fn ($b) => $b->whereIn('test_case_id', TestCase::query()->where('project_id', $project->id)->where('tc_id', $f('tc_id'))->select('id'))))
+            ->when($f('req_id') === self::NONE, fn ($q) => $q->where('type', WorkItemType::Bug)->whereDoesntHave('bug.testCase.requirements'))
+            ->when(! in_array($f('req_id'), ['', self::NONE], true), fn ($q) => $q->whereHas('bug.testCase.requirements', fn ($r) => $r->where('req_id', $f('req_id'))));
+
+        // bug không ghi module thì thuộc module của test case tìm ra nó, như mọi báo cáo
+        if ($f('module') === self::NONE) {
+            $query->whereNull('work_items.module_id')->whereDoesntHave('bug.testCase');
+        } elseif ($f('module') !== '') {
+            $module = $project->modules()->reorder()->where('prefix', $f('module'))->select('id');
+            $query->where(fn ($q) => $q->whereIn('work_items.module_id', $module)
+                ->orWhere(fn ($w) => $w->whereNull('work_items.module_id')->whereHas('bug.testCase', fn ($c) => $c->whereIn('module_id', $module))));
+        }
+
+        if ($f('defect').$f('found').$f('resolved') !== '') {
+            self::defects($query, $f('defect'), $f('found'), $f('resolved'));
+        }
 
         if ($f('epic') !== '') {
             $epics = WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Epic)
@@ -78,6 +104,35 @@ class WorkItemQuery
         }
 
         return $f('q') === '' ? $query : $query->whereIn('work_items.id', self::search($project, $f('q')));
+    }
+
+    /**
+     * Bộ lọc của trang Xu hướng lỗi: chỉ lỗi thật (bỏ trùng, không tái hiện, không phải lỗi); lỗi mở lâu; lỗi từng sửa chưa hết;
+     * tháng phát hiện, tháng đóng.
+     *
+     * @param  Builder<WorkItem>  $query
+     */
+    private static function defects(Builder $query, string $kind, string $found, string $resolved): void
+    {
+        $query->where('type', WorkItemType::Bug)
+            ->whereDoesntHave('bug', fn ($b) => $b->whereIn('resolution', array_column(DefectTrends::NOT_DEFECTS, 'value')));
+        $foundOn = '(select coalesce(bug_details.found_on, work_items.created_at) from bug_details where bug_details.work_item_id = work_items.id)';
+
+        if ($kind === 'old') {
+            $query->open()->whereRaw("{$foundOn} <= ?", [now()->subDays(DefectTrends::OLD_DAYS)->toDateTimeString()]);
+        } elseif ($kind === 'not_fixed') {
+            $query->whereHas('retests', fn ($r) => $r->where('result', RetestResult::NotFixed));
+        }
+
+        if ($found !== '') {
+            $month = CarbonImmutable::createFromFormat('!Y-m', $found);
+            $query->whereRaw("{$foundOn} >= ?", [$month->toDateString()])->whereRaw("{$foundOn} < ?", [$month->addMonth()->toDateString()]);
+        }
+
+        if ($resolved !== '') {
+            $month = CarbonImmutable::createFromFormat('!Y-m', $resolved);
+            $query->closed()->where('work_items.resolved_at', '>=', $month)->where('work_items.resolved_at', '<', $month->addMonth());
+        }
     }
 
     /**

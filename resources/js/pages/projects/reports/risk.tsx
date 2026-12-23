@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ChevronDown, Flame, ShieldCheck, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { listUrl } from '@/lib/list-url';
+import NumberLink from '@/components/number-link';
 import { PlatformLabel } from '@/components/asset-pills';
 import FilterSelect from '@/components/filter-select';
 import SubTabs from '@/components/sub-tabs';
@@ -63,28 +65,75 @@ export default function RiskPage({
     const locale = useLocale();
     const root = `/projects/${project.code}`;
     const n = (value: number) => formatNumber(value, locale);
-    const reasons = ({ facts: f, no_data }: RiskUnit) =>
-        [
-            f.changes > 0 && t('reports.fact.changes', { count: n(f.changes) }),
-            f.removed > 0 && t('reports.fact.removed', { count: n(f.removed) }),
-            f.uncovered > 0 &&
+    /** Từng lý do kèm danh sách ra đúng số đó; "đã đổi" thì mở các REQ ID ngay bên dưới */
+    const reasons = ({
+        facts: f,
+        no_data,
+        module,
+        platform,
+    }: RiskUnit): [text: string, href?: string][] => {
+        const cases = (filters: Record<string, string>) =>
+            listUrl(`${root}/test-cases`, {
+                module: module.prefix,
+                platform,
+                ...filters,
+            });
+        const bugs = (filters: Record<string, string> = {}) =>
+            listUrl(`${root}/tickets/list`, {
+                type: 'bug',
+                state: 'open',
+                module: module.prefix,
+                platform,
+                ...filters,
+            });
+        const all: (false | [string, string?])[] = [
+            f.changes > 0 && [
+                t('reports.fact.changes', { count: n(f.changes) }),
+            ],
+            f.removed > 0 && [
+                t('reports.fact.removed', { count: n(f.removed) }),
+            ],
+            f.uncovered > 0 && [
                 t('reports.fact.uncovered', { count: n(f.uncovered) }),
-            f.bugs > 0 &&
+            ],
+            f.bugs > 0 && [
                 t('reports.fact.bugs', {
                     count: n(f.bugs),
                     points: n(f.points),
                 }),
-            f.critical > 0 &&
+                bugs(),
+            ],
+            f.critical > 0 && [
                 t('reports.fact.critical', { count: n(f.critical) }),
+                bugs({ severity: 'critical' }),
+            ],
             no_data
-                ? t('reports.fact.never_run')
-                : t('reports.fact.fail_rate', { rate: n(f.fail_rate) }),
-            f.shaky > 0 && t('reports.fact.shaky', { count: n(f.shaky) }),
+                ? [t('reports.fact.never_run')]
+                : [
+                      t('reports.fact.fail_rate', { rate: n(f.fail_rate) }),
+                      cases({ trend: 'failing' }),
+                  ],
+            f.shaky > 0 && [
+                t('reports.fact.shaky', { count: n(f.shaky) }),
+                cases({ trend: 'shaky' }),
+            ],
             f.cases === 0
-                ? t('reports.fact.no_cases')
-                : t('reports.fact.ran', { rate: n(f.ran), total: n(f.cases) }),
-            f.cases > 0 && t('reports.fact.serious', { rate: n(f.serious) }),
-        ].filter(Boolean);
+                ? [t('reports.fact.no_cases')]
+                : [
+                      t('reports.fact.ran', {
+                          rate: n(f.ran),
+                          total: n(f.cases),
+                      }),
+                      cases({ trend: 'judged' }),
+                  ],
+            f.cases > 0 && [
+                t('reports.fact.serious', { rate: n(f.serious) }),
+                cases({ risk: 'serious', state: 'active' }),
+            ],
+        ];
+
+        return all.filter((r) => r !== false);
+    };
 
     return (
         <>
@@ -189,10 +238,55 @@ export default function RiskPage({
                                         ))}
                                     </div>
                                     <ul className="flex flex-wrap gap-x-5 gap-y-1">
-                                        {reasons(u).map((text) => (
-                                            <li key={String(text)}>{text}</li>
+                                        {reasons(u).map(([text, href]) => (
+                                            <li key={text}>
+                                                <NumberLink href={href}>
+                                                    {text}
+                                                </NumberLink>
+                                            </li>
                                         ))}
                                     </ul>
+                                    {u.changed.length > 0 && (
+                                        <details className="accordion">
+                                            <summary>
+                                                {t('reports.changed_list')}
+                                                <ChevronDown
+                                                    className="i dropdown__chev"
+                                                    aria-hidden="true"
+                                                />
+                                            </summary>
+                                            <div className="accordion__body flex flex-wrap gap-x-4 gap-y-2">
+                                                {u.changed.map((r) => (
+                                                    <span
+                                                        key={r.key}
+                                                        className="inline-flex flex-wrap items-center gap-2"
+                                                    >
+                                                        <Link
+                                                            className="code-chip"
+                                                            href={`${root}/requirements?open=${r.key}`}
+                                                        >
+                                                            {r.key}
+                                                        </Link>
+                                                        {r.kind ===
+                                                            'removed' && (
+                                                            <span className="text-[var(--fail)]">
+                                                                {t(
+                                                                    'reports.changed_removed',
+                                                                )}
+                                                            </span>
+                                                        )}
+                                                        {r.uncovered && (
+                                                            <span className="text-[var(--block)]">
+                                                                {t(
+                                                                    'assets.not_covered',
+                                                                )}
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </details>
+                                    )}
                                     {u.forced && (
                                         <p className="muted">
                                             {t('reports.forced')}

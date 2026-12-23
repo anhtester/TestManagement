@@ -21,7 +21,7 @@ export type CoverageSummary = {
     in_scope: number;
     metrics: Record<Metric, number>;
     covered: number;
-    platforms: { total: number; covered: number };
+    platforms: { total: number; covered: number; gaps: number };
     cases: number;
     automated: number;
     results: RunStats;
@@ -64,6 +64,7 @@ export type RiskUnit = {
     /** Lên mức cao vì còn lỗi Critical hoặc chưa có test case, dù điểm thấp hơn ngưỡng */
     forced: boolean;
     no_data: boolean;
+    changed: { key: string; kind: string; uncovered: boolean }[];
     facts: Record<
         | 'changes'
         | 'removed'

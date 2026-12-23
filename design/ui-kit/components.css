@@ -387,6 +387,9 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 .stat--link a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .stat--link a:focus-visible { box-shadow: none; }
 .stat--link:has(.stat__label a:focus-visible) { box-shadow: 0 0 0 3px var(--focus); }
+.num-link { color: inherit; text-decoration: none; border-radius: var(--radius-sm); }   /* con số trong báo cáo, bấm mở danh sách tương ứng */
+.num-link:hover { color: var(--accent); }
+.num-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
 .stat--link .stat__note a { position: relative; z-index: 1; border-radius: var(--radius-sm); }   /* link riêng ở dòng phụ: nằm trên vùng bấm của cả thẻ */
 .stat--link .stat__note a:hover { color: var(--accent); }
 .stat--link .stat__note a:focus-visible { box-shadow: 0 0 0 3px var(--focus); }

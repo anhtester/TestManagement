@@ -15,8 +15,10 @@ use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Queries\LatestResults;
+use App\Queries\ResultScopes;
 use App\Queries\TestCaseQuery;
 use App\Support\BulkResult;
 use App\Support\Undo;
@@ -50,6 +52,13 @@ class TestCaseController extends Controller
             'filters' => $filters,
             'tree' => fn () => $this->tree($project),
             'tags' => fn () => $this->tags($project),
+            // lựa chọn của các bộ lọc theo kết quả và liên kết
+            'scopes' => fn () => [
+                ...ResultScopes::for($project),
+                'suites' => TestSuite::query()->where('project_id', $project->id)->orderBy('name')->get(['id', 'name'])->map(fn (TestSuite $s) => ['value' => (string) $s->id, 'label' => $s->name])->all(),
+                'requirements' => $user->can('viewRequirements', $project)
+                    ? Requirement::query()->where('project_id', $project->id)->has('testCases')->orderByRaw('length(req_id)')->orderBy('req_id')->pluck('req_id')->all() : [],
+            ],
             'items' => fn () => $this->items($request, $project, $filters),
             'item' => fn () => $this->item($project, $user, $filters['open']),
             'canReview' => $user->can('reviewTestCases', $project),
@@ -262,26 +271,10 @@ class TestCaseController extends Controller
     /** @return array<string, string> */
     private function filters(Request $request): array
     {
-        $data = $request->validate([
-            'module' => ['nullable', 'string', 'max:30'],
-            'group' => ['nullable', 'string', 'max:300'],
-            'platform' => ['nullable', Rule::enum(Platform::class)],
-            'priority' => ['nullable', Rule::enum(Priority::class)],
-            'risk' => ['nullable', Rule::enum(RiskLevel::class)],
-            'automation' => ['nullable', Rule::enum(Automation::class)],
-            'round' => ['nullable', Rule::in(self::ROUNDS)],
-            'review' => ['nullable', Rule::enum(ReviewStatus::class)],
-            'tag' => ['nullable', 'string', 'max:100'],
-            'state' => ['nullable', Rule::in(['active', 'deprecated'])],
-            'flag' => ['nullable', Rule::in(['review'])],
-            'q' => ['nullable', 'string', 'max:100'],
-            'open' => ['nullable', 'string', 'max:60'],
-            'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
-        ]);
+        $rules = [...TestCaseQuery::rules(), 'group' => ['nullable', 'string', 'max:300'], 'open' => ['nullable', 'string', 'max:60']];
+        $data = $request->validate([...$rules, 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
 
-        return array_map(fn (string $key) => (string) ($data[$key] ?? ''), array_combine(
-            $keys = ['module', 'group', 'platform', 'priority', 'risk', 'automation', 'round', 'review', 'tag', 'state', 'flag', 'q', 'open'], $keys,
-        ));
+        return array_map(fn (string $key) => (string) ($data[$key] ?? ''), array_combine($keys = array_keys($rules), $keys));
     }
 
     /**

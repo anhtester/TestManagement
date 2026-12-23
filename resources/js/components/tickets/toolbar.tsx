@@ -23,6 +23,27 @@ import type { TicketContext } from '@/types/ticket';
 /** Chờ người dùng ngừng gõ rồi mới tìm */
 const TYPING_MS = 350;
 
+/** 12 tháng gần đây, mới trước: 2026-12, 2026-11… */
+const recentMonths = (count: number) => {
+    const now = new Date();
+
+    return Array.from({ length: count }, (_, i) => {
+        const day = new Date(
+            Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i),
+        );
+
+        return day.toISOString().slice(0, 7);
+    });
+};
+
+/** Mã đang có bug, thêm mã đang lọc (link mở từ nơi khác) và lựa chọn "chưa gắn" */
+const sources = (keys: string[], current: string, none: string) => [
+    { value: 'none', label: none },
+    ...[...new Set([...keys, current])]
+        .filter((key) => key !== '' && key !== 'none')
+        .map((value) => ({ value, label: value })),
+];
+
 /**
  * Thanh trên của Kanban, Backlog, Danh sách: chuyển màn (giữ bộ lọc), tìm, lọc, nhãn, tạo ticket.
  * Bộ lọc nằm trên địa chỉ trang nên gửi link là người khác thấy đúng như vậy.
@@ -57,10 +78,24 @@ export default function TicketToolbar({
         'label',
         'module',
         'milestone',
-        ...(showStatus ? ['state'] : []),
+        'state',
         'severity',
         'confirm',
+        'platform',
+        'tc_id',
+        'req_id',
+        'defect',
+        'found',
+        'resolved',
     ];
+    /** Bộ lọc của báo cáo: màn Danh sách luôn có; Kanban, Backlog chỉ hiện khi đang bật, để không lọc ngầm */
+    const shows = (key: string) => showStatus || filters[key] !== '';
+    const months = [
+        ...new Set([
+            ...recentMonths(12),
+            ...[filters.found, filters.resolved].filter(Boolean),
+        ]),
+    ].map((value) => ({ value, label: value.split('-').reverse().join('/') }));
     const active = keys.filter((k) => filters[k] !== '').length;
     const query = (next: Record<string, string>) =>
         Object.fromEntries(
@@ -290,10 +325,13 @@ export default function TicketToolbar({
                     searchable
                     label={t('assets.module')}
                     value={filters.module}
-                    options={context.modules.map((m) => ({
-                        value: m.prefix,
-                        label: `${m.prefix} · ${m.name}`,
-                    }))}
+                    options={[
+                        { value: 'none', label: t('reports.no_module') },
+                        ...context.modules.map((m) => ({
+                            value: m.prefix,
+                            label: `${m.prefix} · ${m.name}`,
+                        })),
+                    ]}
                     onChange={(module) => apply({ module })}
                 />
                 {context.milestones.length > 0 && (
@@ -312,7 +350,7 @@ export default function TicketToolbar({
                         onChange={(milestone) => apply({ milestone })}
                     />
                 )}
-                {showStatus && (
+                {shows('state') && (
                     <FilterSelect
                         id="f-state"
                         label={t('tickets.state')}
@@ -328,10 +366,13 @@ export default function TicketToolbar({
                     id="f-severity"
                     label="Severity"
                     value={filters.severity}
-                    options={SEVERITIES.map((value) => ({
-                        value,
-                        label: t(`bugs.severity.${value}`),
-                    }))}
+                    options={[
+                        ...SEVERITIES.map((value) => ({
+                            value: value as string,
+                            label: t(`bugs.severity.${value}`),
+                        })),
+                        { value: 'none', label: t('tickets.no_severity') },
+                    ]}
                     onChange={(severity) => apply({ severity })}
                 />
                 <FilterSelect
@@ -343,6 +384,78 @@ export default function TicketToolbar({
                     ]}
                     onChange={(confirm) => apply({ confirm })}
                 />
+                {shows('platform') && (
+                    <FilterSelect
+                        id="f-platform"
+                        label={t('tickets.bug_platform')}
+                        value={filters.platform}
+                        options={['web', 'mobile', 'api'].map((value) => ({
+                            value,
+                            label: t(`assets.platform.${value}`),
+                        }))}
+                        onChange={(platform) => apply({ platform })}
+                    />
+                )}
+                {shows('tc_id') && (
+                    <FilterSelect
+                        id="f-tc"
+                        searchable
+                        label={t('tickets.bug_test_case')}
+                        value={filters.tc_id}
+                        options={sources(
+                            context.bugSources.test_cases,
+                            filters.tc_id,
+                            t('reports.bugs_none_test_case'),
+                        )}
+                        onChange={(tc_id) => apply({ tc_id })}
+                    />
+                )}
+                {shows('req_id') && (
+                    <FilterSelect
+                        id="f-req"
+                        searchable
+                        label={t('tickets.bug_requirement')}
+                        value={filters.req_id}
+                        options={sources(
+                            context.bugSources.requirements,
+                            filters.req_id,
+                            t('reports.bugs_none_requirement'),
+                        )}
+                        onChange={(req_id) => apply({ req_id })}
+                    />
+                )}
+                {shows('defect') && (
+                    <FilterSelect
+                        id="f-defect"
+                        label={t('tickets.defect')}
+                        value={filters.defect}
+                        options={['real', 'old', 'not_fixed'].map((value) => ({
+                            value,
+                            label: t(`tickets.defect.${value}`),
+                        }))}
+                        onChange={(defect) => apply({ defect })}
+                    />
+                )}
+                {shows('found') && (
+                    <FilterSelect
+                        id="f-found"
+                        searchable
+                        label={t('tickets.found_month')}
+                        value={filters.found}
+                        options={months}
+                        onChange={(found) => apply({ found })}
+                    />
+                )}
+                {shows('resolved') && (
+                    <FilterSelect
+                        id="f-resolved"
+                        searchable
+                        label={t('tickets.resolved_month')}
+                        value={filters.resolved}
+                        options={months}
+                        onChange={(resolved) => apply({ resolved })}
+                    />
+                )}
             </FilterBar>
         </section>
     );

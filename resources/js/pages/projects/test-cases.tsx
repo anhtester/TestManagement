@@ -54,6 +54,7 @@ import type {
 } from '@/types/asset';
 import type { CaseAction } from '@/types/change';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import { OUTCOMES } from '@/types/run';
 import type { CaseRun } from '@/types/run';
 
 type Row = {
@@ -120,6 +121,26 @@ const FILTER_KEYS = [
     'review',
     'state',
     'flag',
+    'result',
+    'milestone',
+    'environment',
+    'trend',
+    'script',
+    'linked',
+    'req_id',
+    'suite',
+];
+
+const RESULTS = [...OUTCOMES, 'ran', 'untested'];
+const TRENDS = [
+    'new_fail',
+    'repeated',
+    'flip',
+    'fail_once',
+    'blocked',
+    'shaky',
+    'failing',
+    'judged',
 ];
 
 /** Bước kế tiếp của từng trạng thái review: nháp → đang review → đã duyệt, hoặc trả về nháp */
@@ -510,6 +531,7 @@ export default function TestCases({
     project,
     can,
     filters,
+    scopes,
     tree,
     tags,
     items,
@@ -520,6 +542,12 @@ export default function TestCases({
     project: ProjectSummary;
     can: ProjectAbilities;
     filters: AssetFilters;
+    scopes: {
+        milestones: { value: string; label: string }[];
+        environments: string[];
+        suites: { value: string; label: string }[];
+        requirements: string[];
+    };
     tree: TreeModule[];
     tags: string[];
     items: Paginated<Row>;
@@ -677,7 +705,13 @@ export default function TestCases({
                                 id="f-risk"
                                 label="Risk Level"
                                 value={filters.risk}
-                                options={named(LEVELS, 'assets.level')}
+                                options={[
+                                    ...named(LEVELS, 'assets.level'),
+                                    {
+                                        value: 'serious',
+                                        label: t('assets.risk_serious'),
+                                    },
+                                ]}
                                 onChange={(risk) => apply({ risk })}
                             />
                             <FilterSelect
@@ -737,6 +771,81 @@ export default function TestCases({
                                 ]}
                                 onChange={(flag) => apply({ flag })}
                             />
+                            <FilterSelect
+                                id="f-result"
+                                label={t('runs.last_result')}
+                                value={filters.result}
+                                options={named(RESULTS, 'runs.outcome')}
+                                onChange={(result) => apply({ result })}
+                            />
+                            {(scopes.milestones.length > 0 ||
+                                filters.milestone !== '') && (
+                                <FilterSelect
+                                    id="f-milestone"
+                                    searchable
+                                    label={t('assets.result_milestone')}
+                                    value={filters.milestone}
+                                    options={scopes.milestones}
+                                    onChange={(milestone) =>
+                                        apply({ milestone })
+                                    }
+                                />
+                            )}
+                            {(scopes.environments.length > 0 ||
+                                filters.environment !== '') && (
+                                <FilterSelect
+                                    id="f-environment"
+                                    searchable
+                                    label={t('assets.result_environment')}
+                                    value={filters.environment}
+                                    options={same(scopes.environments)}
+                                    onChange={(environment) =>
+                                        apply({ environment })
+                                    }
+                                />
+                            )}
+                            <FilterSelect
+                                id="f-trend"
+                                searchable
+                                label={t('assets.trend')}
+                                value={filters.trend}
+                                options={named(TRENDS, 'assets.trend')}
+                                onChange={(trend) => apply({ trend })}
+                            />
+                            <FilterSelect
+                                id="f-script"
+                                label={t('assets.script')}
+                                value={filters.script}
+                                options={named(['yes', 'no'], 'assets.script')}
+                                onChange={(script) => apply({ script })}
+                            />
+                            <FilterSelect
+                                id="f-linked"
+                                label={t('assets.linked')}
+                                value={filters.linked}
+                                options={named(['yes', 'no'], 'assets.linked')}
+                                onChange={(linked) => apply({ linked })}
+                            />
+                            {scopes.requirements.length > 0 && (
+                                <FilterSelect
+                                    id="f-req"
+                                    searchable
+                                    label="REQ ID"
+                                    value={filters.req_id}
+                                    options={same(scopes.requirements)}
+                                    onChange={(req_id) => apply({ req_id })}
+                                />
+                            )}
+                            {scopes.suites.length > 0 && (
+                                <FilterSelect
+                                    id="f-suite"
+                                    searchable
+                                    label={t('audit.type.test_suite')}
+                                    value={filters.suite}
+                                    options={scopes.suites}
+                                    onChange={(suite) => apply({ suite })}
+                                />
+                            )}
                         </>
                     )}
                     detail={

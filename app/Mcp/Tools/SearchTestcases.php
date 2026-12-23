@@ -33,6 +33,12 @@ class SearchTestcases extends TmTool
             'state' => $schema->string()->enum(['active', 'deprecated', 'all'])->description('Default: active.'),
             'review' => $schema->string()->enum(['draft', 'in_review', 'approved'])->description('Review status.'),
             'flag' => $schema->string()->enum(['review'])->description('review: only test cases an open change request asks to update.'),
+            'risk' => $schema->string()->enum(['critical', 'high', 'medium', 'low', 'serious'])->description('serious: High or Critical.'),
+            'result' => $schema->string()->enum(TestCaseQuery::RESULTS)->description('Latest manual result; untested means never run.'),
+            'milestone' => $schema->string()->description('With result: only count runs of this release milestone (slug).'),
+            'script' => $schema->string()->enum(['yes', 'no'])->description('yes: an automation script has reported this test case.'),
+            'linked' => $schema->string()->enum(['yes', 'no'])->description('yes: linked to at least one requirement.'),
+            'req_id' => $schema->string()->description('Test cases linked to exactly this requirement, for example REQ-LOGIN-01.'),
             'page' => $schema->integer()->min(1),
         ];
     }

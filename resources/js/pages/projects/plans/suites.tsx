@@ -8,6 +8,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import NumberLink from '@/components/number-link';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
 import DataTable from '@/components/data-table';
@@ -89,7 +90,12 @@ export default function SuiteIndex({
             cell: (s) => (
                 <span className="grid gap-2">
                     <ResultBar stats={s.stats} />
-                    <OutcomeLegend stats={s.stats} />
+                    <OutcomeLegend
+                        stats={s.stats}
+                        href={(result) =>
+                            `${root}/test-cases?suite=${s.id}&result=${result}`
+                        }
+                    />
                 </span>
             ),
         },
@@ -97,7 +103,13 @@ export default function SuiteIndex({
             id: 'count',
             label: t('projects.stat.test_cases'),
             className: 'text-right',
-            cell: (s) => formatNumber(s.stats.total, locale),
+            cell: (s) => (
+                <NumberLink
+                    href={`${root}/test-cases?suite=${s.id}&state=active`}
+                >
+                    {formatNumber(s.stats.total, locale)}
+                </NumberLink>
+            ),
         },
         {
             id: 'platform',

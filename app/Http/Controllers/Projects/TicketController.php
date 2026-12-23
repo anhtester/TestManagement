@@ -11,6 +11,7 @@ use App\Enums\WorkItemType;
 use App\Export\TicketExporter;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
+use App\Models\BugDetail;
 use App\Models\BugRetest;
 use App\Models\Label;
 use App\Models\Milestone;
@@ -483,6 +484,13 @@ class TicketController extends Controller
             'epics' => fn () => $this->epics($project),
             'milestones' => fn () => Milestone::query()->where('project_id', $project->id)->orderByRaw("case when status = 'done' then 1 else 0 end")->orderByDesc('id')->get()
                 ->map(fn (Milestone $m) => ['id' => $m->id, 'slug' => $m->slug, 'name' => $m->name, 'done' => $m->status === 'done']),
+            // bộ lọc bug theo test case, requirement: chỉ liệt kê mã đang có bug
+            'bugSources' => function () use ($project): array {
+                $cases = TestCase::query()->where('project_id', $project->id)->whereIn('id', BugDetail::query()->whereIn('work_item_id', WorkItem::query()->where('project_id', $project->id)->select('id'))
+                    ->whereNotNull('test_case_id')->select('test_case_id'))->with('requirements:id,req_id')->orderByRaw('length(tc_id)')->orderBy('tc_id')->get(['id', 'tc_id']);
+
+                return ['test_cases' => $cases->pluck('tc_id')->all(), 'requirements' => $cases->flatMap(fn (TestCase $c) => $c->requirements->pluck('req_id'))->unique()->sort(SORT_NATURAL)->values()->all()];
+            },
             'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
         ];
     }

@@ -874,7 +874,7 @@ function SettingsForm({
                         id="chat-repo"
                         value={form.data.repo}
                         onChange={(e) => form.setData('repo', e.target.value)}
-                        placeholder="owner/claude-testing-skills"
+                        placeholder="owner/repo"
                         aria-invalid={form.errors.repo ? true : undefined}
                         autoComplete="off"
                     />

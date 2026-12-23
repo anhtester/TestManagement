@@ -455,7 +455,12 @@ export default function MilestoneShow({
                                         {r.name}
                                     </Link>
                                     <ResultBar stats={r.stats} />
-                                    <OutcomeLegend stats={r.stats} />
+                                    <OutcomeLegend
+                                        stats={r.stats}
+                                        href={(show) =>
+                                            `${root}/run/${r.key}?show=${show}`
+                                        }
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -490,7 +495,12 @@ export default function MilestoneShow({
                                         {r.name}
                                     </Link>
                                     <ResultBar stats={r.stats} />
-                                    <OutcomeLegend stats={r.stats} />
+                                    <OutcomeLegend
+                                        stats={r.stats}
+                                        href={(show) =>
+                                            `${root}/automation/${r.key}?show=${show}`
+                                        }
+                                    />
                                 </li>
                             ))}
                         </ul>

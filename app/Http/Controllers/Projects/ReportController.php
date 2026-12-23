@@ -7,8 +7,8 @@ use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\RunEnvironment;
 use App\Models\TestRun;
+use App\Queries\ResultScopes;
 use App\Reports\BugSummary;
 use App\Reports\DefectTrends;
 use App\Reports\ReleaseRisk;
@@ -23,7 +23,11 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Truy vết và báo cáo (docs/PLAN.md mục 4, hạng mục 10): RTM, rủi ro release, xu hướng lỗi. Go / no-go nằm ở từng mốc release. */
+/**
+ * Truy vết và báo cáo (docs/PLAN.md mục 4, hạng mục 10): RTM, rủi ro release, xu hướng lỗi. Go / no-go nằm ở từng mốc release.
+ *
+ * @phpstan-import-type Row from Traceability
+ */
 class ReportController extends PlanController
 {
     /** Ma trận truy vết: tổng hợp mọi module, hoặc chi tiết một module theo Story */
@@ -39,18 +43,15 @@ class ReportController extends PlanController
         return Inertia::render('projects/reports/traceability', [
             ...$this->shared($request, $project), 'filters' => $filters,
             // lọc theo mốc release, môi trường (đợt 5, theo Xray): "đã chạy", "đạt" chỉ tính lần chạy thuộc mốc / môi trường đó
-            'scopes' => fn () => [
-                'milestones' => Milestone::query()->where('project_id', $project->id)->orderByDesc('id')->get(['slug', 'name'])->map(fn (Milestone $m) => ['value' => $m->slug, 'label' => $m->name])->all(),
-                'environments' => RunEnvironment::query()->where('project_id', $project->id)->where('kind', 'environment')->pluck('name')
-                    ->merge(TestRun::query()->where('project_id', $project->id)->whereNotNull('environment')->where('environment', '!=', '')->distinct()->pluck('environment'))
-                    ->map(fn ($e) => (string) $e)->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values()->all(),
-            ],
+            'scopes' => fn () => ResultScopes::for($project),
             'overall' => Traceability::summary($rows),
             'summary' => $modules->map(fn (Module $m) => [
                 'prefix' => $m->prefix, 'name' => $m->name, 'requirements' => $byModule->get($m->id, collect())->count(), 'cases' => (int) $m->getAttribute('test_cases_count'),
                 ...Traceability::summary(array_values($byModule->get($m->id, collect())->all())),
             ]),
-            'matrix' => $module === null ? null : array_values(array_filter($rows, fn (array $r) => $r['module_id'] === $module->id && $this->matches($r, $filters))),
+            // chưa chọn module mà đã lọc (bấm một con số của cả dự án) thì liệt kê requirement của mọi module
+            'matrix' => $module === null && $filters['coverage'].$filters['q'] === '' ? null
+                : array_values(array_filter($rows, fn (array $r) => ($module === null || $r['module_id'] === $module->id) && $this->matches($r, $filters))),
         ]);
     }
 
@@ -183,7 +184,7 @@ class ReportController extends PlanController
     private function filters(Request $request): array
     {
         $data = $request->validate([
-            'module' => ['nullable', 'string', 'max:30'], 'coverage' => ['nullable', Rule::in([...Traceability::COVERAGE, 'failing', 'bugs', ...array_map(fn ($m) => "not_{$m}", Traceability::METRICS)])],
+            'module' => ['nullable', 'string', 'max:30'], 'coverage' => ['nullable', Rule::in([...Traceability::COVERAGE, 'covered', 'failing', 'bugs', 'platform_gap', ...Traceability::METRICS, ...array_map(fn ($m) => "not_{$m}", Traceability::METRICS)])],
             'q' => ['nullable', 'string', 'max:100'], 'milestone' => ['nullable', 'string', 'max:120'], 'environment' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -203,7 +204,7 @@ class ReportController extends PlanController
     }
 
     /**
-     * @param  array<string, mixed>  $row
+     * @param  Row  $row
      * @param  array<string, string>  $filters
      */
     private function matches(array $row, array $filters): bool
@@ -212,6 +213,9 @@ class ReportController extends PlanController
             '' => true,
             'failing' => in_array('fail', array_column($row['test_cases'], 'result'), true),
             'bugs' => $row['open_bugs'] !== [],
+            'covered' => in_array($row['coverage'], ['manual', 'partial', 'automated'], true),
+            'platform_gap' => Traceability::missesPlatform($row),
+            'tested', 'reviewed', 'executed', 'passed' => $row['coverage'] !== 'excluded' && $row['metrics'][$filters['coverage']],
             // chưa đạt một trong bốn chỉ số (loại trừ có căn cứ thì không tính)
             'not_tested', 'not_reviewed', 'not_executed', 'not_passed' => $row['coverage'] !== 'excluded' && ! $row['metrics'][substr($filters['coverage'], 4)],
             default => $row['coverage'] === $filters['coverage'],

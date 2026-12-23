@@ -9,6 +9,7 @@ import {
     SkipForward,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import NumberLink from '@/components/number-link';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { OUTCOMES } from '@/types/run';
 import type { Outcome, RunStats, Severity } from '@/types/run';
@@ -128,7 +129,14 @@ export function ResultBar({ stats }: { stats: RunStats }) {
 }
 
 /** Số lượng từng kết quả, bỏ loại bằng 0 */
-export function OutcomeLegend({ stats }: { stats: RunStats }) {
+export function OutcomeLegend({
+    stats,
+    href,
+}: {
+    stats: RunStats;
+    /** Danh sách ra đúng số này; không có thì số là chữ thường */
+    href?: (outcome: Outcome | 'untested') => string | null;
+}) {
     const t = useT();
     const locale = useLocale();
 
@@ -140,8 +148,9 @@ export function OutcomeLegend({ stats }: { stats: RunStats }) {
                     const Icon = OUTCOME[o][1];
 
                     return (
-                        <span
+                        <NumberLink
                             key={o}
+                            href={href?.(o)}
                             className={`outcome-icon is-${o} gap-1.5 whitespace-nowrap`}
                         >
                             <Icon
@@ -150,7 +159,7 @@ export function OutcomeLegend({ stats }: { stats: RunStats }) {
                             />
                             {formatNumber(stats[o], locale)}{' '}
                             {t(`runs.outcome.${o}`)}
-                        </span>
+                        </NumberLink>
                     );
                 })}
         </span>

@@ -203,4 +203,6 @@ export type TicketContext = {
     epics: EpicRef[];
     modules: ModuleRef[];
     milestones: (MilestoneRef & { done: boolean })[];
+    /** Mã test case, requirement đang có bug */
+    bugSources: { test_cases: string[]; requirements: string[] };
 };

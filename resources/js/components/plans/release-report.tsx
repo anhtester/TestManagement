@@ -1,4 +1,6 @@
 import { Link, router } from '@inertiajs/react';
+import { listUrl } from '@/lib/list-url';
+import NumberLink from '@/components/number-link';
 import { tableWidth } from '@/lib/utils';
 import { Bug, CirclePlay, ShieldCheck, ShieldOff } from 'lucide-react';
 import { useState } from 'react';
@@ -161,6 +163,9 @@ export default function ReleaseReport({
     const t = useT();
     const locale = useLocale();
     const root = `/projects/${project}`;
+    /** Kết quả chỉ tính lần chạy của mốc này, như báo cáo */
+    const cases = (filters: Record<string, string>) =>
+        listUrl(`${root}/test-cases`, { milestone: slug, ...filters });
     const url = `${root}/plans/${slug}/criteria`;
     const [waiving, setWaiving] = useState<CriterionResult | null>(null);
     const n = (value: number) => formatNumber(value, locale);
@@ -232,11 +237,24 @@ export default function ReleaseReport({
                                                       (kind) =>
                                                           u.counts[kind] > 0,
                                                   )
-                                                  .map(
-                                                      (kind) =>
-                                                          `${n(u.counts[kind])} ${t(`runs.outcome.${kind}`)}`,
-                                                  )
-                                                  .join(' · ')
+                                                  .map((kind) => (
+                                                      <NumberLink
+                                                          key={kind}
+                                                          className="mr-4"
+                                                          href={cases({
+                                                              module: u.module
+                                                                  .prefix,
+                                                              platform:
+                                                                  u.platform,
+                                                              result: kind,
+                                                          })}
+                                                      >
+                                                          {n(u.counts[kind])}{' '}
+                                                          {t(
+                                                              `runs.outcome.${kind}`,
+                                                          )}
+                                                      </NumberLink>
+                                                  ))
                                             : t(`plans.unit_state.${u.state}`)}
                                     </span>
                                 </li>
@@ -406,7 +424,7 @@ export default function ReleaseReport({
                                         <td>
                                             <Link
                                                 className="text-link"
-                                                href={`${root}/test-cases?module=${u.module.prefix}&platform=${u.platform}`}
+                                                href={`${root}/test-cases?module=${u.module.prefix}&platform=${u.platform}&state=active`}
                                             >
                                                 {u.module.name}
                                             </Link>
@@ -426,6 +444,15 @@ export default function ReleaseReport({
                                                     />
                                                     <OutcomeLegend
                                                         stats={u.counts}
+                                                        href={(result) =>
+                                                            cases({
+                                                                module: u.module
+                                                                    .prefix,
+                                                                platform:
+                                                                    u.platform,
+                                                                result,
+                                                            })
+                                                        }
                                                     />
                                                 </span>
                                             )}
@@ -444,6 +471,11 @@ export default function ReleaseReport({
                                             <ResultBar stats={report.total} />
                                             <OutcomeLegend
                                                 stats={report.total}
+                                                href={(result) =>
+                                                    report.scoped
+                                                        ? null
+                                                        : cases({ result })
+                                                }
                                             />
                                         </span>
                                     </td>
@@ -515,6 +547,19 @@ export default function ReleaseReport({
                                 </li>
                             ))}
                         </ul>
+                        {report.bugs.total > report.bugs.items.length && (
+                            <NumberLink
+                                className="text-[var(--muted)]"
+                                href={`${root}/tickets/list?type=bug&state=open`}
+                            >
+                                {t('reports.bugs_more', {
+                                    count: n(
+                                        report.bugs.total -
+                                            report.bugs.items.length,
+                                    ),
+                                })}
+                            </NumberLink>
+                        )}
                     </>
                 )}
             </Section>
@@ -558,13 +603,21 @@ export default function ReleaseReport({
                         )}
                     </li>
                     <li>
-                        {t('plans.automation_line', {
-                            automated: n(report.automation.automated),
-                            total: n(report.automation.total),
-                            pass: n(report.automation.pass),
-                            fail: n(report.automation.fail),
-                            flaky: n(report.automation.flaky),
-                        })}
+                        <NumberLink
+                            href={
+                                report.scoped
+                                    ? null
+                                    : `${root}/automation/cases?kind=automated`
+                            }
+                        >
+                            {t('plans.automation_line', {
+                                automated: n(report.automation.automated),
+                                total: n(report.automation.total),
+                                pass: n(report.automation.pass),
+                                fail: n(report.automation.fail),
+                                flaky: n(report.automation.flaky),
+                            })}
+                        </NumberLink>
                     </li>
                 </ul>
             </Section>

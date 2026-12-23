@@ -63,6 +63,8 @@ export type ReleaseUnit = {
 };
 
 export type ReleaseReportData = {
+    /** Mốc có khai phạm vi riêng; không thì số liệu là của cả dự án */
+    scoped: boolean;
     units: ReleaseUnit[];
     units_run: number;
     total: RunStats;
