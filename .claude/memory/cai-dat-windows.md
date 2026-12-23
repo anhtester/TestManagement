@@ -1,0 +1,24 @@
+---
+name: cai-dat-windows
+description: Bộ cài Windows bằng install.bat (người dùng chọn 23-12-2026, không dùng exe) — thiếu PHP / MySQL thì tự cài, không được thì chỉ cảnh báo; cách thử lại, phần chưa thử
+metadata:
+  type: project
+---
+
+Người dùng chọn ngày 23-12-2026: "clone source repo về rồi chạy lệnh hoặc có file bat", **không dùng exe**. Quy tắc họ đặt: "Kiểm tra nếu máy chưa có PHP và MySQL thì cài luôn nếu ổn định, còn không thì hiện cảnh báo thôi để người dùng tự cài".
+
+**Why:** người dùng muốn người không chuyên cài được trên máy mình mà không phải cài WAMP trước.
+
+**Claude tự chọn, chờ góp ý:** máy chưa có MySQL thì dùng MariaDB (người dùng chưa biết MariaDB là gì, đã giải thích); chỉ mở cho `127.0.0.1`; mọi thứ tải về nằm trong `.runtime/`, không tạo dịch vụ Windows.
+
+**How to apply:**
+- Thử lại: clone ra `D:\ANHTESTER\<thư mục tạm có khoảng trắng>`, đặt `TM_NO_PAUSE=1`, chạy `install.bat -NoBrowser`; thêm `-Portable` để bỏ qua PHP, MySQL có sẵn. Muốn khỏi tải thì chép sẵn `.runtime/php`, `.runtime/mariadb`, `.runtime/cacert.pem` từ WAMP.
+- MySQL có sẵn đã có database `testmanagement` thì bộ cài tạo `testmanagement_2`, không đụng cái cũ: thử xong nhớ xoá.
+- `tools/windows/tm.ps1` phải giữ BOM UTF-8, nếu không PowerShell 5.1 đọc sai tiếng Việt.
+- Bẫy đã gặp trên Windows: hai tiến trình `php -S` nghe chung một cổng mà không báo lỗi (phải xem đúng tiến trình giữ cổng); hai tiến trình PHP chung vùng opcache thì tiến trình sau tự thoát vì ASLR (mỗi bản cài một `opcache.cache_id`); `opcache.file_cache` tạo đường dẫn quá dài, khó xoá thư mục.
+- **Chưa thử:** tải thật PHP, MariaDB, Node trên máy Windows trống (mới thử phần tải bằng máy chủ file giả và kiểm địa chỉ thật còn sống); máy thiếu Visual C++.
+- Repo đang private: người khác muốn clone phải được cấp quyền, hoặc người dùng mở public.
+
+**Đề xuất, người dùng chưa trả lời:** ô "Cài kèm dữ liệu mẫu" và nút xoá sạch dữ liệu trong một thao tác.
+
+Liên quan: [[chay-app]], [[tu-bat-moi-truong]].

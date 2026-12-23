@@ -131,6 +131,34 @@ class InstallerTest extends TestCase
         $this->post('/install', $this->form(['admin_password' => '123', 'admin_password_confirmation' => '456']))->assertSessionHasErrors('admin_password');
     }
 
+    public function test_windows_setup_only_asks_for_the_admin()
+    {
+        config([
+            'app.installer' => true, 'app.local_setup' => true, 'app.url' => 'http://127.0.0.1:8001',
+            'database.connections.mysql.host' => '127.0.0.1', 'database.connections.mysql.port' => '3307',
+            'database.connections.mysql.database' => 'testmanagement', 'database.connections.mysql.username' => 'root',
+            'database.connections.mysql.password' => 'gia-tri-gia',
+        ]);
+        $this->fakeDatabase();
+
+        $this->get('/install')->assertOk()->assertInertia(fn (Assert $page) => $page->where('local', true))->assertDontSee('gia-tri-gia');
+
+        // form gửi kèm database khác cũng không đổi được cái install.bat đã dựng
+        $this->post('/install', ['db_host' => 'evil.example.com', 'app_url' => 'https://evil.example.com', 'admin_name' => 'Quản trị',
+            'admin_email' => 'admin@congty.vn', 'admin_password' => 'Rat-kho-doan-2026!', 'admin_password_confirmation' => 'Rat-kho-doan-2026!'])
+            ->assertSessionHasNoErrors()->assertRedirect('/login');
+
+        $env = (string) file_get_contents("{$this->dir}/.env");
+        foreach (["APP_URL=http://127.0.0.1:8001\n", "DB_HOST=127.0.0.1\n", "DB_PORT=3307\n", "DB_DATABASE=testmanagement\n", "DB_PASSWORD=gia-tri-gia\n", "APP_INSTALLER=false\n"] as $line) {
+            $this->assertStringContainsString($line, $env);
+        }
+        $this->assertStringNotContainsString('evil', $env);
+
+        // việc nền chạy khi có người mở hệ thống: không nhắc thêm cron
+        $this->app['env'] = 'production';
+        $this->assertFalse(Installer::cronMissing());
+    }
+
     public function test_dashboard_suggests_cron_to_admins_until_it_runs()
     {
         $admin = User::factory()->create(['is_admin' => true]);

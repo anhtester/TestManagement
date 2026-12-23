@@ -21,6 +21,12 @@ return [
     'installer' => (bool) env('APP_INSTALLER', false),
 
     /*
+     * Cài bằng install.bat trên Windows (docs/INSTALL-WINDOWS.md): cơ sở dữ liệu và địa chỉ đã có trong .env, trang cài
+     * đặt chỉ hỏi tài khoản Admin; không nhắc thêm cron vì việc nền chạy khi có người mở hệ thống.
+     */
+    'local_setup' => (bool) env('APP_LOCAL_SETUP', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

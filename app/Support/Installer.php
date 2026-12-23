@@ -27,6 +27,28 @@ class Installer
         return (bool) config('app.installer');
     }
 
+    /** Cài bằng install.bat: cơ sở dữ liệu đã dựng sẵn, chỉ còn tạo Admin */
+    public static function local(): bool
+    {
+        return (bool) config('app.local_setup');
+    }
+
+    /**
+     * Địa chỉ và cơ sở dữ liệu install.bat đã ghi vào .env, theo đúng tên trường của form cài đặt.
+     *
+     * @return array{app_url: string, db_host: string, db_port: string, db_database: string, db_username: string, db_password: string}
+     */
+    public function localSettings(): array
+    {
+        $db = (array) config('database.connections.mysql');
+
+        return [
+            'app_url' => (string) config('app.url'),
+            'db_host' => (string) $db['host'], 'db_port' => (string) $db['port'], 'db_database' => (string) $db['database'],
+            'db_username' => (string) $db['username'], 'db_password' => (string) $db['password'],
+        ];
+    }
+
     /** @return list<Check> */
     public function checks(): array
     {
@@ -145,10 +167,10 @@ class Installer
         Cache::forever(self::HEARTBEAT, now()->getTimestamp());
     }
 
-    /** Máy chủ chưa có cron: Tổng quan gợi ý Admin thêm. Chỉ ở production: máy dev không chạy cron. */
+    /** Máy chủ chưa có cron: Tổng quan gợi ý Admin thêm. Chỉ ở production: máy dev và bản cài bằng install.bat không chạy cron. */
     public static function cronMissing(): bool
     {
-        return app()->isProduction() && ! self::cronRunning();
+        return app()->isProduction() && ! self::local() && ! self::cronRunning();
     }
 
     /** Cron có chạy trong 15 phút qua không, ở mọi môi trường. Không có thì trình duyệt chạy việc nền thay (BackgroundTasks) */

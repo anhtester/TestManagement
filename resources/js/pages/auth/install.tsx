@@ -14,6 +14,8 @@ type Check = { key: string; ok: boolean; value: string; required: boolean };
 type Props = {
     checks: Check[];
     ready: boolean;
+    /** Cài bằng install.bat trên Windows: cơ sở dữ liệu đã có, chỉ tạo Admin */
+    local: boolean;
     defaults: {
         app_url: string;
         db_host: string;
@@ -68,7 +70,7 @@ function Field({
 }
 
 /** Trình cài đặt web cho cPanel: kiểm tra máy chủ, CSDL MySQL, tài khoản Admin, email (tuỳ chọn) */
-export default function Install({ checks, ready, defaults }: Props) {
+export default function Install({ checks, ready, local, defaults }: Props) {
     const t = useT();
     const failed = checks.filter((c) => !c.ok);
 
@@ -137,123 +139,146 @@ export default function Install({ checks, ready, defaults }: Props) {
                             disabled={!ready || processing}
                             className="grid gap-8"
                         >
-                            <section className="grid gap-4">
-                                <h2>{t('install.app_title')}</h2>
-                                <Field
-                                    id="app_url"
-                                    label={t('install.app_url')}
-                                    error={errors.app_url}
-                                    help={t('install.app_url_help')}
-                                >
-                                    <Input
-                                        id="app_url"
-                                        name="app_url"
-                                        defaultValue={defaults.app_url}
-                                        aria-describedby="app_url-help"
-                                        aria-invalid={
-                                            errors.app_url ? true : undefined
-                                        }
-                                    />
-                                </Field>
-                            </section>
-
-                            <section className="grid gap-4">
-                                <div className="grid gap-1">
-                                    <h2>{t('install.db_title')}</h2>
-                                    <p className="muted">
-                                        <CodeText
-                                            text={t('install.db_description')}
-                                        />
+                            {local ? (
+                                <div className="grid gap-2">
+                                    <p className="callout callout-blue">
+                                        {t('install.local_note')}
                                     </p>
-                                </div>
-                                <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-                                    <Field
-                                        id="db_host"
-                                        label={t('install.db_host')}
-                                        error={errors.db_host}
-                                    >
-                                        <Input
-                                            id="db_host"
-                                            name="db_host"
-                                            defaultValue={defaults.db_host}
-                                            aria-invalid={
-                                                errors.db_host
-                                                    ? true
-                                                    : undefined
-                                            }
-                                        />
-                                    </Field>
-                                    <Field
-                                        id="db_port"
-                                        label={t('install.db_port')}
-                                        error={errors.db_port}
-                                    >
-                                        <Input
-                                            id="db_port"
-                                            name="db_port"
-                                            inputMode="numeric"
-                                            defaultValue={defaults.db_port}
-                                            aria-invalid={
-                                                errors.db_port
-                                                    ? true
-                                                    : undefined
-                                            }
-                                        />
-                                    </Field>
-                                </div>
-                                <Field
-                                    id="db_database"
-                                    label={t('install.db_database')}
-                                    error={errors.db_database}
-                                    help={t('install.db_database_help')}
-                                >
-                                    <Input
-                                        id="db_database"
-                                        name="db_database"
-                                        placeholder="cpaneluser_tm"
-                                        aria-describedby="db_database-help"
-                                        aria-invalid={
-                                            errors.db_database
-                                                ? true
-                                                : undefined
+                                    <InputError
+                                        message={
+                                            errors.db_host ?? errors.db_database
                                         }
                                     />
-                                </Field>
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <Field
-                                        id="db_username"
-                                        label={t('install.db_username')}
-                                        error={errors.db_username}
-                                    >
-                                        <Input
-                                            id="db_username"
-                                            name="db_username"
-                                            autoComplete="off"
-                                            aria-invalid={
-                                                errors.db_username
-                                                    ? true
-                                                    : undefined
-                                            }
-                                        />
-                                    </Field>
-                                    <Field
-                                        id="db_password"
-                                        label={t('install.db_password')}
-                                        error={errors.db_password}
-                                    >
-                                        <PasswordInput
-                                            id="db_password"
-                                            name="db_password"
-                                            autoComplete="new-password"
-                                            aria-invalid={
-                                                errors.db_password
-                                                    ? true
-                                                    : undefined
-                                            }
-                                        />
-                                    </Field>
                                 </div>
-                            </section>
+                            ) : (
+                                <>
+                                    <section className="grid gap-4">
+                                        <h2>{t('install.app_title')}</h2>
+                                        <Field
+                                            id="app_url"
+                                            label={t('install.app_url')}
+                                            error={errors.app_url}
+                                            help={t('install.app_url_help')}
+                                        >
+                                            <Input
+                                                id="app_url"
+                                                name="app_url"
+                                                defaultValue={defaults.app_url}
+                                                aria-describedby="app_url-help"
+                                                aria-invalid={
+                                                    errors.app_url
+                                                        ? true
+                                                        : undefined
+                                                }
+                                            />
+                                        </Field>
+                                    </section>
+
+                                    <section className="grid gap-4">
+                                        <div className="grid gap-1">
+                                            <h2>{t('install.db_title')}</h2>
+                                            <p className="muted">
+                                                <CodeText
+                                                    text={t(
+                                                        'install.db_description',
+                                                    )}
+                                                />
+                                            </p>
+                                        </div>
+                                        <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+                                            <Field
+                                                id="db_host"
+                                                label={t('install.db_host')}
+                                                error={errors.db_host}
+                                            >
+                                                <Input
+                                                    id="db_host"
+                                                    name="db_host"
+                                                    defaultValue={
+                                                        defaults.db_host
+                                                    }
+                                                    aria-invalid={
+                                                        errors.db_host
+                                                            ? true
+                                                            : undefined
+                                                    }
+                                                />
+                                            </Field>
+                                            <Field
+                                                id="db_port"
+                                                label={t('install.db_port')}
+                                                error={errors.db_port}
+                                            >
+                                                <Input
+                                                    id="db_port"
+                                                    name="db_port"
+                                                    inputMode="numeric"
+                                                    defaultValue={
+                                                        defaults.db_port
+                                                    }
+                                                    aria-invalid={
+                                                        errors.db_port
+                                                            ? true
+                                                            : undefined
+                                                    }
+                                                />
+                                            </Field>
+                                        </div>
+                                        <Field
+                                            id="db_database"
+                                            label={t('install.db_database')}
+                                            error={errors.db_database}
+                                            help={t('install.db_database_help')}
+                                        >
+                                            <Input
+                                                id="db_database"
+                                                name="db_database"
+                                                placeholder="cpaneluser_tm"
+                                                aria-describedby="db_database-help"
+                                                aria-invalid={
+                                                    errors.db_database
+                                                        ? true
+                                                        : undefined
+                                                }
+                                            />
+                                        </Field>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            <Field
+                                                id="db_username"
+                                                label={t('install.db_username')}
+                                                error={errors.db_username}
+                                            >
+                                                <Input
+                                                    id="db_username"
+                                                    name="db_username"
+                                                    autoComplete="off"
+                                                    aria-invalid={
+                                                        errors.db_username
+                                                            ? true
+                                                            : undefined
+                                                    }
+                                                />
+                                            </Field>
+                                            <Field
+                                                id="db_password"
+                                                label={t('install.db_password')}
+                                                error={errors.db_password}
+                                            >
+                                                <PasswordInput
+                                                    id="db_password"
+                                                    name="db_password"
+                                                    autoComplete="new-password"
+                                                    aria-invalid={
+                                                        errors.db_password
+                                                            ? true
+                                                            : undefined
+                                                    }
+                                                />
+                                            </Field>
+                                        </div>
+                                    </section>
+                                </>
+                            )}
 
                             <section className="grid gap-4">
                                 <div className="grid gap-1">
@@ -328,90 +353,94 @@ export default function Install({ checks, ready, defaults }: Props) {
                                 </div>
                             </section>
 
-                            <section className="grid gap-4">
-                                <div className="grid gap-1">
-                                    <h2>{t('install.mail_title')}</h2>
-                                    <p className="muted">
-                                        {t('install.mail_description')}
-                                    </p>
-                                </div>
-                                <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
-                                    <Field
-                                        id="mail_host"
-                                        label={t('install.mail_host')}
-                                        error={errors.mail_host}
-                                    >
-                                        <Input
+                            {!local && (
+                                <section className="grid gap-4">
+                                    <div className="grid gap-1">
+                                        <h2>{t('install.mail_title')}</h2>
+                                        <p className="muted">
+                                            {t('install.mail_description')}
+                                        </p>
+                                    </div>
+                                    <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+                                        <Field
                                             id="mail_host"
-                                            name="mail_host"
-                                            placeholder="mail.congty.vn"
-                                            aria-invalid={
-                                                errors.mail_host
-                                                    ? true
-                                                    : undefined
-                                            }
-                                        />
-                                    </Field>
-                                    <Field
-                                        id="mail_port"
-                                        label={t('install.db_port')}
-                                        error={errors.mail_port}
-                                    >
-                                        <Input
+                                            label={t('install.mail_host')}
+                                            error={errors.mail_host}
+                                        >
+                                            <Input
+                                                id="mail_host"
+                                                name="mail_host"
+                                                placeholder="mail.congty.vn"
+                                                aria-invalid={
+                                                    errors.mail_host
+                                                        ? true
+                                                        : undefined
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
                                             id="mail_port"
-                                            name="mail_port"
-                                            inputMode="numeric"
-                                            defaultValue={defaults.mail_port}
-                                            aria-invalid={
-                                                errors.mail_port
-                                                    ? true
-                                                    : undefined
-                                            }
-                                        />
-                                    </Field>
-                                </div>
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <Field
-                                        id="mail_username"
-                                        label={t('install.mail_username')}
-                                        error={errors.mail_username}
-                                    >
-                                        <Input
+                                            label={t('install.db_port')}
+                                            error={errors.mail_port}
+                                        >
+                                            <Input
+                                                id="mail_port"
+                                                name="mail_port"
+                                                inputMode="numeric"
+                                                defaultValue={
+                                                    defaults.mail_port
+                                                }
+                                                aria-invalid={
+                                                    errors.mail_port
+                                                        ? true
+                                                        : undefined
+                                                }
+                                            />
+                                        </Field>
+                                    </div>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <Field
                                             id="mail_username"
-                                            name="mail_username"
-                                            autoComplete="off"
-                                        />
-                                    </Field>
-                                    <Field
-                                        id="mail_password"
-                                        label={t('install.db_password')}
-                                        error={errors.mail_password}
-                                    >
-                                        <PasswordInput
+                                            label={t('install.mail_username')}
+                                            error={errors.mail_username}
+                                        >
+                                            <Input
+                                                id="mail_username"
+                                                name="mail_username"
+                                                autoComplete="off"
+                                            />
+                                        </Field>
+                                        <Field
                                             id="mail_password"
-                                            name="mail_password"
-                                            autoComplete="new-password"
-                                        />
-                                    </Field>
-                                    <Field
-                                        id="mail_from"
-                                        label={t('install.mail_from')}
-                                        error={errors.mail_from}
-                                    >
-                                        <Input
+                                            label={t('install.db_password')}
+                                            error={errors.mail_password}
+                                        >
+                                            <PasswordInput
+                                                id="mail_password"
+                                                name="mail_password"
+                                                autoComplete="new-password"
+                                            />
+                                        </Field>
+                                        <Field
                                             id="mail_from"
-                                            name="mail_from"
-                                            type="email"
-                                            placeholder="no-reply@congty.vn"
-                                            aria-invalid={
-                                                errors.mail_from
-                                                    ? true
-                                                    : undefined
-                                            }
-                                        />
-                                    </Field>
-                                </div>
-                            </section>
+                                            label={t('install.mail_from')}
+                                            error={errors.mail_from}
+                                        >
+                                            <Input
+                                                id="mail_from"
+                                                name="mail_from"
+                                                type="email"
+                                                placeholder="no-reply@congty.vn"
+                                                aria-invalid={
+                                                    errors.mail_from
+                                                        ? true
+                                                        : undefined
+                                                }
+                                            />
+                                        </Field>
+                                    </div>
+                                </section>
+                            )}
                         </fieldset>
 
                         <div className="form-actions">

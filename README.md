@@ -11,7 +11,9 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 
 ## Cài đặt
 
-Chọn một trong ba cách:
+**Chạy trên máy Windows của mình:** clone repo về rồi bấm đúp `install.bat`. Máy chưa có PHP, MySQL thì bộ cài tự tải; xem [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md).
+
+Đưa lên server hoặc cài để phát triển thì chọn một trong ba cách:
 
 | Cách | Dùng khi | Server cần |
 |---|---|---|

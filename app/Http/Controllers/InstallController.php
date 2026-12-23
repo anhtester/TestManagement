@@ -22,6 +22,7 @@ class InstallController extends Controller
         return Inertia::render('auth/install', [
             'checks' => $this->installer->checks(),
             'ready' => $this->installer->ready(),
+            'local' => Installer::local(),
             'defaults' => ['app_url' => $request->root(), 'db_host' => 'localhost', 'db_port' => 3306, 'mail_port' => 587],
         ]);
     }
@@ -30,7 +31,8 @@ class InstallController extends Controller
     {
         abort_unless($this->installer->ready(), 422);
 
-        $data = $request->validate([
+        // cài bằng install.bat: địa chỉ và cơ sở dữ liệu lấy từ .env, không nhận từ form
+        $server = Installer::local() ? [] : [
             'app_url' => ['required', 'url:http,https', 'max:255'],
             'db_host' => ['required', 'string', 'max:255'],
             'db_port' => ['required', 'integer', 'between:1,65535'],
@@ -42,10 +44,18 @@ class InstallController extends Controller
             'mail_username' => ['nullable', 'string', 'max:255'],
             'mail_password' => ['nullable', 'string', 'max:255'],
             'mail_from' => ['nullable', 'email', 'max:255'],
+        ];
+
+        $data = $request->validate([
+            ...$server,
             'admin_name' => ['required', 'string', 'max:255'],
             'admin_email' => ['required', 'email', 'max:255'],
             'admin_password' => $this->passwordRules(),
         ]);
+
+        if (Installer::local()) {
+            $data = [...$data, ...$this->installer->localSettings()];
+        }
 
         $error = $this->installer->connect([
             'host' => $data['db_host'], 'port' => $data['db_port'], 'database' => $data['db_database'],
@@ -53,7 +63,7 @@ class InstallController extends Controller
         ]);
 
         if ($error !== null) {
-            throw ValidationException::withMessages(['db_host' => __('install.db_failed', ['error' => $error])]);
+            throw ValidationException::withMessages(['db_host' => __(Installer::local() ? 'install.local_db_failed' : 'install.db_failed', ['error' => $error])]);
         }
 
         if ($this->installer->databaseInUse()) {

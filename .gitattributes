@@ -1,5 +1,9 @@
 * text=auto eol=lf
 
+# Windows: cmd.exe cần CRLF, Windows PowerShell 5.1 cần CRLF và BOM
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
 *.blade.php diff=html
 *.css diff=css
 *.html diff=html
