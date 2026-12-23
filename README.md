@@ -27,7 +27,7 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 |---|---|
 | PHP | 8.4 trở lên, có extension `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `zip`, `xml`, `curl`, `gd`, `sodium` (băm mật khẩu Argon2id) |
 | Composer | 2 (gói zip không cần trên server) |
-| Node.js | 22 (chỉ để build giao diện ở máy dev; server không cần) |
+| Node.js | 24.11 trở lên, hoặc 22.18 trở lên của nhánh 22 (chỉ để build giao diện ở máy dev; server không cần) |
 | Cơ sở dữ liệu | MySQL 8 hoặc MariaDB 10.6 trở lên. Chạy thử nhanh có thể dùng SQLite |
 
 Chạy được trên cPanel shared hosting (chỉ cần PHP, MySQL, cron) lẫn VPS, cùng một mã nguồn, khác nhau ở file `.env`.

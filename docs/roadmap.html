@@ -357,6 +357,7 @@ const ITEMS=[
 {p:7,g:12,s:'done',d:'24-12-2026',n:'Tìm được ở đợt rà 24-12-2026: 7 nặng, 10 vừa, 6 nhẹ. Mỗi lỗi có test giữ lại; GitHub Actions chạy thêm bộ test trên MySQL',t:'Sửa 23 lỗi trong danh sách lỗi đã biết',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'},
 {p:7,g:12,s:'todo',n:'Đề xuất 24-12-2026, chờ người dùng chốt. Hiện lên bản mới trên cPanel phải tự gõ lệnh migrate',t:'Nâng cấp phiên bản ngay trên web: có bảng mới thì Admin bấm một nút, tự sao lưu trước'},
 {p:7,g:12,s:'todo',n:'Đề xuất 24-12-2026, chờ người dùng chốt. Hiện phải dùng phpMyAdmin hoặc lệnh mysql',t:'Khôi phục bản sao lưu ngay trên web'},
+{p:7,g:12,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026 để tránh lỗ hổng bị khai thác. PHP, npm, GitHub Actions; composer audit và npm audit không còn cảnh báo. Còn 2 thư viện PHP gián tiếp chưa lên được bản lớn vì thư viện cha chưa cho',t:'Nâng mọi thư viện lên bản mới nhất'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -469,7 +470,8 @@ const LOG=[
 {d:'23-12-2026',t:'Có dữ liệu mẫu để xem thử (chọn lúc cài, hoặc bấm nút) và nút Xoá sạch dữ liệu cho Admin ở Quản trị → Dọn dẹp dữ liệu; hệ thống tự sao lưu trước khi xoá.'},
 {d:'24-12-2026',t:'Cài mới trọn bộ trên Windows có tích dữ liệu mẫu: đạt. Bỏ giới hạn tần suất trên toàn hệ thống, không còn lỗi 429.'},
 {d:'24-12-2026',t:'Rà lại toàn bộ: test đạt hết nhưng đọc mã và chạy thử trên MySQL ra 23 lỗi, lưu ở docs/BUGS.md, chưa sửa. Đề xuất thêm nâng cấp và khôi phục sao lưu trên web.'},
-{d:'24-12-2026',t:'Sửa cả 23 lỗi, mỗi lỗi có test giữ lại. Bộ test 489 đạt trên cả SQLite và MySQL; GitHub Actions chạy cả hai. Nâng openspout, league/commonmark vì bản cũ có lỗ hổng.'},
+{d:'24-12-2026',t:'Sửa cả 23 lỗi, mỗi lỗi có test giữ lại. Bộ test 489 đạt trên cả SQLite và MySQL; GitHub Actions chạy cả hai. Nâng openspout, league/commonmark vì bản cũ có lỗ hổng (commit cbe9fe5).'},
+{d:'24-12-2026',t:'Nâng toàn bộ thư viện lên bản mới nhất, gồm các bản lớn PHPUnit 13, TypeScript 7, lucide 1, vite-plus 1.11; chạy lại đủ test trên SQLite, MySQL và giao diện, đạt hết.'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
