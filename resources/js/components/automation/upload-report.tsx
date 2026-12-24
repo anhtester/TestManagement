@@ -80,7 +80,7 @@ export default function UploadReport({ project }: { project: string }) {
                             <input
                                 className="file__input"
                                 type="file"
-                                accept=".xml,.json,.zip"
+                                accept=".xml,.json,.zip,.html,.htm"
                                 data-test="report-file"
                                 onChange={(e) => {
                                     setData(

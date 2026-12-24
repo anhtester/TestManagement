@@ -599,6 +599,13 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .upload-item__name { overflow-wrap: anywhere; }
 .upload-item .progress { grid-column: 2 / 3; height: 6px; }
 .upload-item .progress > span { background: linear-gradient(90deg, var(--sel-1), var(--sel-2)); }
+/* Ảnh, video xem tại chỗ; hình giữ đủ khung, không cắt */
+.media-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--space-3); }
+.media-grid + .upload-list { margin-top: var(--space-3); }
+.media-card { display: grid; align-content: start; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.media-card__view { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--bg); border-bottom: 1px solid var(--border); }
+.media-card a:focus-visible .media-card__view { box-shadow: inset 0 0 0 2px var(--accent); }
+.media-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
 
 /* ---------- Menu thao tác (nút "Khác") — kit.js: [data-tm-menu] ---------- */
 .menu { min-width: 220px; display: grid; gap: 2px; }

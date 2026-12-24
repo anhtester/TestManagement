@@ -19,3 +19,5 @@ Làm ngày 22-12-2026, người dùng chỉ nói "Làm tiếp giai đoạn 6 đi
 **Cách dựng app thử có dữ liệu thật:** app riêng trên SQLite tạm bằng `php -S` như [[runner-va-job]], seed rồi gọi `IngestService::apply` với các file `docs/{requirements,testcases,executions,bugs,checklists}` của repo skills (bỏ `_book-api`): ra 3 module, 180 test case, 6 bug, 2 checklist, 3 change request.
 
 Liên quan: [[chay-app]], [[kiem-tra-giao-dien]].
+
+**Playwright HTML report và trace (25-12-2026)**, người dùng yêu cầu "xem trực tiếp giống Allure". Chọn thay người dùng, chờ góp ý: trace lưu cùng lần chạy dù có mật khẩu đã gõ (trang có dòng nhắc, không chép sang ticket); trình xem đặt trong app thay vì gửi sang trace.playwright.dev. Repo automation của người dùng cố ý bỏ trace khỏi Allure, nên lần chạy gửi bằng `tm allure push` từ đó không có trace.

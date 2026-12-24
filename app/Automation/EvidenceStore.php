@@ -20,7 +20,7 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Ảnh, video, log mà script Allure đính vào test hỏng: lấy từ chính file .zip kết quả, lưu cạnh kết quả của test đó.
+ * Ảnh, video, log mà script (Allure, Playwright) đính vào test hỏng: lấy từ chính file .zip kết quả, lưu cạnh kết quả của test đó.
  * Chỉ lấy của lần thử hỏng, vì đó là bằng chứng của lỗi. File không hợp lệ thì bỏ qua, không làm hỏng việc nhận kết quả.
  * Giữ cùng luật với report: N lần chạy gần nhất, lần chạy gắn mốc release giữ luôn.
  */
@@ -32,7 +32,7 @@ class EvidenceStore
 
     private const MAX_TEXT = 2 * 1024 * 1024;
 
-    /** Tính theo nội dung file. Không nhận .zip: trace của Playwright ghi nguyên giá trị đã điền vào form */
+    /** Tính theo nội dung file; .zip chỉ nhận gói trace của Playwright (isTrace) */
     private const TYPES = '~^(image/(png|jpeg|webp|gif)|video/(mp4|webm)|application/(pdf|json)|text/.+)$~';
 
     /** Trả về số file đã lưu */
@@ -49,9 +49,12 @@ class EvidenceStore
 
         $zip = new ZipArchive;
 
-        if ($wanted === [] || $report->zip === null || $zip->open($report->zip, ZipArchive::RDONLY) !== true) {
+        if ($wanted === []) {
             return 0;
         }
+
+        // gửi một file index.html lẻ: chỉ có phần chữ nằm sẵn trong đó
+        $opened = $report->zip !== null && $zip->open($report->zip, ZipArchive::RDONLY) === true;
 
         $left = self::PER_RUN - self::ofRuns(fn ($q) => $q->whereKey($run->id))->count();
         $saved = 0;
@@ -68,7 +71,7 @@ class EvidenceStore
                         break;
                     }
 
-                    $mark = $this->store($zip, $file, $result, $run, $user, $have);
+                    $mark = $this->store($opened ? $zip : null, $file, $result, $run, $user, $have);
 
                     if ($mark !== null) {
                         $have[] = $mark;
@@ -77,7 +80,7 @@ class EvidenceStore
                 }
             }
         } finally {
-            $zip->close();
+            $opened && $zip->close();
         }
 
         $saved > 0 && self::prune($run->project_id, ReportStore::keep());
@@ -86,15 +89,15 @@ class EvidenceStore
     }
 
     /**
-     * @param  array{name: string, source: string}  $file
+     * @param  array{name: string, source: string, body?: string}  $file
      * @param  list<string>  $have  "tên|dung lượng" đã có: gửi lại cùng kết quả không nhân đôi file
      */
-    private function store(ZipArchive $zip, array $file, AutomationResult $result, AutomationRun $run, User $user, array $have): ?string
+    private function store(?ZipArchive $zip, array $file, AutomationResult $result, AutomationRun $run, User $user, array $have): ?string
     {
-        $index = $zip->locateName($file['source'], ZipArchive::FL_NODIR);
-        $size = $index === false ? 0 : (int) ($zip->statIndex($index)['size'] ?? 0);
+        $index = isset($file['body']) || $zip === null ? false : $zip->locateName($file['source'], ZipArchive::FL_NODIR);
+        $size = isset($file['body']) ? strlen($file['body']) : ($index === false ? 0 : (int) ($zip->statIndex($index)['size'] ?? 0));
 
-        if ($index === false || $size < 1 || $size > (int) config('uploads.max_kb') * 1024) {
+        if ($size < 1 || $size > self::limit($file['source'])) {
             return null;
         }
 
@@ -102,11 +105,14 @@ class EvidenceStore
         $path = null;
 
         try {
-            file_put_contents($temp, (string) $zip->getFromIndex($index));
+            // chép theo luồng: gói trace có thể vài chục MB
+            file_put_contents($temp, $file['body'] ?? ($zip?->getStreamIndex((int) $index) ?: ''));
             $upload = new UploadedFile($temp, $file['name'], test: true);
             $mime = Str::lower((string) $upload->getMimeType());
 
-            if (preg_match(self::TYPES, $mime) !== 1 || Validator::make(['file' => $upload], ['file' => [new SafeFile]])->fails()) {
+            $isTrace = $mime === 'application/zip' && self::isTrace($temp);
+
+            if ((! $isTrace && preg_match(self::TYPES, $mime) !== 1) || Validator::make(['file' => $upload], ['file' => [new SafeFile(intdiv(self::limit($file['source']), 1024))]])->fails()) {
                 return null;
             }
 
@@ -128,7 +134,7 @@ class EvidenceStore
 
             $result->attachments()->create([
                 'project_id' => $run->project_id, 'path' => $path, 'original_name' => $file['name'],
-                'mime' => mb_substr($mime, 0, 100), 'size' => $size, 'uploaded_by' => $user->id,
+                'mime' => $isTrace ? Attachment::TRACE : mb_substr($mime, 0, 100), 'size' => $size, 'uploaded_by' => $user->id,
             ]);
 
             return $mark;
@@ -142,12 +148,42 @@ class EvidenceStore
         }
     }
 
+    /** Dung lượng tối đa của một file, theo byte; trace gói cả trang nên được bằng mức của report */
+    public static function limit(string $source): int
+    {
+        return (int) config(str_ends_with(strtolower($source), '.zip') ? 'uploads.report_max_kb' : 'uploads.max_kb') * 1024;
+    }
+
+    private static function isTrace(string $path): bool
+    {
+        $zip = new ZipArchive;
+
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            return false;
+        }
+
+        $found = false;
+
+        for ($i = 0; $i < min($zip->numFiles, 20000) && ! $found; $i++) {
+            $found = preg_match('/^[\w-]+\.trace$/', (string) $zip->getNameIndex($i)) === 1;
+        }
+
+        $zip->close();
+
+        return $found;
+    }
+
     /** Bug mở từ kết quả automation mang theo bản sao evidence: lần chạy cũ bị dọn thì bug vẫn còn bằng chứng */
     public function copyTo(AutomationResult $result, WorkItem $item, User $user): void
     {
         $disk = Storage::disk(config('uploads.disk'));
 
         foreach ($result->attachments as $a) {
+            // trace ghi cả mật khẩu đã gõ: ở lại lần chạy, không sang ticket nơi nhiều người xem hơn
+            if ($a->mime === Attachment::TRACE) {
+                continue;
+            }
+
             $path = "attachments/{$item->project_id}/".Str::uuid()->toString().'.'.pathinfo($a->path, PATHINFO_EXTENSION);
 
             if ($disk->exists($a->path) && $disk->copy($a->path, $path)) {

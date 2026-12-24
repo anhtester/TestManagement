@@ -104,7 +104,7 @@ export default function ReportBar({
                             ref={input}
                             type="file"
                             hidden
-                            accept=".html,.htm"
+                            accept=".html,.htm,.zip"
                             data-test="report-html"
                             onChange={(e) => {
                                 const file = e.target.files?.[0];

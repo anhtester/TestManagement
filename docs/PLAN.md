@@ -194,7 +194,7 @@ Ba điểm then chốt:
 | Gửi | Hàng đợi `database`, cron mỗi phút chạy `queue:work --stop-when-empty` (shared hosting không có worker). Kênh lỗi chỉ ghi log, không chặn kênh khác |
 | Bảo mật | Token bot, chat id, webhook mã hoá bằng `APP_KEY`, không trả ra trình duyệt; chỉ gửi tới `api.telegram.org` và `hooks.slack.com` |
 
-### 4.2. Report Allure và dung lượng lưu trữ
+### 4.2. Report automation và dung lượng lưu trữ
 
 Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi lần chạy automation:
 
@@ -202,7 +202,10 @@ Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi
 |---|---|---|
 | Kết quả từng test | TC ID, bộ dữ liệu, kết quả, loại lỗi (`failed` sai kết quả / `broken` hỏng script), bước hỏng, đầu stack trace, thời lượng | Luôn giữ; là nguồn của báo cáo, flaky, go / no-go |
 | Report Allure | Một file HTML (`allure generate --single-file`) có đủ từng bước, ảnh, video | 20 lần chạy gần nhất mỗi dự án (Admin đổi được); lần chạy gắn mốc release giữ luôn |
+| Report Playwright | `playwright-report` ghép thành một file HTML, ảnh và video nằm trong file (tối đa 12 MB) | Như trên |
+| Evidence của test fail | Ảnh, video, log, trace đính trong kết quả Allure, Playwright | Như trên |
 
+- **Trace Playwright** mở bằng trình xem của Playwright đặt sẵn trong app (`public/trace-viewer/`), không gửi gì ra ngoài. Trình xem cần service worker nên không để trong khung cách ly được; bù lại `TraceViewerController` chỉ cho mở trace của hệ thống và CSP chặn tải từ nơi khác. Trace có mật khẩu đã gõ nên không chép sang ticket.
 - **Xem nhiều lần**: Automation → Nhiều lần chạy đặt 10–50 lần cạnh nhau (biểu đồ từng lần, tỉ lệ Pass cộng dồn, bảng test case × lần chạy), lọc theo nhánh, mốc release, nền tảng, module. Report Allure là file riêng của từng lần nên không gộp được; trang xem report có ô đổi sang lần khác.
 - **Đường vào**: nút tải lên ở trang lần chạy, `tm allure push` ở dự án automation, hoặc REST API trên CI. Report nằm ở nơi khác (GitHub Pages) thì chỉ lưu link.
 - **Mở an toàn**: report là HTML có script nên chỉ chạy trong khung cách ly (`CSP: sandbox`, không `allow-same-origin`), không đọc được cookie hay phiên đăng nhập. Tải lên thường (evidence, đính kèm) vẫn cấm HTML.
@@ -234,7 +237,7 @@ GitLab CI (24-12-2026) dùng chung phần này: khai địa chỉ máy chủ n�
 Người dùng chốt 23-12-2026: nối repo một lần, sau đó kết quả tự về, không thêm lệnh nào vào CI. Trang Automation → Tự lấy từ GitHub, riêng từng dự án.
 
 - **Hệ thống chỉ gọi ra ngoài.** Cron (`automation:fetch`, mỗi 5 phút) hỏi GitHub có lượt chạy nào vừa xong, nên dùng được cả khi máy chủ không có địa chỉ Internet. Máy chủ tắt thì bật lên lấy bù (tối đa 90 ngày, bằng hạn giữ artifact của GitHub).
-- **Tải artifact**, tìm Allure → Playwright JSON → JUnit (lấy một loại, gộp khi CI chia máy), kèm report Allure một file nếu có. Ghi qua `AutomationService` như khi CI gửi tới: vẫn là một lô, hoàn tác được.
+- **Tải artifact**, tìm Allure → report HTML của Playwright → Playwright JSON → JUnit (lấy một loại, gộp khi CI chia máy), kèm report Allure một file nếu có. Ghi qua `AutomationService` như khi CI gửi tới: vẫn là một lô, hoàn tác được.
 - **Repo dùng chung nhiều dự án**: chỉ giữ test có `testId` mang mã của dự án, số test bỏ đi hiện trên bảng.
 - **Mỗi lượt chạy xét một lần**, kể cả chạy lại (mã `<run id>-<attempt>`). CI hoặc `tm allure push` đã gửi rồi thì không lấy lại. Lượt không lấy được có lý do trên bảng.
 - **Token** fine-grained, quyền Actions: Read-only (repo public vẫn cần, vì GitHub không cho tải artifact khi chưa đăng nhập), mã hoá, không trả ra trình duyệt. Kết quả ghi dưới tên người nối repo; người đó mất quyền thì ngừng lấy và báo lỗi.

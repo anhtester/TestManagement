@@ -1,5 +1,5 @@
-import { router } from '@inertiajs/react';
-import { FileText, Paperclip, Trash2, X } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { FileText, Paperclip, ScanSearch, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
@@ -18,7 +18,7 @@ export function fileSize(bytes: number, locale: Locale): string {
     return `${value.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: unit === 'MB' ? 1 : 0 })} ${unit}`;
 }
 
-/** Danh sách file đã đính kèm: ảnh có hình nhỏ, bấm là mở trong tab mới */
+/** File đã đính kèm: ảnh hiện sẵn (bấm mở cỡ thật ở tab mới), video phát tại chỗ, file khác thành danh sách */
 export function AttachmentList({
     project,
     items,
@@ -34,54 +34,104 @@ export function AttachmentList({
         return null;
     }
 
+    const media = items.filter((a) => a.image || a.video);
+    const files = items.filter((a) => !a.image && !a.video);
+    const name = (a: TicketAttachment) => (
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+            <a
+                href={a.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-link"
+            >
+                {a.name}
+            </a>{' '}
+            <span className="text-[var(--muted)]">
+                {fileSize(a.size, locale)}
+            </span>
+        </span>
+    );
+    const remove = (a: TicketAttachment) =>
+        a.can_delete ? (
+            <Button
+                variant="ghost-danger"
+                size="icon-sm"
+                aria-label={t('tickets.remove_file', { name: a.name })}
+                onClick={() => setRemoving(a)}
+            >
+                <Trash2 />
+            </Button>
+        ) : null;
+
     return (
         <>
-            <ul className="upload-list">
-                {items.map((a) => (
-                    <li key={a.id} className="upload-item">
-                        {a.image ? (
-                            <img
-                                src={a.url}
-                                alt=""
-                                loading="lazy"
-                                className="size-12 rounded-md object-cover"
-                            />
-                        ) : (
+            {media.length > 0 && (
+                <ul className="media-grid" data-test="media">
+                    {media.map((a) => (
+                        <li key={a.id} className="media-card">
+                            {a.video ? (
+                                <video
+                                    src={a.url}
+                                    controls
+                                    preload="metadata"
+                                    aria-label={a.name}
+                                    className="media-card__view"
+                                />
+                            ) : (
+                                <a
+                                    href={a.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={a.name}
+                                >
+                                    <img
+                                        src={a.url}
+                                        alt={a.name}
+                                        loading="lazy"
+                                        className="media-card__view"
+                                    />
+                                </a>
+                            )}
+                            <div className="media-card__foot">
+                                {name(a)}
+                                {remove(a)}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {files.length > 0 && (
+                <ul className="upload-list">
+                    {files.map((a) => (
+                        <li key={a.id} className="upload-item">
                             <FileText
                                 className="size-6 text-[var(--muted)]"
                                 aria-hidden="true"
                             />
-                        )}
-                        <span className="upload-item__name">
-                            <a
-                                href={a.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-link"
-                            >
-                                {a.name}
-                            </a>{' '}
-                            <span className="text-[var(--muted)]">
-                                {fileSize(a.size, locale)}
+                            <span className="upload-item__name">
+                                {name(a)}
+                                {a.trace && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="mt-2 flex w-max"
+                                        asChild
+                                    >
+                                        <Link
+                                            href={a.trace}
+                                            data-test="open-trace"
+                                        >
+                                            <ScanSearch />
+                                            {t('automation.trace.open')}
+                                        </Link>
+                                    </Button>
+                                )}
                             </span>
-                        </span>
-                        {a.can_delete ? (
-                            <Button
-                                variant="ghost-danger"
-                                size="icon-sm"
-                                aria-label={t('tickets.remove_file', {
-                                    name: a.name,
-                                })}
-                                onClick={() => setRemoving(a)}
-                            >
-                                <Trash2 />
-                            </Button>
-                        ) : (
-                            <span />
-                        )}
-                    </li>
-                ))}
-            </ul>
+                            {remove(a) ?? <span />}
+                        </li>
+                    ))}
+                </ul>
+            )}
             {removing && (
                 <ConfirmDialog
                     title={t('tickets.remove_file', { name: removing.name })}

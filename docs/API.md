@@ -260,7 +260,7 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
   -F "branch=$GITHUB_REF_NAME" -F "commit=$GITHUB_SHA"
 ```
 
-- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), hoặc `.zip` chứa thư mục `allure-results` hay nhiều file JUnit. Tối đa 11 MB.
+- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), report HTML của Playwright (`index.html`), hoặc `.zip` chứa thư mục `allure-results`, `playwright-report` hay nhiều file JUnit. Tối đa 11 MB.
 - Trường thêm, không bắt buộc: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`, `report_url` (link report nằm ở nơi khác), `milestone` (mã mốc release, ví dụ `release-1-0`).
 - Các file cùng `run_id` gộp vào một lần chạy (`CRM-A12`), dùng khi CI chia nhiều máy. Test đã có trong lần chạy thì kết quả sau thay kết quả trước; hai kết quả khác nhau thì test bị đánh dấu không ổn định.
 - Test nối về test case bằng **TC ID**: nhãn `testId` của Allure, `properties` của JUnit, annotation, tag, hoặc TC ID ghi trong tên test. Không có TC ID thì vẫn nhận, nằm ở mục "Chưa nối test case".
@@ -269,6 +269,21 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
 - Test chạy nhiều bộ dữ liệu (parameters của Allure) thì mỗi bộ là một kết quả riêng. Lỗi lưu kèm loại (`failed` là sai kết quả, `broken` là hỏng script hay môi trường), bước hỏng và đầu stack trace.
 
 Số của automation không cộng vào kết quả chạy tay.
+
+### Ảnh, video, log và trace của test fail
+
+Gửi cả thư mục kết quả thì tệp mà script đính vào **test fail và test đạt nhờ chạy lại** được lưu cạnh kết quả, xem ngay ở trang lần chạy; bấm **Tạo bug** thì chép sang bug (trừ trace).
+
+| Gửi gì | Có kèm tệp |
+|---|---|
+| `.zip` thư mục `allure-results` | Có |
+| `.zip` thư mục `playwright-report` (reporter `html`) | Có, và report mở được ngay trên web |
+| Một file `playwright-report/index.html` | Kết quả, report, log dạng chữ; không có ảnh, video |
+| JUnit `.xml`, Playwright `.json` | Không |
+
+- Tối đa 10 MB một tệp (trace: 50 MB), 10 tệp một test, 200 tệp một lần chạy. Giữ cùng thời hạn với report.
+- Lần gửi quá 11 MB thì để hệ thống tự lấy artifact từ GitHub Actions, GitLab CI (**Automation → Nối CI**): không vướng mức này.
+- **Trace** (`trace: 'retain-on-failure'`) có nút **Xem trace**. Trình xem cần `https` hoặc `localhost`. Trace ghi cả giá trị đã gõ vào form, kể cả mật khẩu: chỉ dùng tài khoản test.
 
 ### Report Allure
 

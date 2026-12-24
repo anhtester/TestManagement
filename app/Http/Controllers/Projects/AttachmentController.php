@@ -18,6 +18,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -58,6 +60,23 @@ class AttachmentController extends Controller
             ? (new BinaryFileResponse($disk->path($attachment->path), 200, $headers))->setContentDisposition(
                 $inline ? 'inline' : 'attachment', $attachment->original_name, Str::ascii(str_replace(['%', '/', '\\'], '-', $attachment->original_name)) ?: 'file')
             : $disk->response($attachment->path, $attachment->original_name, $headers, $inline ? 'inline' : 'attachment');
+    }
+
+    /** Mở gói trace của Playwright bằng trình xem đi kèm app; trình xem tải gói qua địa chỉ có ký như mọi tệp khác */
+    public function trace(Request $request, Project $project, Attachment $attachment): Response
+    {
+        $this->authorize('view', $project);
+        abort_unless($attachment->project_id === $project->id && $attachment->mime === Attachment::TRACE, 404);
+        $this->authorize('viewRuns', $project);
+        $result = $this->result($attachment);
+        abort_unless($result instanceof AutomationResult, 404);
+        $run = $result->run->setRelation('project', $project);
+
+        return Inertia::render('projects/automation/trace', [
+            'project' => ProjectController::projectProps($project), 'can' => ProjectController::abilities($request->user(), $project),
+            'file' => $attachment->original_name, 'url' => $attachment->url($project), 'tc' => $result->tc_key, 'title' => $result->title,
+            'back' => "/projects/{$project->code}/automation/{$run->key()}?q=".urlencode(mb_substr((string) ($result->tc_key ?? $result->title), 0, 100)).'#results',
+        ]);
     }
 
     public function destroy(Request $request, Project $project, Attachment $attachment): RedirectResponse

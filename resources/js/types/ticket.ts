@@ -120,6 +120,10 @@ export type TicketAttachment = {
     name: string;
     size: number;
     image: boolean;
+    /** Trình duyệt phát được ngay (mp4, webm) */
+    video: boolean;
+    /** Trang xem trace của Playwright; null nếu không phải gói trace */
+    trace: string | null;
     url: string;
     can_delete: boolean;
 };

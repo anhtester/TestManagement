@@ -4,6 +4,7 @@ namespace Tests\Feature\Projects;
 
 use App\Automation\AutomationStatus;
 use App\Automation\EvidenceStore;
+use App\Automation\PlaywrightReport;
 use App\Models\Attachment;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
@@ -186,6 +187,75 @@ class AutomationTest extends TestCase
         EvidenceStore::prune($bug->project_id, 1);
         $this->assertSame([0, 2], [$failed->attachments()->count(), $bug->attachments()->count()]);
         $this->assertCount(2, Storage::disk('local')->allFiles('attachments'));
+    }
+
+    public function test_playwright_html_report_gives_results_evidence_and_a_report_in_one_file()
+    {
+        Storage::fake('local');
+        ob_start();
+        imagepng(imagecreatetruecolor(4, 3));
+        $png = (string) ob_get_clean();
+        $shot = ['name' => 'screenshot', 'contentType' => 'image/png', 'path' => 'data/abc1.png'];
+        $trace = ['name' => 'trace', 'contentType' => 'application/zip', 'path' => 'data/abc2.zip'];
+        $log = ['name' => 'console log', 'contentType' => 'text/plain', 'body' => 'dòng log'];
+        $context = ['name' => 'error-context', 'contentType' => 'text/markdown', 'path' => 'data/abc3.md'];
+        $try = fn (string $status, array $files, array $errors = []) => ['status' => $status, 'duration' => 100, 'startTime' => '2026-12-20T01:00:00.000Z', 'errors' => $errors, 'attachments' => $files,
+            'steps' => [['title' => 'Bấm Đăng nhập', 'steps' => [], 'attachments' => [0], ...($errors === [] ? [] : ['error' => 'x'])]]];
+        $test = fn (string $title, string $outcome, array $results) => ['title' => $title, 'path' => ['Đăng nhập'], 'projectName' => 'chromium', 'location' => ['file' => 'login.spec.ts'], 'tags' => [], 'annotations' => [], 'outcome' => $outcome, 'results' => $results];
+        $tests = [
+            $test('CRM_LOGIN_TC_001 đúng', 'expected', [$try('passed', [$shot])]),
+            $test('CRM_LOGIN_TC_002 sai', 'unexpected', [$try('timedOut', [$shot, $trace, $log, $context], [['message' => "\e[31mTimeout 800ms\e[39m"]])]),
+            $test('CRM_LOGIN_TC_003 chập chờn', 'flaky', [$try('failed', [$log], ['lỗi kiểu cũ']), $try('passed', [])]),
+        ];
+        $inner = $this->allureZip(['f1.json' => (string) json_encode(['fileName' => 'login.spec.ts', 'tests' => $tests]), 'report.json' => (string) json_encode(['startTime' => 1766192400000, 'duration' => 900, 'files' => [['tests' => $tests]]])]);
+        $html = '<!DOCTYPE html><html><head><title>Playwright Test Report</title><script>var a="data:application/zip;base64,"</script></head><body><template id="playwrightReportBase64">data:application/zip;base64,'.base64_encode($inner).'</template></body></html>';
+        $zip = $this->allureZip(['playwright-report/trace/index.html' => '<!doctype html><html></html>', 'playwright-report/index.html' => $html, 'playwright-report/data/abc1.png' => $png, 'playwright-report/data/abc2.zip' => $this->allureZip(['0-trace.trace' => '{}', 'trace.network' => '']), 'playwright-report/data/abc3.md' => 'mật khẩu']);
+
+        $this->send('playwright-report.zip', $zip)->assertSessionHasNoErrors();
+        $run = AutomationRun::sole();
+        $this->assertSame(['playwright', 900], [$run->format, $run->duration_ms]);
+        $this->assertSame(['pass', 'fail', 'pass'], AutomationResult::orderBy('tc_key')->pluck('result')->all());
+        $failed = AutomationResult::where('result', 'fail')->sole();
+        $this->assertSame(['Timeout 800ms', 'broken', 'Bấm Đăng nhập', 'chromium'], [$failed->error, $failed->failure_type, $failed->step, $failed->variant]);
+        $this->assertSame(['screenshot.png', 'trace.zip', 'console log.txt'], $failed->attachments->pluck('original_name')->all());
+
+        // trace mở bằng trình xem trong app; tệp khác thì không, người ngoài dự án cũng không
+        $files = $failed->attachments;
+        $this->get("/projects/CRM/automation/traces/{$files[1]->id}")->assertOk()->assertInertia(fn ($page) => $page->component('projects/automation/trace')->where('tc', 'CRM_LOGIN_TC_002')->where('file', 'trace.zip'));
+        $this->get("/projects/CRM/automation/traces/{$files[0]->id}")->assertNotFound();
+        $this->actingAs(User::factory()->create())->get("/projects/CRM/automation/traces/{$files[1]->id}")->assertForbidden();
+        $this->actingAs($this->qa);
+        $flaky = AutomationResult::where('is_flaky', true)->sole();
+        $this->assertSame(['lỗi kiểu cũ', 1, ['console log.txt']], [$flaky->error, $flaky->retries, $flaky->attachments->pluck('original_name')->all()]);
+
+        // report mở được một mình: ảnh nằm trong file, trace ẩn đi nhưng thứ tự tệp giữ nguyên
+        $saved = (string) Storage::disk('local')->get((string) $run->report_path);
+        $files = PlaywrightReport::data($saved)['f1.json']['tests'][1]['results'][0]['attachments'];
+        $this->assertSame('data:image/png;base64,'.base64_encode($png), $files[0]['path']);
+        $this->assertSame(['_trace', 'console log'], [$files[1]['name'], $files[2]['name']]);
+        $this->assertStringStartsWith('data:text/markdown;base64,', $files[3]['path']);
+        $this->get('/projects/CRM/automation/CRM-A1/report/file')->assertOk();
+
+        // một file index.html lẻ: vẫn đủ kết quả và report, chỉ thiếu ảnh
+        $this->send('index.html', $html, ['run_id' => 'r2'])->assertSessionHasNoErrors();
+        $this->assertNotNull(AutomationRun::where('external_code', 'r2')->sole()->report_path);
+        $this->send('index.html', '<!doctype html><html><body>trang khác</body></html>')->assertSessionHasErrors('file');
+    }
+
+    public function test_trace_viewer_only_opens_traces_of_this_system()
+    {
+        $this->actingAs($this->qa)->get('/trace-viewer/index.html?trace='.urlencode(url('/projects/CRM/attachments/5?signature=x')))->assertOk();
+        $csp = (string) $this->get('/trace-viewer/sw.bundle.js')->assertOk()->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("connect-src 'self' data: blob:", $csp);
+
+        foreach (['https://evil.example/projects/CRM/attachments/5?x', '//evil.example/a.zip', url('/storage/a.zip'), url('/projects/CRM/attachments/5')] as $trace) {
+            $this->get('/trace-viewer/index.html?trace='.urlencode($trace))->assertNotFound();
+        }
+
+        $this->get('/trace-viewer/index.html?trace[]=https://evil.example')->assertNotFound();
+        $this->assertFileDoesNotExist(public_path('trace-viewer/index.html'));
+        $this->post('/logout');
+        $this->get('/trace-viewer/index.html')->assertRedirect('/login');
     }
 
     public function test_undoing_a_file_removes_its_evidence()

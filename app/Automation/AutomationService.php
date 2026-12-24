@@ -29,7 +29,7 @@ use Illuminate\Validation\Rule;
  */
 class AutomationService extends BatchWriter
 {
-    public function __construct(private EvidenceStore $evidence) {}
+    public function __construct(private EvidenceStore $evidence, private ReportStore $reports) {}
 
     public const FIELDS = ['name', 'platform', 'branch', 'commit', 'build', 'environment', 'ci_url', 'report_url'];
 
@@ -40,7 +40,7 @@ class AutomationService extends BatchWriter
     public static function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'extensions:xml,json,zip', 'max:'.config('ingest.automation_max_kb')],
+            'file' => ['required', 'file', 'extensions:xml,json,zip,html,htm', 'max:'.config('ingest.automation_max_kb')],
             'run_id' => ['nullable', 'string', 'max:120'],
             'name' => ['nullable', 'string', 'max:255'],
             'platform' => ['nullable', Rule::enum(Platform::class)],
@@ -71,6 +71,11 @@ class AutomationService extends BatchWriter
         // sau khi kết quả đã ghi xong: evidence hỏng không làm mất kết quả
         if ($run !== null && ! $done['replayed']) {
             $this->evidence->save($run, $done['batch'], $report, $user);
+
+            // file gửi lên chính là report HTML; CiFetcher tự gắn bản đủ của nó
+            if ($report->isHtmlReport && $run->report_path === null && in_array($source, ['web', 'api'], true)) {
+                $this->reports->attach($run, $report->path, $user);
+            }
         }
 
         // người tải file lên bằng tay đang nhìn kết quả rồi; máy gửi thì báo khi có test fail

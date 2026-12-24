@@ -54,6 +54,7 @@ use App\Http\Controllers\Projects\TokenController;
 use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\TraceViewerController;
 use App\Http\Controllers\UpgradeController;
 use App\Models\IssueTracker;
 use App\Settings\GeneralSettings;
@@ -94,6 +95,7 @@ Route::whereIn('provider', Sso::PROVIDERS)->group(function () {
 Route::delete('settings/sso/{provider}', [SsoController::class, 'unlink'])->middleware('auth')->whereIn('provider', Sso::PROVIDERS)->name('sso.unlink');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('trace-viewer/{file}', TraceViewerController::class)->whereIn('file', ['index.html', 'snapshot.html', 'sw.bundle.js'])->name('trace-viewer');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // tour hướng dẫn: đã xem / xem lại từ đầu
@@ -164,6 +166,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('ticket/{number}/attachments', [AttachmentController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.attachments.store');
         Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->withoutScopedBindings()->name('attachments.destroy');
 
+        Route::get('automation/traces/{attachment}', [AttachmentController::class, 'trace'])->withoutScopedBindings()->name('automation.trace');
         Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->middleware('signed:relative')->withoutScopedBindings()->name('attachments.show');
         Route::get('ticket/{number}', [TicketController::class, 'show'])->where('number', ItemKey::PATTERN)->name('tickets.show');
         Route::get('tickets/{number}', [TicketController::class, 'show'])->where('number', ItemKey::PATTERN)->name('tickets.legacy'); // địa chỉ cũ: CanonicalItemKey chuyển sang /ticket/…

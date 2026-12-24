@@ -7,10 +7,10 @@ use SimpleXMLElement;
 use ZipArchive;
 
 /**
- * Đọc file kết quả của CI thành danh sách test: JUnit XML, Playwright JSON (--reporter=json), Allure (thư mục allure-results
+ * Đọc file kết quả của CI thành danh sách test: report HTML của Playwright (index.html hoặc cả thư mục nén .zip), JUnit XML, Playwright JSON (--reporter=json), Allure (thư mục allure-results
  * nén .zip hoặc từng file *-result.json). Nhận theo nội dung, không theo tên file.
  *
- * @phpstan-type Test array{tc_key: string|null, title: string, file: string|null, variant: string|null, result: string, retries: int, is_flaky: bool, duration_ms: int, error: string|null, at: int|null, params: string|null, dataset: string|null, failure_type: string|null, step: string|null, trace: string|null, evidence: list<array{name: string, source: string}>}
+ * @phpstan-type Test array{tc_key: string|null, title: string, file: string|null, variant: string|null, result: string, retries: int, is_flaky: bool, duration_ms: int, error: string|null, at: int|null, params: string|null, dataset: string|null, failure_type: string|null, step: string|null, trace: string|null, evidence: list<array{name: string, source: string, body?: string}>}
  */
 class ReportFile
 {
@@ -23,6 +23,9 @@ class ReportFile
 
     /** Phần đầu của stack trace đem lưu; đọc hết thì mở report */
     private const TRACE_LINES = 15;
+
+    /** Đã đọc kết quả từ report HTML của Playwright: file gửi lên dùng làm report được luôn */
+    public bool $isHtmlReport = false;
 
     /** Giá trị mặc định của các cột chỉ vài định dạng có */
     private const EXTRA = ['params' => null, 'dataset' => null, 'failure_type' => null, 'step' => null, 'trace' => null, 'evidence' => []];
@@ -43,7 +46,7 @@ class ReportFile
     /** Bên trong một test, mã TC viết đúng dạng của project: CRM_LOGIN_TC_001 */
     private string $pattern;
 
-    public function __construct(string $path, private string $name, string $projectCode)
+    public function __construct(public readonly string $path, private string $name, string $projectCode)
     {
         $this->pattern = '/(?<![A-Za-z0-9_])'.preg_quote($projectCode, '/').'_[A-Z][A-Z0-9]*_TC_\d+(?!\d)/';
         $head = (string) file_get_contents($path, length: 4);
@@ -53,7 +56,9 @@ class ReportFile
         foreach ($contents as $content) {
             $content = ltrim(str_starts_with($content, "\xEF\xBB\xBF") ? substr($content, 3) : $content);
 
-            if (str_starts_with($content, '<')) {
+            if (str_starts_with($content, '<') && PlaywrightReport::is($content)) {
+                $this->playwrightHtml($content);
+            } elseif (str_starts_with($content, '<')) {
                 $this->junit($content);
             } elseif (is_array($json = json_decode($content, true))) {
                 match (true) {
@@ -127,7 +132,12 @@ class ReportFile
                 $this->fail('automation.error.bad_zip');
             }
 
-            return array_map(fn (int $i): string => (string) $zip->getFromIndex($i), $names);
+            $contents = array_map(fn (int $i): string => (string) $zip->getFromIndex($i), $names);
+            $allure = array_filter($contents, fn (string $c): bool => str_contains($c, '"uuid"') && str_contains($c, '"status"')) !== [];
+            $html = $allure ? [] : PlaywrightReport::all($zip);
+
+            // report HTML có cùng các test như file JSON, JUnit của lượt đó mà còn kèm ảnh, video
+            return $html === [] ? $contents : array_map(fn (int $i): string => (string) $zip->getFromIndex($i), $html);
         } finally {
             $zip->close();
         }
@@ -201,6 +211,99 @@ class ReportFile
         foreach ($json['suites'] as $suite) {
             $this->playwrightSuite((array) $suite, []);
         }
+    }
+
+    private function playwrightHtml(string $html): void
+    {
+        $this->format = 'playwright';
+        $this->isHtmlReport = true;
+
+        foreach (PlaywrightReport::data($html) as $json) {
+            if (isset($json['files'])) { // report.json: bản tóm tắt của mọi file
+                $this->startedAt = is_numeric($json['startTime'] ?? null) ? (int) $json['startTime'] : $this->startedAt;
+                $this->durationMs += (int) ($json['duration'] ?? 0);
+
+                continue;
+            }
+
+            foreach ((array) ($json['tests'] ?? []) as $test) {
+                $attempts = array_values(array_filter((array) ($test['results'] ?? []), is_array(...)));
+                $outcome = (string) ($test['outcome'] ?? '');
+                $failed = self::failedAttempts($test);
+                $bad = $failed === [] ? null : end($failed);
+                // bản cũ của Playwright ghi lỗi là chuỗi, bản mới là object
+                $error = $bad === null ? null : implode("\n\n", array_map(fn ($e): string => (string) (is_array($e) ? $e['message'] ?? '' : $e), (array) ($bad['errors'] ?? [])));
+                $path = array_map(strval(...), (array) ($test['path'] ?? []));
+                $title = (string) ($test['title'] ?? '');
+                $notes = array_map(fn ($a) => ($a['type'] ?? '').' '.($a['description'] ?? ''), (array) ($test['annotations'] ?? []));
+
+                $this->add([
+                    'title' => implode(' › ', [...$path, $title]), 'file' => (string) ($test['location']['file'] ?? $json['fileName'] ?? '') ?: null,
+                    'variant' => (string) ($test['projectName'] ?? '') ?: null,
+                    'result' => match ($outcome) {
+                        'expected', 'flaky' => 'pass', 'skipped' => 'skipped', default => 'fail'
+                    },
+                    'retries' => max(0, count($attempts) - 1), 'is_flaky' => $outcome === 'flaky', 'duration_ms' => (int) array_sum(array_column($attempts, 'duration')),
+                    'error' => $error ?: null, 'at' => ($at = strtotime((string) ($attempts[count($attempts) - 1]['startTime'] ?? ''))) === false ? null : $at * 1000,
+                    'failure_type' => $bad === null ? null : (in_array($bad['status'] ?? '', ['timedOut', 'interrupted'], true) ? 'broken' : 'failed'),
+                    'step' => $bad === null ? null : self::failedStep((array) ($bad['steps'] ?? []), 'title', fn (array $s): bool => isset($s['error'])),
+                    'evidence' => array_merge(...array_map(self::htmlEvidence(...), $failed)),
+                ], [implode(' ', $notes), $this->allureMessages($attempts), implode(' ', (array) ($test['tags'] ?? [])), $title, implode(' ', $path)]);
+            }
+        }
+    }
+
+    /**
+     * Các lần thử hỏng của một test không đạt hoặc chập chờn; test cố ý fail (expected) thì không tính.
+     *
+     * @param  array<string, mixed>  $test
+     * @return list<array<string, mixed>>
+     */
+    public static function failedAttempts(array $test): array
+    {
+        return ! in_array($test['outcome'] ?? '', ['unexpected', 'flaky'], true) ? []
+            : array_values(array_filter((array) ($test['results'] ?? []), fn ($a): bool => is_array($a) && ! in_array($a['status'] ?? '', ['passed', 'skipped'], true)));
+    }
+
+    /**
+     * Tệp đính kèm của một lần thử trong report HTML. Không lấy error-context: nó chép cả nội dung ô nhập trên trang.
+     *
+     * @param  array<string, mixed>  $attempt
+     * @return list<array{name: string, source: string, body?: string}>
+     */
+    public static function htmlEvidence(array $attempt): array
+    {
+        $files = [];
+
+        foreach ((array) ($attempt['attachments'] ?? []) as $a) {
+            $name = is_array($a) ? (string) ($a['name'] ?? '') : '';
+
+            if ($name === '' || $name === 'error-context' || str_starts_with($name, '_') || str_contains((string) ($a['contentType'] ?? ''), 'allure')) {
+                continue;
+            }
+
+            if (is_string($a['path'] ?? null)) {
+                $file = self::evidenceFile($name, basename($a['path']));
+                $file !== null && $files[] = $file;
+            } elseif (is_string($a['body'] ?? null) && $a['body'] !== '') {
+                $files[] = ['name' => self::fileName($name, str_contains((string) ($a['contentType'] ?? ''), 'json') ? 'json' : 'txt'), 'source' => '', 'body' => $a['body']];
+            }
+        }
+
+        return $files;
+    }
+
+    /** @return array{name: string, source: string}|null tên file do script ghi: chỉ nhận tên trần, không đường dẫn */
+    private static function evidenceFile(string $name, string $source): ?array
+    {
+        return preg_match('/^[\w.-]+\.(\w{1,8})$/', $source, $m) === 1 ? ['name' => self::fileName($name, $m[1]), 'source' => $source] : null;
+    }
+
+    private static function fileName(string $name, string $extension): string
+    {
+        $name = trim((string) preg_replace('~[\x00-\x1F/\\\\]+~u', ' ', $name)) ?: 'evidence';
+
+        return str_ends_with(strtolower($name), strtolower(".{$extension}")) ? mb_substr($name, -200) : mb_substr($name, 0, 200).".{$extension}";
     }
 
     /**
@@ -320,12 +423,10 @@ class ReportFile
         $files = [];
         $walk = function (array $node) use (&$walk, &$files): void {
             foreach ((array) ($node['attachments'] ?? []) as $a) {
-                $source = is_array($a) && is_string($a['source'] ?? null) ? $a['source'] : '';
+                $file = is_array($a) && is_string($a['source'] ?? null) ? self::evidenceFile(is_string($a['name'] ?? null) ? $a['name'] : '', $a['source']) : null;
 
-                // tên file do script ghi: chỉ nhận tên trần, không đường dẫn
-                if (preg_match('/^[\w.-]+\.(\w{1,8})$/', $source, $m) === 1) {
-                    $name = trim((string) preg_replace('~[\x00-\x1F/\\\\]+~u', ' ', is_string($a['name'] ?? null) ? $a['name'] : '')) ?: 'evidence';
-                    $files[$source] = ['name' => str_ends_with(strtolower($name), strtolower(".{$m[1]}")) ? mb_substr($name, -200) : mb_substr($name, 0, 200).".{$m[1]}", 'source' => $source];
+                if ($file !== null) {
+                    $files[$file['source']] = $file;
                 }
             }
 

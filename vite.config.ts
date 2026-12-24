@@ -52,6 +52,7 @@ export default defineConfig({
             'vendor/**',
             'node_modules/**',
             'public/**',
+            'resources/trace-viewer/**',
             'bootstrap/ssr/**',
             'tailwind.config.js',
             'resources/js/actions/**',
@@ -83,6 +84,8 @@ export default defineConfig({
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
+            'resources/trace-viewer/**',
+            'public/trace-viewer/**',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

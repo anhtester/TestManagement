@@ -379,6 +379,8 @@ const ITEMS=[
  {p:7,g:1,s:'done',d:'25-12-2026',t:'Logo ngang không kèm tên, icon vuông riêng, bộ logo mẫu',n:'Logo mẫu ở design/logo/.'},
  {p:7,g:8,s:'done',d:'25-12-2026',t:'Nhận thêm tên cột phổ biến khi repo skills được tuỳ biến; đối chiếu số liệu Book và CRM với repo',n:'Số test case, requirement, lần chạy, bug khớp hết.'},
  {p:7,g:8,s:'done',d:'25-12-2026',t:'Bấm icon kết quả từng lần chạy ở tab Trạng thái automate, Nhiều lần chạy và báo cáo Xu hướng để mở đúng lỗi của lần đó',n:'Lần đạt nhờ chạy lại có icon riêng màu cam.'},
+ {p:7,g:8,s:'done',d:'25-12-2026',t:'Tự lưu ảnh, video, log của test automation bị fail (Allure, Playwright), chép sang bug khi bấm Tạo bug',n:'JUnit và Playwright JSON không mang theo tệp. Lần chạy cũ phải gửi lại mới có.'},
+ {p:7,g:8,s:'done',d:'25-12-2026',t:'Nhận report HTML của Playwright: đọc kết quả, mở report ngay trong app, xem trace từng thao tác',n:'Trình xem trace cần https hoặc localhost. Đã thử với report thật của Playwright 1.66.'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -503,7 +505,8 @@ const LOG=[
 {d:'25-12-2026',t:'Thẻ Kanban gọn kèm menu thao tác, dự án tự thêm loại ticket (icon, màu), thẻ số liệu nhỏ lại. Nhập dữ liệu Book và CRM.'},
 {d:'25-12-2026',t:'Thêm độ đậm chữ vào Cài đặt giao diện, sửa lỗi cỡ chữ 16 không có tác dụng (L-57).'},
 {d:'25-12-2026',t:'Thêm Cài đặt chung, thói quen xem danh sách, mặc định khi mở bug.'},
-{d:'25-12-2026',t:'Thêm trang Nhiều lần chạy của Automation, logo ngang và icon vuông.'}
+{d:'25-12-2026',t:'Thêm trang Nhiều lần chạy của Automation, logo ngang và icon vuông.'},
+{d:'25-12-2026',t:'Automation giữ evidence của test fail (commit f3098d1), nhận report HTML và trace của Playwright'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

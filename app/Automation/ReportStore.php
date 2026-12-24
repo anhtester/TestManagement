@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Report Allure dạng một file HTML (allure generate --single-file) của một lần chạy automation.
+ * Report của một lần chạy automation, lưu thành một file HTML: Allure (allure generate --single-file) hoặc Playwright (PlaywrightReport ghép lại).
  * Đây là chỗ duy nhất app nhận HTML: file chỉ phục vụ qua AutomationReportController, trong khung cách ly không chạm tới phiên đăng nhập.
  * Mỗi dự án giữ report của KEEP lần chạy gần nhất; lần chạy gắn mốc release giữ luôn. Bỏ report không đụng tới kết quả đã lưu.
  */
@@ -25,7 +25,7 @@ class ReportStore
     public const KEEP = 20;
 
     /** Dấu hiệu của report Allure 2 và 3; report nhúng dữ liệu nên có thể nằm sâu trong file */
-    private const MARK = 'allure';
+    private const MARK = ['allure', 'playwrightreport'];
 
     public static function keep(): int
     {
@@ -35,6 +35,9 @@ class ReportStore
     /** Nhận file đã tải xong; report cũ của lần chạy bị thay. */
     public function attach(AutomationRun $run, string $file, User $user): AutomationRun
     {
+        $temp = self::playwright($file);
+        $file = $temp ?? $file;
+
         if (! self::isReport($file)) {
             throw ValidationException::withMessages(['file' => __('automation.error.not_report')]);
         }
@@ -47,13 +50,33 @@ class ReportStore
             fclose($stream);
         }
 
+        $size = (int) filesize($file);
+        $temp !== null && @unlink($temp);
         $old = $run->report_path;
-        $run->forceFill(['report_path' => $path, 'report_size' => (int) filesize($file), 'report_at' => now(), 'report_pruned_at' => null])->save();
+        $run->forceFill(['report_path' => $path, 'report_size' => $size, 'report_at' => now(), 'report_pruned_at' => null])->save();
         SecureUpload::delete($old);
         $this->log($run, $user, 'report_added', ['file_size' => self::mb((int) $run->report_size)]);
         $this->prune($run->project_id);
 
         return $run;
+    }
+
+    /** Report của Playwright (index.html, hoặc cả thư mục nén .zip) → file tạm mở được một mình; null nếu là loại khác */
+    private static function playwright(string $file): ?string
+    {
+        if (file_get_contents($file, length: 4) === "PK\x03\x04") {
+            return PlaywrightReport::fromZip($file);
+        }
+
+        $html = (int) filesize($file) <= (int) config('uploads.report_max_kb') * 1024 ? (string) file_get_contents($file) : '';
+
+        if (! PlaywrightReport::is($html)) {
+            return null;
+        }
+
+        file_put_contents($temp = (string) tempnam(sys_get_temp_dir(), 'tm-pw'), PlaywrightReport::singleFile($html, fn (string $path): bool => false));
+
+        return $temp;
     }
 
     public function remove(AutomationRun $run, ?User $user): void
@@ -108,7 +131,7 @@ class ReportStore
             $tail = $head;
 
             while (true) {
-                if (stripos($tail, self::MARK) !== false) {
+                if (Str::contains($tail, self::MARK, ignoreCase: true)) {
                     return true;
                 }
 
@@ -116,7 +139,7 @@ class ReportStore
                     return false;
                 }
 
-                $tail = substr($tail, -strlen(self::MARK)).fread($stream, 262144);
+                $tail = substr($tail, -20).fread($stream, 262144);
             }
         } finally {
             fclose($stream);

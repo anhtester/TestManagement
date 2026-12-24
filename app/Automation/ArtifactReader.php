@@ -7,7 +7,8 @@ use ZipArchive;
 /**
  * Tìm kết quả test và report Allure trong artifact (.zip) của GitHub Actions. Artifact thường gói cả log, ảnh, report nhiều
  * file: chỉ lấy file kết quả thật. Một lượt chạy có nhiều artifact (chia máy) thì gộp lại.
- * Một lượt có thể xuất nhiều định dạng của cùng các test: lấy đúng một loại, theo thứ tự Allure, Playwright JSON, JUnit.
+ * Một lượt có thể xuất nhiều định dạng của cùng các test: lấy đúng một loại, theo thứ tự Allure, report HTML của Playwright (artifact
+ * mặc định playwright-report), Playwright JSON, JUnit.
  */
 class ArtifactReader
 {
@@ -21,8 +22,8 @@ class ArtifactReader
     /** Số file HTML mở ra xem có phải report Allure không */
     private const MAX_HTML = 5;
 
-    /** @var array<'allure'|'playwright'|'junit', array<string, string>> nội dung file, theo tên (Allure) hoặc mã băm: trùng thì chỉ giữ một */
-    private array $found = ['allure' => [], 'playwright' => [], 'junit' => []];
+    /** @var array<'allure'|'html'|'playwright'|'junit', array<string, string>> nội dung file, theo tên (Allure) hoặc mã băm: trùng thì chỉ giữ một */
+    private array $found = ['allure' => [], 'html' => [], 'playwright' => [], 'junit' => []];
 
     private int $size = 0;
 
@@ -31,7 +32,7 @@ class ArtifactReader
 
     private int $evidenceSize = 0;
 
-    /** Report Allure một file HTML, null nếu không có */
+    /** Report Allure một file HTML, hoặc report Playwright đã ghép lại; null nếu không có */
     public ?string $report = null;
 
     /** @var list<string> file tạm, xoá khi xong */
@@ -84,8 +85,10 @@ class ArtifactReader
                 }
             }
 
-            $this->takeEvidence($zip, array_diff_key($this->found['allure'], $before));
+            $sources = array_map(fn (string $c): array => array_column(ReportFile::evidence((array) json_decode($c, true)), 'source'), array_values(array_diff_key($this->found['allure'], $before)));
+            $this->takeEvidence($zip, array_merge(...$sources));
             $this->withReport && $this->report === null && $this->findReport($zip, $html);
+            $this->playwright($zip, $path);
 
             return true;
         } finally {
@@ -105,13 +108,14 @@ class ArtifactReader
         $path = $this->tempFile();
         $zip = new ZipArchive;
         $zip->open($path, ZipArchive::OVERWRITE);
-        $ext = $files === $this->found['junit'] ? 'xml' : 'json';
+        $kind = (string) array_key_first(array_filter($this->found));
+        $ext = ['junit' => 'xml', 'html' => 'html'][$kind] ?? 'json';
 
         foreach (array_values($files) as $i => $content) {
-            $zip->addFromString("{$i}.{$ext}", $content);
+            $zip->addFromString($kind === 'html' ? "{$i}/index.html" : "{$i}.{$ext}", $content);
         }
 
-        foreach ($files === $this->found['allure'] ? $this->evidence : [] as $name => $file) {
+        foreach (in_array($kind, ['allure', 'html'], true) ? $this->evidence : [] as $name => $file) {
             $zip->addFile($file, $name);
             $zip->setCompressionName($name, ZipArchive::CM_STORE);
         }
@@ -121,21 +125,48 @@ class ArtifactReader
         return $path;
     }
 
-    /** @param  array<string, string>  $results  nội dung các *-result.json vừa đọc từ chính file .zip này */
-    private function takeEvidence(ZipArchive $zip, array $results): void
+    /** @param  list<string>  $sources  tên file đính vào test hỏng, theo kết quả vừa đọc từ chính file .zip này */
+    private function takeEvidence(ZipArchive $zip, array $sources): void
     {
-        foreach ($results as $content) {
-            foreach (ReportFile::evidence((array) json_decode($content, true)) as ['source' => $source]) {
-                $index = isset($this->evidence[$source]) ? false : $zip->locateName($source, ZipArchive::FL_NODIR);
-                $size = $index === false ? 0 : (int) ($zip->statIndex($index)['size'] ?? 0);
+        foreach ($sources as $source) {
+            $index = $source === '' || isset($this->evidence[$source]) ? false : $zip->locateName($source, ZipArchive::FL_NODIR);
+            $size = $index === false ? 0 : (int) ($zip->statIndex($index)['size'] ?? 0);
 
-                if ($index === false || $size > (int) config('uploads.max_kb') * 1024 || $this->evidenceSize + $size > self::MAX_EVIDENCE) {
-                    continue;
-                }
-
-                $this->evidenceSize += $size;
-                file_put_contents($this->evidence[$source] = $this->tempFile(), (string) $zip->getFromIndex($index));
+            if ($index === false || $size > EvidenceStore::limit($source) || $this->evidenceSize + $size > self::MAX_EVIDENCE) {
+                continue;
             }
+
+            $this->evidenceSize += $size;
+            file_put_contents($this->evidence[$source] = $this->tempFile(), $zip->getStreamIndex($index) ?: '');
+        }
+    }
+
+    /** Thư mục playwright-report trong artifact: kết quả, evidence và report ghép thành một file */
+    private function playwright(ZipArchive $zip, string $path): void
+    {
+        $index = PlaywrightReport::locate($zip);
+        $html = $index === null ? '' : (string) $zip->getFromIndex($index);
+        $key = sha1($html);
+
+        if ($index === null || isset($this->found['html'][$key])) {
+            return;
+        }
+
+        $this->found['html'][$key] = $html;
+        $names = [];
+
+        foreach (PlaywrightReport::data($html) as $json) {
+            foreach (isset($json['files']) ? [] : (array) ($json['tests'] ?? []) as $test) {
+                foreach (ReportFile::failedAttempts((array) $test) as $attempt) {
+                    array_push($names, ...array_column(ReportFile::htmlEvidence($attempt), 'source'));
+                }
+            }
+        }
+
+        $this->takeEvidence($zip, $names);
+
+        if ($this->withReport && $this->report === null && ($file = PlaywrightReport::fromZip($path)) !== null) {
+            $this->report = $this->temp[] = $file;
         }
     }
 

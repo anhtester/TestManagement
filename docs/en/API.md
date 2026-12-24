@@ -260,7 +260,7 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
   -F "branch=$GITHUB_REF_NAME" -F "commit=$GITHUB_SHA"
 ```
 
-- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), or a `.zip` of an `allure-results` folder or several JUnit files. Up to 11 MB.
+- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), a Playwright HTML report (`index.html`), or a `.zip` of an `allure-results` or `playwright-report` folder or several JUnit files. Up to 11 MB.
 - Optional fields: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`, `report_url` (link to a report hosted elsewhere), `milestone` (release milestone slug, such as `release-1-0`).
 - Files with the same `run_id` are merged into one run (`CRM-A12`), which suits sharded CI jobs. If a test is already in the run, the later result replaces the earlier one; if they differ, the test is marked flaky.
 - Tests are linked to test cases by **TC ID**: an Allure `testId` label, JUnit `properties`, an annotation, a tag, or a TC ID in the test name. Tests without a TC ID are still accepted and listed under "Not linked".
@@ -269,6 +269,21 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
 - A test that runs with several data sets (Allure parameters) gives one result per data set. Failures keep their type (`failed` is a wrong result, `broken` is a script or environment problem), the failed step and the start of the stack trace.
 
 Automation numbers are never added to manual results.
+
+### Screenshots, videos, logs and traces of failed tests
+
+When the whole results folder is sent, files the script attached to **failed tests and tests that passed on retry** are kept with the result and shown on the run page; **Create bug** copies them to the bug (except traces).
+
+| What is sent | Files included |
+|---|---|
+| `.zip` of the `allure-results` folder | Yes |
+| `.zip` of the `playwright-report` folder (`html` reporter) | Yes, and the report opens on the web |
+| Only `playwright-report/index.html` | Results, report and text logs; no screenshots or videos |
+| JUnit `.xml`, Playwright `.json` | No |
+
+- At most 10 MB per file (traces: 50 MB), 10 files per test, 200 files per run. Kept as long as the report.
+- For more than 11 MB, let the system fetch the artifacts from GitHub Actions or GitLab CI (**Automation → Connect CI**), which does not have this limit.
+- A **trace** (`trace: 'retain-on-failure'`) has an **Open trace** button. The viewer needs `https` or `localhost`. Traces record everything typed into forms, passwords included: use test accounts only.
 
 ### Allure report
 

@@ -219,6 +219,7 @@ export const PAGES = [
     'projects/automation/history',
     'projects/automation/show',
     'projects/automation/report',
+    'projects/automation/trace',
     'projects/automation/github',
     'projects/reports/traceability',
     'projects/reports/risk',
