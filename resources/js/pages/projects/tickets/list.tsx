@@ -1,8 +1,19 @@
 import { Head, Link, router } from '@inertiajs/react';
+import {
+    CircleDot,
+    Eye,
+    EyeOff,
+    Flag,
+    SignalHigh,
+    Tags,
+    Trash2,
+    UserRound,
+} from 'lucide-react';
 import { useState } from 'react';
-import { LevelDot } from '@/components/asset-pills';
+import { LevelDot, levelIcon } from '@/components/asset-pills';
 import BulkActions from '@/components/bulk-actions';
 import type { BulkAction } from '@/components/bulk-actions';
+import BulkBar from '@/components/bulk-bar';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
 import Pager from '@/components/pager';
@@ -14,6 +25,7 @@ import {
     TicketStatusPill,
     TypePill,
     useStatus,
+    statusIcon,
 } from '@/components/tickets/pills';
 import QuickCreate from '@/components/tickets/quick-create';
 import { BugMeta, ticketUrl } from '@/components/tickets/ticket-card';
@@ -24,6 +36,7 @@ import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import { PRIORITIES } from '@/types/ticket';
 import type { Card, TicketContext, TicketType } from '@/types/ticket';
 
 /**
@@ -52,16 +65,20 @@ function TicketBulk({
     const actions: BulkAction[] = [
         {
             value: 'status',
+            direct: true,
+            icon: <CircleDot />,
             label: label('status'),
             input: 'select',
             placeholder: t('audit.field.status'),
             options: context.statuses.map((s) => ({
                 value: s.key,
                 label: status(s.key).name,
+                icon: statusIcon(status(s.key)),
             })),
         },
         {
             value: 'assignee',
+            icon: <UserRound />,
             label: label('assignee'),
             input: 'select',
             optional: true,
@@ -70,19 +87,22 @@ function TicketBulk({
         },
         {
             value: 'priority',
+            icon: <SignalHigh />,
             label: label('priority'),
             input: 'select',
             optional: true,
             placeholder: t('audit.field.priority'),
-            options: ['critical', 'high', 'medium', 'low'].map((v) => ({
+            options: PRIORITIES.map((v) => ({
                 value: v,
                 label: t(`assets.level.${v}`),
+                icon: levelIcon(v),
             })),
         },
         ...(context.milestones.length > 0
             ? [
                   {
                       value: 'milestone',
+                      icon: <Flag />,
                       label: label('milestone'),
                       input: 'select' as const,
                       optional: true,
@@ -100,20 +120,26 @@ function TicketBulk({
             ? [
                   {
                       value: 'add_label',
+                      icon: <Tags />,
                       label: label('add_label'),
                       input: 'select' as const,
                       options: labels,
                   },
                   {
                       value: 'remove_label',
+                      icon: <Tags />,
                       label: label('remove_label'),
                       input: 'select' as const,
                       options: labels,
                   },
               ]
             : []),
+        { value: 'watch', label: label('watch'), icon: <Eye /> },
+        { value: 'unwatch', label: label('unwatch'), icon: <EyeOff /> },
         {
             value: 'delete',
+            direct: true,
+            icon: <Trash2 />,
             label: label('delete'),
             danger: true,
             confirm: t('tickets.bulk.confirm.delete', { count }),
@@ -255,7 +281,7 @@ export default function TicketList({
                 <section className="card grid gap-4">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         {items.data.length > 0 && (
-                            <label className="check">
+                            <label className="check" data-tour="ticket-pick">
                                 <Checkbox
                                     checked={
                                         pagePicked === 0
@@ -285,28 +311,6 @@ export default function TicketList({
                             })}
                         </p>
                     </div>
-                    {picked.size > 0 && (
-                        <div
-                            className="bulk-bar"
-                            role="region"
-                            aria-label={t('tickets.bulk.selected', {
-                                count: formatNumber(picked.size, locale),
-                            })}
-                            data-test="bulk-bar"
-                        >
-                            <strong>
-                                {t('tickets.bulk.selected', {
-                                    count: formatNumber(picked.size, locale),
-                                })}
-                            </strong>
-                            <TicketBulk
-                                project={project.code}
-                                keys={[...picked]}
-                                context={context}
-                                onDone={() => setPicked(new Set())}
-                            />
-                        </div>
-                    )}
                     {items.data.length === 0 ? (
                         <div className="empty">{t('assets.no_match')}</div>
                     ) : (
@@ -317,6 +321,8 @@ export default function TicketList({
                             compact
                             rowProps={(card) => ({
                                 className: 'cursor-pointer',
+                                'data-checked':
+                                    picked.has(card.number) || undefined,
                                 onClick: (e) => {
                                     // link tự xử lý, kể cả mở tab mới
                                     if (
@@ -335,6 +341,22 @@ export default function TicketList({
                             })}
                         />
                     )}
+                    <BulkBar<number>
+                        label={t('tickets.bulk.selected', {
+                            count: formatNumber(picked.size, locale),
+                        })}
+                        count={picked.size}
+                        total={items.total}
+                        onSelectAll={(numbers) => pick(numbers, true)}
+                        onClear={() => setPicked(new Set())}
+                    >
+                        <TicketBulk
+                            project={project.code}
+                            keys={[...picked]}
+                            context={context}
+                            onDone={() => setPicked(new Set())}
+                        />
+                    </BulkBar>
                     {quickTypes.length > 0 && (
                         <QuickCreate
                             // đổi bộ lọc loại thì chọn sẵn loại đó

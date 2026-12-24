@@ -27,6 +27,8 @@ import {
     PlatformLabel,
     ReviewPill,
     Tags,
+    levelIcon,
+    platformIcon,
 } from '@/components/asset-pills';
 import { CaseActionPill, NeedsReviewPill } from '@/components/change-pills';
 import TestCaseBulk from '@/components/assets/test-case-bulk';
@@ -110,7 +112,7 @@ type Item = Row & {
     }[];
 };
 
-const LEVELS = ['critical', 'high', 'medium', 'low'];
+const LEVELS: Level[] = ['critical', 'high', 'medium', 'low'];
 const FILTER_KEYS = [
     'platform',
     'priority',
@@ -697,14 +699,21 @@ export default function TestCases({
                                 options={named(
                                     ['web', 'mobile', 'api'],
                                     'assets.platform',
-                                )}
+                                ).map((o) => ({
+                                    ...o,
+                                    icon: platformIcon(o.value),
+                                }))}
                                 onChange={(platform) => apply({ platform })}
                             />
                             <FilterSelect
                                 id="f-priority"
                                 label="Priority"
                                 value={filters.priority}
-                                options={named(LEVELS, 'assets.level')}
+                                options={LEVELS.map((value) => ({
+                                    value,
+                                    label: t(`assets.level.${value}`),
+                                    icon: levelIcon(value),
+                                }))}
                                 onChange={(priority) => apply({ priority })}
                             />
                             <FilterSelect
@@ -712,7 +721,11 @@ export default function TestCases({
                                 label="Risk Level"
                                 value={filters.risk}
                                 options={[
-                                    ...named(LEVELS, 'assets.level'),
+                                    ...LEVELS.map((value) => ({
+                                        value,
+                                        label: t(`assets.level.${value}`),
+                                        icon: levelIcon(value),
+                                    })),
                                     {
                                         value: 'serious',
                                         label: t('assets.risk_serious'),

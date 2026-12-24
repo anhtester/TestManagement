@@ -1,5 +1,14 @@
+import {
+    Archive,
+    ArchiveRestore,
+    ClipboardCheck,
+    SignalHigh,
+    Tags,
+    Trash2,
+} from 'lucide-react';
 import BulkActions from '@/components/bulk-actions';
 import type { BulkAction } from '@/components/bulk-actions';
+import { levelIcon } from '@/components/asset-pills';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities } from '@/types/project';
 
@@ -30,21 +39,28 @@ export default function TestCaseBulk({
             ? [
                   {
                       value: 'priority',
+                      icon: <SignalHigh />,
                       label: label('priority'),
                       input: 'select' as const,
                       placeholder: 'Priority',
-                      options: ['critical', 'high', 'medium', 'low'].map(
-                          (v) => ({ value: v, label: t(`assets.level.${v}`) }),
-                      ),
+                      options: (
+                          ['critical', 'high', 'medium', 'low'] as const
+                      ).map((v) => ({
+                          value: v,
+                          label: t(`assets.level.${v}`),
+                          icon: levelIcon(v),
+                      })),
                   },
                   {
                       value: 'add_tag',
+                      icon: <Tags />,
                       label: label('add_tag'),
                       input: 'text' as const,
                       placeholder: '@Smoke',
                   },
                   {
                       value: 'remove_tag',
+                      icon: <Tags />,
                       label: label('remove_tag'),
                       input: 'select' as const,
                       placeholder: 'Tag',
@@ -52,17 +68,23 @@ export default function TestCaseBulk({
                   },
                   {
                       value: 'deprecate',
+                      icon: <Archive />,
                       label: label('deprecate'),
                       danger: true,
                       confirm: t('assets.bulk.confirm.deprecate', { count }),
                   },
-                  { value: 'restore', label: label('restore') },
+                  {
+                      value: 'restore',
+                      label: label('restore'),
+                      icon: <ArchiveRestore />,
+                  },
               ]
             : []),
         ...(canReview
             ? [
                   {
                       value: 'review',
+                      icon: <ClipboardCheck />,
                       label: label('review'),
                       input: 'select' as const,
                       placeholder: t('audit.field.review_status'),
@@ -77,6 +99,8 @@ export default function TestCaseBulk({
             ? [
                   {
                       value: 'delete',
+                      direct: true,
+                      icon: <Trash2 />,
                       label: label('delete'),
                       danger: true,
                       confirm: t('assets.bulk.confirm.delete', { count }),

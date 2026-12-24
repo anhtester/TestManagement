@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { typeIcon } from '@/components/tickets/pills';
 import InputError from '@/components/input-error';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
@@ -87,6 +88,7 @@ export default function QuickCreate({
                         options={types.map((value) => ({
                             value,
                             label: t(`tickets.type.${value}`),
+                            icon: typeIcon(value),
                         }))}
                         onChange={(value) =>
                             form.setData('type', value as TicketType)

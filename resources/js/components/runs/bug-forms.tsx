@@ -1,6 +1,8 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { severityIcon } from '@/components/runs/pills';
+import { levelIcon } from '@/components/asset-pills';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import SecretWarning from '@/components/tickets/secret-warning';
@@ -139,6 +141,7 @@ function BugForm({
                             options={SEVERITIES.map((value) => ({
                                 value,
                                 label: t(`bugs.severity.${value}`),
+                                icon: severityIcon(value),
                             }))}
                             onChange={(value) =>
                                 form.setData('severity', value as Severity)
@@ -155,6 +158,7 @@ function BugForm({
                             options={PRIORITIES.map((value) => ({
                                 value,
                                 label: t(`assets.level.${value}`),
+                                icon: levelIcon(value),
                             }))}
                             onChange={(value) =>
                                 form.setData('priority', value)

@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ClipboardCheck, FileInput, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { PlatformLabel } from '@/components/asset-pills';
+import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import CodeText from '@/components/code-text';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
@@ -198,6 +198,7 @@ export default function ChecklistIndex({
                                     (value) => ({
                                         value,
                                         label: t(`assets.platform.${value}`),
+                                        icon: platformIcon(value),
                                     }),
                                 )}
                                 onChange={setPlatform}

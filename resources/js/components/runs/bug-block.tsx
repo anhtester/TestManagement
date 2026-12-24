@@ -9,13 +9,13 @@ import {
 import { useState } from 'react';
 import StartJob from '@/components/agents/start-job';
 import { assetUrl, Fact } from '@/components/asset-browser';
-import { PlatformLabel } from '@/components/asset-pills';
+import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
 import ReasonDialog from '@/components/reason-dialog';
 import { RetestDialog } from '@/components/runs/bug-forms';
-import { SeverityDot } from '@/components/runs/pills';
+import { SeverityDot, severityIcon } from '@/components/runs/pills';
 import { AttachmentList } from '@/components/tickets/attachments';
 import { CandidatePicker } from '@/components/tickets/picker';
 import SecretWarning from '@/components/tickets/secret-warning';
@@ -134,6 +134,7 @@ function EditBug({
                             ...['web', 'mobile', 'api'].map((value) => ({
                                 value,
                                 label: t(`assets.platform.${value}`),
+                                icon: platformIcon(value),
                             })),
                         ]}
                         onChange={(value) => form.setData('platform', value)}
@@ -265,6 +266,7 @@ export default function BugBlock({
                                     ...SEVERITIES.map((value) => ({
                                         value,
                                         label: t(`bugs.severity.${value}`),
+                                        icon: severityIcon(value),
                                     })),
                                 ]}
                                 onChange={(value) =>

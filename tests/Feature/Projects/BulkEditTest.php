@@ -72,6 +72,12 @@ class BulkEditTest extends TestCase
         $this->post('/projects/CRM/tickets/bulk', ['keys' => $numbers, 'action' => 'remove_label', 'value' => $label->id]);
         $this->assertSame(0, $label->workItems()->count());
 
+        // theo dõi, bỏ theo dõi: ai xem được cũng làm được
+        $this->actingAs($qa)->post('/projects/CRM/tickets/bulk', ['keys' => $numbers, 'action' => 'watch'])->assertSessionHasNoErrors();
+        $this->assertTrue($story->watchers()->whereKey($qa->id)->exists());
+        $this->post('/projects/CRM/tickets/bulk', ['keys' => $numbers, 'action' => 'unwatch'])->assertSessionHasNoErrors();
+        $this->assertFalse($story->watchers()->whereKey($qa->id)->exists());
+
         // QA không sửa được Story của PM: bỏ qua và báo lại, Task vẫn đổi
         $this->actingAs($qa)->post('/projects/CRM/tickets/bulk', ['keys' => $numbers, 'action' => 'priority', 'value' => 'high'])->assertSessionHasNoErrors();
         $this->assertSame('warning', session('inertia.flash_data.toast.type'));
@@ -80,5 +86,23 @@ class BulkEditTest extends TestCase
         $this->actingAs($this->pm)->post('/projects/CRM/tickets/bulk', ['keys' => $numbers, 'action' => 'delete'])->assertSessionHasNoErrors();
         $this->assertSame(0, WorkItem::count());
         $this->post('/projects/CRM/tickets/bulk', ['keys' => $numbers, 'action' => 'status', 'value' => 'khong-co'])->assertSessionHasErrors('value');
+    }
+
+    public function test_select_all_returns_every_filtered_item_only_when_asked()
+    {
+        $service = app(WorkItemService::class);
+
+        foreach (range(1, 60) as $i) {
+            $service->create($this->project, $this->pm, ['type' => $i <= 55 ? 'task' : 'story', 'title' => "Việc {$i}"]);
+        }
+
+        $this->actingAs($this->pm)->get('/projects/CRM/tickets/list?type=task&page=2')->assertInertia(fn ($p) => $p->missing('allKeys')
+            ->reloadOnly('allKeys', fn ($r) => $r->has('allKeys', 55)));
+
+        $cases = \App\Models\TestCase::query()->where('project_id', $this->project->id)->pluck('tc_id')->sort()->values()->all();
+        $this->get('/projects/CRM/test-cases?page=2')->assertInertia(fn ($p) => $p->missing('allKeys')
+            ->reloadOnly('allKeys', fn ($r) => $r->where('allKeys', fn ($keys) => collect($keys)->sort()->values()->all() === $cases)));
+        $this->get('/projects/CRM/requirements')->assertInertia(fn ($p) => $p->missing('allKeys')
+            ->reloadOnly('allKeys', fn ($r) => $r->has('allKeys', Requirement::count())));
     }
 }

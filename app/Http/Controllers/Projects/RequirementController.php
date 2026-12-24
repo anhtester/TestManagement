@@ -41,6 +41,8 @@ class RequirementController extends Controller
             'tree' => fn () => $this->tree($project),
             'coverage' => fn () => $this->coverage($project, $filters),
             'items' => fn () => $this->items($request, $project, $filters),
+            // nút Chọn tất cả của thanh sửa hàng loạt: chỉ hỏi khi bấm; request trống để luôn lấy từ trang đầu
+            'allKeys' => Inertia::optional(fn () => Requirement::query()->whereKey(RequirementQuery::page(new Request, $project, [...$filters, 'open' => ''], TestCaseController::BULK_MAX)->items())->pluck('req_id')),
             'item' => fn () => $this->item($project, $user, $filters['open']),
             // mọi Story của dự án, để gắn; chỉ gửi cho người sửa được
             'stories' => fn () => $user->canInProject($project, 'requirement.edit') ? $this->stories($project) : null,

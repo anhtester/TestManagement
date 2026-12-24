@@ -1,6 +1,6 @@
 import { BadgeCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { LevelDot } from '@/components/asset-pills';
+import { LevelDot, levelIcon } from '@/components/asset-pills';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import LoadState from '@/components/load-state';
@@ -254,6 +254,7 @@ export default function CasePicker({
                     options={PRIORITIES.map((value) => ({
                         value,
                         label: t(`assets.level.${value}`),
+                        icon: levelIcon(value),
                     }))}
                     onChange={(priority) => set({ priority })}
                 />

@@ -61,6 +61,8 @@ class TestCaseController extends Controller
                     ? Requirement::query()->where('project_id', $project->id)->has('testCases')->orderByRaw('length(req_id)')->orderBy('req_id')->pluck('req_id')->all() : [],
             ],
             'items' => fn () => $this->items($request, $project, $filters),
+            // nút Chọn tất cả của thanh sửa hàng loạt: chỉ hỏi khi bấm; request trống để luôn lấy từ trang đầu
+            'allKeys' => Inertia::optional(fn () => TestCase::query()->whereKey(TestCaseQuery::page(new Request, $project, [...$filters, 'open' => ''], self::BULK_MAX)->items())->pluck('tc_id')),
             'item' => fn () => $this->item($project, $user, $filters['open']),
             'canReview' => $user->can('reviewTestCases', $project),
             // gợi ý REQ ID khi tạo, sửa test case

@@ -85,6 +85,16 @@ const SEVERITY: Record<Severity, string> = {
 };
 
 /** Mức ảnh hưởng của bug: chấm màu kèm chữ, giữ tiếng Anh như file của repo skills */
+/** Chấm màu cho ô chọn mức độ của bug */
+export function severityIcon(severity: Severity) {
+    return (
+        <span
+            className={`prio prio-${SEVERITY[severity]}`}
+            aria-hidden="true"
+        />
+    );
+}
+
 export function SeverityDot({ severity }: { severity: Severity | null }) {
     const t = useT();
 

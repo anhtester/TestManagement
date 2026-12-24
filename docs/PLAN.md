@@ -165,7 +165,7 @@ Ba điểm then chốt:
 | Theo dõi | Người theo dõi (watcher); thông báo **trong app** khi được giao, bị `@mention`, ticket đang theo dõi đổi trạng thái hoặc có comment mới; từ giai đoạn 7 thêm **email, Telegram, Slack** (xem dưới) |
 | Lịch sử thay đổi | Mọi thay đổi trường, hiện ngay trong ticket; đọc từ audit log, không lưu bản thứ hai |
 | Backlog | Danh sách ticket chưa xong, sắp thứ tự bằng kéo thả, gom theo Epic, tạo nhanh một dòng. Epic chỉ là tên nhóm, khi tìm hoặc lọc loại Epic mới hiện thành một dòng |
-| Kanban | Mỗi trạng thái một cột, kéo thả bằng **dnd-kit** (đã có trong stack) để đổi trạng thái và thứ tự; dùng được bằng bàn phím; lọc theo người phụ trách, loại, priority, nhãn, Epic, module. Epic không phải việc để kéo nên ẩn đi, khi tìm hoặc lọc loại Epic mới hiện |
+| Kanban | Mỗi trạng thái một cột, kéo thả bằng **dnd-kit** (đã có trong stack) để đổi trạng thái và thứ tự; dùng được bằng bàn phím; lọc theo người phụ trách, loại, priority, nhãn, Epic, module. Epic không phải việc để kéo nên ẩn đi, khi tìm hoặc lọc loại Epic mới hiện. Cột dài thì cuộn bên trong cột; thu gọn cột, ẩn ticket đã xong (nhớ trên trình duyệt), chuyển cột trái / phải từ menu của cột. Lọc nhanh theo ảnh người, lưu bộ lọc riêng từng người (bảng `saved_filters`, 25-12-2026) |
 | Tìm | Theo mã, tiêu đề, mô tả; có trong Ctrl+K |
 | Liên kết kiểm thử | Trong Story: danh sách REQ, TC, độ phủ và kết quả chạy gần nhất. Trong Bug: TC, run, evidence gốc |
 | Thùng rác | Xoá ticket = vào thùng rác 30 ngày; người xoá, Project Manager của project, Admin phục hồi được (mục 9.3) |

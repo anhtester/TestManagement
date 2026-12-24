@@ -20,6 +20,7 @@ import {
     LevelDot,
     PlatformLabel,
     RequirementStatusPill,
+    levelIcon,
 } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { HistoryList } from '@/components/history-list';
@@ -49,6 +50,7 @@ import {
     useStatus,
     useStatusList,
     TypePill,
+    statusIcon,
 } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { TicketLine, ticketUrl } from '@/components/tickets/ticket-card';
@@ -277,6 +279,7 @@ function Side({
                         options={columns.map(({ key }) => ({
                             value: key,
                             label: status(key).name,
+                            icon: statusIcon(status(key)),
                         }))}
                         onChange={(status) => save({ status })}
                     />
@@ -332,6 +335,7 @@ function Side({
                                 ...PRIORITIES.map((value) => ({
                                     value,
                                     label: t(`assets.level.${value}`),
+                                    icon: levelIcon(value),
                                 })),
                             ]}
                             onChange={(value) =>

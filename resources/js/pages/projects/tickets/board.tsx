@@ -2,9 +2,11 @@ import {
     closestCorners,
     DndContext,
     DragOverlay,
+    pointerWithin,
     useDroppable,
 } from '@dnd-kit/core';
 import type {
+    CollisionDetection,
     DragEndEvent,
     DragOverEvent,
     UniqueIdentifier,
@@ -15,17 +17,21 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { Head, Link, router } from '@inertiajs/react';
+import { ChevronsLeftRight, ChevronsRightLeft, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import ColumnActions from '@/components/tickets/column-actions';
 import { useStatus } from '@/components/tickets/pills';
 import { ColumnCreate } from '@/components/tickets/quick-create';
 import { CardBody, SortableCard } from '@/components/tickets/ticket-card';
 import TicketToolbar from '@/components/tickets/toolbar';
+import { Button } from '@/components/ui/button';
+import { useStored } from '@/hooks/use-stored';
 import { useTicketDrag } from '@/hooks/use-ticket-drag';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type {
     Card,
     TicketContext,
@@ -45,15 +51,29 @@ function BoardColumn({
     project,
     column,
     cards,
+    count,
     moreUrl,
     filtered,
+    hiding,
+    collapsed,
+    onCollapse,
+    actions,
     types,
 }: {
     project: string;
     column: Column;
     cards: Card[];
+    /** Số thẻ của cột đã tải về, kể cả thẻ đang ẩn */
+    count: number;
     moreUrl: string;
     filtered: boolean;
+    /** Đang ẩn ticket đã xong: cột vẫn thả vào được */
+    hiding: boolean;
+    /** Cột thu gọn: chỉ còn tên và số ticket, vẫn thả vào được */
+    collapsed: boolean;
+    onCollapse: (collapsed: boolean) => void;
+    /** Nút ba chấm, chỉ người được sửa cột */
+    actions: ReactNode;
     /** loại ticket tạo được ngay trong cột này */
     types: TicketType[];
 }) {
@@ -63,7 +83,35 @@ function BoardColumn({
     const view = useStatus()(column.status);
     const { Icon } = view;
     // đang kéo dở thì số thẻ đổi ngay theo thao tác
-    const total = column.total + cards.length - column.cards.length;
+    const total = column.total + count - column.cards.length;
+
+    if (collapsed) {
+        return (
+            <section
+                ref={setNodeRef}
+                className="kanban__col is-collapsed"
+                data-status={column.status}
+                data-over={isOver || undefined}
+                style={{ '--col': view.ink } as CSSProperties}
+            >
+                <button
+                    type="button"
+                    className="kanban__expand"
+                    aria-expanded="false"
+                    aria-label={t('tickets.column_expand', { name: view.name })}
+                    data-tip={t('tickets.column_expand', { name: view.name })}
+                    data-test="column-expand"
+                    onClick={() => onCollapse(false)}
+                >
+                    <ChevronsLeftRight aria-hidden="true" />
+                    <span className="kanban__count">
+                        {formatNumber(total, locale)}
+                    </span>
+                    <span className="kanban__vertical">{view.name}</span>
+                </button>
+            </section>
+        );
+    }
 
     return (
         <section
@@ -78,6 +126,22 @@ function BoardColumn({
                 <span className="kanban__count">
                     {formatNumber(total, locale)}
                 </span>
+                <button
+                    type="button"
+                    className="kanban__btn"
+                    aria-expanded="true"
+                    aria-label={t('tickets.column_collapse', {
+                        name: view.name,
+                    })}
+                    data-tip={t('tickets.column_collapse', {
+                        name: view.name,
+                    })}
+                    data-test="column-collapse"
+                    onClick={() => onCollapse(true)}
+                >
+                    <ChevronsRightLeft aria-hidden="true" />
+                </button>
+                {actions}
             </h2>
             <SortableContext
                 items={cards.map((c) => c.id)}
@@ -98,15 +162,18 @@ function BoardColumn({
                     {cards.length === 0 && (
                         <li className="kanban__empty">
                             {t(
-                                filtered
-                                    ? 'tickets.column_no_match'
-                                    : 'tickets.column_empty',
+                                hiding && total > 0
+                                    ? 'tickets.column_hidden'
+                                    : filtered
+                                      ? 'tickets.column_no_match'
+                                      : 'tickets.column_empty',
+                                { count: formatNumber(total, locale) },
                             )}
                         </li>
                     )}
                 </ul>
             </SortableContext>
-            {total > cards.length && (
+            {!hiding && total > cards.length && (
                 <Link href={moreUrl} className="text-link">
                     {t('tickets.column_more', {
                         count: formatNumber(total - cards.length, locale),
@@ -137,6 +204,20 @@ export default function TicketBoard({
 }) {
     const t = useT();
     const status = useStatus();
+    const [hidden, saveHidden] = useStored('board:hide-done');
+    const [folded, saveCollapsed] = useStored(
+        `board:collapsed:${project.code}`,
+    );
+    const collapsed = Array.isArray(folded)
+        ? folded.filter((s): s is string => typeof s === 'string')
+        : [];
+    const { filters } = context;
+    /** Đang tìm chữ hay lọc đúng ticket đã xong thì không ẩn, kẻo giấu mất thứ đang tìm */
+    const searchingDone =
+        filters.q !== '' ||
+        filters.state === 'closed' ||
+        filters.resolved !== '';
+    const hideDone = hidden === true && !searchingDone;
     const keys = columns.map((c) => c.status);
     const isStatus = (id: UniqueIdentifier): id is TicketStatus =>
         typeof id === 'string' && keys.includes(id);
@@ -181,6 +262,15 @@ export default function TicketBoard({
             [from]: order[from].filter((n) => n !== id),
             [to]: next,
         });
+    };
+
+    /** Cột thu gọn quá hẹp nên góc của nó luôn xa hơn thẻ cột bên: con trỏ nằm trong cột đó thì chọn đúng nó */
+    const collide: CollisionDetection = (args) => {
+        const narrow = pointerWithin(args).filter((hit) =>
+            collapsed.includes(String(hit.id)),
+        );
+
+        return narrow.length > 0 ? narrow : closestCorners(args);
     };
 
     const reset = () => {
@@ -274,42 +364,90 @@ export default function TicketBoard({
                     project={project.code}
                     can={can}
                     context={context}
+                    quick={
+                        !searchingDone && (
+                            <Button
+                                variant={hideDone ? 'soft' : 'neutral'}
+                                aria-pressed={hideDone}
+                                data-test="hide-done"
+                                data-tour="ticket-hide-done"
+                                onClick={() => saveHidden(!hideDone)}
+                            >
+                                <EyeOff />
+                                {t('tickets.hide_done')}
+                            </Button>
+                        )
+                    }
                 />
                 <DndContext
                     sensors={sensors}
                     accessibility={accessibility}
-                    collisionDetection={closestCorners}
+                    collisionDetection={collide}
                     onDragStart={({ active }) => setDragging(Number(active.id))}
                     onDragOver={onDragOver}
                     onDragEnd={onDragEnd}
                     onDragCancel={reset}
                 >
                     <div className="kanban" data-test="board">
-                        {columns.map((column) => (
-                            <BoardColumn
-                                key={column.status}
-                                project={project.code}
-                                column={
-                                    view.from.find(
-                                        (c) => c.status === column.status,
-                                    ) ?? column
-                                }
-                                cards={(order[column.status] ?? []).flatMap(
-                                    (id) => cards.get(id) ?? [],
-                                )}
-                                moreUrl={listUrl(column.status)}
-                                types={context.creatable.filter(
-                                    (type) =>
-                                        type !== 'subtask' &&
-                                        // tạo bug ở cột nhóm Xong là đóng bug
-                                        (type !== 'bug' ||
-                                            context.closeBug ||
-                                            status(column.status).category !==
-                                                'done'),
-                                )}
-                                filtered={filtered}
-                            />
-                        ))}
+                        {columns.map((column) => {
+                            const ids = order[column.status] ?? [];
+                            const hiding =
+                                hideDone &&
+                                status(column.status).category === 'done';
+
+                            return (
+                                <BoardColumn
+                                    key={column.status}
+                                    hiding={hiding}
+                                    collapsed={collapsed.includes(
+                                        column.status,
+                                    )}
+                                    onCollapse={(next) =>
+                                        saveCollapsed(
+                                            next
+                                                ? [...collapsed, column.status]
+                                                : collapsed.filter(
+                                                      (s) =>
+                                                          s !== column.status,
+                                                  ),
+                                        )
+                                    }
+                                    actions={
+                                        can.manageModules && (
+                                            <ColumnActions
+                                                project={project.code}
+                                                status={column.status}
+                                                statuses={context.statuses}
+                                            />
+                                        )
+                                    }
+                                    count={ids.length}
+                                    project={project.code}
+                                    column={
+                                        view.from.find(
+                                            (c) => c.status === column.status,
+                                        ) ?? column
+                                    }
+                                    cards={ids
+                                        // thẻ đang kéo vẫn hiện để thấy chỗ sẽ thả
+                                        .filter(
+                                            (id) => !hiding || id === dragging,
+                                        )
+                                        .flatMap((id) => cards.get(id) ?? [])}
+                                    moreUrl={listUrl(column.status)}
+                                    types={context.creatable.filter(
+                                        (type) =>
+                                            type !== 'subtask' &&
+                                            // tạo bug ở cột nhóm Xong là đóng bug
+                                            (type !== 'bug' ||
+                                                context.closeBug ||
+                                                status(column.status)
+                                                    .category !== 'done'),
+                                    )}
+                                    filtered={filtered}
+                                />
+                            );
+                        })}
                     </div>
                     <DragOverlay>
                         {overlay && (

@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { Bot, CircleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { platformIcon } from '@/components/asset-pills';
 import { agentName } from '@/components/agents/pills';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
@@ -172,6 +173,7 @@ function StartForm({
                             options={platforms.map((value) => ({
                                 value,
                                 label: t(`assets.platform.${value}`),
+                                icon: platformIcon(value),
                             }))}
                         />
                     </div>

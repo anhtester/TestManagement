@@ -114,7 +114,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full min-h-[42px] cursor-pointer items-center gap-2 rounded-[8px] py-2 pr-9 pl-3 outline-hidden select-none data-[state=checked]:bg-[var(--sunken)] data-[state=checked]:font-semibold focus:bg-[var(--accent-bg)] focus:text-[var(--accent)] [&_svg:not([class*='text-'])]:text-current data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex w-full min-h-[var(--control-md)] cursor-pointer items-center gap-2 rounded-[8px] py-1.5 pr-9 pl-3 outline-hidden select-none data-[state=checked]:bg-[var(--sunken)] data-[state=checked]:font-semibold focus:bg-[var(--accent-bg)] focus:text-[var(--accent)] [&_svg:not([class*='text-'])]:text-current data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
       {...props}

@@ -31,7 +31,7 @@ export function NavUser() {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="group h-auto gap-3 py-2 group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent"
+                            className="group h-auto min-h-0 gap-3 py-1 group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent"
                             data-test="sidebar-menu-button"
                         >
                             <UserInfo user={auth.user} />

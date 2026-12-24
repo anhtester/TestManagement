@@ -45,7 +45,8 @@
   --radius-icon: 14px;  /* ô icon thẻ số liệu */
   --radius-full: 999px; /* pill, chip, avatar */
 
-  --control-sm: calc(36px + var(--fs-delta)); --control-md: calc(42px + var(--fs-delta)); --control-lg: calc(48px + var(--fs-delta));
+  /* 25-12-2026: hạ 42 xuống 38 (người dùng thấy nút hơi cao); màn cảm ứng giữ cỡ cũ cho dễ bấm, xem components.css */
+  --control-sm: calc(34px + var(--fs-delta)); --control-md: calc(38px + var(--fs-delta)); --control-lg: calc(44px + var(--fs-delta));
   --icon-sm: calc(16px + var(--fs-delta) * .75); --icon-md: calc(20px + var(--fs-delta) * .75); --icon-lg: calc(24px + var(--fs-delta) * .75); --icon-stroke: 1.75;
 
   --sidebar-w: calc(264px + var(--fs-grow) * 9);
@@ -119,6 +120,8 @@
   --sel-1: #1A6FC9; --sel-2: #1557A8;   /* gradient tab / nút đang chọn, chữ trắng */
   --glow-sel: var(--btn-shadow);
   --focus: rgba(59, 143, 232, .3);
+  /* vòng focus: ô nhập đã có viền màu nên quầng chỉ 1px, nút và link không có viền màu thì 2px */
+  --ring-field: 0 0 0 1px var(--focus); --ring: 0 0 0 2px var(--focus);
 
   /* Kết quả chạy test: cố định, luôn kèm icon và chữ */
   --pass: #15803D;  --pass-bg: #DCFCE7;

@@ -13,7 +13,7 @@ import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
 import { COLORS, ColorField } from '@/components/tickets/label-manager';
-import { StatusPill, useStatus } from '@/components/tickets/pills';
+import { statusIcon, StatusPill, useStatus } from '@/components/tickets/pills';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import {
@@ -44,7 +44,7 @@ const STATUS_COLORS: [Color, string][] = [
 const vertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
 /** Thêm cột, hoặc sửa cột đang chọn */
-function StatusForm({
+export function StatusForm({
     project,
     status,
     onDone,
@@ -236,7 +236,7 @@ function StatusRow({
 }
 
 /** Xoá cột: còn ticket thì chọn cột nhận trước */
-function RemoveDialog({
+export function RemoveDialog({
     project,
     status,
     statuses,
@@ -283,6 +283,7 @@ function RemoveDialog({
                                 .map((s) => ({
                                     value: s.key,
                                     label: view(s.key).name,
+                                    icon: statusIcon(view(s.key)),
                                 }))}
                             onChange={setMoveTo}
                         />

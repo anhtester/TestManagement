@@ -19,7 +19,7 @@ Ngày 24-12-2026 người dùng yêu cầu "Ưu tiên chức năng dễ dùng, t
 - Dự án nối hai nơi thì bug mới gửi sang cả hai.
 - Đổi địa chỉ GitLab ở phần SSO thì gỡ các tài khoản GitLab đã liên kết.
 
-**Học từ Jira, chưa làm, có thể đề xuất:** lọc nhanh theo ảnh người, Group by, bộ lọc đã lưu, thanh sửa hàng loạt nổi ở đáy, phím M để viết comment, xuất đúng cột đang hiện, ẩn ticket xong trên Kanban. Người dùng muốn đơn giản hơn Jira nên hỏi trước.
+**Học từ Jira:** đã làm 25-12-2026 (người dùng chọn): ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, thu gọn và chuyển cột, thanh thao tác nổi khi chọn tất cả. **Chưa làm, người dùng bảo khoan:** Group by, phím M để viết comment, xuất đúng cột đang hiện. Người dùng muốn đơn giản hơn Jira nên hỏi trước.
 
 **Why:** người dùng muốn hệ thống nối được với nơi đội dev đang làm việc, không phải thay thế chúng.
 **How to apply:** thêm nơi mới thì thêm một lớp trong `app/Integrations/Trackers/`. Thử thật thì xin phạm vi trước và ghi chữ `[TM test]` vào issue.

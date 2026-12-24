@@ -194,9 +194,12 @@ export type Testing = {
 
 export type TicketFilters = Record<string, string>;
 
+export type SavedFilter = { id: number; name: string; filters: TicketFilters };
+
 /** Dữ liệu dùng chung của mọi màn ticket trong một project */
 export type TicketContext = {
     filters: TicketFilters;
+    savedFilters: SavedFilter[];
     statuses: TicketStatusDef[];
     creatable: TicketType[];
     closeBug: boolean;

@@ -30,7 +30,12 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Rê chuột: mọi nút chỉ đậm lại, không đổi màu** (filter brightness; nút chính dùng cặp màu `--primary-hover-*`).
 - **Mọi nút đều có hiệu ứng khi rê chuột** (người dùng nhắc 24-12-2026 ở nút x của ô tìm và nút X của hộp thoại): bàn tay, đậm lên; nút chỉ có icon thì nổi nền, viền (`.dialog-close`). Nút trình duyệt tự vẽ (x của `input[type=search]`) cũng phải vẽ lại theo UI Kit. Tiêu đề hộp thoại dùng `.dialog-title` (`--fs-h2`).
 - **Mọi ô tìm cùng một luật**: không dấu, không cần đúng thứ tự từ, tìm được mọi thứ ghi trong gợi ý của ô; bộ lọc ngầm của trang không được giấu mục đang tìm. Server dùng `App\Support\Search`, giao diện dùng `lib/search.ts`; không tự viết `LIKE`.
+- **Lựa chọn có icon thì dropdown cũng hiện icon** (người dùng nhắc 25-12-2026 ở ô chọn loại ticket): loại, trạng thái, priority, severity, nền tảng dùng `typeIcon`, `statusIcon`, `levelIcon`, `severityIcon`, `platformIcon` qua `ComboboxOption.icon`.
+- **Nút, ô nhập cao 38px ở cỡ chữ 15** (`--control-md`; người dùng chê bản 42px cao, 25-12-2026); màn cảm ứng giữ mức cũ để dễ bấm. Dòng của dropdown, menu dùng cùng chiều cao này.
+- **Danh sách tích chọn được thì thao tác nằm ở thanh nổi đáy màn hình** (`components/bulk-bar.tsx`, `bulk-actions.tsx`; người dùng yêu cầu 25-12-2026 theo Jira): thao tác hay dùng có nút riêng (`direct`), còn lại trong Sửa trường; Chọn tất cả lấy mã mọi trang từ prop `allKeys` (`Inertia::optional`).
+- **Kanban cuộn trong từng cột** (25-12-2026), không để cột dài kéo cả trang.
 - **Nút tải, xuất file phải có trạng thái đang tải** (người dùng báo 25-12-2026 ở nút Xuất cả dự án): dùng `components/download-button.tsx`, menu thì dùng `hooks/use-download.ts`; không đặt link tải thẳng. Ngoại lệ: file sao lưu `.sql`, vì file lớn mà server gửi ngay, trình duyệt tự hiện tiến độ.
+- **Vòng focus mảnh** (người dùng chê dày 25-12-2026 ở ô tìm): dùng `--ring-field` (1px) cho ô nhập, `--ring` (2px) cho nút và link; không viết `box-shadow` focus riêng.
 - Nút màu đặc có **bóng đổ nhẹ cùng màu nút** (`--glow-*` trong `tokens.css`: 24%, đổ xuống), theo mẫu người dùng gửi 21-12-2026. Không làm đậm hơn: quầng đậm trước đó bị chê "nổi quá". Nút xám / viền không có bóng.
 - Sáng / tối / theo hệ thống; màu sidebar tuỳ biến, chữ trên sidebar tự tính để đạt 4.5:1.
 

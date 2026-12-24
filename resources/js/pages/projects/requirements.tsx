@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { TriangleAlert } from 'lucide-react';
+import { Bookmark, CircleDot, Trash2, TriangleAlert } from 'lucide-react';
 import BulkActions from '@/components/bulk-actions';
 import type { BulkAction } from '@/components/bulk-actions';
 import AssetBrowser, {
@@ -14,6 +14,7 @@ import {
     LevelDot,
     PlatformLabel,
     RequirementStatusPill,
+    platformIcon,
 } from '@/components/asset-pills';
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
@@ -282,6 +283,8 @@ function RequirementBulk({
     if (can.editRequirements) {
         actions.push({
             value: 'status',
+            direct: true,
+            icon: <CircleDot />,
             label: t('assets.bulk.action.status'),
             input: 'select',
             placeholder: t('audit.field.status'),
@@ -293,6 +296,8 @@ function RequirementBulk({
         if (stories) {
             actions.push({
                 value: 'story',
+                direct: true,
+                icon: <Bookmark />,
                 label: t('assets.bulk.action.story'),
                 input: 'select',
                 optional: true,
@@ -308,6 +313,8 @@ function RequirementBulk({
     if (can.deleteRequirements) {
         actions.push({
             value: 'delete',
+            direct: true,
+            icon: <Trash2 />,
             label: t('assets.bulk.action.delete'),
             danger: true,
             confirm: t('assets.bulk.confirm.delete_requirements', { count }),
@@ -460,6 +467,7 @@ export default function Requirements({
                                     (value) => ({
                                         value,
                                         label: t(`assets.platform.${value}`),
+                                        icon: platformIcon(value),
                                     }),
                                 )}
                                 onChange={(platform) => apply({ platform })}

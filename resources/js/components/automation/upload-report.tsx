@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { FileUp, Upload } from 'lucide-react';
 import { useState } from 'react';
+import { platformIcon } from '@/components/asset-pills';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -139,6 +140,7 @@ export default function UploadReport({ project }: { project: string }) {
                                             label: t(
                                                 `assets.platform.${value}`,
                                             ),
+                                            icon: platformIcon(value),
                                         }),
                                     ),
                                 ]}

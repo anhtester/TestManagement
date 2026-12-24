@@ -20,6 +20,7 @@ use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
+use App\Models\SavedFilter;
 use App\Models\TestCase;
 use App\Models\TicketStatus;
 use App\Models\User;
@@ -102,6 +103,8 @@ class TicketController extends Controller
 
         return Inertia::render('projects/tickets/list', [
             ...$this->shared($access, $filters),
+            // nút Chọn tất cả của thanh sửa hàng loạt: chỉ hỏi khi bấm
+            'allKeys' => Inertia::optional(fn () => WorkItemQuery::filtered($project, $access->user, $filters)->orderByDesc('number')->limit(self::BULK_MAX)->pluck('number')),
             'items' => function () use ($request, $access, $filters): array {
                 $page = ListPage::clamp($request, fn () => Sort::apply(WorkItemQuery::filtered($access->project, $access->user, $filters), $request, WorkItemQuery::sortColumns($access->project))
                     ->orderByDesc('number')->paginate(self::PER_PAGE, ['id'])->appends($request->except('page')));
@@ -227,10 +230,10 @@ class TicketController extends Controller
     }
 
     /** Số ticket tối đa mỗi lượt sửa hàng loạt */
-    public const BULK_MAX = 200;
+    public const BULK_MAX = TestCaseController::BULK_MAX;
 
     /**
-     * Sửa hàng loạt ticket đã tích ở trang Danh sách (đợt 4): trạng thái, người phụ trách, priority, thêm / bỏ nhãn, xoá.
+     * Sửa hàng loạt ticket đã tích ở trang Danh sách (đợt 4): trạng thái, người phụ trách, priority, mốc, nhãn, theo dõi, xoá.
      * Quyền xét từng ticket theo loại (WorkItemAccess): ticket không đủ quyền bị bỏ qua và được báo lại.
      */
     public function bulk(Request $request, Project $project): RedirectResponse
@@ -239,7 +242,7 @@ class TicketController extends Controller
         $data = $request->validate([
             'keys' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX],
             'keys.*' => ['integer'],
-            'action' => ['required', Rule::in(['status', 'assignee', 'priority', 'milestone', 'add_label', 'remove_label', 'delete'])],
+            'action' => ['required', Rule::in(['status', 'assignee', 'priority', 'milestone', 'add_label', 'remove_label', 'watch', 'unwatch', 'delete'])],
         ]);
         $action = $data['action'];
         $value = $request->validate(['value' => match ($action) {
@@ -258,6 +261,7 @@ class TicketController extends Controller
                 $allowed = match ($action) {
                     'status' => $access->transition($item, (string) $value),
                     'delete' => $access->delete($item),
+                    'watch', 'unwatch' => true,   // ai xem được ticket cũng theo dõi được
                     default => $access->edit($item),
                 };
 
@@ -269,6 +273,13 @@ class TicketController extends Controller
 
                 if ($action === 'delete') {
                     $item->trashWithSubtasks($request->user());
+                    $changed++;
+
+                    continue;
+                }
+
+                if ($action === 'watch' || $action === 'unwatch') {
+                    $action === 'watch' ? $this->tickets->watch($item, [$request->user()->id]) : $item->watchers()->detach($request->user()->id);
                     $changed++;
 
                     continue;
@@ -485,6 +496,7 @@ class TicketController extends Controller
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($access->user, $project),
             'filters' => $filters,
+            'savedFilters' => fn () => SavedFilter::query()->where(['project_id' => $project->id, 'user_id' => $access->user->id])->orderBy('name')->get(['id', 'name', 'filters']),
             // count: tính cả thùng rác, để biết xoá cột có phải chuyển ticket đi không
             'statuses' => function () use ($project): array {
                 $counts = DB::table('work_items')->where('project_id', $project->id)->groupBy('status')->pluck(DB::raw('count(*)'), 'status');

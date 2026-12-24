@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { levelIcon, platformIcon } from '@/components/asset-pills';
 import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import RichText from '@/components/editor/rich-text';
@@ -270,6 +271,7 @@ function CaseForm({
                         PLATFORMS.map((p) => ({
                             value: p,
                             label: t(`assets.platform.${p}`),
+                            icon: platformIcon(p),
                         })),
                         false,
                     )}
@@ -279,6 +281,7 @@ function CaseForm({
                         LEVELS.map((l) => ({
                             value: l,
                             label: t(`assets.level.${l}`),
+                            icon: levelIcon(l),
                         })),
                     )}
                     {select(
@@ -287,6 +290,7 @@ function CaseForm({
                         LEVELS.map((l) => ({
                             value: l,
                             label: t(`assets.level.${l}`),
+                            icon: levelIcon(l),
                         })),
                     )}
                     {select(

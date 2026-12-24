@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CirclePlay, FileInput, Plus } from 'lucide-react';
 import CodeText from '@/components/code-text';
-import { PlatformLabel } from '@/components/asset-pills';
+import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
 import FilterBar from '@/components/filter-bar';
@@ -224,6 +224,7 @@ export default function RunIndex({
                                     (value) => ({
                                         value,
                                         label: t(`assets.platform.${value}`),
+                                        icon: platformIcon(value),
                                     }),
                                 )}
                                 onChange={(platform) => apply({ platform })}

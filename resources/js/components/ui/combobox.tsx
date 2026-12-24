@@ -1,7 +1,7 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import PersonRow from '@/components/person-row';
 import { returnFocusForKeyboard } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
@@ -15,10 +15,23 @@ export type ComboboxOption = {
     note?: string;
     /** Có khai (kể cả null) thì mục này là một người: hiện ảnh hoặc chữ cái đầu */
     avatar?: string | null;
+    /** Icon đứng trước tên: loại ticket, trạng thái, mức độ, nền tảng */
+    icon?: ReactNode;
 };
 
 /** Nhiều hơn số này thì dropdown có ô tìm (cùng ngưỡng với design/ui-kit/kit.js) */
 const SEARCH_FROM = 8;
+
+function WithIcon({ option }: { option: ComboboxOption }) {
+    return option.icon ? (
+        <span className="inline-flex items-center gap-2">
+            {option.icon}
+            <span>{option.label}</span>
+        </span>
+    ) : (
+        option.label
+    );
+}
 
 /**
  * Dropdown có ô tìm kiếm theo UI Kit (kit.js, select[data-tm-select]). Dùng cho danh sách dài hoặc danh sách
@@ -34,6 +47,8 @@ export function Combobox({
     searchable,
     invalid,
     className,
+    trigger,
+    label,
 }: {
     id?: string;
     value: string;
@@ -43,6 +58,9 @@ export function Combobox({
     searchable?: boolean;
     invalid?: boolean;
     className?: string;
+    /** Nút bấm riêng thay cho ô chọn: className là toàn bộ kiểu của nút, label là tên đọc lên */
+    trigger?: ReactNode;
+    label?: string;
 }) {
     const t = useT();
     const listId = useId();
@@ -135,7 +153,9 @@ export function Combobox({
                 role="combobox"
                 aria-controls={open ? listId : undefined}
                 aria-invalid={invalid || undefined}
-                className={cn(
+                aria-label={label}
+                data-tip={trigger ? label : undefined}
+                className={trigger ? className : cn(
                     'select dropdown__trigger w-full aria-invalid:border-[var(--fail)] data-[state=open]:border-[var(--accent)] data-[state=open]:shadow-[0_0_0_3px_var(--focus)] [&[data-state=open]>svg]:rotate-180',
                     className,
                 )}
@@ -146,6 +166,7 @@ export function Combobox({
                     }
                 }}
             >
+                {trigger ?? (<>
                 <span
                     className={cn(
                         'dropdown__value',
@@ -158,6 +179,8 @@ export function Combobox({
                             name={selected.label}
                             avatar={selected.avatar}
                         />
+                    ) : selected?.icon ? (
+                        <WithIcon option={selected} />
                     ) : (
                         (selected?.label ?? placeholder)
                     )}
@@ -166,6 +189,7 @@ export function Combobox({
                     className="dropdown__chev size-4"
                     aria-hidden="true"
                 />
+                </>)}
             </PopoverPrimitive.Trigger>
             <PopoverPrimitive.Portal>
                 <PopoverPrimitive.Content
@@ -245,7 +269,7 @@ export function Combobox({
                                         avatar={o.avatar}
                                     />
                                 ) : (
-                                    o.label
+                                    <WithIcon option={o} />
                                 )}
                             </li>
                         ))}

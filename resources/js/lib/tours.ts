@@ -360,6 +360,31 @@ function pageTour(component: string): TourStep[] {
             text: 'tour.integrations.others_text',
         },
         {
+            el: '[data-tour="ticket-people"]',
+            title: 'tour.ticket.people_title',
+            text: 'tour.ticket.people_text',
+        },
+        {
+            el: '[data-tour="ticket-hide-done"]',
+            title: 'tour.ticket.hide_done_title',
+            text: 'tour.ticket.hide_done_text',
+        },
+        {
+            el: '[data-tour="ticket-saved"]',
+            title: 'tour.ticket.saved_title',
+            text: 'tour.ticket.saved_text',
+        },
+        {
+            el: '.kanban__col:not(.is-collapsed) .kanban__head',
+            title: 'tour.ticket.column_title',
+            text: 'tour.ticket.column_text',
+        },
+        {
+            el: '[data-tour="ticket-pick"]',
+            title: 'tour.ticket.bulk_title',
+            text: 'tour.ticket.bulk_text',
+        },
+        {
             el: '[data-tour="ticket-issues"]',
             title: 'tour.ticket.issues_title',
             text: 'tour.ticket.issues_text',

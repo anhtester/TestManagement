@@ -3,6 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
+import { platformIcon } from '@/components/asset-pills';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import RichText from '@/components/editor/rich-text';
@@ -92,7 +93,11 @@ export function assetFields(
                 label: t('audit.field.platforms'),
                 type: 'checks',
                 side: true,
-                options: opts(['web', 'mobile', 'api'], 'assets.platform'),
+                options: ['web', 'mobile', 'api'].map((value) => ({
+                    value,
+                    label: t(`assets.platform.${value}`),
+                    icon: platformIcon(value),
+                })),
             },
         ];
     }

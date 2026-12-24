@@ -14,7 +14,7 @@ export function UserInfo({
 
     return (
         <>
-            <Avatar className="size-9 flex-none overflow-hidden rounded-full">
+            <Avatar className="size-8 flex-none overflow-hidden rounded-full">
                 {user.avatar && (
                     <AvatarImage src={user.avatar} alt={user.name} />
                 )}

@@ -1,10 +1,11 @@
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { levelIcon } from '@/components/asset-pills';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import { CandidatePicker, MultiPicker } from '@/components/tickets/picker';
-import { LabelPill } from '@/components/tickets/pills';
+import { LabelPill, typeIcon } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
@@ -158,6 +159,7 @@ function TicketForm({
                             options={types.map((value) => ({
                                 value,
                                 label: t(`tickets.type.${value}`),
+                                icon: typeIcon(value),
                             }))}
                             onChange={(type) => {
                                 setData({
@@ -254,6 +256,7 @@ function TicketForm({
                                 ...PRIORITIES.map((value) => ({
                                     value,
                                     label: t(`assets.level.${value}`),
+                                    icon: levelIcon(value),
                                 })),
                             ]}
                             onChange={(value) => setData('priority', value)}

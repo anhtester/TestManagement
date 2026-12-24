@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Bot, GitBranch, TriangleAlert } from 'lucide-react';
-import { PlatformLabel } from '@/components/asset-pills';
+import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import ConnectCi from '@/components/automation/connect-ci';
 import { formatDuration } from '@/components/automation/pills';
 import UploadReport from '@/components/automation/upload-report';
@@ -217,6 +217,7 @@ export default function AutomationIndex({
                                     (value) => ({
                                         value,
                                         label: t(`assets.platform.${value}`),
+                                        icon: platformIcon(value),
                                     }),
                                 )}
                                 onChange={(platform) => f.apply({ platform })}

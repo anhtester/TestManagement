@@ -4,6 +4,7 @@ import {
     DeprecatedPill,
     LevelDot,
     PlatformLabel,
+    platformIcon,
 } from '@/components/asset-pills';
 import {
     AutomationKindPill,
@@ -277,6 +278,7 @@ export default function AutomationCases({
                             options={['web', 'mobile', 'api'].map((value) => ({
                                 value,
                                 label: t(`assets.platform.${value}`),
+                                icon: platformIcon(value),
                             }))}
                             onChange={(platform) => f.apply({ platform })}
                         />

@@ -138,11 +138,28 @@ export function LevelDot({ level }: { level: Level | null }) {
     );
 }
 
+/** Chấm màu cho ô chọn độ ưu tiên */
+export function levelIcon(level: Level) {
+    return <span className={`prio prio-${level}`} aria-hidden="true" />;
+}
+
 const PLATFORM: Record<Platform, LucideIcon> = {
     web: Globe,
     mobile: Smartphone,
     api: Webhook,
 };
+
+/** Icon cho ô chọn nền tảng */
+export function platformIcon(platform: string) {
+    const Icon = PLATFORM[platform as Platform];
+
+    return (
+        <Icon
+            className="size-4 shrink-0 text-[var(--muted)]"
+            aria-hidden="true"
+        />
+    );
+}
 
 export function PlatformLabel({ platform }: { platform: Platform }) {
     const t = useT();

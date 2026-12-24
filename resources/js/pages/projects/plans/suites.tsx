@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import NumberLink from '@/components/number-link';
-import { PlatformLabel } from '@/components/asset-pills';
+import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
 import DataTable from '@/components/data-table';
 import FilterBar from '@/components/filter-bar';
@@ -256,6 +256,7 @@ export default function SuiteIndex({
                                     (value) => ({
                                         value,
                                         label: t(`assets.platform.${value}`),
+                                        icon: platformIcon(value),
                                     }),
                                 )}
                                 onChange={setPlatform}

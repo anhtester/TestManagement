@@ -30,7 +30,7 @@ export function AppSidebar() {
                 <NavMain groups={navGroups} />
             </SidebarContent>
 
-            <SidebarFooter className="border-t border-[var(--sb-border)] px-3 py-3">
+            <SidebarFooter className="border-t border-[var(--sb-border)] px-3 py-2">
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

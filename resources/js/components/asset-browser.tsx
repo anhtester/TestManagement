@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import BulkBar from '@/components/bulk-bar';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
 import ExportMenu from '@/components/export-menu';
@@ -475,18 +476,6 @@ export default function AssetBrowser<T extends Row>({
                             {summary}
                         </p>
                     </div>
-                    {bulk && picked.size > 0 && (
-                        <div
-                            className="bulk-bar"
-                            role="region"
-                            aria-label={bulk.selected(picked.size)}
-                            data-test="bulk-bar"
-                        >
-                            <strong>{bulk.selected(picked.size)}</strong>
-                            {bulk.actions([...picked], clearPicked)}
-                        </div>
-                    )}
-
                     {items.data.length === 0 ? (
                         <div className="empty">
                             <span
@@ -512,6 +501,8 @@ export default function AssetBrowser<T extends Row>({
                                 onKeyDown={onKeyDown}
                                 rowProps={(row) => ({
                                     className: 'cursor-pointer',
+                                    'data-checked':
+                                        picked.has(row.key) || undefined,
                                     'aria-selected': row.key === filters.open,
                                     onClick: (e) => {
                                         // link tự xử lý (kể cả mở tab mới); phần còn lại của dòng cũng mở mục
@@ -526,6 +517,17 @@ export default function AssetBrowser<T extends Row>({
                                 })}
                             />
                         </div>
+                    )}
+                    {bulk && (
+                        <BulkBar<string>
+                            label={bulk.selected(picked.size)}
+                            count={picked.size}
+                            total={items.total}
+                            onSelectAll={(keys) => pick(keys, true)}
+                            onClear={clearPicked}
+                        >
+                            {bulk.actions([...picked], clearPicked)}
+                        </BulkBar>
                     )}
                     <Pager page={items} />
                 </section>

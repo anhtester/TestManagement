@@ -2,11 +2,15 @@ import { Link, router } from '@inertiajs/react';
 import { CircleDashed, FileInput, Plus, UserRound } from 'lucide-react';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
+import { severityIcon } from '@/components/runs/pills';
+import { levelIcon, platformIcon } from '@/components/asset-pills';
 import ExportMenu from '@/components/export-menu';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import LabelManager from '@/components/tickets/label-manager';
-import { useStatus } from '@/components/tickets/pills';
+import PeopleFilter from '@/components/tickets/people-filter';
+import { useStatus, typeIcon, statusIcon } from '@/components/tickets/pills';
+import SavedFilters from '@/components/tickets/saved-filters';
 import StatusManager from '@/components/tickets/status-manager';
 import TicketDialog from '@/components/tickets/ticket-dialog';
 import { Button } from '@/components/ui/button';
@@ -53,6 +57,7 @@ export default function TicketToolbar({
     can,
     context,
     showStatus = false,
+    quick,
     end,
 }: {
     project: string;
@@ -60,6 +65,8 @@ export default function TicketToolbar({
     context: TicketContext;
     /** Chỉ màn Danh sách lọc theo trạng thái */
     showStatus?: boolean;
+    /** Nút lọc nhanh riêng của màn */
+    quick?: ReactNode;
     /** Nút bên phải thanh lọc: tuỳ chỉnh cột của màn Danh sách */
     end?: ReactNode;
 }) {
@@ -117,6 +124,21 @@ export default function TicketToolbar({
     };
 
     const kept = new URLSearchParams(query({ status: '' })).toString();
+    /** Kanban, Backlog không lọc theo trạng thái nên không lưu nó */
+    const current = only({ ...filters, ...(showStatus ? {} : { status: '' }) });
+    const applySaved = (saved: Record<string, string>) => {
+        if (saved.status && !showStatus) {
+            router.get(`/projects/${project}/tickets/list`, saved);
+
+            return;
+        }
+
+        apply({
+            ...Object.fromEntries(keys.map((k) => [k, ''])),
+            q: '',
+            ...saved,
+        });
+    };
     const mine = filters.assignee === 'me';
     const unfinished = filters.state === 'open';
 
@@ -220,6 +242,11 @@ export default function TicketToolbar({
                 }
                 quick={
                     <>
+                        <PeopleFilter
+                            members={context.members}
+                            value={filters.assignee}
+                            onChange={(assignee) => apply({ assignee })}
+                        />
                         <Button
                             variant={mine ? 'soft' : 'neutral'}
                             aria-pressed={mine}
@@ -244,6 +271,13 @@ export default function TicketToolbar({
                                 {t('tickets.unfinished')}
                             </Button>
                         )}
+                        {quick}
+                        <SavedFilters
+                            project={project}
+                            saved={context.savedFilters}
+                            current={current}
+                            onApply={applySaved}
+                        />
                     </>
                 }
                 end={
@@ -266,6 +300,7 @@ export default function TicketToolbar({
                     options={TICKET_TYPES.map((value) => ({
                         value,
                         label: t(`tickets.type.${value}`),
+                        icon: typeIcon(value),
                     }))}
                     onChange={(type) => apply({ type })}
                 />
@@ -277,6 +312,7 @@ export default function TicketToolbar({
                         options={context.statuses.map(({ key }) => ({
                             value: key,
                             label: status(key).name,
+                            icon: statusIcon(status(key)),
                         }))}
                         onChange={(status) => apply({ status })}
                     />
@@ -300,6 +336,7 @@ export default function TicketToolbar({
                     options={PRIORITIES.map((value) => ({
                         value,
                         label: t(`assets.level.${value}`),
+                        icon: levelIcon(value),
                     }))}
                     onChange={(priority) => apply({ priority })}
                 />
@@ -390,6 +427,7 @@ export default function TicketToolbar({
                         ...SEVERITIES.map((value) => ({
                             value: value as string,
                             label: t(`bugs.severity.${value}`),
+                            icon: severityIcon(value),
                         })),
                         { value: 'none', label: t('tickets.no_severity') },
                     ]}
@@ -423,6 +461,7 @@ export default function TicketToolbar({
                         options={['web', 'mobile', 'api'].map((value) => ({
                             value,
                             label: t(`assets.platform.${value}`),
+                            icon: platformIcon(value),
                         }))}
                         onChange={(platform) => apply({ platform })}
                     />

@@ -150,7 +150,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 
 <script>
 {
-const UPDATED='24-12-2026';
+const UPDATED='25-12-2026';
 
 /* Giai đoạn đang làm. Việc còn sót của giai đoạn trước vẫn nằm trong danh sách, không kéo mốc này lùi lại. */
 const CURRENT=7;
@@ -365,7 +365,9 @@ const ITEMS=[
 {p:7,g:9,s:'done',d:'25-12-2026',n:'Dùng chung trang Tự lấy từ CI với GitHub Actions. Đã chạy thật với gitlab.com, kể cả chạy lại job; GitLab tự dựng chưa thử thật',t:'Tự lấy kết quả từ GitLab CI, kể cả GitLab tự dựng'},
 {p:7,g:1,s:'done',d:'24-12-2026',n:'Bật tắt riêng ở Quản trị → Đăng nhập SSO, nhận cả GitLab tự dựng. Chưa đăng nhập thử với GitLab thật',t:'Đăng nhập bằng GitLab'},
 {p:7,g:13,s:'done',d:'24-12-2026',n:'Học từ Jira: tạo nhanh ngay dưới cột Kanban, nút Nhận việc, thông báo tạo xong có link mở ticket',t:'Thao tác ticket nhanh hơn'},
-{p:7,g:12,s:'done',d:'24-12-2026',n:'L-27 tới L-49. Phần lớn có test giữ lại, mục ghi Đọc mã thì chưa',t:'Rà lại cả hệ thống lần hai, sửa 23 mục lỗi',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'}
+{p:7,g:12,s:'done',d:'24-12-2026',n:'L-27 tới L-49. Phần lớn có test giữ lại, mục ghi Đọc mã thì chưa',t:'Rà lại cả hệ thống lần hai, sửa 23 mục lỗi',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'},
+ {p:7,g:13,s:'done',d:'25-12-2026',t:'Kanban: ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, cuộn trong cột, thu gọn và chuyển cột',n:'Theo ý tham khảo từ Jira người dùng chọn. Bộ lọc lưu chỉ mình người lưu thấy.'},
+ {p:7,g:13,s:'done',d:'25-12-2026',t:'Thanh thao tác nổi khi tích chọn ở danh sách ticket, test case, requirement; chọn tất cả mọi trang',n:'Thêm theo dõi, bỏ theo dõi hàng loạt cho ticket. Tối đa 500 mục mỗi lần.'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -485,7 +487,8 @@ const LOG=[
 {d:'24-12-2026',t:'Nối dự án với Jira, GitLab, GitHub để đồng bộ ticket hai chiều; chạy thật với Jira Cloud và gitlab.com, sửa 3 lỗi gặp khi chạy thật. Thêm đăng nhập GitLab, lấy kết quả GitLab CI. Rà lại cả hệ thống, sửa 23 mục lỗi (L-27 tới L-49).'},
 {d:'25-12-2026',t:'Lấy kết quả GitLab CI chạy thật với gitlab.com: đạt. Sửa lỗi gặp khi chạy thật (L-51): lần hỏi nào cũng ghi thêm một lượt chạy lại không có thật.'},
 {d:'25-12-2026',t:'Đồng bộ issue GitHub chạy thật hai chiều với repo thử tm-test: đạt. Sửa lỗi gặp khi chạy thật (L-52): dán link issue của repo khác thì nối nhầm, báo sai lý do với pull request và issue đã xoá.'},
-{d:'25-12-2026',t:'Tự lấy kết quả GitHub Actions chạy thật với repo thử tm-test: đạt. Thử nốt phần issue GitHub (tạo tay, đồng bộ lại, lọc nhãn): đạt, sửa L-53. Link tạo token GitHub trong app mở trang đã điền sẵn tên và quyền.'}
+{d:'25-12-2026',t:'Tự lấy kết quả GitHub Actions chạy thật với repo thử tm-test: đạt. Thử nốt phần issue GitHub (tạo tay, đồng bộ lại, lọc nhãn): đạt, sửa L-53. Link tạo token GitHub trong app mở trang đã điền sẵn tên và quyền.'},
+{d:'25-12-2026',t:'Tìm nhanh mở được mọi trang (de4f66e). Kanban: ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, cuộn trong cột, thu gọn và chuyển cột. Thanh thao tác nổi khi tích chọn, chọn tất cả mọi trang. Dropdown có icon, nút thấp hơn, vòng focus mảnh.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

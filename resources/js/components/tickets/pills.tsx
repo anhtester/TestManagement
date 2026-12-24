@@ -75,6 +75,19 @@ export function TypeIcon({ type }: { type: TicketType }) {
     );
 }
 
+/** Icon màu cho ô chọn loại ticket (ComboboxOption.icon); tên đã nằm ngay cạnh */
+export function typeIcon(type: TicketType) {
+    const [, color, Icon] = TYPE[type];
+
+    return (
+        <Icon
+            className="size-4 shrink-0"
+            style={{ color }}
+            aria-hidden="true"
+        />
+    );
+}
+
 /** Icon riêng của 6 cột mặc định; cột tự thêm lấy icon theo nhóm */
 const STATUS_ICON: Record<string, LucideIcon> = {
     todo: Circle,
@@ -145,6 +158,17 @@ export function useStatus() {
             ink: color.startsWith('#') ? color : STATUS_INK[color],
         };
     };
+}
+
+/** Icon màu cho ô chọn trạng thái */
+export function statusIcon({ Icon, ink }: StatusView) {
+    return (
+        <Icon
+            className="size-4 shrink-0"
+            style={{ color: ink }}
+            aria-hidden="true"
+        />
+    );
 }
 
 /** Ticket đã xong theo nhóm của cột */

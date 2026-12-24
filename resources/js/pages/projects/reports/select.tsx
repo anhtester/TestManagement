@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ListChecks, Play, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
-import { PlatformLabel } from '@/components/asset-pills';
+import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
@@ -309,6 +309,7 @@ export default function SelectPage({
                                     ...['web', 'mobile', 'api'].map((p) => ({
                                         value: p,
                                         label: t(`assets.platform.${p}`),
+                                        icon: platformIcon(p),
                                     })),
                                 ]}
                                 onChange={(platform) =>
