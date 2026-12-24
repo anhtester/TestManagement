@@ -15,6 +15,7 @@ export type Primary =
     | 'emerald';
 export type Accent = 'blue' | 'green' | 'teal' | 'indigo' | 'violet';
 export type Density = 'compact' | 'default' | 'comfortable';
+export type TextWeight = 'default' | 'medium' | 'light';
 
 /** Cài đặt giao diện của từng người (App\Support\Preferences). */
 export type Preferences = {
@@ -27,6 +28,8 @@ export type Preferences = {
     density: Density;
     /** Cỡ chữ gốc, px */
     text_size: number;
+    /** Độ đậm của nút, menu, nhãn, tiêu đề */
+    text_weight: TextWeight;
 };
 
 /** Kết quả tính màu sidebar (window.TMPrefs.deriveSidebar, partials/preferences-boot.blade.php). */

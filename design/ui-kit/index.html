@@ -165,10 +165,19 @@
           <label class="label-col" for="text-size" data-i18n="set.textsize">Cỡ chữ</label>
           <div class="stepper">
             <button type="button" id="text-down" aria-label="Chữ nhỏ hơn">−</button>
-            <label class="stepper__value"><input id="text-size" type="text" inputmode="numeric" maxlength="2" value="16"><span>px</span></label>
+            <label class="stepper__value"><input id="text-size" type="text" inputmode="numeric" maxlength="2" value="15"><span>px</span></label>
             <button type="button" id="text-up" aria-label="Chữ to hơn">+</button>
           </div>
           <span class="note">12 đến 24px. Tiêu đề, nút, ô nhập, dòng bảng tự to nhỏ theo.</span>
+        </div>
+        <div class="set-row">
+          <span class="label-col" id="lb-weight" data-i18n="set.weight">Độ đậm chữ</span>
+          <div class="seg" role="group" aria-labelledby="lb-weight">
+            <button type="button" data-weight-pick="default" data-i18n="set.weight.default">Đậm</button>
+            <button type="button" data-weight-pick="medium" data-i18n="set.weight.medium">Vừa</button>
+            <button type="button" data-weight-pick="light" data-i18n="set.weight.light">Nhẹ</button>
+          </div>
+          <span class="note">Đổi các biến <code>--fw-*</code>: nút, menu, nhãn, tiêu đề cùng nhẹ đi.</span>
         </div>
         <div class="set-row">
           <span class="label-col" id="lb-density" data-i18n="set.density">Mật độ</span>
@@ -757,6 +766,7 @@ let lastAccent = null;
 function sync(state, sb) {
   document.querySelectorAll('[data-theme-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themePick === state.theme)));
   document.querySelectorAll('[data-density-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.densityPick === state.density)));
+  document.querySelectorAll('[data-weight-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.weightPick === state.textWeight)));
   document.querySelectorAll('[data-lang-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.langPick === state.lang)));
   document.querySelectorAll('[data-accent-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accentPick === state.accent)));
   document.querySelectorAll('[data-primary-pick]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.primaryPick === state.primary)));
@@ -783,6 +793,7 @@ sync(T.get(), T.get().sidebar === 'default' ? null : T.deriveSidebar(T.get().sid
 
 document.querySelectorAll('[data-theme-pick]').forEach(b => b.addEventListener('click', () => T.set({ theme: b.dataset.themePick })));
 document.querySelectorAll('[data-density-pick]').forEach(b => b.addEventListener('click', () => T.set({ density: b.dataset.densityPick })));
+document.querySelectorAll('[data-weight-pick]').forEach(b => b.addEventListener('click', () => T.set({ textWeight: b.dataset.weightPick })));
 document.querySelectorAll('[data-lang-pick]').forEach(b => b.addEventListener('click', () => T.set({ lang: b.dataset.langPick })));
 const setSize = n => { const ok = Number.isInteger(n) && n >= 12 && n <= 24; $('text-size').setAttribute('aria-invalid', String(!ok)); if (ok) T.set({ textSize: n }); };
 $('text-size').addEventListener('change', e => setSize(Number(e.target.value)));

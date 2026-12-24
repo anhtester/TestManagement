@@ -329,6 +329,7 @@ return [
         'decision' => 'quyết định',
         'density' => 'mật độ',
         'text_size' => 'cỡ chữ',
+        'text_weight' => 'độ đậm chữ',
         'department' => 'đơn vị',
         'deprecated_rows' => 'số mục chuyển Deprecated',
         'description' => 'mô tả',

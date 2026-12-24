@@ -399,6 +399,12 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.ticket.issues_title',
             text: 'tour.ticket.issues_text',
         },
+        // Cài đặt giao diện
+        {
+            el: '[data-tour="text-weight"]',
+            title: 'tour.appearance.weight_title',
+            text: 'tour.appearance.weight_text',
+        },
         // Quản trị → Sao lưu dữ liệu
         {
             el: '[data-tour="backups-restore"]',

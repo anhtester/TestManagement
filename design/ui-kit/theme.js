@@ -16,7 +16,7 @@
 */
 (function () {
   var KEY = 'tm-ui-prefs';
-  var DEFAULTS = { theme: 'system', primary: 'blue', accent: 'blue', sidebar: 'default', density: 'default', textSize: 15, lang: 'vi' };
+  var DEFAULTS = { theme: 'system', primary: 'blue', accent: 'blue', sidebar: 'default', density: 'default', textSize: 15, textWeight: 'default', lang: 'vi' };
   /* Màu nút chính (tokens.css, [data-primary]) */
   var PRIMARIES = [
     { id: 'blue', name: 'Xanh da trời', swatch: '#008AEE' },
@@ -146,6 +146,7 @@
       sidebar: p.sidebar === 'default' || isHex(p.sidebar) ? p.sidebar : DEFAULTS.sidebar,
       density: ['compact', 'default', 'comfortable'].indexOf(p.density) >= 0 ? p.density : DEFAULTS.density,
       textSize: p.textSize >= 12 && p.textSize <= 24 ? Math.round(p.textSize) : DEFAULTS.textSize,
+      textWeight: ['default', 'medium', 'light'].indexOf(p.textWeight) >= 0 ? p.textWeight : DEFAULTS.textWeight,
       lang: p.lang === 'en' ? 'en' : DEFAULTS.lang
     };
   }
@@ -165,6 +166,7 @@
     var root = document.documentElement;
     root.setAttribute('data-theme', resolvedTheme());
     root.setAttribute('data-density', prefs.density);
+    root.setAttribute('data-weight', prefs.textWeight);
     root.setAttribute('lang', prefs.lang);
     root.style.setProperty('--fs-base', prefs.textSize + 'px');
     if (prefs.primary === 'blue') root.removeAttribute('data-primary');
@@ -180,7 +182,7 @@
   }
 
   function get() {
-    return { theme: prefs.theme, resolved: resolvedTheme(), primary: prefs.primary, accent: prefs.accent, sidebar: prefs.sidebar, density: prefs.density, textSize: prefs.textSize, lang: prefs.lang };
+    return { theme: prefs.theme, resolved: resolvedTheme(), primary: prefs.primary, accent: prefs.accent, sidebar: prefs.sidebar, density: prefs.density, textSize: prefs.textSize, textWeight: prefs.textWeight, lang: prefs.lang };
   }
   function set(patch) {
     Object.keys(patch).forEach(function (k) { prefs[k] = patch[k]; });

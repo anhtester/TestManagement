@@ -583,7 +583,7 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - **Rê chuột: mọi nút chỉ đậm lại, không đổi màu.**
 - **Không dùng control của hệ điều hành**: dropdown, chọn ngày, chọn file, ô tick, radio, tooltip đều tự vẽ theo UI Kit và dùng được bằng bàn phím.
 - **Tuỳ biến màu sidebar trái**: người dùng chọn màu nền sidebar (bộ màu có sẵn và màu tự chọn). Màu chữ, icon và mục đang chọn trong sidebar tự tính theo nền để luôn đủ tương phản, ở cả sáng lẫn tối.
-- Mật độ thông tin chỉnh được; cỡ chữ gốc chọn 12–24px, cả app to nhỏ theo.
+- Mật độ thông tin chỉnh được; cỡ chữ gốc chọn 12–24px, cả app to nhỏ theo; độ đậm chữ chọn Đậm, Vừa, Nhẹ.
 - Phản hồi tức thì: khung chờ thay vì vòng xoay, sửa tại chỗ thay vì mở form.
 - Trạng thái Pass / Fail / Blocked / Skip luôn đi kèm icon và chữ, không chỉ dựa vào màu.
 

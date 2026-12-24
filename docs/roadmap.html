@@ -371,6 +371,7 @@ const ITEMS=[
  {p:7,g:13,s:'done',d:'25-12-2026',t:'Thẻ Kanban gọn, có bút chì đổi tên và menu thao tác ngay trên thẻ',n:'Theo menu thẻ của Jira. Có cả ở backlog và danh sách.'},
  {p:7,g:13,s:'done',d:'25-12-2026',t:'Loại ticket dự án tự thêm: tên, icon, màu; tự khớp hoặc tự thêm khi đồng bộ',n:'Loại mới chạy như Task. Áp dụng cho API, MCP và nhập từ Jira.'},
  {p:7,g:8,s:'done',d:'25-12-2026',t:'Nhập dữ liệu Book và CRM từ hai repo bằng đường của hệ thống',n:'Lệnh tm allure push thêm --only để tách kết quả gộp nhiều hệ thống.'},
+ {p:7,g:1,s:'done',d:'25-12-2026',t:'Chọn độ đậm chữ trong Cài đặt giao diện: Đậm, Vừa, Nhẹ',n:'Cạnh Cỡ chữ. Sửa kèm lỗi chọn cỡ 16 không có tác dụng (L-57).'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -492,7 +493,8 @@ const LOG=[
 {d:'25-12-2026',t:'Đồng bộ issue GitHub chạy thật hai chiều với repo thử tm-test: đạt. Sửa lỗi gặp khi chạy thật (L-52): dán link issue của repo khác thì nối nhầm, báo sai lý do với pull request và issue đã xoá.'},
 {d:'25-12-2026',t:'Tự lấy kết quả GitHub Actions chạy thật với repo thử tm-test: đạt. Thử nốt phần issue GitHub (tạo tay, đồng bộ lại, lọc nhãn): đạt, sửa L-53. Link tạo token GitHub trong app mở trang đã điền sẵn tên và quyền.'},
 {d:'25-12-2026',t:'Tìm nhanh mở được mọi trang (de4f66e). Kanban: ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, cuộn trong cột, thu gọn và chuyển cột. Thanh thao tác nổi khi tích chọn, chọn tất cả mọi trang. Dropdown có icon, nút thấp hơn, vòng focus mảnh.'},
-{d:'25-12-2026',t:'Thẻ Kanban gọn kèm menu thao tác, dự án tự thêm loại ticket (icon, màu), thẻ số liệu nhỏ lại. Nhập dữ liệu Book và CRM.'}
+{d:'25-12-2026',t:'Thẻ Kanban gọn kèm menu thao tác, dự án tự thêm loại ticket (icon, màu), thẻ số liệu nhỏ lại. Nhập dữ liệu Book và CRM.'},
+{d:'25-12-2026',t:'Thêm độ đậm chữ vào Cài đặt giao diện, sửa lỗi cỡ chữ 16 không có tác dụng (L-57).'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

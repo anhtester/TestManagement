@@ -55,6 +55,7 @@ class PreferencesTest extends TestCase
                 'sidebar' => '#1e3a8a',
                 'density' => 'compact',
                 'text_size' => 18,
+                'text_weight' => 'light',
             ])
             ->assertRedirect(route('appearance.edit'));
 
@@ -67,6 +68,7 @@ class PreferencesTest extends TestCase
             'sidebar' => '#1E3A8A',
             'density' => 'compact',
             'text_size' => 18,
+            'text_weight' => 'light',
         ], $user->fresh()->preferences);
 
         $this->actingAs($user->fresh())
@@ -75,6 +77,7 @@ class PreferencesTest extends TestCase
             ->assertSee('data-primary="orange"', false)
             ->assertSee('data-accent="teal"', false)
             ->assertSee('data-density="compact"', false)
+            ->assertSee('data-weight="light"', false)
             ->assertInertia(fn (Assert $page) => $page
                 ->component('settings/appearance')
                 ->where('locale', 'en')
@@ -107,8 +110,9 @@ class PreferencesTest extends TestCase
                 'density' => 'huge',
                 'theme' => 'neon',
                 'text_size' => 40,
+                'text_weight' => 'thin',
             ])
-            ->assertSessionHasErrors(['lang', 'primary', 'accent', 'sidebar', 'density', 'theme', 'text_size']);
+            ->assertSessionHasErrors(['lang', 'primary', 'accent', 'sidebar', 'density', 'theme', 'text_size', 'text_weight']);
 
         $this->assertNull($user->fresh()->preferences);
     }
@@ -125,13 +129,14 @@ class PreferencesTest extends TestCase
 
     public function test_tampered_cookie_values_are_ignored()
     {
-        $this->withCookie(Preferences::COOKIE, json_encode(['lang' => 'xx', 'sidebar' => '<script>', 'accent' => 'teal', 'text_size' => 200]))
+        $this->withCookie(Preferences::COOKIE, json_encode(['lang' => 'xx', 'sidebar' => '<script>', 'accent' => 'teal', 'text_size' => 200, 'text_weight' => ['x']]))
             ->get(route('login'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('preferences.lang', 'vi')
                 ->where('preferences.sidebar', 'default')
                 ->where('preferences.accent', 'teal')
-                ->where('preferences.text_size', 15));
+                ->where('preferences.text_size', 15)
+                ->where('preferences.text_weight', 'default'));
     }
 
     public function test_english_translations_fall_back_to_vietnamese()

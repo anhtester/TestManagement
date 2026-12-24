@@ -38,6 +38,12 @@
     --text-4xl: var(--fs-display);
     --text-4xl--line-height: var(--lh-display);
 
+    /* Độ đậm theo lựa chọn của người dùng ([data-weight]) */
+    --font-weight-normal: var(--fw-regular);
+    --font-weight-medium: var(--fw-medium);
+    --font-weight-semibold: var(--fw-semibold);
+    --font-weight-bold: var(--fw-bold);
+
     /* Bảng màu shadcn → token UI Kit. Lưu ý trùng tên:
        shadcn "muted" là NỀN (→ --sunken), UI Kit --muted là CHỮ PHỤ (→ muted-foreground);
        shadcn "accent" là nền khi rê / đang chọn (→ --accent-bg), chữ của nó là --accent. */

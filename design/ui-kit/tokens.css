@@ -94,6 +94,10 @@
   --deco-slate:  linear-gradient(135deg, #64748B, #334155);
 }
 
+/* Độ đậm chữ người dùng chọn: nút, menu, nhãn, tiêu đề cùng nhẹ đi, vẫn giữ thứ bậc */
+[data-weight="medium"] { --fw-medium: 500; --fw-semibold: 500; --fw-bold: 600; --fw-heavy: 700; }
+[data-weight="light"]  { --fw-medium: 400; --fw-semibold: 500; --fw-bold: 500; --fw-heavy: 600; }
+
 [data-density="compact"]     { --row-h: calc(40px + var(--fs-delta)); --cell-px: 10px; }
 [data-density="comfortable"] { --row-h: calc(56px + var(--fs-delta)); --cell-px: 16px; }
 

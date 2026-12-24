@@ -15,6 +15,7 @@ import type {
     Density,
     Locale,
     Primary,
+    TextWeight,
     ThemeMode,
 } from '@/types/preferences';
 
@@ -67,6 +68,7 @@ const LOCALES: { id: Locale; label: string }[] = [
     { id: 'en', label: 'English' },
 ];
 
+const WEIGHTS: TextWeight[] = ['default', 'medium', 'light'];
 const DENSITIES: Density[] = ['compact', 'default', 'comfortable'];
 
 export default function Appearance() {
@@ -160,6 +162,38 @@ export default function Appearance() {
                     </div>
 
                     <TextSize />
+
+                    <div className="set-row" data-tour="text-weight">
+                        <span className="label-col" id="lb-weight">
+                            {t('preferences.text_weight')}
+                        </span>
+                        <div className="grid flex-[1_1_300px] content-start justify-items-start gap-2">
+                            <div
+                                className="seg"
+                                role="group"
+                                aria-labelledby="lb-weight"
+                            >
+                                {WEIGHTS.map((w) => (
+                                    <button
+                                        key={w}
+                                        type="button"
+                                        data-test={`weight-${w}`}
+                                        aria-pressed={
+                                            preferences.text_weight === w
+                                        }
+                                        onClick={() =>
+                                            update({ text_weight: w })
+                                        }
+                                    >
+                                        {t(`preferences.text_weight.${w}`)}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="note">
+                                {t('preferences.text_weight_note')}
+                            </p>
+                        </div>
+                    </div>
 
                     <div className="set-row">
                         <span className="label-col" id="lb-primary">

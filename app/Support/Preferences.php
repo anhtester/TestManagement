@@ -27,6 +27,9 @@ class Preferences
 
     public const DENSITIES = ['compact', 'default', 'comfortable'];
 
+    /** Độ đậm của nút, menu, nhãn, tiêu đề (tokens.css, [data-weight]). */
+    public const TEXT_WEIGHTS = ['default', 'medium', 'light'];
+
     /** Cỡ chữ gốc (px); tiêu đề, số lớn cộng thêm từ số này (tokens.css, --fs-base). */
     public const TEXT_SIZE = 15;
 
@@ -34,7 +37,7 @@ class Preferences
 
     public const TEXT_SIZE_MAX = 24;
 
-    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string} */
     public static function defaults(): array
     {
         return [
@@ -45,6 +48,7 @@ class Preferences
             'sidebar' => 'default',
             'density' => 'default',
             'text_size' => self::TEXT_SIZE,
+            'text_weight' => 'default',
         ];
     }
 
@@ -63,6 +67,7 @@ class Preferences
             'sidebar' => ['sometimes', 'string', 'regex:/^(default|#[0-9A-Fa-f]{6})$/'],
             'density' => ['sometimes', 'string', 'in:'.implode(',', self::DENSITIES)],
             'text_size' => ['sometimes', 'integer', 'between:'.self::TEXT_SIZE_MIN.','.self::TEXT_SIZE_MAX],
+            'text_weight' => ['sometimes', 'string', 'in:'.implode(',', self::TEXT_WEIGHTS)],
         ];
     }
 
@@ -70,7 +75,7 @@ class Preferences
      * Giữ lại các khoá hợp lệ, bỏ giá trị lạ (cookie bị sửa tay, dữ liệu cũ).
      *
      * @param  array<string, mixed>  $values
-     * @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int}
+     * @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string}
      */
     public static function sanitize(array $values): array
     {
@@ -81,6 +86,7 @@ class Preferences
             'primary' => self::PRIMARIES,
             'accent' => self::ACCENTS,
             'density' => self::DENSITIES,
+            'text_weight' => self::TEXT_WEIGHTS,
         ];
 
         foreach ($allowed as $key => $options) {
@@ -105,7 +111,7 @@ class Preferences
         return $clean;
     }
 
-    /** @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int} */
+    /** @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string} */
     public static function fromCookie(Request $request): array
     {
         $raw = $request->cookie(self::COOKIE);
@@ -114,7 +120,7 @@ class Preferences
         return is_array($decoded) ? self::sanitize($decoded) : [];
     }
 
-    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string} */
     public static function resolve(Request $request): array
     {
         /** @var User|null $user */

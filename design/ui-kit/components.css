@@ -837,7 +837,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .code-inline {
   padding: 1px 6px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
   background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text);
-  font-family: var(--font-mono); font-size: 1em; font-weight: 500; overflow-wrap: anywhere;
+  font-family: var(--font-mono); font-size: 1em; font-weight: var(--fw-medium); overflow-wrap: anywhere;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 /* Mã ngắn: xuống dòng cả cụm; chỉ gãy bên trong khi dài hơn cả dòng (khung hẹp, chữ 24px) */

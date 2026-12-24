@@ -352,6 +352,7 @@ return [
         'decision' => 'decision',
         'density' => 'density',
         'text_size' => 'text size',
+        'text_weight' => 'text weight',
         'department' => 'department',
         'deprecated_rows' => 'items moved to Deprecated',
         'description' => 'description',
