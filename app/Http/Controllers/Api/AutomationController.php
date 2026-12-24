@@ -22,12 +22,26 @@ class AutomationController extends Controller
     /** Ô của ResultBar trên web, automation không có */
     private const NO_STATS = ['blocked' => 1, 'untested' => 1];
 
-    public function store(Request $request, Project $project, AutomationService $service): JsonResponse
+    /** Xin link gửi file kết quả từng khúc, cho file lớn hơn mức máy chủ nhận mỗi lần; gửi xong thì gọi store với `upload` */
+    public function upload(Request $request, Project $project, UploadService $uploads): JsonResponse
     {
-        $data = $request->validate(AutomationService::rules());
         $user = $request->user();
         abort_unless($user->can('manageRuns', $project), 403, __('ingest.denied', ['permission' => __('perm.test_run.manage')]));
-        set_time_limit(120);
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'size' => ['required', 'integer', 'min:1']]);
+        $upload = $uploads->stash($project, $user, $data['name'], (int) $data['size'], automation: true);
+
+        return response()->json(['data' => [
+            'upload' => $upload->id, 'method' => 'PUT', 'url' => url($uploads->path($upload)), 'expires_at' => $upload->expires_at->toIso8601String(), 'chunk' => (int) config('uploads.chunk_kb') * 1024,
+        ]]);
+    }
+
+    public function store(Request $request, Project $project, AutomationService $service, UploadService $uploads): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->can('manageRuns', $project), 403, __('ingest.denied', ['permission' => __('perm.test_run.manage')]));
+        $uploads->receive($request, $project, [$request->input('upload')], 'file', many: false);
+        $data = $request->validate(AutomationService::rules());
+        set_time_limit(300);
         $key = mb_substr(trim((string) $request->header('Idempotency-Key')), 0, 100);
         $report = new ReportFile((string) $request->file('file')->getRealPath(), $request->file('file')->getClientOriginalName(), $project->code);
         $done = $service->store($project, $user, $report, array_diff_key($data, ['file' => 1]), $user->currentAccessToken(), $key === '' ? null : $key);

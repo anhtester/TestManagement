@@ -6,6 +6,7 @@ use App\Models\AutomationRun;
 use App\Models\Project;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Support\Memory;
 use App\Support\SecureUpload;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -13,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Report của một lần chạy automation, lưu thành một file HTML: Allure (allure generate --single-file) hoặc Playwright (PlaywrightReport ghép lại).
- * Đây là chỗ duy nhất app nhận HTML: file chỉ phục vụ qua AutomationReportController, trong khung cách ly không chạm tới phiên đăng nhập.
+ * File chỉ phục vụ qua AutomationReportController, trong khung cách ly không chạm tới phiên đăng nhập.
  * Mỗi dự án giữ report của KEEP lần chạy gần nhất; lần chạy gắn mốc release giữ luôn. Bỏ report không đụng tới kết quả đã lưu.
  */
 class ReportStore
@@ -35,6 +36,7 @@ class ReportStore
     /** Nhận file đã tải xong; report cũ của lần chạy bị thay. */
     public function attach(AutomationRun $run, string $file, User $user): AutomationRun
     {
+        Memory::reserve(Memory::REPORT);
         $temp = self::playwright($file);
         $file = $temp ?? $file;
 

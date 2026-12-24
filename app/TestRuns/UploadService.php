@@ -13,6 +13,7 @@ use App\Models\WorkItem;
 use App\Rules\SafeFile;
 use App\Support\SecureUpload;
 use App\WorkItems\AttachmentService;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,18 +32,18 @@ class UploadService
     public function __construct(private AttachmentService $attachments, private TestRunService $runs, private ReportStore $reports) {}
 
     /** Quyền kiểm ở nơi gọi. Tên và dung lượng sai thì báo ngay, khỏi tải lên rồi mới biết. */
-    public function start(Project $project, TestResult|WorkItem|AutomationRun $target, User $user, string $name, int $size): PendingUpload
+    public function start(Project $project, TestResult|WorkItem|AutomationRun|Project $target, User $user, string $name, int $size, bool $automation = false): PendingUpload
     {
         $name = mb_substr(basename(str_replace('\\', '/', $name)), -255);
-        // report Allure là đường riêng: lớn hơn, và là chỗ duy nhất nhận HTML (ReportStore kiểm nội dung)
-        $isReport = $target instanceof AutomationRun;
-        $max = (int) config($isReport ? 'uploads.report_max_kb' : 'uploads.max_kb');
+        // report Allure là đường riêng: giới hạn riêng, ReportStore kiểm nội dung
+        $isReport = $target instanceof AutomationRun || $automation;
+        $max = (int) config($automation ? 'ingest.automation_max_kb' : ($isReport ? 'uploads.report_max_kb' : 'uploads.max_kb'));
 
         if ($size < 1 || $size > $max * 1024) {
             throw ValidationException::withMessages(['size' => __('uploads.too_large', ['max' => SafeFile::formatMb($max)])]);
         }
 
-        if (! $isReport && SafeFile::hasBlockedExtension($name)) {
+        if (! $isReport && SafeFile::hasBlockedExtension($name, html: true)) {
             throw ValidationException::withMessages(['name' => __('uploads.blocked')]);
         }
 
@@ -50,6 +51,42 @@ class UploadService
             'project_id' => $project->id, 'user_id' => $user->id, 'attachable_type' => $target::class, 'attachable_id' => $target->id,
             'name' => $name, 'size' => $size, 'received' => 0, 'expires_at' => now()->addHours(self::TTL_HOURS),
         ]);
+    }
+
+    /**
+     * Gửi file trước, gửi form sau: file nằm chờ ở dự án, form chỉ kèm mã. Nhờ vậy form nào cũng nhận được file lớn hơn
+     * upload_max_filesize của máy chủ. $automation: file kết quả automation, được là .html và có giới hạn riêng.
+     */
+    public function stash(Project $project, User $user, string $name, int $size, bool $automation = false): PendingUpload
+    {
+        return $this->start($project, $project, $user, $name, $size, $automation);
+    }
+
+    /**
+     * Đặt các file đã gửi trước vào yêu cầu như thể vừa tải lên, để luật kiểm file của từng form giữ nguyên.
+     * Chỉ lấy file của chính người gửi trong dự án này; xong yêu cầu thì bỏ.
+     *
+     * @param  array<mixed>  $ids
+     */
+    public function receive(Request $request, Project $project, array $ids, string $field, bool $many = true): void
+    {
+        $ids = array_values(array_filter(array_slice($ids, 0, (int) config('uploads.attachments_per_request') + 1), is_string(...)));
+
+        if ($ids === []) {
+            return;
+        }
+
+        $found = PendingUpload::query()->whereKey($ids)->where(['project_id' => $project->id, 'user_id' => $request->user()->id, 'attachable_type' => Project::class])
+            ->whereColumn('received', 'size')->where('expires_at', '>', now())->get()->keyBy('id');
+        app()->terminating(fn () => $found->each($this->discard(...)));
+
+        if ($found->count() !== count($ids)) {
+            throw ValidationException::withMessages([$field => __('uploads.expired')]);
+        }
+
+        $disk = Storage::disk(config('uploads.disk'));
+        $files = array_map(fn (string $id): UploadedFile => new UploadedFile($disk->path($found[$id]->path()), $found[$id]->name, null, null, true), $ids);
+        $request->files->set($field, $many ? $files : $files[0]);
     }
 
     /** URL ký chỉ gồm đường dẫn, không kèm tên máy chủ: chạy sau proxy vẫn đúng */
@@ -63,11 +100,11 @@ class UploadService
      *
      * @param  resource  $stream
      */
-    public function append(PendingUpload $upload, int $offset, $stream): Attachment|AutomationRun|null
+    public function append(PendingUpload $upload, int $offset, $stream): Attachment|AutomationRun|PendingUpload|null
     {
         try {
             // giữ khoá dòng: hai khúc tới cùng lúc không ghi chồng lên nhau
-            return DB::transaction(function () use ($upload, $offset, $stream): Attachment|AutomationRun|null {
+            return DB::transaction(function () use ($upload, $offset, $stream): Attachment|AutomationRun|PendingUpload|null {
                 $upload = PendingUpload::query()->lockForUpdate()->findOrFail($upload->id);
                 abort_if($offset !== $upload->received, 409, (string) $upload->received);
                 $disk = Storage::disk(config('uploads.disk'));
@@ -127,9 +164,13 @@ class UploadService
         return $old->count();
     }
 
-    private function finish(PendingUpload $upload): Attachment|AutomationRun
+    private function finish(PendingUpload $upload): Attachment|AutomationRun|PendingUpload
     {
         $target = $upload->attachable;
+
+        if ($target instanceof Project) {
+            return $upload; // nằm chờ form lấy (receive)
+        }
 
         if ($target instanceof AutomationRun) {
             $run = $this->reports->attach($target, Storage::disk(config('uploads.disk'))->path($upload->path()), $upload->user);
@@ -141,7 +182,7 @@ class UploadService
         abort_unless($target instanceof TestResult || $target instanceof WorkItem, 404);
         $file = new UploadedFile(Storage::disk(config('uploads.disk'))->path($upload->path()), $upload->name, null, null, true);
 
-        $check = Validator::make(['file' => $file], ['file' => [new SafeFile]]);
+        $check = Validator::make(['file' => $file], ['file' => [new SafeFile(html: true)]]);
 
         if ($check->fails()) {
             throw ValidationException::withMessages(['file' => $check->errors()->first('file')]);

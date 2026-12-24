@@ -167,7 +167,7 @@ class RunTest extends TestCase
 
         // file chạy được, quá lớn, thừa byte, đội lốt ảnh: không file nào lọt
         $start('a.exe', 10)->assertJsonValidationErrors('name');
-        $start('a.mp4', 11 * 1024 * 1024)->assertJsonValidationErrors('size');
+        $start('a.mp4', 101 * 1024 * 1024)->assertJsonValidationErrors('size');
         $put($start('a.txt', 3)->json('url'), 'dài hơn đã khai')->assertStatus(422);
         $put($start('a.png', 20)->json('url'), str_pad('MZ', 20, 'x'))->assertStatus(422);
         $this->assertSame([1, 0, []], [Attachment::count(), PendingUpload::count(), Storage::disk('local')->files('incoming')]);

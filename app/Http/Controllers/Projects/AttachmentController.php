@@ -9,15 +9,18 @@ use App\Models\Project;
 use App\Models\TestResult;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
+use App\Support\HtmlSandbox;
 use App\Support\Undo;
 use App\TestRuns\UploadService;
 use App\WorkItems\AttachmentService;
 use App\WorkItems\WorkItemAccess;
 use Illuminate\Filesystem\LocalFilesystemAdapter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -33,10 +36,28 @@ class AttachmentController extends Controller
         $this->authorize('view', $project);
         abort_unless((new WorkItemAccess($request->user(), $project))->comment(), 403);
         $item = WorkItem::query()->where('project_id', $project->id)->where('number', $number)->firstOrFail();
+        $this->uploads->receive($request, $project, (array) $request->input('uploads'), 'files');
         $request->validate([...AttachmentService::rules(), 'files' => ['required', 'array', 'max:'.config('uploads.attachments_per_request')]]);
         $this->attachments->store($item, $request->user(), $request->file('files'));
 
         return back();
+    }
+
+    /** Xin chỗ tải file lên từng khúc. Có ticket: xong là thành đính kèm; không có: nằm chờ form gửi kèm mã ở `uploads`. */
+    public function start(Request $request, Project $project, ?int $number = null): JsonResponse
+    {
+        $this->authorize('view', $project);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'], 'size' => ['required', 'integer', 'min:1'], 'for' => ['nullable', Rule::in(['automation'])],
+        ]);
+        $user = $request->user();
+        $automation = $number === null && isset($data['for']);
+        $automation ? $this->authorize('manageRuns', $project) : abort_unless((new WorkItemAccess($user, $project))->comment(), 403);
+        $upload = $number === null
+            ? $this->uploads->stash($project, $user, $data['name'], (int) $data['size'], $automation)
+            : $this->uploads->start($project, WorkItem::query()->where('project_id', $project->id)->where('number', $number)->firstOrFail(), $user, $data['name'], (int) $data['size']);
+
+        return response()->json(['id' => $upload->id, 'url' => $this->uploads->path($upload), 'chunk' => (int) config('uploads.chunk_kb') * 1024]);
     }
 
     public function show(Request $request, Project $project, Attachment $attachment): BinaryFileResponse|StreamedResponse
@@ -48,12 +69,15 @@ class AttachmentController extends Controller
         $result === null && $this->item($attachment);
         // trace ghi cả mật khẩu đã gõ: chép sang bug rồi vẫn chỉ người xem được lần chạy mới mở được
         ($result !== null || $attachment->mime === Attachment::TRACE) && $this->authorize('viewRuns', $project);
-        $inline = in_array($attachment->mime, Attachment::INLINE, true) && ! $request->boolean('download');
+        $isHtml = $attachment->mime === Attachment::HTML;
+        $inline = ($isHtml || in_array($attachment->mime, Attachment::INLINE, true)) && ! $request->boolean('download');
 
         $headers = [
             'Content-Type' => $inline ? $attachment->mime : 'application/octet-stream',
-            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+            // trình đọc PDF của Chrome không chạy trong "sandbox"; PDF tự nó không chạm được tới trang
+            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; ".($inline && $attachment->mime === 'application/pdf' ? "frame-ancestors 'self'" : 'sandbox'),
             'Cache-Control' => 'private, max-age=86400',
+            ...($isHtml && $inline ? HtmlSandbox::headers() : []),
         ];
         $disk = Storage::disk(config('uploads.disk'));
 

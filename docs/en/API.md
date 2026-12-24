@@ -245,7 +245,7 @@ A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work
 
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Recording the same test case again replaces its result; the old one stays in the history of the test run.
 - `finish` closes the test run only when no row was blocked. A closed test run accepts no more results.
-- To upload, send the raw content with `PUT` to the `url` in the result (`curl -T file "<url>"`); the link lasts 2 hours and takes up to 10 MB. If the network or hosting limits the size of a request, split the file and add `&offset=<bytes already sent>`.
+- To upload, send the raw content with `PUT` to the `url` in the result (`curl -T file "<url>"`); the link lasts 2 hours and takes up to 100 MB (an admin can change it in **General settings**). `.html` files with embedded images and videos are accepted too (they open in the app, in an isolated frame; resources loaded from other addresses are blocked). If the network or hosting limits the size of a request, split the file and add `&offset=<bytes already sent>`.
 
 ## Automation results from CI
 
@@ -260,11 +260,12 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
   -F "branch=$GITHUB_REF_NAME" -F "commit=$GITHUB_SHA"
 ```
 
-- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), a Playwright HTML report (`index.html`), or a `.zip` of an `allure-results` or `playwright-report` folder or several JUnit files. Up to 11 MB.
+- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), a Playwright HTML report (`index.html`), or a `.zip` of an `allure-results` or `playwright-report` folder or several JUnit files. Up to 100 MB. If the server accepts less per request, send it in parts as described below.
 - Optional fields: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`, `report_url` (link to a report hosted elsewhere), `milestone` (release milestone slug, such as `release-1-0`).
 - Files with the same `run_id` are merged into one run (`CRM-A12`), which suits sharded CI jobs. If a test is already in the run, the later result replaces the earlier one; if they differ, the test is marked flaky.
 - Tests are linked to test cases by **TC ID**: an Allure `testId` label, JUnit `properties`, an annotation, a tag, or a TC ID in the test name. Tests without a TC ID are still accepted and listed under "Not linked".
 - The response has the run key, a link to open it, and the count of each result. An unreadable file returns `422`.
+- **Files larger than the server accepts per request** (error `413`, or a low PHP `upload_max_filesize`): call `POST /projects/CRM/automation/uploads` with `name` and `size` (bytes) to get a link; `PUT` the raw content to `url` in parts of at most `chunk` bytes, adding `&offset=<bytes already sent>`; then repeat the command above with `upload=<the code you received>` instead of `file`. `tm allure push` does this for you.
 
 - A test that runs with several data sets (Allure parameters) gives one result per data set. Failures keep their type (`failed` is a wrong result, `broken` is a script or environment problem), the failed step and the start of the stack trace.
 
@@ -281,8 +282,8 @@ When the whole results folder is sent, files the script attached to **failed tes
 | Only `playwright-report/index.html` | Results, report and text logs; no screenshots or videos |
 | JUnit `.xml`, Playwright `.json` | No |
 
-- At most 10 MB per file (traces: 50 MB), 10 files per test, 200 files per run. Kept as long as the report.
-- For more than 11 MB, let the system fetch the artifacts from GitHub Actions or GitLab CI (**Automation → Connect CI**), which does not have this limit.
+- At most 100 MB per file, 10 files per test, 200 files per run. Kept as long as the report.
+- For more than 100 MB, let the system fetch the artifacts from GitHub Actions or GitLab CI (**Automation → Connect CI**), which does not have this limit.
 - The **failing line of code** is shown next to the error. Playwright records the code itself; for Allure, `tm allure push` reads it on the sending machine, and when the system fetches from CI it reads the file at that commit (a GitHub token needs **Contents: Read-only**, a GitLab token `read_api`). If it cannot be read, only the file and line number are shown.
 - A **trace** (`trace: 'retain-on-failure'`) has an **Open trace** button. The viewer needs `https` or `localhost`. Traces record everything typed into forms, passwords included: use test accounts only.
 

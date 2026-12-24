@@ -31,7 +31,7 @@
     },
     "ticket": {
       "about": "Ticket, Kanban, comment, đính kèm",
-      "tests": ["KnownBugsTest", "ReviewBugsTest", "TicketTest", "TicketStatusTest", "TicketTypeTest", "BugDefaultsTest", "SavedFilterTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest", "SortTest"],
+      "tests": ["KnownBugsTest", "ReviewBugsTest", "TicketTest", "TicketStatusTest", "TicketTypeTest", "BugDefaultsTest", "SavedFilterTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "LargeUploadTest", "BugSweepTest", "SortTest"],
       "paths": ["app/WorkItems/", "resources/js/pages/projects/tickets/", "resources/js/components/tickets/"]
     },
     "chay-test": {
@@ -46,7 +46,7 @@
     },
     "automation": {
       "about": "Kết quả CI, report Allure, test không ổn định",
-      "tests": ["AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "FailurePointTest", "SortTest"],
+      "tests": ["AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "FailurePointTest", "LargeUploadTest", "SortTest"],
       "paths": ["app/Automation/", "resources/js/pages/projects/automation/"]
     },
     "ket-noi": {

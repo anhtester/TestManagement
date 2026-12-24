@@ -21,7 +21,7 @@ class AttachmentService
     /** @return array<string, list<mixed>> */
     public static function rules(): array
     {
-        return ['files' => ['array', 'max:'.config('uploads.attachments_per_request')], 'files.*' => ['file', new SafeFile]];
+        return ['files' => ['array', 'max:'.config('uploads.attachments_per_request')], 'files.*' => ['file', new SafeFile(html: true)]];
     }
 
     /**

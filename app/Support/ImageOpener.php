@@ -20,18 +20,10 @@ class ImageOpener
     {
         [$width, $height] = @getimagesizefromstring($bytes) ?: [0, 0];
 
-        if ($width < 1 || $height < 1 || ! self::reserve($width * $height * self::BYTES_PER_PIXEL * $copies)) {
+        if ($width < 1 || $height < 1 || ! Memory::reserve($width * $height * self::BYTES_PER_PIXEL * $copies + self::SPARE)) {
             return false;
         }
 
         return @imagecreatefromstring($bytes);
-    }
-
-    private static function reserve(int $bytes): bool
-    {
-        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
-        $need = memory_get_usage(true) + $bytes + self::SPARE;
-
-        return $limit < 0 || $limit >= $need || @ini_set('memory_limit', (string) $need) !== false;
     }
 }

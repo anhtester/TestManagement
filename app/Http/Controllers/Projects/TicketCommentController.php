@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
 use App\Support\Undo;
+use App\TestRuns\UploadService;
 use App\WorkItems\AttachmentService;
 use App\WorkItems\InlineImages;
 use App\WorkItems\TicketText;
@@ -19,13 +20,14 @@ use Illuminate\Support\Facades\DB;
 /** Comment của ticket: sửa, xoá của mình; Project Manager xoá được của người khác (quyền comment.moderate). */
 class TicketCommentController extends Controller
 {
-    public function __construct(private WorkItemService $tickets, private AttachmentService $attachments) {}
+    public function __construct(private WorkItemService $tickets, private AttachmentService $attachments, private UploadService $uploads) {}
 
     public function store(Request $request, Project $project, int $number): RedirectResponse
     {
         $this->authorize('view', $project);
         abort_unless((new WorkItemAccess($request->user(), $project))->comment(), 403);
         $item = WorkItem::query()->where('project_id', $project->id)->where('number', $number)->firstOrFail();
+        $this->uploads->receive($request, $project, (array) $request->input('uploads'), 'files');
         $data = $request->validate([
             'body' => ['nullable', 'required_without:files', 'string', 'max:20000'],
             'mentions' => ['array', 'max:50'],

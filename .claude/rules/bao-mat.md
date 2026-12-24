@@ -9,6 +9,6 @@ Chi tiết ở mục 9 của `docs/PLAN.md`. Áp dụng cho mọi thiết kế v
 - **Cổng AI ghi tự động, liên tục** (người dùng chốt 21-12-2026): ghi thường (tạo / sửa REQ, TC, ticket) ghi thẳng theo lô, **hoàn tác được cả lô**; **thao tác nguy hiểm** (xoá vào thùng rác, Deprecated hàng loạt, thay đổi vượt ngưỡng) vào **hàng chờ duyệt**, trừ token được Project Manager / Admin đánh dấu **tin cậy**. Mọi lần ghi có phiên bản, audit log, cờ nguồn gốc (agent, model, token, người sở hữu token).
 - API / MCP không bao giờ xoá vĩnh viễn; xoá chỉ là đưa vào thùng rác 30 ngày. Ngoại lệ không qua thùng rác chỉ có trên web, chỉ Admin: **Xoá sạch dữ liệu** (tự sao lưu trước, gõ câu xác nhận; người dùng yêu cầu 23-12-2026), **Khôi phục bản sao lưu** (cùng cách bảo vệ, 24-12-2026) và xoá dự án mẫu.
 - **Phục hồi từ thùng rác**: người đã xoá (mục do AI xoá thì người sở hữu token), Project Manager của project, Admin hệ thống (người dùng chốt 21-12-2026: "ai xoá thì có thể phục hồi").
-- Tệp tải lên: kiểm tra loại thật, giới hạn dung lượng, lưu ngoài webroot, phục vụ qua URL ký có hạn.
+- Tệp tải lên: kiểm tra loại thật, giới hạn dung lượng, lưu ngoài webroot, phục vụ qua URL ký có hạn. HTML (report automation, file `.html` đính kèm) chỉ mở kèm header của `App\Support\HtmlSandbox`: khung cách ly, không chạm tới phiên đăng nhập, không gọi ra ngoài.
 - Nội dung TC có Markdown và `<br>`: lọc HTML trước khi hiển thị, bật CSP.
 - Không commit `.env`, khoá, token hay mật khẩu thật. Dữ liệu mẫu dùng giá trị giả rõ ràng.

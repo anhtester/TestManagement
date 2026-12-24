@@ -18,6 +18,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import UploadProgress from '@/components/upload-progress';
+import { useStash } from '@/hooks/use-uploads';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -35,6 +37,24 @@ export default function UploadReport({ project }: { project: string }) {
     const [open, setOpen] = useState(false);
     const form = useForm(EMPTY);
     const { data, setData, errors } = form;
+    const uploads = useStash(project, 'automation');
+    const busy = form.processing || uploads.busy;
+
+    // gửi file trước theo từng khúc, rồi form chỉ kèm mã của file
+    const submit = async () => {
+        const ids = data.file ? await uploads.stash([data.file]) : null;
+
+        if (ids !== null) {
+            form.transform(({ name, platform, build, environment }) => ({
+                name,
+                platform,
+                build,
+                environment,
+                upload: ids[0],
+            }));
+            form.post(`/projects/${project}/automation`);
+        }
+    };
 
     return (
         <Dialog
@@ -64,9 +84,7 @@ export default function UploadReport({ project }: { project: string }) {
                     className="grid gap-5"
                     onSubmit={(e) => {
                         e.preventDefault();
-                        form.post(`/projects/${project}/automation`, {
-                            forceFormData: true,
-                        });
+                        void submit();
                     }}
                 >
                     <div className="field">
@@ -104,6 +122,7 @@ export default function UploadReport({ project }: { project: string }) {
                                 </span>
                             </span>
                         </label>
+                        <UploadProgress items={uploads.items} />
                         <InputError message={errors.file} />
                     </div>
                     <div className="grid gap-5 sm:grid-cols-2">
@@ -188,9 +207,9 @@ export default function UploadReport({ project }: { project: string }) {
                         <Button
                             type="submit"
                             data-test="submit-report"
-                            disabled={form.processing || data.file === null}
+                            disabled={busy || data.file === null}
                         >
-                            {form.processing && <Spinner />}
+                            {busy && <Spinner />}
                             {t('automation.upload_submit')}
                         </Button>
                     </DialogFooter>

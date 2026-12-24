@@ -25,6 +25,7 @@ use App\Queries\AutomationQuery;
 use App\Support\Preferences;
 use App\Support\Search;
 use App\Support\Sort;
+use App\TestRuns\UploadService;
 use App\WorkItems\BugDefaults;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
@@ -142,11 +143,12 @@ class AutomationController extends Controller
     }
 
     /** Người dùng tải file kết quả lên, khi CI chưa gửi tự động */
-    public function store(Request $request, Project $project, AutomationService $service): RedirectResponse
+    public function store(Request $request, Project $project, AutomationService $service, UploadService $uploads): RedirectResponse
     {
         $this->authorize('manageRuns', $project);
+        $uploads->receive($request, $project, [$request->input('upload')], 'file', many: false);
         $data = $request->validate(AutomationService::rules());
-        set_time_limit(120);
+        set_time_limit(300);
         $report = new ReportFile((string) $request->file('file')->getRealPath(), $request->file('file')->getClientOriginalName(), $project->code);
         $done = $service->store($project, $request->user(), $report, array_diff_key($data, ['file' => 1]));
 

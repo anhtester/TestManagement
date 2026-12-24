@@ -124,6 +124,9 @@ export type TicketAttachment = {
     video: boolean;
     /** Log, txt, json, csv…: xem nhanh trong app */
     text: boolean;
+    /** Mở trong khung cách ly */
+    html: boolean;
+    pdf: boolean;
     /** Trang xem trace của Playwright; null nếu không phải gói trace */
     trace: string | null;
     url: string;

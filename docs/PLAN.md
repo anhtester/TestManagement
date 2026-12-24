@@ -160,7 +160,7 @@ Ba điểm then chốt:
 | Trường | Tiêu đề, mô tả (Markdown), loại, trạng thái, priority, người phụ trách (assignee), người tạo (reporter), nhãn, hạn (due date), module (tuỳ chọn), Epic / ticket cha |
 | Trạng thái | Bộ mặc định: **To Do → In Progress → In Review → Testing → Done**, thêm **Blocked**. Chuyển tự do giữa các trạng thái. **Mỗi dự án tự đổi** (người dùng yêu cầu 22-12-2026, bảng `ticket_statuses`): đổi tên, màu, thứ tự, thêm, xoá cột ngay trên Kanban, người có quyền quản lý module. Mỗi cột thuộc một nhóm **Chưa làm / Đang làm / Xong**; luôn còn ít nhất một cột Chưa làm (ticket mới vào đó) và một cột Xong. Nghiệp vụ theo nhóm: cột nhóm Xong là ticket xong, bug đã đóng, có `resolved_at`. Xoá cột còn ticket thì chọn cột nhận. API / MCP / file nhập vẫn nhận 6 khoá mặc định, khoá đã bị xoá quy về cột đầu tiên cùng nhóm |
 | Comment | Markdown, `@mention` thành viên của project, sửa / xoá comment của mình (có dấu "đã sửa"), đính kèm file |
-| Đính kèm | Theo đúng luật tải lên hiện có (mục 9): 10 MB / file, chặn file chạy được, URL ký có hạn |
+| Đính kèm | Theo đúng luật tải lên hiện có (mục 9): 100 MB / file (Admin chỉnh được), chặn file chạy được, URL ký có hạn. File `.html` mở trong khung cách ly |
 | Liên kết ticket | `blocks` / `is blocked by`, `relates to`, `duplicates` |
 | Theo dõi | Người theo dõi (watcher); thông báo **trong app** khi được giao, bị `@mention`, ticket đang theo dõi đổi trạng thái hoặc có comment mới; từ giai đoạn 7 thêm **email, Telegram, Slack** (xem dưới) |
 | Lịch sử thay đổi | Mọi thay đổi trường, hiện ngay trong ticket; đọc từ audit log, không lưu bản thứ hai |
@@ -202,7 +202,7 @@ Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi
 |---|---|---|
 | Kết quả từng test | TC ID, bộ dữ liệu, kết quả, loại lỗi (`failed` sai kết quả / `broken` hỏng script), bước hỏng, đầu stack trace, thời lượng | Luôn giữ; là nguồn của báo cáo, flaky, go / no-go |
 | Report Allure | Một file HTML (`allure generate --single-file`) có đủ từng bước, ảnh, video | 20 lần chạy gần nhất mỗi dự án (Admin đổi được); lần chạy gắn mốc release giữ luôn |
-| Report Playwright | `playwright-report` ghép thành một file HTML, ảnh và video nằm trong file (tối đa 12 MB) | Như trên |
+| Report Playwright | `playwright-report` ghép thành một file HTML, ảnh và video nằm trong file (tối đa 50 MB) | Như trên |
 | Evidence của test fail | Ảnh, video, log, trace đính trong kết quả Allure, Playwright | Như trên |
 
 - **Trace Playwright** mở bằng trình xem của Playwright đặt sẵn trong app (`public/trace-viewer/`), không gửi gì ra ngoài. Trình xem cần service worker nên không để trong khung cách ly được; bù lại `TraceViewerController` chỉ cho mở trace của hệ thống và CSP chặn tải từ nơi khác. Trace có mật khẩu đã gõ nên chép sang bug rồi vẫn chỉ người có quyền xem lần chạy mở được.
@@ -631,7 +631,8 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
   - Không giới hạn số lần gọi (chốt 24-12-2026), chỉ giới hạn cỡ lô; token bị thu hồi thì các lô đang chờ duyệt của nó bị từ chối.
   - **API / MCP không bao giờ xoá vĩnh viễn.** Phục hồi, duyệt lô, quản lý token: chỉ làm trên web, bởi người.
 - **Tệp tải lên** (`config/uploads.php`, luật `App\Rules\SafeFile`, lưu bằng `App\Support\SecureUpload`, áp cho mọi chỗ nhận file, **gồm file nhập Markdown / Excel và đính kèm của ticket, comment**):
-  - **Tối đa 10 MB / file**; ảnh hồ sơ 2 MB.
+  - **Tối đa 100 MB / file** (người dùng nâng từ 10 MB ngày 25-12-2026), gửi từng khúc; file nhập dữ liệu Markdown, Excel vẫn 10 MB; ảnh hồ sơ 2 MB.
+  - **File `.html` nhận ở đính kèm và evidence** (người dùng yêu cầu 25-12-2026: AI gói cả bug vào một file), chỉ phục vụ kèm CSP `sandbox` không `allow-same-origin` (`App\Support\HtmlSandbox`).
   - **Chặn file chạy được**: chương trình và bộ cài (exe, msi, bat, ps1, dll, apk…), script (js, php, sh, py…), trang web và SVG, macro Office. Chặn theo đuôi file (xét mọi đoạn: `a.pdf.exe`, `a.php.jpg`), theo loại nội dung thật đọc từ file, và theo dấu hiệu mã chạy được trong file (`MZ`, `#!`, `<?php`, `<script`).
   - Lưu ngoài webroot, tên file ngẫu nhiên, đuôi theo nội dung thật; chỉ phục vụ qua URL ký có hạn, kèm CSP `sandbox`. Ảnh được vẽ lại để bỏ siêu dữ liệu.
   - Mọi phản hồi có header `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`.
@@ -862,7 +863,7 @@ Các quyết định khác chốt cùng ngày 21-12-2026:
 | ~~Chạy `claude -p` tự động bằng gói thuê bao hay bắt buộc API key~~ Đã xác minh 22-12-2026: người dùng tự đăng nhập gói của mình trên máy mình thì được, tính vào hạn mức của gói | Không được dùng gói cá nhân chạy việc cho người khác, hệ thống không được thu hay chuyển tiếp đăng nhập |
 | ~~Phiên bản và khả năng của gói MCP cho Laravel~~ Đã xác minh 21-12-2026: `laravel/mcp` 1.4, HTTP không trạng thái, chạy được với Claude Code | Cần chạy được ở chế độ HTTP không trạng thái trên shared hosting. **Phải xong trước giai đoạn 3** vì MCP đề xuất REQ / TC đã kéo lên |
 | Hosting gửi được email (SMTP) | Lời mời tài khoản và đặt lại mật khẩu phụ thuộc email; cần kiểm trước giai đoạn 1 phần quản lý người dùng |
-| Giới hạn tải lên của hosting dự định dùng | App chốt 10 MB / file (`public/.user.ini`, `.htaccess` nâng giới hạn PHP); còn cần xem hosting thật cho phép tới đâu, evidence đã tải chia khúc 1 MB (`UPLOAD_CHUNK_KB`) nên hosting giới hạn thấp vẫn nhận được file 10 MB; muốn nhận video lớn hơn thì tăng `UPLOAD_MAX_KB` |
+| Giới hạn tải lên của hosting dự định dùng | App chốt 100 MB / file, gửi từng khúc (`public/.user.ini`, `.htaccess` nâng giới hạn PHP); còn cần xem hosting thật cho phép tới đâu, evidence đã tải chia khúc 1 MB (`UPLOAD_CHUNK_KB`) nên hosting giới hạn thấp vẫn nhận được file 10 MB; muốn nhận video lớn hơn thì tăng `UPLOAD_MAX_KB` |
 | Hosting có PHP 8.4 và có cho giới hạn quyền MySQL theo bảng | Liên quan câu 2 ở trên và việc khoá `activity_log` |
 | Nhập file Markdown / Excel lớn trên shared hosting | Giới hạn thời gian chạy PHP; có thể phải nhập theo lô qua hàng đợi `database` + cron |
 

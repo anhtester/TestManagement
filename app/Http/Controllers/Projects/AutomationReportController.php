@@ -6,6 +6,7 @@ use App\Automation\ReportStore;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationRun;
 use App\Models\Project;
+use App\Support\HtmlSandbox;
 use App\TestRuns\UploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -15,19 +16,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Report Allure của một lần chạy automation. File là HTML có script do CI tạo ra nên không được tin:
- * CSP "sandbox" không có allow-same-origin đặt nó ở origin rỗng, không đọc được cookie, trang ngoài hay localStorage của app,
- * kể cả khi mở thẳng địa chỉ file; connect-src, form-action chặn gửi dữ liệu ra ngoài.
- */
+/** Report của một lần chạy automation: HTML do CI tạo ra nên không được tin, chỉ phục vụ kèm header của HtmlSandbox. */
 class AutomationReportController extends Controller
 {
-    private const CSP = [
-        "default-src 'none'", "script-src 'unsafe-inline' 'unsafe-eval' data: blob:", "style-src 'unsafe-inline' data: blob:",
-        'img-src data: blob:', 'media-src data: blob:', 'font-src data:', 'connect-src data: blob:', 'frame-src data: blob:',
-        "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'", 'sandbox allow-scripts allow-popups allow-downloads',
-    ];
-
     public function show(Request $request, Project $project, int $number): Response|RedirectResponse
     {
         $this->authorize('viewRuns', $project);
@@ -56,8 +47,7 @@ class AutomationReportController extends Controller
         abort_if($run->report_path === null || ! $disk->exists($run->report_path), 404);
 
         return $disk->response($run->report_path, $run->key().'-allure.html', [
-            'Content-Type' => 'text/html; charset=utf-8', 'Content-Security-Policy' => implode('; ', self::CSP), 'Cache-Control' => 'private, max-age=3600',
-            'Referrer-Policy' => 'no-referrer',
+            ...HtmlSandbox::headers(), 'Cache-Control' => 'private, max-age=3600',
         ]);
     }
 

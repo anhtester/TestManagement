@@ -67,9 +67,37 @@ class Installer
 
         $env = app()->environmentFilePath();
         $checks[] = ['key' => 'writable:.env', 'ok' => is_file($env) ? is_writable($env) : is_writable(dirname($env)), 'value' => '.env', 'required' => true];
-        $checks[] = ['key' => 'upload', 'ok' => self::bytes((string) ini_get('upload_max_filesize')) >= 10 * 1024 * 1024, 'value' => (string) ini_get('upload_max_filesize'), 'required' => false];
+
+        // thấp hơn vẫn cài được vì file gửi theo từng khúc; trang cài đặt chỉ chỗ sửa php.ini
+        foreach ((array) config('uploads.php_ini') as $name => $min) {
+            $value = (string) ini_get($name);
+            $bytes = self::bytes($value);
+            // memory_limit = -1, post_max_size = 0: không giới hạn
+            $checks[] = ['key' => "ini:{$name}", 'ok' => $bytes <= 0 || $bytes >= self::bytes($min), 'value' => $value, 'required' => false];
+        }
 
         return $checks;
+    }
+
+    /**
+     * Chỗ sửa và các dòng cần có để PHP nhận file lớn; null nếu máy chủ đã đủ.
+     *
+     * @return array{file: string|null, lines: string}|null
+     */
+    public function phpIni(): ?array
+    {
+        $low = array_filter($this->checks(), fn (array $c): bool => str_starts_with($c['key'], 'ini:') && ! $c['ok']);
+
+        if ($low === []) {
+            return null;
+        }
+
+        $names = array_map(fn (array $c): string => substr($c['key'], 4), $low);
+
+        return [
+            'file' => php_ini_loaded_file() ?: null,
+            'lines' => implode("\n", array_map(fn (string $n): string => "{$n} = ".config("uploads.php_ini.{$n}"), array_values($names))),
+        ];
     }
 
     public function ready(): bool

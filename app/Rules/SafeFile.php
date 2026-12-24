@@ -17,7 +17,8 @@ use Illuminate\Support\Str;
  */
 class SafeFile implements ValidationRule
 {
-    public function __construct(private ?int $maxKb = null) {}
+    /** @param  bool  $html  nhận file .html: chỉ ở chỗ mở bằng App\Support\HtmlSandbox */
+    public function __construct(private ?int $maxKb = null, private bool $html = false) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
@@ -35,7 +36,7 @@ class SafeFile implements ValidationRule
             return;
         }
 
-        if (self::hasBlockedExtension($value->getClientOriginalName())) {
+        if (self::hasBlockedExtension($value->getClientOriginalName(), $this->html)) {
             $fail('uploads.blocked')->translate();
 
             return;
@@ -43,20 +44,25 @@ class SafeFile implements ValidationRule
 
         $mime = Str::lower((string) $value->getMimeType()); // finfo trên nội dung file
 
-        if (in_array($mime, config('uploads.blocked_mimes'), true)) {
+        $isHtml = $this->html && self::isHtmlName($value->getClientOriginalName());
+
+        if (in_array($mime, config('uploads.blocked_mimes'), true) && ! ($isHtml && $mime === 'text/html')) {
             $fail('uploads.blocked')->translate();
 
             return;
         }
 
-        if (self::hasExecutableSignature((string) $value->getRealPath())) {
+        if (self::hasExecutableSignature((string) $value->getRealPath(), $isHtml ? ['<script'] : [])) {
             $fail('uploads.blocked')->translate();
         }
     }
 
     /** "a.tar.gz" → tar, gz; "BaoCao.PDF.exe" → pdf, exe. Đoạn đầu (tên) không xét. */
-    public static function hasBlockedExtension(string $name): bool
+    public static function hasBlockedExtension(string $name, bool $html = false): bool
     {
+        // chỉ đuôi cuối được là .html; "a.php.html" vẫn bị chặn
+        $name = $html ? (string) preg_replace('/\.html?$/i', '', $name) : $name;
+
         // Windows bỏ qua dấu chấm / khoảng trắng cuối tên: "setup.exe." chạy như "setup.exe"
         $name = Str::lower(rtrim(ltrim($name), " .\t\n\r\0\x0B"));
         $parts = explode('.', $name);
@@ -74,8 +80,17 @@ class SafeFile implements ValidationRule
         return str_starts_with($name, '.htaccess') || str_starts_with($name, '.user.ini');
     }
 
-    /** Dò 4 KB đầu và cuối file. */
-    public static function hasExecutableSignature(string $path): bool
+    public static function isHtmlName(string $name): bool
+    {
+        return preg_match('/\.html?$/i', $name) === 1;
+    }
+
+    /**
+     * Dò 4 KB đầu và cuối file.
+     *
+     * @param  list<string>  $allowed  chữ ký được phép có
+     */
+    public static function hasExecutableSignature(string $path, array $allowed = []): bool
     {
         $size = @filesize($path);
 
@@ -110,7 +125,7 @@ class SafeFile implements ValidationRule
             return true;
         }
 
-        foreach (config('uploads.blocked_signatures') as $signature) {
+        foreach (array_diff(config('uploads.blocked_signatures'), $allowed) as $signature) {
             if (str_contains($chunk, Str::lower($signature))) {
                 return true;
             }

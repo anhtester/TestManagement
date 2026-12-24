@@ -33,6 +33,9 @@ class Attachment extends Model
     /** Loại xem được ngay trong trình duyệt; còn lại luôn tải về */
     public const INLINE = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'video/webm'];
 
+    /** File .html đính kèm (ví dụ bug do AI gói cả ảnh, video vào một file): chỉ phục vụ kèm header của HtmlSandbox */
+    public const HTML = 'text/html';
+
     /** Gói trace của Playwright: mở bằng trình xem ở public/trace-viewer */
     public const TRACE = 'application/x-playwright-trace';
 
@@ -61,7 +64,8 @@ class Attachment extends Model
             'id' => $this->id, 'name' => $this->original_name, 'size' => $this->size,
             'image' => str_starts_with($this->mime, 'image/') && in_array($this->mime, self::INLINE, true),
             'video' => str_starts_with($this->mime, 'video/') && in_array($this->mime, self::INLINE, true),
-            'text' => preg_match('~^text/|^application/([\w.-]+\+)?(json|xml|x-ndjson|yaml)$~', $this->mime) === 1,
+            'html' => $this->mime === self::HTML, 'pdf' => $this->mime === 'application/pdf',
+            'text' => $this->mime !== self::HTML && preg_match('~^text/|^application/([\w.-]+\+)?(json|xml|x-ndjson|yaml)$~', $this->mime) === 1,
             'trace' => $this->mime === self::TRACE && $viewer->can('viewRuns', $project) ? "/projects/{$project->code}/automation/traces/{$this->id}" : null,
             'url' => $this->url($project), 'can_delete' => $canDelete || $this->uploaded_by === $viewer->id,
         ];

@@ -17,13 +17,13 @@ class UploadSecurityTest extends TestCase
         return Validator::make(['f' => $file], ['f' => ['required', 'file', new SafeFile($maxKb)]])->passes();
     }
 
-    public function test_limit_is_ten_megabytes_per_file()
+    public function test_limit_is_one_hundred_megabytes_per_file()
     {
-        $this->assertSame(10240, config('uploads.max_kb'));
+        $this->assertSame(102400, config('uploads.max_kb'));
         $this->assertSame(2048, config('uploads.avatar_max_kb'));
 
-        $this->assertTrue($this->passes(UploadedFile::fake()->create('bao-cao.pdf', 10240, 'application/pdf')));
-        $this->assertFalse($this->passes(UploadedFile::fake()->create('bao-cao.pdf', 10241, 'application/pdf')));
+        $this->assertTrue($this->passes(UploadedFile::fake()->create('bao-cao.pdf', 102400, 'application/pdf')));
+        $this->assertFalse($this->passes(UploadedFile::fake()->create('bao-cao.pdf', 102401, 'application/pdf')));
         $this->assertFalse($this->passes(UploadedFile::fake()->image('anh.png', 100, 100)->size(2049), 2048));
     }
 
@@ -83,8 +83,8 @@ class UploadSecurityTest extends TestCase
         $this->assertStringContainsString('Không nhận loại tệp này', $v->errors()->first('f'));
 
         app()->setLocale('en');
-        $v = Validator::make(['f' => UploadedFile::fake()->create('big.pdf', 20000)], ['f' => [new SafeFile]]);
-        $this->assertSame('The file is larger than 10 MB.', $v->errors()->first('f'));
+        $v = Validator::make(['f' => UploadedFile::fake()->create('big.pdf', 102401)], ['f' => [new SafeFile]]);
+        $this->assertSame('The file is larger than 100 MB.', $v->errors()->first('f'));
     }
 
     public function test_files_are_stored_privately_with_random_names()

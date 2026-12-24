@@ -2,6 +2,7 @@
 
 namespace App\Automation;
 
+use App\Support\Memory;
 use Illuminate\Validation\ValidationException;
 use SimpleXMLElement;
 use ZipArchive;
@@ -52,6 +53,7 @@ class ReportFile
     public function __construct(public readonly string $path, private string $name, string $projectCode)
     {
         $this->pattern = '/(?<![A-Za-z0-9_])'.preg_quote($projectCode, '/').'_[A-Z][A-Z0-9]*_TC_\d+(?!\d)/';
+        Memory::reserve(Memory::REPORT);
         $head = (string) file_get_contents($path, length: 4);
         $contents = str_starts_with($head, "PK\x03\x04") ? $this->unzip($path) : [(string) file_get_contents($path)];
         $allure = [];

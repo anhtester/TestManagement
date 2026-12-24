@@ -3455,14 +3455,15 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "file"
-                ],
                 "properties": {
                   "file": {
                     "type": "string",
-                    "description": ".xml, .json or .zip, up to 11 MB",
+                    "description": ".xml, .json, .html or .zip, up to 100 MB. Leave out when upload is given",
                     "format": "binary"
+                  },
+                  "upload": {
+                    "type": "string",
+                    "description": "Code of the file already sent in parts, instead of file"
                   },
                   "run_id": {
                     "type": "string",
@@ -3578,6 +3579,120 @@
           },
           "409": {
             "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/projects/{project}/automation/uploads": {
+      "post": {
+        "tags": [
+          "Automation"
+        ],
+        "summary": "Get a link to send a large result file in parts",
+        "description": "Use this when the server limits the size of a request. PUT the file to the link in parts of `chunk` bytes, adding `&offset=<bytes already sent>`, then call `POST /projects/{project}/automation` with `upload`.",
+        "operationId": "postAutomationUpload",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/project"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "size"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "File name, which decides how it is read"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "File size in bytes"
+                  }
+                }
+              },
+              "example": {
+                "name": "allure-results.zip",
+                "size": 48150040
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "upload",
+                        "method",
+                        "url",
+                        "expires_at",
+                        "chunk"
+                      ],
+                      "properties": {
+                        "upload": {
+                          "type": "string",
+                          "description": "Code to send in the upload field"
+                        },
+                        "method": {
+                          "type": "string",
+                          "example": "PUT"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "chunk": {
+                          "type": "integer",
+                          "description": "Largest piece in bytes"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "upload": "01jfk3t8z6q2m4n5p6r7s8t9va",
+                    "method": "PUT",
+                    "url": "https://tm.example.com/api/v1/uploads/01jfk3t8z6q2m4n5p6r7s8t9va?expires=1798100000&signature=…",
+                    "expires_at": "2026-12-21T09:30:00+00:00",
+                    "chunk": 1048576
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
           },
           "422": {
             "$ref": "#/components/responses/E422"

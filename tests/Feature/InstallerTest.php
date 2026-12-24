@@ -85,6 +85,28 @@ class InstallerTest extends TestCase
             ->has('checks', fn (Assert $checks) => $checks->each(fn (Assert $c) => $c->hasAll(['key', 'ok', 'value', 'required']))));
     }
 
+    public function test_installer_says_which_php_limits_to_raise_and_where()
+    {
+        config(['app.installer' => true, 'uploads.php_ini' => ['upload_max_filesize' => '900G', 'memory_limit' => '1K']]);
+        $this->get('/install')->assertInertia(fn (Assert $page) => $page->where('ready', true)
+            ->where('phpIni.lines', 'upload_max_filesize = 900G')->where('phpIni.file', php_ini_loaded_file() ?: null));
+
+        config(['uploads.php_ini' => ['memory_limit' => '1K']]);
+        $this->get('/install')->assertInertia(fn (Assert $page) => $page->where('phpIni', null));
+    }
+
+    /** Gói cài đặt khai sẵn đúng mức mà trình cài đặt đòi */
+    public function test_shipped_php_settings_match_the_installer()
+    {
+        $files = array_map(fn (string $f): string => (string) file_get_contents(base_path($f)), ['public/.user.ini', 'public/.htaccess', 'tools/windows/tm.ps1']);
+
+        foreach (config('uploads.php_ini') as $name => $value) {
+            foreach ($files as $content) {
+                $this->assertMatchesRegularExpression("/{$name}( = |=| )".preg_quote($value, '/').'/', $content);
+            }
+        }
+    }
+
     public function test_install_writes_env_creates_the_admin_and_turns_itself_off()
     {
         config(['app.installer' => true]);

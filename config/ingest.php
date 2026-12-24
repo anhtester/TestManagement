@@ -12,8 +12,8 @@ return [
     // một file vào kho Tài liệu: mỗi phiên bản giữ cả nội dung
     'max_document_kb' => 1024,
 
-    // file kết quả automation (JUnit, Playwright JSON, Allure .zip): phải nhỏ hơn upload_max_filesize
-    'automation_max_kb' => 11 * 1024,
+    // file kết quả automation (JUnit, Playwright, Allure .zip); gửi theo khúc nên không phụ thuộc upload_max_filesize
+    'automation_max_kb' => 100 * 1024,
 
     // tự lấy kết quả từ GitHub Actions: một artifact lớn nhất, và số lượt chạy lấy mỗi lần cron gọi
     'github' => [

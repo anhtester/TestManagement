@@ -2,7 +2,6 @@ import { router } from '@inertiajs/react';
 import { Images } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import CodeText from '@/components/code-text';
-import InputError from '@/components/input-error';
 import { AttachmentList, FileButton } from '@/components/tickets/attachments';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,76 +11,14 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
+import UploadProgress from '@/components/upload-progress';
+import { useUploads } from '@/hooks/use-uploads';
 import { useT } from '@/lib/i18n';
-import { uploadInChunks } from '@/lib/upload';
 import type { ResultRow } from '@/types/run';
 import type { TicketAttachment } from '@/types/ticket';
 
-type Upload = { name: string; ratio: number; error?: string };
-
 const evidenceUrl = (project: string, run: number, result: number) =>
     `/projects/${project}/run/${project}-R${run}/results/${result}/evidence`;
-
-function UploadProgress({ items }: { items: Upload[] }) {
-    return items.length === 0 ? null : (
-        <ul className="upload-list" aria-live="polite">
-            {items.map((u, i) => (
-                <li key={`${u.name}-${i}`} className="grid gap-1">
-                    <span className="flex items-center gap-2 break-all">
-                        {!u.error && u.ratio < 1 && <Spinner />}
-                        {u.name}
-                    </span>
-                    {u.error ? (
-                        <InputError message={u.error} />
-                    ) : (
-                        <span className="progress">
-                            <span
-                                className="p"
-                                style={{ width: `${u.ratio * 100}%` }}
-                            />
-                        </span>
-                    )}
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-/** Tải lần lượt từng file; mỗi file báo tiến độ riêng, file hỏng không chặn file sau */
-function useUploads(onDone: () => void) {
-    const [items, setItems] = useState<Upload[]>([]);
-    const [busy, setBusy] = useState(false);
-
-    const send = async (files: { file: File; url: string }[]) => {
-        if (files.length === 0) {
-            return;
-        }
-
-        setBusy(true);
-        setItems(files.map(({ file }) => ({ name: file.name, ratio: 0 })));
-        const patch = (i: number, next: Partial<Upload>) =>
-            setItems((list) =>
-                list.map((u, n) => (n === i ? { ...u, ...next } : u)),
-            );
-
-        for (const [i, { file, url }] of files.entries()) {
-            const error = await uploadInChunks(url, file, (ratio) =>
-                patch(i, { ratio }),
-            ).catch((e: Error) => e.message);
-
-            if (error !== null) {
-                patch(i, { error });
-            }
-        }
-
-        setBusy(false);
-        setItems((list) => list.filter((u) => u.error));
-        onDone();
-    };
-
-    return { items, busy, send };
-}
 
 /** Evidence của một kết quả: chọn file, hoặc dán ảnh chụp màn hình bằng Ctrl+V */
 export default function Evidence({

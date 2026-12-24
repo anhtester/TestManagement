@@ -3455,14 +3455,15 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "file"
-                ],
                 "properties": {
                   "file": {
                     "type": "string",
-                    "description": ".xml, .json hoặc .zip, tối đa 11 MB",
+                    "description": ".xml, .json, .html hoặc .zip, tối đa 100 MB. Bỏ trống khi có upload",
                     "format": "binary"
+                  },
+                  "upload": {
+                    "type": "string",
+                    "description": "Mã của file đã gửi theo khúc, thay cho file"
                   },
                   "run_id": {
                     "type": "string",
@@ -3578,6 +3579,120 @@
           },
           "409": {
             "$ref": "#/components/responses/E409"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/projects/{project}/automation/uploads": {
+      "post": {
+        "tags": [
+          "Automation"
+        ],
+        "summary": "Xin link gửi file kết quả lớn theo khúc",
+        "description": "Dùng khi máy chủ giới hạn mỗi lần gửi. Gửi file bằng PUT tới link nhận được, từng khúc theo `chunk`, thêm `&offset=<byte đã gửi>`, rồi gọi `POST /projects/{project}/automation` với `upload`.",
+        "operationId": "postAutomationUpload",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/project"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "size"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "Tên file, quyết định cách đọc"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Số byte của file"
+                  }
+                }
+              },
+              "example": {
+                "name": "allure-results.zip",
+                "size": 48150040
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "upload",
+                        "method",
+                        "url",
+                        "expires_at",
+                        "chunk"
+                      ],
+                      "properties": {
+                        "upload": {
+                          "type": "string",
+                          "description": "Mã gửi kèm ở trường upload"
+                        },
+                        "method": {
+                          "type": "string",
+                          "example": "PUT"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "chunk": {
+                          "type": "integer",
+                          "description": "Số byte tối đa của mỗi khúc"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "upload": "01jfk3t8z6q2m4n5p6r7s8t9va",
+                    "method": "PUT",
+                    "url": "https://tm.example.com/api/v1/uploads/01jfk3t8z6q2m4n5p6r7s8t9va?expires=1798100000&signature=…",
+                    "expires_at": "2026-12-21T09:30:00+00:00",
+                    "chunk": 1048576
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
           },
           "422": {
             "$ref": "#/components/responses/E422"

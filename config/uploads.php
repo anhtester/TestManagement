@@ -6,11 +6,11 @@
  */
 return [
 
-    // Giới hạn chung: 10 MB mỗi file (người dùng chốt 21-12-2026)
-    'max_kb' => (int) env('UPLOAD_MAX_KB', 10240),
+    // Giới hạn chung: 100 MB mỗi file (người dùng nâng từ 10 MB ngày 25-12-2026); Admin chỉnh ở Cài đặt chung
+    'max_kb' => (int) env('UPLOAD_MAX_KB', 102400),
 
-    // Report Allure một file HTML của lần chạy automation (App\Automation\ReportStore): kèm ảnh, video nên lớn hơn giới hạn chung
-    'report_max_kb' => (int) env('UPLOAD_REPORT_MAX_KB', 51200),
+    // Report Allure một file HTML của lần chạy automation (App\Automation\ReportStore): giới hạn riêng, không theo mức chung
+    'report_max_kb' => (int) env('UPLOAD_REPORT_MAX_KB', 102400),
 
     // Ảnh đại diện: 2 MB
     'avatar_max_kb' => 2048,
@@ -19,8 +19,11 @@ return [
     'attachments_per_request' => 10,
     'image_max_pixels' => 24_000_000,
 
-    // Evidence tải lên từng khúc cỡ này, để hosting giới hạn mỗi lần gửi vài MB vẫn nhận được file 10 MB
+    // Đính kèm, evidence, kết quả automation tải lên từng khúc cỡ này, để hosting giới hạn mỗi lần gửi vài MB vẫn nhận được file 100 MB
     'chunk_kb' => (int) env('UPLOAD_CHUNK_KB', 1024),
+
+    // Mức PHP nên có, trình cài đặt kiểm và chỉ cách sửa; cùng số với public/.user.ini, public/.htaccess, tools/windows/tm.ps1
+    'php_ini' => ['upload_max_filesize' => '100M', 'post_max_size' => '128M', 'memory_limit' => '512M'],
 
     // Đĩa lưu: "local" = storage/app/private, ngoài webroot, chỉ phục vụ qua URL ký có hạn
     'disk' => 'local',

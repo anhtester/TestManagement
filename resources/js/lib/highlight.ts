@@ -31,7 +31,7 @@ Object.entries({
     xml,
     yaml,
 }).forEach(([name, language]) => hljs.registerLanguage(name, language));
-hljs.registerAliases(['env', 'dotenv'], { languageName: 'ini' });
+hljs.registerAliases(['env', 'dotenv', 'php.ini'], { languageName: 'ini' });
 
 /**
  * Tô màu mã, trả về HTML đã escape (màu ở .hljs-* của UI Kit).
@@ -49,8 +49,9 @@ export function highlight(
 /** Tên hiện ở đầu khung mã; giống LABELS trong app/Support/Guide.php */
 export function languageLabel(language: string): string {
     return (
-        { bash: 'Bash', env: '.env', ini: '.env' }[language] ??
-        language.toUpperCase()
+        { bash: 'Bash', env: '.env', ini: '.env', 'php.ini': 'php.ini' }[
+            language
+        ] ?? language.toUpperCase()
     );
 }
 

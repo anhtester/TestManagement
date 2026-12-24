@@ -21,7 +21,7 @@ class PlaywrightReport
     private const MAX_JSON = 100 * 1024 * 1024;
 
     /** Ảnh, video nhúng vào report một file: nhiều hơn nữa thì hosting 128 MB bộ nhớ không ghép nổi */
-    private const MAX_INLINE = 12 * 1024 * 1024;
+    private const MAX_INLINE = 50 * 1024 * 1024;
 
     public static function is(string $html): bool
     {
@@ -149,7 +149,7 @@ class PlaywrightReport
             }
 
             $folder = substr((string) $zip->getNameIndex($index), 0, -strlen('index.html'));
-            $html = self::singleFile((string) $zip->getFromIndex($index), fn (string $file) => $zip->getFromName($folder.$file, (int) config('uploads.max_kb') * 1024 + 1));
+            $html = self::singleFile((string) $zip->getFromIndex($index), fn (string $file) => $zip->getFromName($folder.$file, self::MAX_INLINE + 1));
             file_put_contents($temp = (string) tempnam(sys_get_temp_dir(), 'tm-pw'), $html);
 
             return $temp;

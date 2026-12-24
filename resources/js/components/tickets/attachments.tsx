@@ -3,9 +3,11 @@ import { Eye, FileText, Paperclip, ScanSearch, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
-import TextPreview from '@/components/tickets/text-preview';
+import FilePreview from '@/components/tickets/file-preview';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import UploadProgress from '@/components/upload-progress';
+import { useUploads } from '@/hooks/use-uploads';
 import { useLocale, useT } from '@/lib/i18n';
 import type { Locale } from '@/types/preferences';
 import type { TicketAttachment } from '@/types/ticket';
@@ -18,6 +20,9 @@ export function fileSize(bytes: number, locale: Locale): string {
 
     return `${value.toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: unit === 'MB' ? 1 : 0 })} ${unit}`;
 }
+
+/** Bấm vào là xem ngay trong app */
+const readable = (a: TicketAttachment) => a.text || a.html || a.pdf;
 
 /** File đã đính kèm: ảnh hiện sẵn (bấm mở cỡ thật ở tab mới), video phát tại chỗ, file khác thành danh sách */
 export function AttachmentList({
@@ -47,7 +52,12 @@ export function AttachmentList({
                 className="text-link"
                 onClick={(e) => {
                     // giữ Ctrl, Shift… thì vẫn tải file như link thường
-                    if (a.text && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                    if (
+                        readable(a) &&
+                        !e.ctrlKey &&
+                        !e.metaKey &&
+                        !e.shiftKey
+                    ) {
                         e.preventDefault();
                         setReading(a);
                     }
@@ -137,7 +147,7 @@ export function AttachmentList({
                                 )}
                             </span>
                             <span className="flex gap-2">
-                                {a.text && (
+                                {readable(a) && (
                                     <Button
                                         variant="outline"
                                         size="icon-sm"
@@ -156,7 +166,7 @@ export function AttachmentList({
                 </ul>
             )}
             {reading && (
-                <TextPreview
+                <FilePreview
                     file={reading}
                     size={fileSize(reading.size, locale)}
                     onClose={() => setReading(null)}
@@ -285,29 +295,8 @@ export default function TicketAttachments({
     canUpload: boolean;
 }) {
     const t = useT();
-    const [busy, setBusy] = useState(false);
-    const [errors, setErrors] = useState<Record<string, string>>({});
-
-    const upload = (files: File[]) => {
-        if (files.length === 0) {
-            return;
-        }
-
-        router.post(
-            `/projects/${project}/ticket/${project}-${number}/attachments`,
-            { files },
-            {
-                preserveScroll: true,
-                forceFormData: true,
-                onStart: () => {
-                    setBusy(true);
-                    setErrors({});
-                },
-                onError: setErrors,
-                onFinish: () => setBusy(false),
-            },
-        );
-    };
+    const uploads = useUploads(() => router.reload());
+    const url = `/projects/${project}/ticket/${project}-${number}/uploads`;
 
     if (items.length === 0 && !canUpload) {
         return null;
@@ -319,9 +308,18 @@ export default function TicketAttachments({
                 <h3 className="text-base font-semibold text-[var(--muted)]">
                     {t('tickets.attachments', { count: items.length })}
                 </h3>
-                {canUpload && <FileButton onFiles={upload} busy={busy} />}
+                {canUpload && (
+                    <FileButton
+                        busy={uploads.busy}
+                        onFiles={(files) =>
+                            void uploads.send(
+                                files.map((file) => ({ file, url })),
+                            )
+                        }
+                    />
+                )}
             </div>
-            <FileErrors errors={errors} />
+            <UploadProgress items={uploads.items} />
             <AttachmentList project={project} items={items} />
         </section>
     );

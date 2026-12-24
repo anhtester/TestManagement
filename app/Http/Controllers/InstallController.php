@@ -23,6 +23,7 @@ class InstallController extends Controller
     {
         return Inertia::render('auth/install', [
             'checks' => $this->installer->checks(),
+            'phpIni' => $this->installer->phpIni(),
             'ready' => $this->installer->ready(),
             'local' => Installer::local(),
             'defaults' => ['app_url' => $request->root(), 'db_host' => 'localhost', 'db_port' => 3306, 'mail_port' => 587],

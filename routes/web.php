@@ -164,10 +164,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('comments/{comment}', [TicketCommentController::class, 'update'])->withoutScopedBindings()->name('comments.update');
         Route::delete('comments/{comment}', [TicketCommentController::class, 'destroy'])->withoutScopedBindings()->name('comments.destroy');
         Route::post('ticket/{number}/attachments', [AttachmentController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.attachments.store');
+        Route::post('ticket/{number}/uploads', [AttachmentController::class, 'start'])->where('number', ItemKey::PATTERN)->name('tickets.uploads');
+        Route::post('uploads', [AttachmentController::class, 'start'])->name('uploads.start');
         Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->withoutScopedBindings()->name('attachments.destroy');
 
         Route::get('automation/traces/{attachment}', [AttachmentController::class, 'trace'])->withoutScopedBindings()->name('automation.trace');
-        Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->middleware('signed:relative')->withoutScopedBindings()->name('attachments.show');
+        Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->middleware('signed:relative,download')->withoutScopedBindings()->name('attachments.show');
         Route::get('ticket/{number}', [TicketController::class, 'show'])->where('number', ItemKey::PATTERN)->name('tickets.show');
         Route::get('tickets/{number}', [TicketController::class, 'show'])->where('number', ItemKey::PATTERN)->name('tickets.legacy'); // địa chỉ cũ: CanonicalItemKey chuyển sang /ticket/…
 

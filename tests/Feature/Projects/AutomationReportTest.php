@@ -3,7 +3,6 @@
 namespace Tests\Feature\Projects;
 
 use App\Automation\ReportStore;
-use App\Models\Attachment;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\Milestone;
@@ -11,7 +10,6 @@ use App\Models\Project;
 use App\Models\SystemSetting;
 use App\Models\TestCase as TestCaseModel;
 use App\Models\User;
-use App\Models\WorkItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -128,7 +126,7 @@ class AutomationReportTest extends TestCase
         $this->get('/projects/CRM/automation/CRM-A1')->assertInertia(fn ($p) => $p->where('run.has_report', false)->where('run.report_pruned', true));
     }
 
-    public function test_only_allure_html_is_accepted_and_ordinary_uploads_still_refuse_html()
+    public function test_only_allure_html_is_accepted_as_a_report()
     {
         $run = $this->automationRun();
         $this->sendReport($run, '<!DOCTYPE html><html><body>Trang khác</body></html>')->assertUnprocessable();
@@ -139,9 +137,6 @@ class AutomationReportTest extends TestCase
 
         config(['uploads.report_max_kb' => 1]);
         $this->postJson('/projects/CRM/automation/CRM-A1/report', ['name' => 'index.html', 'size' => 2048])->assertJsonValidationErrors('size');
-        $bug = WorkItem::create(['project_id' => $this->project->id, 'number' => 1, 'type' => 'task', 'title' => 'x', 'status' => 'todo', 'sort_order' => 1]);
-        $this->post("/projects/CRM/ticket/{$bug->number}/attachments", ['files' => [UploadedFile::fake()->createWithContent('index.html', self::HTML)]])->assertSessionHasErrors();
-        $this->assertSame(0, Attachment::count());
     }
 
     public function test_old_reports_are_dropped_but_milestone_runs_keep_theirs()

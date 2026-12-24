@@ -383,6 +383,9 @@ const ITEMS=[
  {p:7,g:8,s:'done',d:'25-12-2026',t:'Nhận report HTML của Playwright: đọc kết quả, mở report ngay trong app, xem trace từng thao tác',n:'Trình xem trace cần https hoặc localhost. Đã thử với report thật của Playwright 1.66.'},
  {p:7,g:8,s:'done',d:'25-12-2026',t:'Hiện dòng code bị lỗi của test automation, mở được đúng dòng trên GitHub, GitLab',n:'Allure: lấy mã lúc tm allure push, hoặc đọc ở đúng commit khi tự lấy từ CI. Lần chạy cũ chỉ có file và số dòng.'},
  {p:7,g:8,s:'done',d:'25-12-2026',t:'Evidence, đính kèm: ảnh hiện sẵn, video phát tại chỗ, bấm vào file log, txt, json để xem nhanh',n:'Dùng chung cho kết quả chạy tay, ticket, comment.'},
+ {p:7,g:1,s:'done',d:'25-12-2026',t:'Nâng giới hạn mỗi tệp lên 100 MB; đính kèm, comment, kết quả automation gửi theo từng khúc',n:'Không phụ thuộc mức tải lên của PHP. File nhập Markdown, Excel vẫn 10 MB.'},
+ {p:7,g:1,s:'done',d:'25-12-2026',t:'Trình cài đặt kiểm tra mức tải lên, bộ nhớ của PHP và chỉ đúng file, đúng dòng cần sửa',n:'Thấp hơn vẫn cài được. install.bat tự đặt sẵn.'},
+ {p:7,g:8,s:'done',d:'25-12-2026',t:'Đính kèm file HTML (bug do AI gói cả ảnh, video), xem nhanh HTML và PDF ngay trong app',n:'HTML mở trong khung cách ly, không gọi ra ngoài.'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});

@@ -14,6 +14,8 @@ import { PersonLabel } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import UploadProgress from '@/components/upload-progress';
+import { useStash } from '@/hooks/use-uploads';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type {
@@ -57,6 +59,8 @@ function CommentForm({
         files: [],
         images: [],
     });
+    const uploads = useStash(url.split('/')[2]); // /projects/<mã dự án>/…
+    const busy = form.processing || uploads.busy;
     const errors = form.errors as Record<string, string | undefined>;
     const editing = method === 'patch';
     const id = editing
@@ -66,15 +70,26 @@ function CommentForm({
           : 'new-comment';
     const empty = form.data.body.trim() === '' && form.data.files.length === 0;
 
-    const submit = (accept = false) => {
-        if (empty || form.processing) {
+    const submit = async (accept = false) => {
+        if (empty || form.processing || uploads.busy) {
             return;
         }
 
-        form.transform(({ files, images, body, ...data }) => {
-            // ảnh còn trong nội dung gửi kèm như file; Markdown trỏ tới file theo thứ tự (InlineImages ở máy chủ)
-            const used = images.filter((image) => body.includes(image.src));
-            const all = [...files, ...used.map((image) => image.file)];
+        // ảnh còn trong nội dung gửi kèm như file; Markdown trỏ tới file theo thứ tự (InlineImages ở máy chủ)
+        const { files, images } = form.data;
+        const used = images.filter((image) =>
+            form.data.body.includes(image.src),
+        );
+        const ids = await uploads.stash([
+            ...files,
+            ...used.map((image) => image.file),
+        ]);
+
+        if (ids === null) {
+            return;
+        }
+
+        form.transform(({ body, mentions }) => {
             const linked = used.reduce(
                 (text, image, i) =>
                     text
@@ -84,10 +99,10 @@ function CommentForm({
             );
 
             return {
-                ...data,
+                mentions,
                 ...(parentId ? { parent_id: parentId } : {}),
                 body: linked,
-                ...(all.length ? { files: all } : {}),
+                ...(ids.length ? { uploads: ids } : {}),
                 ...(accept ? { accept_secret: true } : {}),
             };
         });
@@ -109,12 +124,12 @@ function CommentForm({
             className="grid gap-3"
             onSubmit={(e) => {
                 e.preventDefault();
-                submit();
+                void submit();
             }}
             onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                     e.preventDefault();
-                    submit();
+                    void submit();
                 }
             }}
         >
@@ -175,17 +190,18 @@ function CommentForm({
                     )
                 }
             />
+            <UploadProgress items={uploads.items} />
             <FileErrors errors={form.errors as Record<string, string>} />
             <SecretWarning
                 message={errors.secret}
                 disabled={form.processing}
-                onAccept={() => submit(true)}
+                onAccept={() => void submit(true)}
             />
             <div className="form-actions">
                 {!editing && (
                     <span className="mr-auto">
                         <FileButton
-                            disabled={form.processing}
+                            disabled={busy}
                             onFiles={(files) =>
                                 form.setData('files', [
                                     ...form.data.files,
@@ -207,10 +223,10 @@ function CommentForm({
                 )}
                 <Button
                     size="sm"
-                    disabled={form.processing || empty}
+                    disabled={busy || empty}
                     data-test="send-comment"
                 >
-                    {form.processing && <Spinner />}
+                    {busy && <Spinner />}
                     {t(editing ? 'common.save' : 'tickets.send')}
                 </Button>
             </div>

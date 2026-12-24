@@ -30,7 +30,8 @@ class EvidenceStore
 
     private const PER_RUN = 200;
 
-    private const MAX_TEXT = 2 * 1024 * 1024;
+    /** Log che bí mật theo từng dòng; một dòng dài hơn mức này thì không dò chắc được nên không lưu */
+    private const MAX_LINE = 2 * 1024 * 1024;
 
     /** Tính theo nội dung file; .zip chỉ nhận gói trace của Playwright (isTrace) */
     private const TYPES = '~^(image/(png|jpeg|webp|gif)|video/(mp4|webm)|application/(pdf|json)|text/.+)$~';
@@ -117,11 +118,10 @@ class EvidenceStore
             }
 
             if (str_starts_with($mime, 'text/') || $mime === 'application/json') {
-                if ($size > self::MAX_TEXT) {
+                if (! self::redact($temp)) {
                     return null;
                 }
 
-                file_put_contents($temp, SecretScanner::redact((string) file_get_contents($temp)));
                 clearstatcache(true, $temp);
                 $size = (int) filesize($temp);
             }
@@ -152,6 +152,43 @@ class EvidenceStore
     public static function limit(string $source): int
     {
         return (int) config(str_ends_with(strtolower($source), '.zip') ? 'uploads.report_max_kb' : 'uploads.max_kb') * 1024;
+    }
+
+    /** Che bí mật trong file chữ, đọc từng phần vì log có thể tới 100 MB. false: không dò được */
+    private static function redact(string $path): bool
+    {
+        $from = fopen($path, 'rb');
+        $clean = $path.'.clean';
+        $to = fopen($clean, 'wb');
+
+        if ($from === false || $to === false) {
+            return false;
+        }
+
+        $block = '';
+        $ok = true;
+
+        while (($line = fgets($from, self::MAX_LINE + 2)) !== false) {
+            if (strlen($line) > self::MAX_LINE) {
+                $ok = false;
+                break;
+            }
+
+            $block .= $line;
+
+            if (strlen($block) >= 1024 * 1024) {
+                fwrite($to, SecretScanner::redact($block));
+                $block = '';
+            }
+        }
+
+        fwrite($to, SecretScanner::redact($block));
+        fclose($from);
+        fclose($to);
+        $ok = $ok && copy($clean, $path);
+        @unlink($clean);
+
+        return $ok;
     }
 
     private static function isTrace(string $path): bool

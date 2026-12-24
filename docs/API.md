@@ -245,7 +245,7 @@ Mã lần chạy là `CRM-R12`; mã `run_…` của repo skills cũng nhận. C�
 
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Ghi lại cùng test case là thay kết quả; kết quả cũ còn trong lịch sử lần chạy.
 - `finish` chỉ kết thúc lần chạy khi không dòng nào bị chặn. Lần chạy đã kết thúc thì không ghi thêm được.
-- Tải file: gửi nội dung thô bằng `PUT` tới `url` trong kết quả (`curl -T file "<url>"`), hạn 2 giờ, tối đa 10 MB. Mạng hay hosting giới hạn cỡ mỗi lần gửi thì chia khúc, thêm `&offset=<số byte đã gửi>`.
+- Tải file: gửi nội dung thô bằng `PUT` tới `url` trong kết quả (`curl -T file "<url>"`), hạn 2 giờ, tối đa 100 MB (Admin chỉnh ở **Cài đặt chung**). Nhận cả file `.html` gói sẵn ảnh, video (mở ngay trong app, trong khung cách ly; tài nguyên tải từ địa chỉ ngoài bị chặn). Mạng hay hosting giới hạn cỡ mỗi lần gửi thì chia khúc, thêm `&offset=<số byte đã gửi>`.
 
 ## Kết quả automation từ CI
 
@@ -260,11 +260,12 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
   -F "branch=$GITHUB_REF_NAME" -F "commit=$GITHUB_SHA"
 ```
 
-- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), report HTML của Playwright (`index.html`), hoặc `.zip` chứa thư mục `allure-results`, `playwright-report` hay nhiều file JUnit. Tối đa 11 MB.
+- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), report HTML của Playwright (`index.html`), hoặc `.zip` chứa thư mục `allure-results`, `playwright-report` hay nhiều file JUnit. Tối đa 100 MB. Máy chủ giới hạn mỗi lần gửi thấp hơn thì gửi từng khúc, xem ngay dưới.
 - Trường thêm, không bắt buộc: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`, `report_url` (link report nằm ở nơi khác), `milestone` (mã mốc release, ví dụ `release-1-0`).
 - Các file cùng `run_id` gộp vào một lần chạy (`CRM-A12`), dùng khi CI chia nhiều máy. Test đã có trong lần chạy thì kết quả sau thay kết quả trước; hai kết quả khác nhau thì test bị đánh dấu không ổn định.
 - Test nối về test case bằng **TC ID**: nhãn `testId` của Allure, `properties` của JUnit, annotation, tag, hoặc TC ID ghi trong tên test. Không có TC ID thì vẫn nhận, nằm ở mục "Chưa nối test case".
 - Trả về mã lần chạy, link mở trên web và số lượng từng kết quả. File không đọc được trả `422`.
+- **File lớn hơn mức máy chủ nhận mỗi lần** (lỗi `413`, hoặc PHP đặt `upload_max_filesize` thấp): `POST /projects/CRM/automation/uploads` với `name`, `size` (số byte) để lấy link; `PUT` nội dung thô tới `url`, mỗi khúc tối đa `chunk` byte, thêm `&offset=<byte đã gửi>`; rồi gọi lại lệnh trên với `upload=<mã nhận được>` thay cho `file`. `tm allure push` tự làm việc này.
 
 - Test chạy nhiều bộ dữ liệu (parameters của Allure) thì mỗi bộ là một kết quả riêng. Lỗi lưu kèm loại (`failed` là sai kết quả, `broken` là hỏng script hay môi trường), bước hỏng và đầu stack trace.
 
@@ -281,8 +282,8 @@ Gửi cả thư mục kết quả thì tệp mà script đính vào **test fail 
 | Một file `playwright-report/index.html` | Kết quả, report, log dạng chữ; không có ảnh, video |
 | JUnit `.xml`, Playwright `.json` | Không |
 
-- Tối đa 10 MB một tệp (trace: 50 MB), 10 tệp một test, 200 tệp một lần chạy. Giữ cùng thời hạn với report.
-- Lần gửi quá 11 MB thì để hệ thống tự lấy artifact từ GitHub Actions, GitLab CI (**Automation → Nối CI**): không vướng mức này.
+- Tối đa 100 MB một tệp, 10 tệp một test, 200 tệp một lần chạy. Giữ cùng thời hạn với report.
+- Lần gửi quá 100 MB thì để hệ thống tự lấy artifact từ GitHub Actions, GitLab CI (**Automation → Nối CI**): không vướng mức này.
 - **Dòng mã bị lỗi** hiện cạnh thông báo lỗi. Playwright ghi sẵn đoạn mã; với Allure thì `tm allure push` lấy từ máy gửi, còn khi hệ thống tự lấy từ CI thì đọc ở đúng commit (token GitHub cần quyền **Contents: Read-only**, token GitLab cần `read_api`). Không đọc được thì chỉ hiện file và số dòng.
 - **Trace** (`trace: 'retain-on-failure'`) có nút **Xem trace**. Trình xem cần `https` hoặc `localhost`. Trace ghi cả giá trị đã gõ vào form, kể cả mật khẩu: chỉ dùng tài khoản test.
 

@@ -198,7 +198,7 @@ function Write-PhpIni {
     $dir = Join-Path $Runtime 'php'
     $lines = @(
         "extension_dir = `"$dir\ext`"",
-        'memory_limit = 512M', 'upload_max_filesize = 64M', 'post_max_size = 72M', 'max_execution_time = 300',
+        'memory_limit = 512M', 'upload_max_filesize = 100M', 'post_max_size = 128M', 'max_execution_time = 300',
         'expose_php = Off', 'display_errors = Off', 'log_errors = On', 'variables_order = "EGPCS"', 'date.timezone = UTC',
         "curl.cainfo = `"$Runtime\cacert.pem`"", "openssl.cafile = `"$Runtime\cacert.pem`"",
         "error_log = `"$Runtime\php.log`"",
@@ -241,7 +241,7 @@ function Install-Php {
 # Tham số cho PHP có sẵn trên máy: không sửa php.ini của người dùng
 function Get-PhpServerOptions([string] $Php) {
     if ($Php.StartsWith($Runtime)) { return @() }
-    $options = @('-d', 'upload_max_filesize=64M', '-d', 'post_max_size=72M', '-d', 'memory_limit=512M', '-d', 'variables_order=EGPCS',
+    $options = @('-d', 'upload_max_filesize=100M', '-d', 'post_max_size=128M', '-d', 'memory_limit=512M', '-d', 'variables_order=EGPCS',
         '-d', 'log_errors=1', '-d', "`"error_log=$Runtime\php.log`"")
     if (Test-Path "$Runtime\cacert.pem") { $options += @('-d', "`"curl.cainfo=$Runtime\cacert.pem`"", '-d', "`"openssl.cafile=$Runtime\cacert.pem`"") }
 

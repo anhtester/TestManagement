@@ -1,6 +1,7 @@
-import { Form, Head } from '@inertiajs/react';
-import { CircleAlert, CircleCheck, CircleX } from 'lucide-react';
+import { Form, Head, router } from '@inertiajs/react';
+import { CircleAlert, CircleCheck, CircleX, RefreshCw } from 'lucide-react';
 import CodeText from '@/components/code-text';
+import CopyBox from '@/components/copy-box';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,8 @@ type Check = { key: string; ok: boolean; value: string; required: boolean };
 
 type Props = {
     checks: Check[];
+    /** PHP nhận file nhỏ hơn mức hệ thống dùng: file cần sửa và các dòng cần có */
+    phpIni: { file: string | null; lines: string } | null;
     ready: boolean;
     /** Cài bằng install.bat trên Windows: cơ sở dữ liệu đã có, chỉ tạo Admin */
     local: boolean;
@@ -25,7 +28,7 @@ type Props = {
     };
 };
 
-/** Tên dòng kiểm tra: php, ext:zip, writable:storage, argon2id, upload */
+/** Tên dòng kiểm tra: php, ext:zip, writable:storage, argon2id, ini:upload_max_filesize */
 function checkLabel(t: ReturnType<typeof useT>, c: Check): string {
     const [kind, name] = c.key.split(':');
 
@@ -36,8 +39,8 @@ function checkLabel(t: ReturnType<typeof useT>, c: Check): string {
             return t('install.check.ext', { name: `\`${name}\`` });
         case 'writable':
             return t('install.check.writable', { path: `\`${name}\`` });
-        case 'upload':
-            return t('install.check.upload', { size: c.value });
+        case 'ini':
+            return t(`install.check.${name}`, { size: c.value });
         default:
             return t('install.check.argon2id');
     }
@@ -71,7 +74,13 @@ function Field({
 }
 
 /** Trình cài đặt web cho cPanel: kiểm tra máy chủ, CSDL MySQL, tài khoản Admin, email (tuỳ chọn) */
-export default function Install({ checks, ready, local, defaults }: Props) {
+export default function Install({
+    checks,
+    phpIni,
+    ready,
+    local,
+    defaults,
+}: Props) {
     const t = useT();
     const failed = checks.filter((c) => !c.ok);
 
@@ -120,6 +129,38 @@ export default function Install({ checks, ready, local, defaults }: Props) {
                         </li>
                     ))}
                 </ul>
+                {phpIni && (
+                    <div
+                        className="callout callout-amber grid gap-3"
+                        data-test="php-ini"
+                    >
+                        <p>
+                            <CodeText
+                                text={t(
+                                    local
+                                        ? 'install.php_ini_local'
+                                        : phpIni.file
+                                          ? 'install.php_ini'
+                                          : 'install.php_ini_unknown',
+                                    { file: phpIni.file ?? '' },
+                                )}
+                            />
+                        </p>
+                        <CopyBox text={phpIni.lines} language="php.ini" />
+                        <div className="form-actions">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                data-test="recheck"
+                                onClick={() => router.reload()}
+                            >
+                                <RefreshCw />
+                                {t('install.recheck')}
+                            </Button>
+                        </div>
+                    </div>
+                )}
                 {failed.some((c) => c.required) && (
                     <p className="callout callout-red" role="alert">
                         {t('install.not_ready')}
