@@ -52,7 +52,20 @@ class JiraTracker extends RestClient implements Tracker
 
     public function reference(string $input): ?string
     {
-        return preg_match('~(?:^|/|=)([A-Z][A-Z0-9_]+-\d+)(?:$|[/?#&])~', strtoupper(trim($input)), $m) ? $m[1] : null;
+        $input = trim($input);
+
+        if (! preg_match('~(?:^|/|=)(([A-Z][A-Z0-9_]+)-\d+)(?:$|[/?#&])~', strtoupper($input), $m)) {
+            return null;
+        }
+
+        $host = preg_match('~^https?://~i', $input) ? parse_url($input, PHP_URL_HOST) : null;
+
+        // đồng bộ chỉ hỏi project đang nối: issue của project khác nối vào sẽ không bao giờ đổi theo
+        if ($m[2] !== $this->target || ($host !== null && strcasecmp((string) $host, (string) parse_url($this->site, PHP_URL_HOST)) !== 0)) {
+            throw $this->error('other_target');
+        }
+
+        return $m[1];
     }
 
     public function find(string $id): RemoteIssue

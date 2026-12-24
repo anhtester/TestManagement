@@ -152,6 +152,9 @@ class IssueSyncTest extends TestCase
             $path === 'user' => Http::response(['login' => 'bot']),
             $path === 'repos/acme/shop' => Http::response(['full_name' => 'acme/shop', 'has_issues' => true]),
             $m !== [] && $r->method() === 'POST' => Http::response($json($this->issues[] = ['number' => count($this->issues) + 1, 'state' => 'open', 'title' => $r['title'], 'body' => $r['body']]), 201),
+            // GitHub thật: issue đã xoá trả 410, đọc pull request bằng token chỉ có quyền Issues trả 403
+            isset($m[1]) && isset($this->issues[(int) $m[1] - 1]['answers']) => Http::response(['message' => 'x'], $this->issues[(int) $m[1] - 1]['answers']),
+            isset($m[1]) && ! isset($this->issues[(int) $m[1] - 1]) => Http::response(['message' => 'Not Found'], 404),
             isset($m[1]) && $r->method() === 'PATCH' => Http::response($json($this->issues[(int) $m[1] - 1] = ['state' => $r['state']] + $this->issues[(int) $m[1] - 1])),
             isset($m[1]) => Http::response($json($this->issues[(int) $m[1] - 1])),
             $m !== [] => Http::response(array_values(array_map($json, $this->issues))),
@@ -412,6 +415,53 @@ class IssueSyncTest extends TestCase
         $this->issues = [['number' => 1, 'title' => 'Lỗi thật', 'body' => '', 'state' => 'open'], ['number' => 2, 'title' => 'PR', 'body' => '', 'state' => 'open', 'pr' => true]];
         $this->connect('github', ['import_issues' => true]);
         $this->assertSame(['Lỗi thật'], WorkItem::query()->pluck('title')->all());
+    }
+
+    /** Gặp khi chạy thật với GitHub 25-12-2026 */
+    public function test_deleted_issues_pull_requests_and_links_of_other_repos_are_explained(): void
+    {
+        $issue = fn (int $n, array $more = []): array => ['number' => $n, 'title' => "Issue {$n}", 'body' => '', 'state' => 'open', ...$more];
+        $this->issues = [$issue(1), $issue(2, ['pr' => true, 'answers' => 403]), $issue(3, ['pr' => true]), $issue(4, ['answers' => 410])];
+        $tracker = $this->connect('github', ['push_bugs' => false]);
+        $task = $this->ticket(['type' => 'task']);
+        $url = "/projects/CRM/ticket/{$task->number}/issues";
+        $this->actingAs($this->pm);
+        $try = fn (string $reference) => $this->post($url, ['provider' => 'github', 'reference' => $reference]);
+
+        foreach (['https://github.com/acme/khac/issues/1', 'https://gitlab.com/acme/shop/-/issues/1', 'acme/khac/issues/1'] as $other) {
+            $try($other)->assertSessionHasErrors(['reference' => __('integrations.error.other_target', ['target' => 'acme/shop'])]);
+        }
+
+        foreach (['#2', '#3'] as $pull) {
+            $try($pull)->assertSessionHasErrors(['reference' => __('integrations.error.pull_request', ['key' => $pull])]);
+        }
+
+        $try('#4')->assertSessionHasErrors(['reference' => __('integrations.error.issue_missing', ['key' => '#4', 'target' => 'acme/shop'])]);
+        $this->assertSame(0, IssueLink::count());
+
+        // issue đã nối rồi mới bị xoá: ticket ghi đúng lý do, không hứa tự thử lại
+        $try('https://github.com/Acme/shop/issues/1#issuecomment-5')->assertSessionHasNoErrors();
+        $this->issues[0]['answers'] = 410;
+        app(WorkItemService::class)->update($task->fresh(), $this->pm, ['status' => 'done']);
+        $this->sync($tracker);
+        $this->assertSame('not_found', IssueLink::sole()->error);
+    }
+
+    public function test_jira_and_gitlab_only_link_issues_of_the_connected_project(): void
+    {
+        $this->issues = ['SHOP-1' => ['id' => '1001', 'key' => 'SHOP-1', 'title' => 'Có sẵn', 'state' => 'new']];
+        $jira = $this->connect('jira', ['push_bugs' => false]);
+        $url = "/projects/CRM/ticket/{$this->ticket(['type' => 'task'])->number}/issues";
+        $this->actingAs($this->pm);
+
+        foreach (['KAN-1', 'https://khac.atlassian.net/browse/SHOP-1'] as $other) {
+            $this->post($url, ['provider' => 'jira', 'reference' => $other])->assertSessionHasErrors(['reference' => __('integrations.error.other_target', ['target' => 'SHOP'])]);
+        }
+
+        $jira->delete();
+        $this->issues = [];
+        $this->connect('gitlab', ['push_bugs' => false]);
+        $this->post($url, ['provider' => 'gitlab', 'reference' => 'https://gitlab.com/acme/khac/-/issues/1'])->assertSessionHasErrors(['reference' => __('integrations.error.other_target', ['target' => 'acme/shop'])]);
     }
 
     public function test_the_background_task_skips_paused_connections_and_stops_when_the_owner_loses_access(): void

@@ -2983,6 +2983,8 @@
     "integrations.error.reference_gitlab": "Nhập số issue, ví dụ `#12`, hoặc dán địa chỉ của issue.",
     "integrations.error.reference_github": "Nhập số issue, ví dụ `#12`, hoặc dán địa chỉ của issue.",
     "integrations.error.issue_missing": "Không thấy issue `:key` trong `:target`.",
+    "integrations.error.other_target": "Issue này thuộc nơi khác, không phải `:target` đang nối. Chỉ nối được issue của `:target`.",
+    "integrations.error.pull_request": "`:key` là pull request, không phải issue. Nhập số của một issue.",
     "integrations.error.issue_used": "Issue `:key` đã nối với ticket :ticket.",
     "integrations.error.ticket_linked": "Ticket này đã nối với một issue khác trên :name. Gỡ liên kết cũ trước.",
     "tour.page.projects.integrations.title": "Kết nối",

@@ -24,4 +24,4 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Cài trên Windows](cai-dat-windows.md) — install.bat, không exe; thiếu PHP / MySQL thì tự cài, không ổn thì cảnh báo; cách thử lại, phần chưa thử
 - [Không giới hạn tần suất](khong-gioi-han-tan-suat.md) — tuyệt đối không để 429; không thêm throttle, chỉ chống dò mật khẩu và báo ở form
 - [Nâng cấp và khôi phục trên web](nang-cap-va-khoi-phuc.md) — làm 24-12-2026; dừng cả hệ thống khi còn migration, nhật ký trở về theo bản sao lưu: chờ góp ý; chưa thử trên cPanel thật
-- [Kết nối Jira, GitLab](ket-noi-jira-gitlab.md) — làm 24-12-2026, tuỳ chọn; issue hai chiều và GitLab CI đã chạy thật với Jira Cloud, gitlab.com; lựa chọn chờ góp ý, ý học từ Jira
+- [Kết nối Jira, GitLab](ket-noi-jira-gitlab.md) — làm 24-12-2026, tuỳ chọn; issue hai chiều và GitLab CI đã chạy thật với Jira Cloud, gitlab.com, GitHub; lựa chọn chờ góp ý, ý học từ Jira

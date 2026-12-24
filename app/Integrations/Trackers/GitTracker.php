@@ -24,8 +24,20 @@ abstract class GitTracker implements Tracker
 
     public function reference(string $input): ?string
     {
-        return preg_match('~^(?:#|.*/(?:issues|work_items)/)?(\d{1,10})(?:[/?#].*)?$~', trim($input), $m) ? $m[1] : null;
+        if (! preg_match('~^(?:#|(?<project>.+?)/(?:-/)?(?:issues|work_items)/)?(?<id>\d{1,10})(?:[/?#].*)?$~', trim($input), $m)) {
+            return null;
+        }
+
+        // link của repo khác: lấy mỗi con số thì nối nhầm sang issue cùng số ở đây
+        if ($m['project'] !== '' && ! $this->owns($m['project'])) {
+            throw new ServiceError('other_target');
+        }
+
+        return $m['id'];
     }
+
+    /** Địa chỉ (phần đứng trước /issues/…) có phải của project đang nối không */
+    abstract protected function owns(string $address): bool;
 
     public function changed(CarbonInterface $since): array
     {
@@ -74,6 +86,14 @@ abstract class GitTracker implements Tracker
     protected static function harmless(string $markdown): string
     {
         return (string) preg_replace(['/(?<![\w`\/.@])@(?=\w)/u', '~^([ \t]*)/(?=[a-z])~mu'], ["@\u{200B}", "$1\u{200B}/"], $markdown);
+    }
+
+    /** Tên miền khác, hoặc cùng tên miền mà khác project, đều là nơi khác; không ghi tên miền thì chỉ so tên project */
+    protected static function same(string $address, ?string $name, string $host, string $target): bool
+    {
+        $given = preg_match('~^https?://~i', $address) ? strtolower((string) parse_url($address, PHP_URL_HOST)) : null;
+
+        return in_array($given, [null, $host, "www.{$host}"], true) && strcasecmp((string) $name, $target) === 0;
     }
 
     protected static function noIssues(string $service): ServiceError

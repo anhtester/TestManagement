@@ -18,7 +18,7 @@ interface Tracker
      */
     public function connect(): array;
 
-    /** Mã hoặc địa chỉ issue người dùng dán vào → mã dùng cho find(); null nếu không đúng dạng */
+    /** Mã hoặc địa chỉ issue người dùng dán vào → mã dùng cho find(); null nếu không đúng dạng; issue của project khác thì ném lỗi other_target */
     public function reference(string $input): ?string;
 
     public function find(string $id): RemoteIssue;

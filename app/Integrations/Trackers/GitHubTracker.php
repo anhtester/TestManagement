@@ -5,6 +5,8 @@ namespace App\Integrations\Trackers;
 use App\AiChat\GitHub;
 use App\Enums\Priority;
 use App\Enums\WorkItemType;
+use App\Integrations\ServiceError;
+use App\Support\GitHubRepo;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -29,17 +31,48 @@ class GitHubTracker extends GitTracker
 
     public function find(string $id): RemoteIssue
     {
-        return $this->issue($this->api->issue($this->target, (int) $id));
+        try {
+            $data = $this->gone('not_found', fn (): array => $this->api->issue($this->target, (int) $id));
+        } catch (ServiceError $e) {
+            if ($e->reason === 'forbidden') {
+                $this->page(1, now(), null, true); // vẫn đọc được issue khác thì số này là pull request, token không có quyền đó
+                throw new ServiceError('pull_request', $e->status, 'GitHub');
+            }
+
+            throw $e;
+        }
+
+        return isset($data['pull_request']) ? throw new ServiceError('pull_request', 0, 'GitHub') : $this->issue($data);
     }
 
     public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null): RemoteIssue
     {
-        return $this->issue($this->api->createIssue($this->target, mb_substr($title, 0, 255), self::harmless($markdown), $type === WorkItemType::Bug ? ['bug'] : []));
+        return $this->issue($this->gone('issues_off', fn (): array => $this->api->createIssue($this->target, mb_substr($title, 0, 255), self::harmless($markdown), $type === WorkItemType::Bug ? ['bug'] : [])));
     }
 
     public function move(string $id, string $group): RemoteIssue
     {
-        return $this->issue($this->api->setState($this->target, (int) $id, $group === 'done' ? 'closed' : 'open'));
+        return $this->issue($this->gone('not_found', fn (): array => $this->api->setState($this->target, (int) $id, $group === 'done' ? 'closed' : 'open')));
+    }
+
+    /**
+     * GitHub trả 410 cho cả hai việc: issue đã bị xoá (khi đọc, sửa) và repo tắt mục Issues (khi tạo).
+     *
+     * @param  callable(): array<string, mixed>  $call
+     * @return array<string, mixed>
+     */
+    private function gone(string $reason, callable $call): array
+    {
+        try {
+            return $call();
+        } catch (ServiceError $e) {
+            throw $e->status === 410 ? new ServiceError($reason, 410, 'GitHub') : $e;
+        }
+    }
+
+    protected function owns(string $address): bool
+    {
+        return self::same($address, GitHubRepo::name($address), 'github.com', $this->target);
     }
 
     protected function page(int $page, ?CarbonInterface $since, ?string $labels, bool $open): array

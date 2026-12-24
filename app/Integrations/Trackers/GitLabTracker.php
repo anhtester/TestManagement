@@ -10,7 +10,7 @@ use Carbon\CarbonInterface;
 
 class GitLabTracker extends GitTracker
 {
-    public function __construct(private GitLab $api, private string $target) {}
+    public function __construct(private GitLab $api, private string $target, private ?string $base = null) {}
 
     public function connect(): array
     {
@@ -39,6 +39,11 @@ class GitLabTracker extends GitTracker
     public function move(string $id, string $group): RemoteIssue
     {
         return $this->issue($this->api->updateIssue($this->target, (int) $id, ['state_event' => $group === 'done' ? 'close' : 'reopen']));
+    }
+
+    protected function owns(string $address): bool
+    {
+        return self::same($address, GitLab::path($address, $this->base), strtolower((string) parse_url($this->base ?? GitLab::HOST, PHP_URL_HOST)), $this->target);
     }
 
     protected function page(int $page, ?CarbonInterface $since, ?string $labels, bool $open): array

@@ -2983,6 +2983,8 @@
     "integrations.error.reference_gitlab": "Enter an issue number, for example `#12`, or paste the issue address.",
     "integrations.error.reference_github": "Enter an issue number, for example `#12`, or paste the issue address.",
     "integrations.error.issue_missing": "Issue `:key` was not found in `:target`.",
+    "integrations.error.other_target": "This issue belongs somewhere else, not to the connected `:target`. Only issues of `:target` can be linked.",
+    "integrations.error.pull_request": "`:key` is a pull request, not an issue. Enter the number of an issue.",
     "integrations.error.issue_used": "Issue `:key` is already linked to ticket :ticket.",
     "integrations.error.ticket_linked": "This ticket is already linked to another issue on :name. Unlink it first.",
     "tour.page.projects.integrations.title": "Integrations",

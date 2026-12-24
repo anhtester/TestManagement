@@ -186,12 +186,13 @@ class IssueSync
     public function link(IssueTracker $tracker, WorkItem $item, string $reference, User $user): IssueLink
     {
         return $this->manual($tracker, function (Tracker $client) use ($tracker, $item, $reference, $user): IssueLink {
-            $id = $client->reference($reference) ?? throw ValidationException::withMessages(['reference' => __("integrations.error.reference_{$tracker->provider}")]);
-
             try {
+                $id = $client->reference($reference) ?? throw ValidationException::withMessages(['reference' => __("integrations.error.reference_{$tracker->provider}")]);
                 $issue = $client->find($id);
             } catch (ServiceError $e) {
-                throw $e->reason === 'not_found' ? ValidationException::withMessages(['reference' => __('integrations.error.issue_missing', ['key' => $reference, 'target' => $tracker->target])]) : $e;
+                $text = ['not_found' => 'issue_missing', 'other_target' => 'other_target', 'pull_request' => 'pull_request'][$e->reason] ?? throw $e;
+
+                throw ValidationException::withMessages(['reference' => __("integrations.error.{$text}", ['key' => $reference, 'target' => $tracker->target])]);
             }
 
             $used = $tracker->links()->where('external_id', $issue->id)->with('workItem')->first();
@@ -509,7 +510,7 @@ class IssueSync
     {
         return match ($tracker->provider) {
             'jira' => new JiraTracker((string) $tracker->base_url, $tracker->target, $tracker->account, $token, $tracker->bug_type),
-            'gitlab' => new GitLabTracker(new GitLab($token, $tracker->base_url), $tracker->target),
+            'gitlab' => new GitLabTracker(new GitLab($token, $tracker->base_url), $tracker->target, $tracker->base_url),
             default => new GitHubTracker(new GitHub($token), $tracker->target),
         };
     }
