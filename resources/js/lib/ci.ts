@@ -18,7 +18,11 @@ export function useCiText(provider: CiProvider) {
     };
 }
 
+/** Trang tạo fine-grained token của GitHub, điền sẵn tên và quyền; người dùng chỉ còn chọn repo */
+export const githubTokenLink = (permissions: string) =>
+    `https://github.com/settings/personal-access-tokens/new?name=TestManagement&${permissions}`;
+
 export const CI_TOKEN_LINK: Record<CiProvider, string> = {
-    github: 'https://github.com/settings/personal-access-tokens/new',
+    github: githubTokenLink('actions=read'),
     gitlab: 'https://gitlab.com/-/user_settings/personal_access_tokens',
 };

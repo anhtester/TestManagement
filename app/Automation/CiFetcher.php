@@ -114,7 +114,7 @@ class CiFetcher
 
     public function toggle(AutomationSource $source, User $user, bool $on): void
     {
-        $source->update(['is_active' => $on]);
+        AutomationSource::withoutTimestamps(fn () => $source->update(['is_active' => $on]));
         $this->log($source->project, $user, $on ? 'github_resumed' : 'github_paused', $source);
     }
 

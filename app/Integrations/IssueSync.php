@@ -120,7 +120,7 @@ class IssueSync
 
     public function toggle(IssueTracker $tracker, User $user, bool $on): void
     {
-        $tracker->update(['is_active' => $on, 'error' => null]);
+        self::mark($tracker, ['is_active' => $on, 'error' => null]);
         $this->log($tracker, $user, $on ? 'tracker_resumed' : 'tracker_paused');
     }
 
@@ -162,7 +162,7 @@ class IssueSync
             // bên kia đổi quá nhiều, chưa đọc hết: lần sau đọc tiếp từ issue cuối vừa đọc
             $last = count($changed) >= Tracker::LIMIT ? $changed[array_key_last($changed)]->updatedAt : null;
             $next = $last !== null && $last->isAfter($tracker->since) ? $last : $started->subMinutes(self::OVERLAP);
-            $tracker->forceFill(['since' => $next, 'checked_at' => now(), 'error' => null])->save();
+            self::mark($tracker, ['since' => $next, 'checked_at' => now(), 'error' => null]);
 
             return $done;
         } catch (ServiceError $e) {
@@ -581,6 +581,16 @@ class IssueSync
         return in_array($e->reason, ['token_invalid', 'forbidden', 'not_found', 'rate_limited', 'connection', 'not_api', 'rejected', 'no_transition', 'issue_type', 'issues_off'], true) ? $e->reason : 'failed';
     }
 
+    /**
+     * Không đổi updated_at: màn hình hiện giờ đó là lúc người đứng tên kết nối sửa cấu hình.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function mark(IssueTracker $tracker, array $data): void
+    {
+        IssueTracker::withoutTimestamps(fn () => $tracker->forceFill($data)->save());
+    }
+
     /** Ghi nhật ký lần đầu gặp lỗi, không ghi lại mỗi 5 phút */
     private function failed(IssueTracker $tracker, string $reason, ?string $detail = null): string
     {
@@ -588,7 +598,7 @@ class IssueSync
             FailureLog::record('integration', 'tracker_sync_failed', ['provider' => $tracker->name(), 'target' => $tracker->target, 'reason' => trim(self::text($reason, $tracker->provider)." {$detail}")], $tracker->project);
         }
 
-        $tracker->forceFill(['checked_at' => now(), 'error' => $reason])->save();
+        self::mark($tracker, ['checked_at' => now(), 'error' => $reason]);
 
         return $reason;
     }

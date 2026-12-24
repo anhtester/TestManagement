@@ -45,6 +45,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
+import { githubTokenLink } from '@/lib/ci';
 import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -376,7 +377,9 @@ function Connect({
                             <>
                                 {' '}
                                 <ExternalTextLink
-                                    href="https://github.com/settings/personal-access-tokens/new"
+                                    href={githubTokenLink(
+                                        'issues=write&contents=read',
+                                    )}
                                     test="link-github-token"
                                 >
                                     {t('link.github_token')}

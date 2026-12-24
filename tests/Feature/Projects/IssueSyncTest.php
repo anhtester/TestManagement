@@ -436,6 +436,12 @@ class IssueSyncTest extends TestCase
             $try($pull)->assertSessionHasErrors(['reference' => __('integrations.error.pull_request', ['key' => $pull])]);
         }
 
+        // giờ "Sửa lần cuối" là lúc người dùng sửa cấu hình, không phải lúc tự đồng bộ
+        $edited = $tracker->fresh()?->updated_at;
+        $this->sync($tracker);
+        $this->assertTrue($edited?->equalTo($tracker->fresh()?->updated_at));
+        $this->assertTrue($tracker->fresh()?->checked_at?->isAfter($edited));
+
         $try('#4')->assertSessionHasErrors(['reference' => __('integrations.error.issue_missing', ['key' => '#4', 'target' => 'acme/shop'])]);
         $this->assertSame(0, IssueLink::count());
 

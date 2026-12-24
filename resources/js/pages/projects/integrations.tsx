@@ -41,7 +41,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
-import { CI_TOKEN_LINK } from '@/lib/ci';
+import { CI_TOKEN_LINK, githubTokenLink } from '@/lib/ci';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
@@ -76,7 +76,8 @@ type Others = {
 
 const TOKEN_LINK: Record<TrackerName, string> = {
     jira: 'https://id.atlassian.com/manage-profile/security/api-tokens',
-    ...CI_TOKEN_LINK,
+    gitlab: CI_TOKEN_LINK.gitlab,
+    github: githubTokenLink('issues=write'),
 };
 
 const PLACEHOLDER: Record<TrackerName, { target: string; token: string }> = {

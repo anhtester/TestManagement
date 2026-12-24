@@ -7,7 +7,7 @@ metadata:
 
 Ngày 24-12-2026 người dùng yêu cầu "Ưu tiên chức năng dễ dùng, tiện lợi kết nối nhiều bên, ví dụ có thể bổ sung chỗ GitLab, Jira". Thay quyết định cũ "Jira bỏ khỏi lộ trình": Jira là **kết nối tuỳ chọn**, hệ thống vẫn chạy đủ khi không nối. Cách làm: `docs/PLAN.md` mục 6.7.
 
-**Đã chạy thật:** issue hai chiều với Jira Cloud, gitlab.com và GitHub (25-12-2026); GitLab CI trên gitlab.com, kể cả chạy lại job (25-12-2026), đạt. **Chưa chạy thật:** đăng nhập GitLab, GitLab tự dựng, Jira Server.
+**Đã chạy thật:** issue hai chiều với Jira Cloud, gitlab.com và GitHub (25-12-2026); GitLab CI trên gitlab.com và GitHub Actions, kể cả chạy lại job (25-12-2026), đạt. Repo thử GitHub có sẵn workflow `e2e.yml` cho kết quả giả (1 Pass, 1 Fail, 1 test dự án khác). **Chưa chạy thật:** đăng nhập GitLab, GitLab tự dựng, Jira Server.
 
 **Giới hạn khi thử trên tài khoản thật của người dùng:** Jira chỉ project `TMT` ("không đụng project khác", "không đụng issue có sẵn"); GitLab chỉ project `tm-test`; GitHub chỉ repo riêng tư `anhtester/tm-test`. Người dùng tự đăng nhập, tự dán token. App thử dùng SQLite tạm, không dùng database `testmanagement`.
 
