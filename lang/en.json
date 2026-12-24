@@ -3924,7 +3924,7 @@
     "dashboard.about.automation": "Automated test cases out of the total.",
     "dashboard.layout.customize": "Customize",
     "dashboard.layout.title": "Customize the dashboard",
-    "dashboard.layout.intro": "Drag to rearrange, use Hide and Add to choose widgets. The layout is saved to your account. On narrow screens the two columns merge into one.",
+    "dashboard.layout.intro": "Drag to rearrange, or use Move to pick an area. Use Hide and Add to choose widgets. The layout is saved to your account. On narrow screens the two columns merge into one.",
     "dashboard.layout.zone.top": "Full width",
     "dashboard.layout.zone.left": "Left column",
     "dashboard.layout.zone.right": "Right column",
@@ -3945,9 +3945,11 @@
     "tour.dashboard.customize_title": "Make it yours",
     "tour.dashboard.customize_text": "Rearrange, hide or add the widgets and number cards on this page. The layout is saved to your account, on every computer.",
     "tour.dashboard.zones_title": "The three areas",
-    "tour.dashboard.zones_text": "Full width sits on top, with two columns below. Drag a tile to another area to move it.",
+    "tour.dashboard.zones_text": "Full width sits on top, with two columns below. Drag a tile to another area, or click Move and pick one.",
     "tour.dashboard.hidden_title": "Hidden widgets",
-    "tour.dashboard.hidden_text": "Click Add or drag to another area to show one. Drag here to hide.",
+    "tour.dashboard.hidden_text": "Click Add and pick an area, or drag it there, to show one. Drag here to hide.",
     "tour.dashboard.cards_title": "Number cards",
-    "tour.dashboard.cards_text": "Drag to reorder, click the eye to hide or show each card."
+    "tour.dashboard.cards_text": "Drag to reorder, click the eye to hide or show each card.",
+    "dashboard.layout.move": "Move",
+    "dashboard.layout.move_one": "Move :name to another area"
 }

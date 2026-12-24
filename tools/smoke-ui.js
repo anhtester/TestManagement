@@ -161,6 +161,8 @@ async (page) => {
     await test('customize').click();
     await test('hide-my-work').click();
     await test('add-results').click();
+    await test('to-left').click();
+    await test('zone-left').locator('[data-test=widget-results]').waitFor();
     await test('layout-save').click();
     await test('results').waitFor();
     await page.waitForLoadState('networkidle');

@@ -3924,7 +3924,7 @@
     "dashboard.about.automation": "Số test case đã automate trên tổng số.",
     "dashboard.layout.customize": "Tuỳ chỉnh trang",
     "dashboard.layout.title": "Tuỳ chỉnh trang Tổng quan",
-    "dashboard.layout.intro": "Kéo để đổi chỗ, bấm Ẩn hoặc Thêm để bớt, thêm widget. Bố cục lưu theo tài khoản của bạn. Màn hình hẹp thì hai cột gộp làm một.",
+    "dashboard.layout.intro": "Kéo để đổi chỗ, hoặc bấm Chuyển để chọn vùng. Bấm Ẩn, Thêm để bớt, thêm widget. Bố cục lưu theo tài khoản của bạn. Màn hình hẹp thì hai cột gộp làm một.",
     "dashboard.layout.zone.top": "Cả chiều ngang",
     "dashboard.layout.zone.left": "Cột trái",
     "dashboard.layout.zone.right": "Cột phải",
@@ -3945,9 +3945,11 @@
     "tour.dashboard.customize_title": "Sắp xếp theo ý bạn",
     "tour.dashboard.customize_text": "Đổi chỗ, ẩn bớt hay thêm widget và thẻ số liệu của trang này. Bố cục lưu theo tài khoản, sang máy khác vẫn giữ.",
     "tour.dashboard.zones_title": "Ba vùng của trang",
-    "tour.dashboard.zones_text": "Cả chiều ngang nằm trên cùng, bên dưới là hai cột. Kéo ô sang vùng khác để đổi chỗ.",
+    "tour.dashboard.zones_text": "Cả chiều ngang nằm trên cùng, bên dưới là hai cột. Kéo ô sang vùng khác, hoặc bấm Chuyển rồi chọn vùng.",
     "tour.dashboard.hidden_title": "Widget đang ẩn",
-    "tour.dashboard.hidden_text": "Bấm Thêm hoặc kéo sang vùng khác để hiện. Kéo vào đây để ẩn.",
+    "tour.dashboard.hidden_text": "Bấm Thêm rồi chọn vùng, hoặc kéo sang vùng khác để hiện. Kéo vào đây để ẩn.",
     "tour.dashboard.cards_title": "Thẻ số liệu",
-    "tour.dashboard.cards_text": "Kéo để đổi thứ tự, bấm con mắt để ẩn hoặc hiện từng thẻ."
+    "tour.dashboard.cards_text": "Kéo để đổi thứ tự, bấm con mắt để ẩn hoặc hiện từng thẻ.",
+    "dashboard.layout.move": "Chuyển",
+    "dashboard.layout.move_one": "Chuyển :name sang vùng khác"
 }

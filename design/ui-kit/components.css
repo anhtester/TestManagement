@@ -1510,7 +1510,8 @@ a.run-chart__report:hover { background: var(--accent-bg); }
 .dash-tile.is-overlay { max-width: 480px; cursor: grabbing; border-color: var(--accent); box-shadow: var(--shadow-lg); }
 .dash-tile[data-hidden] :is(.dash-tile__text, .dash-tile__icon) { color: var(--muted); }
 .dash-tile > .drag-handle, .dash-tile > .btn { flex: none; }
-.dash-tile > .btn { margin-left: auto; }   /* màn hẹp: nút xuống dòng dưới, sát mép phải */
+.dash-tile__tools { display: inline-flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.dash-tile > :is(.btn, .dash-tile__tools) { margin-left: auto; }   /* màn hẹp: nút xuống dòng dưới, sát mép phải */
 .dash-tile__icon { flex: none; width: var(--icon-md); height: var(--icon-md); color: var(--accent); }
 .dash-tile__text { display: grid; flex: 1 1 calc(9 * var(--fs-base)); min-width: 0; overflow-wrap: anywhere; }
 .dash-tile__note { color: var(--block); }

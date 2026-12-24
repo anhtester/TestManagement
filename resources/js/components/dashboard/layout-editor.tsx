@@ -3,6 +3,7 @@ import {
     closestCorners,
     DndContext,
     DragOverlay,
+    MeasuringStrategy,
     pointerWithin,
     useDroppable,
 } from '@dnd-kit/core';
@@ -21,25 +22,42 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Eye, EyeOff, GripVertical, Plus, RotateCcw } from 'lucide-react';
+import {
+    ArrowLeftRight,
+    Eye,
+    EyeOff,
+    GripVertical,
+    PanelLeft,
+    PanelRight,
+    Plus,
+    RectangleHorizontal,
+    RotateCcw,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useTicketDrag } from '@/hooks/use-ticket-drag';
 import {
     DEFAULT_LAYOUT,
-    homeOf,
     LISTS,
     listOf,
     moveWidget,
     sameLayout,
+    ZONES,
 } from '@/lib/dashboard-layout';
 import type {
     DashboardLayout,
     List,
     StatId,
     WidgetId,
+    Zone,
 } from '@/lib/dashboard-layout';
 import { useT } from '@/lib/i18n';
 
@@ -51,8 +69,17 @@ export type WidgetInfo = {
 };
 export type StatInfo = { icon: LucideIcon; tone: string; label: string };
 
-/** Chỉ tự cuộn khi kéo sát mép, và cuộn chậm: mức mặc định làm trang trôi mất chỗ định thả */
-const SCROLL = { threshold: { x: 0, y: 0.12 }, acceleration: 4 };
+/** Kéo gần mép thì trang tự cuộn: đủ nhanh để tới vùng khác, nhưng không trôi mất chỗ định thả như mức mặc định */
+const SCROLL = { threshold: { x: 0, y: 0.2 }, acceleration: 4 };
+
+/** Đo lại mọi vùng sau mỗi lần bố cục đổi: đo một lần lúc bắt đầu kéo thì vùng đã dời chỗ mà vẫn tính theo chỗ cũ */
+const MEASURE = { droppable: { strategy: MeasuringStrategy.Always } };
+
+const ZONE_ICON: Record<Zone, LucideIcon> = {
+    top: RectangleHorizontal,
+    left: PanelLeft,
+    right: PanelRight,
+};
 
 /** Ô đang kéo rộng tối đa 480px (.is-overlay): cầm ô cả chiều ngang ở mép phải thì dời ô về dưới con trỏ */
 const underPointer: Modifier = ({
@@ -77,14 +104,21 @@ const underPointer: Modifier = ({
 
 const zoneId = (list: List) => `zone:${list}`;
 
-/** Ô trong một vùng: con trỏ ở đâu thì lấy vùng đó, rồi tới ô gần nhất trong vùng; bàn phím thì lấy góc gần nhất */
+/**
+ * Kéo bằng chuột, chạm: con trỏ ở vùng nào thì lấy vùng đó, rồi tới ô gần nhất trong vùng; ngoài mọi vùng thì đứng yên ở
+ * chỗ đang có. Bàn phím không có con trỏ: lấy góc gần nhất.
+ */
 const collide: CollisionDetection = (args) => {
+    if (!args.pointerCoordinates) {
+        return closestCorners(args);
+    }
+
     const zone = pointerWithin(args).find((hit) =>
         String(hit.id).startsWith('zone:'),
     );
 
     if (!zone) {
-        return closestCorners(args);
+        return [];
     }
 
     const inside = args.droppableContainers.filter(
@@ -184,25 +218,60 @@ function Tile({
                 {...handle}
             />
             <TileBody id={id} info={hidden ? { ...info, note: '' } : info}>
-                <Button
-                    variant={hidden ? 'soft' : 'neutral'}
-                    size="sm"
-                    aria-label={t(
-                        hidden
-                            ? 'dashboard.layout.add_one'
-                            : 'dashboard.layout.hide_one',
-                        { name: info.title },
+                <span className="dash-tile__tools">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant={hidden ? 'soft' : 'neutral'}
+                                size="sm"
+                                aria-label={t(
+                                    hidden
+                                        ? 'dashboard.layout.add_one'
+                                        : 'dashboard.layout.move_one',
+                                    { name: info.title },
+                                )}
+                                data-test={`${hidden ? 'add' : 'move'}-${id}`}
+                            >
+                                {hidden ? <Plus /> : <ArrowLeftRight />}
+                                {t(
+                                    hidden
+                                        ? 'dashboard.layout.add'
+                                        : 'dashboard.layout.move',
+                                )}
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            {ZONES.filter((z) => z !== list).map((z) => {
+                                const Icon = ZONE_ICON[z];
+
+                                return (
+                                    <DropdownMenuItem
+                                        key={z}
+                                        onSelect={() => onMove(z)}
+                                        data-test={`to-${z}`}
+                                    >
+                                        <Icon aria-hidden="true" />
+                                        {t(`dashboard.layout.zone.${z}`)}
+                                    </DropdownMenuItem>
+                                );
+                            })}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    {!hidden && (
+                        <Button
+                            variant="neutral"
+                            size="sm"
+                            aria-label={t('dashboard.layout.hide_one', {
+                                name: info.title,
+                            })}
+                            onClick={() => onMove('hidden')}
+                            data-test={`hide-${id}`}
+                        >
+                            <EyeOff />
+                            {t('dashboard.layout.hide')}
+                        </Button>
                     )}
-                    onClick={() => onMove(hidden ? homeOf(id) : 'hidden')}
-                    data-test={`${hidden ? 'add' : 'hide'}-${id}`}
-                >
-                    {hidden ? <Plus /> : <EyeOff />}
-                    {t(
-                        hidden
-                            ? 'dashboard.layout.add'
-                            : 'dashboard.layout.hide',
-                    )}
-                </Button>
+                </span>
             </TileBody>
         </li>
     );
@@ -407,6 +476,7 @@ export default function LayoutEditor({
                 accessibility={a11y}
                 collisionDetection={collide}
                 autoScroll={SCROLL}
+                measuring={MEASURE}
                 onDragStart={({ active: a }) => {
                     setActive(a.id as WidgetId);
                     setBefore(draft);

@@ -46,15 +46,6 @@ export const DEFAULT_LAYOUT: DashboardLayout = {
     stats_hidden: [],
 };
 
-/** Vùng mặc định của một widget: chỗ nó về khi được thêm lại */
-export function homeOf(id: WidgetId): Zone {
-    return (
-        ZONES.find((z) => DEFAULT_LAYOUT[z].includes(id)) ??
-        // widget bật thêm: vào cột phải, cạnh các biểu đồ
-        'right'
-    );
-}
-
 /** Bản lưu có thể cũ hơn bản đang chạy: bỏ mã không còn, mã lặp; widget mới thì vào chỗ mặc định của nó */
 export function readLayout(saved: unknown): DashboardLayout {
     if (typeof saved !== 'object' || saved === null) {
