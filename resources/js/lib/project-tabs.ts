@@ -38,6 +38,18 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { ProjectAbilities } from '@/types/project';
 
+/** Các quyền quyết định người dùng mở được trang nào của dự án */
+export type PageAbilities = Pick<
+    ProjectAbilities,
+    | 'viewRequirements'
+    | 'viewTestCases'
+    | 'viewChats'
+    | 'viewAudit'
+    | 'update'
+    | 'tokens'
+    | 'manageRunners'
+>;
+
 /** label là khoá dịch. also: trang một mục nằm ngoài href (danh sách /tickets, một ticket /ticket/CRM-29) */
 export type ProjectPage = {
     href: string;
@@ -57,10 +69,7 @@ export function isPageActive(
 }
 
 /** Các tab của một dự án mà người dùng mở được */
-export function projectTabs(
-    code: string,
-    can: ProjectAbilities,
-): ProjectPage[] {
+export function projectTabs(code: string, can: PageAbilities): ProjectPage[] {
     const base = `/projects/${code}`;
     // trang một mục dùng số ít (/ticket/CRM-29, /run/CRM-R4, /job/CRM-J5)
     const single: Record<string, string> = {
@@ -210,7 +219,7 @@ export function reportPages(code: string): ProjectPage[] {
 }
 
 /** Ba mục của tab Agent */
-export function agentPages(code: string, can: ProjectAbilities): ProjectPage[] {
+export function agentPages(code: string, can: PageAbilities): ProjectPage[] {
     const base = `/projects/${code}/jobs`;
 
     return [

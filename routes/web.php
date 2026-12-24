@@ -94,6 +94,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Ctrl+K
     Route::get('search', SearchController::class)->name('search');
+    Route::get('search/projects', [SearchController::class, 'projects'])->name('search.projects');
 
     // Hướng dẫn REST API, MCP, Runner: đọc từ docs/*.md
     Route::get('guides/{guide}', GuideController::class)->whereIn('guide', array_keys(Guide::FILES))->name('guides.show');

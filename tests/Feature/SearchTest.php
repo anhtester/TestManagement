@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\ChangeRequest;
+use App\Models\Checklist;
+use App\Models\Milestone;
 use App\Models\Project;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Services\MembershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -59,5 +63,41 @@ class SearchTest extends TestCase
         $this->seedProject('CRM');
         $this->getJson('/search?q=dang nhap')->assertUnauthorized();
         $this->actingAs(User::factory()->create())->getJson('/search?q=dang nhap')->assertOk()->assertExactJson(['data' => []]);
+    }
+
+    public function test_finds_plans_checklists_and_change_requests()
+    {
+        $crm = $this->seedProject('CRM');
+        $milestone = Milestone::create(['project_id' => $crm->id, 'slug' => 'release-1', 'name' => 'Bản tháng 12']);
+        $base = ['project_id' => $crm->id];
+        TestSuite::create([...$base, 'name' => 'Bộ tháng 12', 'platform' => 'web']);
+        $checklist = Checklist::create([...$base, 'code' => 'CL-smoke', 'platform' => 'web', 'type' => 'smoke', 'title' => 'Rà tháng 12']);
+        $change = ChangeRequest::create([...$base, 'code' => 'CR-1', 'title' => 'Đổi luật tháng 12']);
+        $this->actingAs($this->member($crm, ['qa']));
+
+        $data = $this->getJson('/search?q=thang 12')->assertOk()->json('data');
+        $this->assertSame([
+            'change_request' => "/projects/CRM/requirements/change-requests/{$change->id}",
+            'milestone' => "/projects/CRM/plans/{$milestone->slug}",
+            'checklist' => "/projects/CRM/plans/checklists/{$checklist->id}",
+            'test_suite' => '/projects/CRM/plans/suites',
+        ], array_map(fn (array $group) => $group['items'][0]['url'], $data));
+
+        foreach ($data as $group) {
+            $this->get($group['items'][0]['url'])->assertOk();
+        }
+
+        $this->actingAs(User::factory()->create())->getJson('/search?q=thang 12')->assertExactJson(['data' => []]);
+    }
+
+    public function test_lists_projects_and_the_pages_the_user_can_open()
+    {
+        $this->getJson('/search/projects')->assertUnauthorized();
+        $crm = $this->seedProject('CRM');
+        $this->seedProject('HID');
+
+        $this->actingAs($this->member($crm, ['qa']))->getJson('/search/projects')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.code', 'CRM')->assertJsonPath('data.0.can.viewTestCases', true)->assertJsonPath('data.0.can.update', false);
+        $this->actingAs(User::factory()->create())->getJson('/search/projects')->assertExactJson(['data' => []]);
     }
 }

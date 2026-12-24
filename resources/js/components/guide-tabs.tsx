@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { useT } from '@/lib/i18n';
 
-const TABS = [
+/** Dùng cả cho Tìm nhanh; tên là guide.<tên> */
+export const GUIDE_TABS = [
     ['api', Code],
     ['reference', SquarePlay],
     ['mcp', Bot],
@@ -16,7 +17,7 @@ const TABS = [
     ['chat', MessagesSquare],
 ] as const;
 
-export type GuideTab = (typeof TABS)[number][0];
+export type GuideTab = (typeof GUIDE_TABS)[number][0];
 
 /** Các tab của trang Hướng dẫn kết nối: tài liệu (pages/guide.tsx) và trang gọi thử API (pages/guide-reference.tsx) */
 export default function GuideTabs({ current }: { current: GuideTab }) {
@@ -24,7 +25,7 @@ export default function GuideTabs({ current }: { current: GuideTab }) {
 
     return (
         <nav className="seg justify-self-start" aria-label={t('nav.guide')}>
-            {TABS.map(([name, Icon]) => (
+            {GUIDE_TABS.map(([name, Icon]) => (
                 <Link
                     key={name}
                     href={`/guides/${name}`}

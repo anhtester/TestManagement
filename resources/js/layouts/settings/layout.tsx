@@ -1,26 +1,10 @@
 import { Link } from '@inertiajs/react';
-import { Bell, Palette, ShieldCheck, UserRound } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
+import { settingsPages } from '@/lib/settings-pages';
 import { cn, toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
-import { edit } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
-
-/** title là khoá dịch */
-const sidebarNavItems: NavItem[] = [
-    { title: 'settings.nav.profile', href: edit(), icon: UserRound },
-    { title: 'settings.nav.security', href: editSecurity(), icon: ShieldCheck },
-    {
-        title: 'settings.nav.notifications',
-        href: '/settings/notifications',
-        icon: Bell,
-    },
-    { title: 'settings.nav.appearance', href: editAppearance(), icon: Palette },
-];
 
 /**
  * Khung trang Cài đặt: menu con bên trái (dọc trên màn rộng, ngang trên điện thoại),
@@ -42,7 +26,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     className="flex flex-wrap gap-1 lg:w-60 lg:flex-none lg:flex-col"
                     aria-label={t('settings.title')}
                 >
-                    {sidebarNavItems.map((item) => {
+                    {settingsPages.map((item) => {
                         const active = isCurrentOrParentUrl(item.href);
 
                         return (

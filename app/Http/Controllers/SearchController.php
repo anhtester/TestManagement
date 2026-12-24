@@ -3,12 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\AutomationRun;
+use App\Models\ChangeRequest;
+use App\Models\Checklist;
+use App\Models\Milestone;
 use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\Search;
@@ -19,13 +23,16 @@ use Illuminate\Support\Collection;
 use stdClass;
 
 /**
- * Ctrl+K: tìm dự án, ticket, requirement, test case, AMB, RISK trong mọi dự án người dùng được xem.
+ * Ctrl+K: tìm dự án, ticket, requirement, test case, AMB, RISK, tài liệu, kế hoạch, lần chạy trong mọi dự án người dùng được xem.
  * Dự án đang mở đứng trước; gõ đúng mã thì mục đó đứng đầu.
  */
 class SearchController extends Controller
 {
     /** Số mục tối đa của mỗi loại */
     private const LIMIT = 6;
+
+    /** Số dự án tối đa có trang trong Tìm nhanh: quyền phải hỏi từng dự án */
+    private const PROJECTS = 50;
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -50,24 +57,31 @@ class SearchController extends Controller
             $visible[$permission] = $this->visible($user, $projects, $permission);
         }
 
-        // [câu truy vấn, quyền cần có, cột mã, cột tên, trang mở ra]
+        // [câu truy vấn, quyền cần có, cột mã, cột tên, trang mở ra, cột ghép vào cuối địa chỉ (mặc định là mã)]
         $kinds = [
             'requirement' => [Requirement::query()->toBase(), 'requirement.view', 'req_id', 'title', 'requirements?open='],
             'test_case' => [TestCase::query()->toBase(), 'test_case.view', 'tc_id', 'scenario', 'test-cases?open='],
             'ambiguity' => [ModuleNote::query()->where('kind', 'ambiguity')->toBase(), 'requirement.view', 'code', 'title', 'requirements/ambiguities?open='],
             'risk' => [ModuleNote::query()->where('kind', 'risk')->toBase(), 'requirement.view', 'code', 'title', 'requirements/risks?open='],
             'document' => [ProjectDocument::query()->toBase(), 'requirement.view', 'path', 'title', 'requirements/documents?open='],
+            'change_request' => [ChangeRequest::query()->toBase(), 'requirement.view', 'code', 'title', 'requirements/change-requests/', 'id'],
+            'milestone' => [Milestone::query()->toBase(), 'test_case.view', 'slug', 'name', 'plans/'],
+            'checklist' => [Checklist::query()->toBase(), 'test_case.view', 'code', 'title', 'plans/checklists/', 'id'],
+            // bộ test không có mã, chỉ có trang danh sách
+            'test_suite' => [TestSuite::query()->toBase(), 'test_case.view', 'name', 'description', 'plans/suites', null],
         ];
-        $groups = ['project' => $this->projects($projects, $words), 'work_item' => $this->tickets($projects, $visible['project.view'], $current, $words, $exact)];
+        $groups = ['project' => $this->findProjects($projects, $words), 'work_item' => $this->tickets($projects, $visible['project.view'], $current, $words, $exact)];
 
-        foreach ($kinds as $kind => [$query, $permission, $key, $title, $page]) {
+        foreach ($kinds as $kind => $spec) {
+            [$query, $permission, $key, $title, $page] = $spec;
+            $end = array_key_exists(5, $spec) ? $spec[5] : 'item_key';
             [$rows, $more] = $this->find($query, $visible[$permission], $current, $words, $exact, $key, $title);
             $groups[$kind] = [
                 'items' => array_map(fn (stdClass $row) => [
                     'key' => (string) $row->item_key,
                     'title' => mb_substr((string) $row->item_title, 0, 300),
                     'project' => $projects[$row->project_id]->code,
-                    'url' => "/projects/{$projects[$row->project_id]->code}/{$page}".rawurlencode((string) $row->item_key),
+                    'url' => "/projects/{$projects[$row->project_id]->code}/{$page}".($end === null ? '' : rawurlencode((string) $row->{$end})),
                 ], $rows),
                 'more' => $more,
             ];
@@ -77,6 +91,25 @@ class SearchController extends Controller
         $groups['automation_run'] = $this->runs(AutomationRun::query()->toBase(), 'A', 'automation', $projects, $visible['test_case.view'], $current, $words, $exact);
 
         return response()->json(['data' => array_filter($groups, fn (array $group) => $group['items'] !== [])]);
+    }
+
+    /**
+     * Dự án người dùng mở được và quyền quyết định trang nào mở được (PageAbilities ở lib/project-tabs.ts), để Tìm nhanh
+     * tìm ra trang của dự án khi đang đứng ngoài dự án. Hỏi một lần mỗi khi mở ô tìm.
+     */
+    public function projects(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json(['data' => $user->accessibleProjects()->orderBy('code')->limit(self::PROJECTS)->get()->map(fn (Project $p) => [
+            'code' => $p->code,
+            'name' => $p->name,
+            'can' => [
+                'viewRequirements' => $user->can('viewRequirements', $p), 'viewTestCases' => $user->can('viewTestCases', $p),
+                'viewChats' => $user->can('viewChats', $p), 'viewAudit' => $user->can('viewAudit', $p), 'update' => $user->can('update', $p),
+                'tokens' => $user->can('createToken', $p) || $user->can('trustToken', $p), 'manageRunners' => $user->can('manageRunners', $p),
+            ],
+        ])->all()]);
     }
 
     /**
@@ -154,7 +187,7 @@ class SearchController extends Controller
      * @param  list<string>  $words
      * @return array{items: list<array<string, string|null>>, more: bool}
      */
-    private function projects(Collection $projects, array $words): array
+    private function findProjects(Collection $projects, array $words): array
     {
         $found = $projects->filter(fn (Project $p) => Search::matches($words, $p->code, $p->name))->values();
 

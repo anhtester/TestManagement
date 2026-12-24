@@ -1,7 +1,12 @@
 import { router, usePage } from '@inertiajs/react';
 import { Command } from 'cmdk';
 import {
+    Bell,
     CircleHelp,
+    ClipboardCheck,
+    Flag,
+    GitPullRequestArrow,
+    Layers,
     CirclePlay,
     FileText,
     FolderKanban,
@@ -13,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { GUIDE_TABS } from '@/components/guide-tabs';
 import {
     Dialog,
     DialogContent,
@@ -21,16 +27,10 @@ import {
 } from '@/components/ui/dialog';
 import { useNavGroups } from '@/hooks/use-nav-groups';
 import { useT } from '@/lib/i18n';
-import {
-    agentPages,
-    automationPages,
-    planPages,
-    projectTabs,
-    reportPages,
-    requirementPages,
-    ticketPages,
-} from '@/lib/project-tabs';
-import { matches } from '@/lib/search';
+import { findPages, projectPages } from '@/lib/pages';
+import type { PageEntry } from '@/lib/pages';
+import type { PageAbilities } from '@/lib/project-tabs';
+import { settingsPages } from '@/lib/settings-pages';
 import { toUrl } from '@/lib/utils';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
@@ -53,6 +53,10 @@ const ICONS: Record<string, LucideIcon> = {
     ambiguity: CircleHelp,
     risk: ShieldAlert,
     document: FileText,
+    change_request: GitPullRequestArrow,
+    milestone: Flag,
+    test_suite: Layers,
+    checklist: ClipboardCheck,
 };
 
 /** Server chỉ tìm từ hai ký tự */
@@ -66,37 +70,14 @@ function plainTitle(title: string | null): string {
     return (title ?? '').replace(/<br\s*\/?>/gi, ' ').replace(/[*`~]/g, '');
 }
 
-/** Các trang mở được: các mục của dự án đang mở, rồi menu chính */
-function usePages(): { url: string; label: string; icon: LucideIcon }[] {
+type SearchProject = { code: string; name: string; can: PageAbilities };
+
+/** Số trang hiện tối đa khi đang gõ */
+const PAGE_LIMIT = 8;
+
+/** Trang chung của hệ thống: menu chính, các trang Cài đặt và Hướng dẫn kết nối */
+function useSystemPages(): { menu: PageEntry[]; all: PageEntry[] } {
     const t = useT();
-    const { project, can } = usePage<{
-        project?: ProjectSummary;
-        can?: ProjectAbilities;
-    }>().props;
-    const inProject =
-        project && can && 'viewRequirements' in can
-            ? [
-                  ...projectTabs(project.code, can),
-                  ...ticketPages(project.code).slice(1),
-                  ...(can.viewTestCases
-                      ? [
-                            ...planPages(project.code).slice(1),
-                            ...automationPages(project.code).slice(1),
-                            ...(can.viewRequirements
-                                ? reportPages(project.code).slice(1)
-                                : []),
-                            ...agentPages(project.code, can).slice(1),
-                        ]
-                      : []),
-                  ...(can.viewRequirements
-                      ? requirementPages(project.code).slice(1)
-                      : []),
-              ].map((page) => ({
-                  url: page.href,
-                  label: `${project.code} · ${t(page.label)}`,
-                  icon: page.icon,
-              }))
-            : [];
     const menu = useNavGroups().flatMap((group) =>
         group.items.map((item) => ({
             url: toUrl(item.href),
@@ -104,13 +85,47 @@ function usePages(): { url: string; label: string; icon: LucideIcon }[] {
             icon: (item.icon ?? FolderKanban) as LucideIcon,
         })),
     );
+    const inside = [
+        ...settingsPages.map((item) => ({
+            url: toUrl(item.href),
+            label: t(item.title),
+            parent: t('settings.title'),
+            icon: item.icon as LucideIcon,
+        })),
+        ...GUIDE_TABS.map(([name, icon]) => ({
+            url: `/guides/${name}`,
+            label: t(`guide.${name}`),
+            parent: t('nav.guide'),
+            icon,
+        })),
+        {
+            url: '/notifications',
+            label: t('notices.title'),
+            icon: Bell,
+        },
+    ];
 
-    return [...inProject, ...menu];
+    return {
+        menu,
+        // trang đã có trên menu thì thôi, trừ khi tên trang con khác tên mục (REST API, Hồ sơ)
+        all: [
+            ...menu,
+            ...inside.filter(
+                (page) =>
+                    !menu.some(
+                        (m) => m.url === page.url && m.label === page.label,
+                    ),
+            ),
+        ],
+    };
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
     const t = useT();
-    const { project } = usePage<{ project?: ProjectSummary }>().props;
+    const { project, can } = usePage<{
+        project?: ProjectSummary | null;
+        can?: ProjectAbilities | { create: boolean } | null;
+    }>().props;
     const [query, setQuery] = useState('');
     /** Kết quả gắn với câu tìm đã sinh ra nó; groups null: hỏi server không được */
     const [found, setFound] = useState<{ q: string; groups: Groups | null }>({
@@ -154,14 +169,78 @@ function Palette({ onClose }: { onClose: () => void }) {
         };
     }, [q, asks, code]);
 
-    const pages = usePages().filter((p) => q === '' || matches(q, p.label));
-    const waiting = asks && found.q !== q;
+    /** Dự án mở được, để tìm ra trang của dự án khi đang đứng ngoài; null: đang hỏi server */
+    const [projects, setProjects] = useState<SearchProject[] | null>(null);
+
+    useEffect(() => {
+        const abort = new AbortController();
+
+        fetch('/search/projects', {
+            headers: { Accept: 'application/json' },
+            signal: abort.signal,
+        })
+            .then((res) =>
+                res.ok ? res.json() : Promise.reject(new Error(res.statusText)),
+            )
+            .then((body: { data: SearchProject[] }) => setProjects(body.data))
+            .catch(() => {
+                // không hỏi được: vẫn mở được trang của dự án đang mở và menu chính
+                if (!abort.signal.aborted) {
+                    setProjects([]);
+                }
+            });
+
+        return () => abort.abort();
+    }, []);
+
+    const system = useSystemPages();
+    const here =
+        project && can && 'viewRequirements' in can
+            ? projectPages(project, can, t)
+            : [];
+    // chưa gõ gì thì chỉ gợi ý trang của nơi đang đứng, không đổ ra trang của mọi dự án
+    const others =
+        q === ''
+            ? []
+            : (projects ?? [])
+                  .filter((p) => p.code !== code)
+                  .flatMap((p) => projectPages(p, p.can, t));
+    const match = findPages(q, [
+        ...here,
+        ...(q === '' ? system.menu : system.all),
+        ...others,
+    ]);
+    const pages = q === '' ? match.pages : match.pages.slice(0, PAGE_LIMIT);
+    const waiting = asks && (found.q !== q || projects === null);
     // trong lúc chờ vẫn giữ kết quả cũ để danh sách không nhấp nháy
     const groups = asks ? Object.entries(found.groups ?? {}) : [];
     const go = (url: string) => {
         onClose();
         router.visit(url);
     };
+
+    /** Gõ đúng tên trang thì nhóm Trang đứng đầu; chỉ khớp tên dự án thì đứng sau dữ liệu */
+    const pageGroup = pages.length > 0 && (
+        <Command.Group heading={t('search.group.page')}>
+            {pages.map(({ url, label, parent, project: of, icon: Icon }) => (
+                <Command.Item
+                    key={`${url} ${label}`}
+                    value={`page:${url} ${label}`}
+                    onSelect={() => go(url)}
+                    className="palette__item"
+                    data-url={url}
+                >
+                    <Icon aria-hidden="true" />
+                    <span className="palette__text">
+                        {[of?.code, parent, label].filter(Boolean).join(' · ')}
+                    </span>
+                </Command.Item>
+            ))}
+            {pages.length < match.pages.length && (
+                <p className="palette__note">{t('search.more')}</p>
+            )}
+        </Command.Group>
+    );
 
     return (
         <Command shouldFilter={false} loop label={t('search.title')}>
@@ -177,6 +256,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                 />
             </div>
             <Command.List className="palette__list" aria-busy={waiting}>
+                {match.named && pageGroup}
                 {groups.map(([kind, group]) => {
                     const Icon = ICONS[kind] ?? FileText;
 
@@ -185,10 +265,11 @@ function Palette({ onClose }: { onClose: () => void }) {
                             key={kind}
                             heading={t(`search.group.${kind}`)}
                         >
-                            {group.items.map((item) => (
+                            {group.items.map((item, i) => (
+                                // bộ test không có trang riêng: vài mục có thể chung một địa chỉ
                                 <Command.Item
-                                    key={item.url}
-                                    value={item.url}
+                                    key={`${item.url} ${i}`}
+                                    value={`${kind}:${item.url} ${i}`}
                                     onSelect={() => go(item.url)}
                                     className="palette__item"
                                 >
@@ -216,21 +297,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                         </Command.Group>
                     );
                 })}
-                {pages.length > 0 && (
-                    <Command.Group heading={t('search.group.page')}>
-                        {pages.map(({ url, label, icon: Icon }) => (
-                            <Command.Item
-                                key={url}
-                                value={`page:${url}`}
-                                onSelect={() => go(url)}
-                                className="palette__item"
-                            >
-                                <Icon aria-hidden="true" />
-                                <span className="palette__text">{label}</span>
-                            </Command.Item>
-                        ))}
-                    </Command.Group>
-                )}
+                {!match.named && pageGroup}
                 {waiting ? (
                     <p className="palette__note" role="status">
                         {t('common.loading')}…

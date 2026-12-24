@@ -125,7 +125,6 @@ async (page) => {
     await page.keyboard.press('Escape');
   });
 
-  // mọi trang còn lại mở được, có tiêu đề, không lỗi
   await step('Xuất cả dự án: nút báo đang tải rồi trả file zip', async () => {
     await go(P);
     await page.route('**/export.zip', async (route) => { await new Promise((r) => setTimeout(r, 600)); await route.continue(); });
@@ -149,6 +148,15 @@ async (page) => {
     if (!/\.csv$/.test((await file).suggestedFilename())) throw new Error('không phải file CSV');
   });
 
+  await step('Tìm nhanh mở được trang của dự án khi đứng ngoài dự án', async () => {
+    await go('/dashboard');
+    await page.keyboard.press('Control+k');
+    await page.locator('[data-test=palette] input').fill('test case');
+    await page.locator('[data-test=palette] [data-url="/projects/CRM/test-cases"]').first().click();
+    await page.waitForURL('**/projects/CRM/test-cases');
+  });
+
+  // mọi trang còn lại mở được, có tiêu đề, không lỗi
   const pages = ['/dashboard', '/projects', P, `${P}/members`, `${P}/tickets/backlog`, `${P}/requirements/ambiguities`, `${P}/requirements/risks`, `${P}/requirements/changes`, `${P}/requirements/change-requests`,
     `${P}/plans`, `${P}/plans/suites`, `${P}/plans/checklists`, `${P}/runs`, `${P}/automation`, `${P}/automation/cases`, `${P}/automation/github`, `${P}/reports`, `${P}/reports/risk`, `${P}/reports/trends`, `${P}/reports/select`,
     `${P}/reports/bugs`, `${P}/jobs`, `${P}/jobs/runners`, `${P}/chat`, `${P}/imports`, `${P}/tokens`, `${P}/audit`, `${P}/trash`, '/guides/api', '/guides/mcp', '/guides/reference', '/notifications/all',
