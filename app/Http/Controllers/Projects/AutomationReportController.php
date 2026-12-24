@@ -41,6 +41,10 @@ class AutomationReportController extends Controller
         return Inertia::render('projects/automation/report', [
             'project' => ProjectController::projectProps($project), 'can' => ProjectController::abilities($request->user(), $project),
             'run' => AutomationController::runProps($run), 'at' => $run->report_at?->toIso8601String(),
+            // đổi sang report của lần chạy khác ngay tại chỗ; mới nhất trước
+            'reports' => AutomationRun::query()->where('project_id', $project->id)->whereNotNull('report_path')
+                ->orderByDesc('started_at')->orderByDesc('id')->limit(500)->get(['id', 'project_id', 'number', 'name', 'started_at'])
+                ->map(fn (AutomationRun $r) => ['key' => $r->setRelation('project', $project)->key(), 'name' => $r->name, 'started_at' => $r->started_at->toIso8601String()]),
         ]);
     }
 

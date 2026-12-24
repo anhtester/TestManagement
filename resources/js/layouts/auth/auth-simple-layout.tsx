@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import BackButton from '@/components/back-button';
 import BrandMark from '@/components/brand-mark';
 import LanguageSwitch from '@/components/language-switch';
@@ -25,7 +25,6 @@ export default function AuthSimpleLayout({
                     className="brand text-[var(--text)] no-underline"
                 >
                     <BrandMark />
-                    <span className="brand-name">{usePage().props.name}</span>
                 </Link>
                 <div className="flex items-center gap-2">
                     <LanguageSwitch />

@@ -1,6 +1,7 @@
 import {
     Activity,
     BadgeCheck,
+    ChartNoAxesColumn,
     BookOpen,
     Bug,
     Bot,
@@ -206,6 +207,11 @@ export function automationPages(code: string): ProjectPage[] {
             href: `${base}/cases`,
             label: 'automation.cases',
             icon: BadgeCheck,
+        },
+        {
+            href: `${base}/history`,
+            label: 'automation.history',
+            icon: ChartNoAxesColumn,
         },
         {
             href: `${base}/github`,

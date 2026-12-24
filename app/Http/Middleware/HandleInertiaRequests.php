@@ -44,7 +44,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             // trang Cài đặt, Nâng cấp vẫn mở được khi chưa đọc được cơ sở dữ liệu
-            'logo' => rescue(fn () => GeneralSettings::logoUrl(), report: false),
+            'logo' => rescue(fn () => GeneralSettings::imageUrl(), report: false),
+            'logoSquare' => rescue(fn () => GeneralSettings::squareUrl(), report: false),
+            'logoName' => rescue(fn () => GeneralSettings::showName(), true, report: false),
             'auth' => [
                 'user' => $request->user(),
             ],

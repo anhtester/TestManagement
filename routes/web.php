@@ -56,6 +56,7 @@ use App\Http\Controllers\Projects\VersionController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UpgradeController;
 use App\Models\IssueTracker;
+use App\Settings\GeneralSettings;
 use App\Support\Guide;
 use App\Support\ItemKey;
 use Illuminate\Support\Facades\Route;
@@ -230,6 +231,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Automation: kết quả CI, trạng thái automate từng test case. {number} là số trong mã CRM-A12
         Route::get('automation', [AutomationController::class, 'index'])->name('automation.index');
+        Route::get('automation/history', [AutomationController::class, 'history'])->name('automation.history');
         Route::get('automation/cases', [AutomationController::class, 'cases'])->name('automation.cases');
         // tự lấy kết quả từ GitHub Actions
         Route::get('integrations', [IntegrationController::class, 'show'])->name('integrations');
@@ -387,8 +389,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('background', [AdminBackgroundController::class, 'run'])->name('background.run');
         Route::get('general', [GeneralSettingsController::class, 'index'])->name('general.index');
         Route::patch('general', [GeneralSettingsController::class, 'update'])->name('general.update');
-        Route::post('general/logo', [GeneralSettingsController::class, 'logo'])->name('general.logo');
-        Route::delete('general/logo', [GeneralSettingsController::class, 'removeLogo'])->name('general.logo.remove');
+        Route::post('general/{kind}', [GeneralSettingsController::class, 'image'])->whereIn('kind', GeneralSettings::IMAGES)->name('general.image');
+        Route::delete('general/{kind}', [GeneralSettingsController::class, 'removeImage'])->whereIn('kind', GeneralSettings::IMAGES)->name('general.image.remove');
         Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
         Route::put('sso', [SsoSettingsController::class, 'update'])->name('sso.update');
         Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', Sso::PROVIDERS)->name('sso.forget');

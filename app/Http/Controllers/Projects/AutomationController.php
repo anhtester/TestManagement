@@ -7,11 +7,13 @@ use App\Automation\AutomationStatus;
 use App\Automation\CiFetcher;
 use App\Automation\ReportFile;
 use App\Automation\ReportStore;
+use App\Automation\RunHistory;
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\AutomationSource;
+use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\TestCase;
@@ -66,6 +68,33 @@ class AutomationController extends Controller
                 Sort::rows($found['rows'], $request, AutomationQuery::caseSortColumns()), $request->integer('page', 1), Preferences::perPage($request), $request->url(),
                 array_filter([...$filters, ...$request->only(['sort', 'dir'])]),
             ),
+        ]);
+    }
+
+    /** Nhiều lần chạy đặt cạnh nhau: số của từng lần và kết quả từng test case qua các lần */
+    public function history(Request $request, Project $project): Response
+    {
+        $this->authorize('viewRuns', $project);
+        $filters = $this->filters($request, RunHistory::rules());
+        $runs = RunHistory::runs($project, $filters);
+        $stats = AutomationStatus::stats(array_values(array_map(intval(...), $runs->modelKeys())));
+        $found = RunHistory::build($project, $runs, $filters);
+        $all = fn () => AutomationRun::query()->where('project_id', $project->id);
+
+        return Inertia::render('projects/automation/history', [
+            ...$this->shared($request, $project), 'filters' => $filters, 'summary' => $found['summary'], 'total' => $all()->count(),
+            'range' => ['options' => RunHistory::LAST, 'default' => RunHistory::DEFAULT],
+            'runs' => $runs->map(fn (AutomationRun $r) => [
+                'key' => $r->setRelation('project', $project)->key(), 'name' => $r->name, 'started_at' => $r->started_at->toIso8601String(),
+                'has_report' => $r->report_path !== null, 'stats' => $stats[$r->id],
+            ]),
+            'cases' => AutomationQuery::paginate(
+                Sort::rows($found['rows'], $request, RunHistory::sortColumns()), $request->integer('page', 1), Preferences::perPage($request), $request->url(),
+                array_filter([...$filters, ...$request->only(['sort', 'dir'])]),
+            ),
+            'modules' => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+            'branches' => $all()->whereNotNull('branch')->distinct()->orderBy('branch')->limit(200)->pluck('branch'),
+            'milestones' => Milestone::query()->where('project_id', $project->id)->whereIn('id', $all()->whereNotNull('milestone_id')->select('milestone_id'))->orderBy('name')->get(['slug', 'name']),
         ]);
     }
 

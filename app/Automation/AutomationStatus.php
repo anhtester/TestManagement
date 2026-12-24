@@ -41,29 +41,66 @@ class AutomationStatus
                 continue;
             }
 
-            $seen = $byCase[$key][$n] ?? ['run' => $n, 'result' => 'skipped', 'flaky' => false, 'at' => (string) $row->started_at];
-            $seen['flaky'] = $seen['flaky'] || $row->is_flaky;
-            $seen['result'] = self::worst($seen['result'], (string) $row->result);
-            $byCase[$key][$n] = $seen;
+            $byCase[$key][$n] = [...self::merge($byCase[$key][$n] ?? null, (string) $row->result, (bool) $row->is_flaky), 'run' => $n, 'at' => (string) $row->started_at];
         }
 
         return array_map(function (array $runs): array {
             $runs = array_values($runs);
-            $ran = array_values(array_filter($runs, fn (array $r) => $r['result'] !== 'skipped'));
-            $flips = 0;
-
-            for ($i = 1; $i < count($ran); $i++) {
-                $flips += $ran[$i]['result'] !== $ran[$i - 1]['result'] ? 1 : 0;
-            }
+            $ran = self::ran($runs);
 
             return [
-                'last' => $runs[0]['result'], 'flips' => $flips, 'runs' => count($ran),
-                'flaky' => $flips >= 2 || in_array(true, array_column($runs, 'flaky'), true),
+                'last' => $runs[0]['result'], 'flips' => self::flips($runs), 'runs' => count($ran),
+                'flaky' => self::unstable($runs),
                 'pass' => count(array_filter($ran, fn (array $r) => $r['result'] === 'pass')),
                 'history' => array_map(fn (array $r) => ['run' => $r['run'], 'result' => $r['result'], 'flaky' => $r['flaky']], $runs),
                 'run' => $runs[0]['run'], 'at' => now()->parse($runs[0]['at'])->toIso8601String(),
             ];
         }, $byCase);
+    }
+
+    /**
+     * Gộp thêm một dòng kết quả vào kết quả của test case trong một lần chạy.
+     *
+     * @param  array{result: string, flaky: bool}|null  $seen
+     * @return array{result: string, flaky: bool}
+     */
+    public static function merge(?array $seen, string $result, bool $flaky): array
+    {
+        return ['result' => self::worst($seen['result'] ?? 'skipped', $result), 'flaky' => ($seen['flaky'] ?? false) || $flaky];
+    }
+
+    /**
+     * Không ổn định: có lần fail rồi pass khi chạy lại, hoặc lật Pass ↔ Fail từ 2 lần.
+     *
+     * @param  list<array{result: string, flaky: bool}>  $runs  xếp theo thời gian, xuôi hay ngược đều được
+     */
+    public static function unstable(array $runs): bool
+    {
+        return self::flips($runs) >= 2 || in_array(true, array_column($runs, 'flaky'), true);
+    }
+
+    /** @param  list<array{result: string, flaky: bool}>  $runs */
+    private static function flips(array $runs): int
+    {
+        $ran = self::ran($runs);
+        $flips = 0;
+
+        for ($i = 1; $i < count($ran); $i++) {
+            $flips += $ran[$i]['result'] !== $ran[$i - 1]['result'] ? 1 : 0;
+        }
+
+        return $flips;
+    }
+
+    /**
+     * @template T of array{result: string, flaky: bool}
+     *
+     * @param  list<T>  $runs
+     * @return list<T>
+     */
+    private static function ran(array $runs): array
+    {
+        return array_values(array_filter($runs, fn (array $r) => $r['result'] !== 'skipped'));
     }
 
     private static function worst(string $a, string $b): string

@@ -216,6 +216,7 @@ export const PAGES = [
     'projects/runs/show',
     'projects/automation/index',
     'projects/automation/cases',
+    'projects/automation/history',
     'projects/automation/show',
     'projects/automation/report',
     'projects/automation/github',
@@ -337,6 +338,16 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="automation-report"]',
             title: 'tour.automation.report_title',
             text: 'tour.automation.report_text',
+        },
+        {
+            el: '[data-tour="automation-history"]',
+            title: 'tour.automation.history_title',
+            text: 'tour.automation.history_text',
+        },
+        {
+            el: '[data-tour="automation-switch"]',
+            title: 'tour.automation.switch_title',
+            text: 'tour.automation.switch_text',
         },
         // Automation → Tự lấy từ GitHub
         {

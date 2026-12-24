@@ -24,7 +24,7 @@
         </style>
 
         <meta name="app-name" content="{{ config('app.name', 'TestManagement') }}">
-        @if ($logo = $page['props']['logo'] ?? null)
+        @if ($logo = $page['props']['logoSquare'] ?? null)
             <link rel="icon" href="{{ $logo }}" type="image/webp">
         @else
             <link rel="icon" href="/favicon.svg" type="image/svg+xml">

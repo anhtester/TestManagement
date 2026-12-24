@@ -13,6 +13,10 @@ declare module '@inertiajs/core' {
             name: string;
             /** Logo Admin tải lên; null = logo mặc định */
             logo: string | null;
+            /** Ảnh cho ô vuông (menu thu gọn, thẻ trình duyệt); null = ô dấu tick mặc định */
+            logoSquare: string | null;
+            /** Hiện tên hệ thống cạnh logo */
+            logoName: boolean;
             auth: Auth;
             sidebarOpen: boolean;
             preferences: Preferences;

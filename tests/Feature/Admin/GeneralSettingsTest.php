@@ -24,7 +24,7 @@ class GeneralSettingsTest extends TestCase
 
     private const LOOK = ['lang' => 'en', 'theme' => 'dark', 'primary' => 'teal', 'accent' => 'green', 'sidebar' => '#14532D', 'density' => 'compact', 'text_size' => 17, 'text_weight' => 'medium'];
 
-    private const DATA = ['name' => 'QA Hub', 'timezone' => 'Asia/Tokyo', 'upload_mb' => 1, ...self::LOOK];
+    private const DATA = ['name' => 'QA Hub', 'show_name' => true, 'timezone' => 'Asia/Tokyo', 'upload_mb' => 1, ...self::LOOK];
 
     public function test_only_admins_open_and_change_them()
     {
@@ -98,19 +98,42 @@ class GeneralSettingsTest extends TestCase
         $this->actingAs($this->admin());
         $this->post('/admin/general/logo', ['logo' => UploadedFile::fake()->create('a.svg', 2, 'image/svg+xml')])->assertSessionHasErrors('logo');
         $this->post('/admin/general/logo', ['logo' => UploadedFile::fake()->image('a.png', 1200, 300)])->assertSessionHasNoErrors();
-        $first = (string) GeneralSettings::logoUrl();
+        $first = (string) GeneralSettings::imageUrl();
         $this->post('/logout');
-        $this->get('/login')->assertInertia(fn ($p) => $p->where('logo', $first))->assertSee('type="image/webp"', false);
+        $this->get('/login')->assertInertia(fn ($p) => $p->where('logo', $first))->assertSee('/favicon.svg', false);
         $res = $this->get($first)->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->assertSame([640, 160], array_slice(getimagesizefromstring($res->streamedContent()) ?: [], 0, 2));
 
         $this->actingAs($this->admin())->post('/admin/general/logo', ['logo' => UploadedFile::fake()->image('b.jpg', 64, 64)]);
         $this->assertCount(1, Storage::disk('local')->allFiles(GeneralSettings::LOGO_DIR));
         $this->get($first)->assertNotFound();
+        $this->get('/admin/general')->assertSee('type="image/webp"', false); // logo vuông thì làm luôn icon thẻ trình duyệt
         $this->delete('/admin/general/logo')->assertSessionHasNoErrors();
         $this->assertSame([], Storage::disk('local')->allFiles(GeneralSettings::LOGO_DIR));
         $this->get('/login');
-        $this->assertNull(GeneralSettings::logoUrl());
+        $this->assertNull(GeneralSettings::imageUrl());
+    }
+
+    public function test_wide_logo_can_stand_alone_with_a_separate_square_icon()
+    {
+        Storage::fake('local');
+        $this->actingAs($this->admin());
+        $this->get('/admin/general')->assertInertia(fn ($p) => $p->where('logo', null)->where('logoSquare', null)->where('logoName', true));
+        $this->post('/admin/general/logo', ['logo' => UploadedFile::fake()->image('a.png', 512, 138)])->assertSessionHasNoErrors();
+        $this->patch('/admin/general', ['show_name' => false] + self::DATA)->assertSessionHasNoErrors();
+        // logo ngang không ép vào ô vuông: dùng ô dấu tick cho tới khi có icon riêng
+        $this->get('/admin/general')->assertInertia(fn ($p) => $p->whereNot('logo', null)->where('logoSquare', null)->where('logoName', false)->where('settings.show_name', false));
+
+        $this->post('/admin/general/icon', ['logo' => UploadedFile::fake()->image('i.png', 128, 128)])->assertSessionHasNoErrors();
+        $icon = (string) GeneralSettings::imageUrl('icon');
+        $this->get('/login');
+        $this->get('/admin/general')->assertInertia(fn ($p) => $p->where('logoSquare', $icon)->where('icon', $icon));
+        $this->get($icon)->assertOk();
+        $this->post('/admin/general/khac', ['logo' => UploadedFile::fake()->image('i.png', 128, 128)])->assertNotFound();
+
+        // gỡ logo thì tên hiện lại, dù trước đó đã tắt
+        $this->delete('/admin/general/logo');
+        $this->get('/admin/general')->assertInertia(fn ($p) => $p->where('logo', null)->where('logoName', true)->where('logoSquare', $icon));
     }
 
     public function test_pages_open_with_env_values_when_the_settings_table_is_missing()

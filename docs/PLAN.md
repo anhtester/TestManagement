@@ -203,6 +203,7 @@ Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi
 | Kết quả từng test | TC ID, bộ dữ liệu, kết quả, loại lỗi (`failed` sai kết quả / `broken` hỏng script), bước hỏng, đầu stack trace, thời lượng | Luôn giữ; là nguồn của báo cáo, flaky, go / no-go |
 | Report Allure | Một file HTML (`allure generate --single-file`) có đủ từng bước, ảnh, video | 20 lần chạy gần nhất mỗi dự án (Admin đổi được); lần chạy gắn mốc release giữ luôn |
 
+- **Xem nhiều lần**: Automation → Nhiều lần chạy đặt 10–50 lần cạnh nhau (biểu đồ từng lần, tỉ lệ Pass cộng dồn, bảng test case × lần chạy), lọc theo nhánh, mốc release, nền tảng, module. Report Allure là file riêng của từng lần nên không gộp được; trang xem report có ô đổi sang lần khác.
 - **Đường vào**: nút tải lên ở trang lần chạy, `tm allure push` ở dự án automation, hoặc REST API trên CI. Report nằm ở nơi khác (GitHub Pages) thì chỉ lưu link.
 - **Mở an toàn**: report là HTML có script nên chỉ chạy trong khung cách ly (`CSP: sandbox`, không `allow-same-origin`), không đọc được cookie hay phiên đăng nhập. Tải lên thường (evidence, đính kèm) vẫn cấm HTML.
 - **Bí mật**: `tm` dò giá trị trong `.env` ở cả phần base64 của report, thấy thì dừng trước khi gửi.
@@ -585,7 +586,7 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - **Tuỳ biến màu sidebar trái**: người dùng chọn màu nền sidebar (bộ màu có sẵn và màu tự chọn). Màu chữ, icon và mục đang chọn trong sidebar tự tính theo nền để luôn đủ tương phản, ở cả sáng lẫn tối.
 - Mật độ thông tin chỉnh được; cỡ chữ gốc chọn 12–24px, cả app to nhỏ theo; độ đậm chữ chọn Đậm, Vừa, Nhẹ.
 - **Thói quen xem danh sách** lưu theo tài khoản: số dòng mỗi trang (25, 50, 100), trang ticket mở đầu (Kanban, Backlog, Danh sách).
-- **Cài đặt chung** (Quản trị, chỉ Admin): tên và logo hệ thống, múi giờ, dung lượng tối đa mỗi tệp, giao diện mặc định cho người mới. Giá trị lưu trong cơ sở dữ liệu, đè lên `.env`; chưa lưu thì dùng `.env`.
+- **Cài đặt chung** (Quản trị, chỉ Admin): tên và logo hệ thống (logo ngang có thể ẩn tên, icon vuông riêng cho menu thu gọn và thẻ trình duyệt), múi giờ, dung lượng tối đa mỗi tệp, giao diện mặc định cho người mới. Giá trị lưu trong cơ sở dữ liệu, đè lên `.env`; chưa lưu thì dùng `.env`.
 - **Mặc định khi mở bug** (mỗi dự án): priority ban đầu, người nhận theo module, hoặc tự chọn người được giao nhiều bug của module nhất trong 180 ngày. Áp dụng cho mọi đường mở bug: web, REST, MCP, nhập báo cáo. Bug ghi rõ người nhận hay priority thì theo bug.
 - Phản hồi tức thì: khung chờ thay vì vòng xoay, sửa tại chỗ thay vì mở form.
 - Trạng thái Pass / Fail / Blocked / Skip luôn đi kèm icon và chữ, không chỉ dựa vào màu.

@@ -1,7 +1,8 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { ImageUp, Palette, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import BrandMark from '@/components/brand-mark';
+import type { ReactNode } from 'react';
+import BrandMark, { BrandSquare } from '@/components/brand-mark';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -10,6 +11,7 @@ import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxOption } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Spinner } from '@/components/ui/spinner';
 import { usePreferences } from '@/hooks/use-preferences';
 import { useT } from '@/lib/i18n';
@@ -21,10 +23,13 @@ type Look = Omit<Preferences, 'per_page' | 'ticket_view'>;
 type Props = {
     settings: {
         name: string;
+        show_name: boolean;
         timezone: string;
         upload_mb: number;
         look: Look;
     };
+    /** Icon vuông Admin đã tải lên */
+    icon: string | null;
     timezones: string[];
     maxUploadMb: number;
     /** php.ini của máy chủ; 0 = không giới hạn */
@@ -48,10 +53,18 @@ const dot = (color: string) => (
     <span className="color-dot" style={{ background: color }} />
 );
 
-/** Logo: lưu ngay khi chọn, tách khỏi form bên dưới */
-function Logo() {
+/** Logo hoặc icon vuông: lưu ngay khi chọn, tách khỏi form bên dưới */
+function BrandImage({
+    kind,
+    has,
+    children,
+}: {
+    kind: 'logo' | 'icon';
+    /** Đã tải ảnh lên, gỡ được */
+    has: boolean;
+    children: ReactNode;
+}) {
     const t = useT();
-    const { logo } = usePage().props;
     const [error, setError] = useState<string | undefined>();
     const [busy, setBusy] = useState(false);
     const [removing, setRemoving] = useState(false);
@@ -64,7 +77,7 @@ function Logo() {
         setError(undefined);
         setBusy(true);
         router.post(
-            `${URL}/logo`,
+            `${URL}/${kind}`,
             { logo: file },
             {
                 forceFormData: true,
@@ -76,26 +89,37 @@ function Logo() {
     };
 
     return (
-        <div className="field md:col-span-2">
-            <span className="label">{t('admin.general.logo')}</span>
-            <div className="flex flex-wrap items-center gap-5">
-                <span className="brand">
-                    <BrandMark />
-                </span>
-                <label className="file min-w-[min(100%,280px)] flex-1">
+        <div className="field">
+            <span className="label">{t(`admin.general.${kind}`)}</span>
+            <div className="flex min-h-[54px] flex-wrap items-center justify-between gap-3">
+                {children}
+                {has && (
+                    <Button
+                        type="button"
+                        variant="ghost-danger"
+                        onClick={() => setRemoving(true)}
+                        data-test={`${kind}-remove`}
+                    >
+                        <Trash2 />
+                        {t(`admin.general.${kind}_remove`)}
+                    </Button>
+                )}
+            </div>
+            <div>
+                <label className="file">
                     <input
                         className="file__input"
                         type="file"
                         accept={LOGO_TYPES}
-                        aria-label={t('admin.general.logo')}
-                        aria-describedby="logo-meta"
+                        aria-label={t(`admin.general.${kind}`)}
+                        aria-describedby={`${kind}-meta`}
                         aria-invalid={error ? true : undefined}
                         disabled={busy}
                         onChange={(e) => {
                             upload(e.target.files?.[0]);
                             e.target.value = '';
                         }}
-                        data-test="logo-input"
+                        data-test={`${kind}-input`}
                     />
                     <span className="ico ico-accent" aria-hidden="true">
                         {busy ? <Spinner /> : <ImageUp />}
@@ -104,35 +128,24 @@ function Logo() {
                         <span className="file__title">
                             {t('admin.general.logo_pick')}
                         </span>
-                        <span className="file__meta" id="logo-meta">
-                            {t('admin.general.logo_help')}
+                        <span className="file__meta" id={`${kind}-meta`}>
+                            {t(`admin.general.${kind}_help`)}
                         </span>
                     </span>
                     <span className="btn btn-sm file__btn" aria-hidden="true">
                         {t('settings.avatar.pick_button')}
                     </span>
                 </label>
-                {logo && (
-                    <Button
-                        type="button"
-                        variant="ghost-danger"
-                        onClick={() => setRemoving(true)}
-                        data-test="logo-remove"
-                    >
-                        <Trash2 />
-                        {t('admin.general.logo_remove')}
-                    </Button>
-                )}
             </div>
             <InputError message={error} />
             {removing && (
                 <ConfirmDialog
-                    title={t('admin.general.logo_remove')}
-                    description={t('admin.general.logo_remove_confirm')}
-                    confirm={t('admin.general.logo_remove')}
+                    title={t(`admin.general.${kind}_remove`)}
+                    description={t(`admin.general.${kind}_remove_confirm`)}
+                    confirm={t(`admin.general.${kind}_remove`)}
                     onClose={() => setRemoving(false)}
                     onConfirm={() =>
-                        router.delete(`${URL}/logo`, {
+                        router.delete(`${URL}/${kind}`, {
                             preserveScroll: true,
                             onFinish: () => setRemoving(false),
                         })
@@ -146,14 +159,17 @@ function Logo() {
 /** Quản trị → Cài đặt chung: các mục trước đây chỉ sửa được trong .env */
 export default function GeneralSettings({
     settings,
+    icon,
     timezones,
     maxUploadMb,
     serverUploadMb,
 }: Props) {
     const t = useT();
+    const { logo, logoSquare } = usePage().props;
     const { preferences } = usePreferences();
     const form = useForm({
         name: settings.name,
+        show_name: settings.show_name,
         timezone: settings.timezone,
         upload_mb: String(settings.upload_mb),
         ...settings.look,
@@ -246,7 +262,14 @@ export default function GeneralSettings({
                             description={t('admin.general.brand_help')}
                         />
                         <div className="grid gap-5 md:grid-cols-2">
-                            <Logo />
+                            <BrandImage kind="logo" has={logo !== null}>
+                                <span className="brand max-w-full">
+                                    <BrandMark />
+                                </span>
+                            </BrandImage>
+                            <BrandImage kind="icon" has={icon !== null}>
+                                <BrandSquare src={logoSquare} />
+                            </BrandImage>
                             <div className="field">
                                 <Label htmlFor="g-name">
                                     {t('admin.general.name')}
@@ -264,6 +287,21 @@ export default function GeneralSettings({
                                     }
                                 />
                                 <InputError message={errors.name} />
+                            </div>
+                            <div className="field">
+                                <Switch
+                                    className="md:mt-8"
+                                    checked={form.data.show_name}
+                                    disabled={logo === null}
+                                    onChange={(on) =>
+                                        form.setData('show_name', on)
+                                    }
+                                    label={t('admin.general.show_name')}
+                                    data-test="show-name"
+                                />
+                                <p className="help">
+                                    {t('admin.general.show_name_help')}
+                                </p>
                             </div>
                         </div>
                     </section>

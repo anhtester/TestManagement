@@ -1,13 +1,15 @@
 import { usePage } from '@inertiajs/react';
-import BrandMark from '@/components/brand-mark';
+import BrandMark, { BrandSquare } from '@/components/brand-mark';
 
-/** Logo trong sidebar: ô màu thương hiệu của sidebar + tên app. Khi thu gọn chỉ còn ô. */
+/** Logo trong sidebar; thu gọn thì chỉ còn ô vuông. */
 export default function AppLogo() {
     return (
         <>
-            <BrandMark />
-            <span className="brand-name group-data-[collapsible=icon]:hidden">
-                {usePage().props.name}
+            <span className="contents group-data-[collapsible=icon]:hidden">
+                <BrandMark />
+            </span>
+            <span className="hidden group-data-[collapsible=icon]:contents">
+                <BrandSquare src={usePage().props.logoSquare} />
             </span>
         </>
     );

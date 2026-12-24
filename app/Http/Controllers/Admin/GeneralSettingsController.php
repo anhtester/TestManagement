@@ -25,12 +25,16 @@ class GeneralSettingsController extends Controller
 
     private const LOGO_WIDTH = 640;
 
+    /** Ngang gấp chừng này lần chiều cao thì coi là logo ngang */
+    private const WIDE = 1.5;
+
     public function index(Request $request): Response
     {
         $this->adminOnly($request);
 
         return Inertia::render('admin/general', [
             'settings' => GeneralSettings::current(),
+            'icon' => GeneralSettings::imageUrl('icon'),
             'timezones' => GeneralSettings::timezones(),
             'maxUploadMb' => GeneralSettings::MAX_UPLOAD_MB,
             'serverUploadMb' => GeneralSettings::serverUploadMb(),
@@ -43,12 +47,13 @@ class GeneralSettingsController extends Controller
         $rules = array_intersect_key(Preferences::rules(), array_flip(GeneralSettings::LOOK));
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
+            'show_name' => ['required', 'boolean'],
             'timezone' => ['required', 'string', Rule::in(GeneralSettings::timezones())],
             'upload_mb' => ['required', 'integer', 'between:1,'.GeneralSettings::MAX_UPLOAD_MB],
             ...array_map(fn (array $rule): array => ['required', ...array_slice($rule, 1)], $rules),
         ]);
         $changed = GeneralSettings::save([
-            'name' => $data['name'], 'timezone' => $data['timezone'], 'upload_mb' => (int) $data['upload_mb'],
+            'name' => $data['name'], 'show_name' => $request->boolean('show_name'), 'timezone' => $data['timezone'], 'upload_mb' => (int) $data['upload_mb'],
             'look' => [...GeneralSettings::current()['look'], ...Preferences::sanitize(array_intersect_key($data, $rules))],
         ]);
 
@@ -61,7 +66,8 @@ class GeneralSettingsController extends Controller
         return back();
     }
 
-    public function logo(Request $request): RedirectResponse
+    /** $kind: logo hoặc icon (route chặn giá trị khác) */
+    public function image(Request $request, string $kind): RedirectResponse
     {
         $this->adminOnly($request);
         $request->validate(['logo' => [
@@ -84,26 +90,26 @@ class GeneralSettingsController extends Controller
         imagecopyresampled($target, $source, 0, 0, 0, 0, $tw, $th, $w, $h);
         ob_start();
         imagewebp($target, null, 90);
-        GeneralSettings::putLogo((string) ob_get_clean());
+        GeneralSettings::putImage($kind, (string) ob_get_clean(), $w > $h * self::WIDE);
         imagedestroy($source);
         imagedestroy($target);
 
-        $this->record($request, ['logo' => true]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.general.logo_saved')]);
+        $this->record($request, [$kind => true]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __("admin.general.{$kind}_saved")]);
 
         return back();
     }
 
-    public function removeLogo(Request $request): RedirectResponse
+    public function removeImage(Request $request, string $kind): RedirectResponse
     {
         $this->adminOnly($request);
 
-        if (GeneralSettings::logoUrl() !== null) {
-            GeneralSettings::removeLogo();
-            $this->record($request, ['logo' => false]);
+        if (GeneralSettings::imageUrl($kind) !== null) {
+            GeneralSettings::removeImage($kind);
+            $this->record($request, [$kind => false]);
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.general.logo_removed')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __("admin.general.{$kind}_removed")]);
 
         return back();
     }
@@ -111,9 +117,10 @@ class GeneralSettingsController extends Controller
     /** Logo cho cả trang đăng nhập nên không cần đăng nhập; chỉ trả đúng file đang dùng */
     public function show(string $file): StreamedResponse
     {
-        $path = SystemSetting::get('general.logo');
+        $path = collect(GeneralSettings::IMAGES)->map(fn (string $kind) => SystemSetting::get("general.{$kind}"))
+            ->first(fn (?string $path) => $path !== null && basename($path) === $file);
         $disk = Storage::disk(config('uploads.disk'));
-        abort_unless($path !== null && basename($path) === $file && $disk->exists($path), 404);
+        abort_unless($path !== null && $disk->exists($path), 404);
 
         return $disk->response($path, null, ['Content-Type' => 'image/webp', 'Cache-Control' => 'public, max-age=31536000, immutable']);
     }

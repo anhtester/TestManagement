@@ -74,7 +74,7 @@ class DemoDataTest extends TestCase
         $this->assertSame(1, AuditLog::query()->where('event', 'demo_created')->count());
         $this->assertSame(0, DB::table('notifications')->count());
 
-        foreach (['', '/requirements', '/requirements/change-requests', '/test-cases', '/tickets', '/runs', '/automation', '/automation/cases', '/plans', '/plans/release_1.0', '/plans/checklists', '/plans/suites',
+        foreach (['', '/requirements', '/requirements/change-requests', '/test-cases', '/tickets', '/runs', '/automation', '/automation/cases', '/automation/history', '/plans', '/plans/release_1.0', '/plans/checklists', '/plans/suites',
             '/reports', '/reports/bugs', '/reports/risk', '/reports/trends', '/requirements/ambiguities', '/requirements/risks', '/run/DEMO-R1', '/automation/DEMO-A5', '/export.zip', '/trash'] as $page) {
             $this->get("/projects/DEMO{$page}")->assertOk();
         }

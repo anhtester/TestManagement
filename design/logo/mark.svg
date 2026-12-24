@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TestManagement">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A9BFF"/><stop offset="1" stop-color="#1547C8"/></linearGradient>
+  </defs>
+  <!-- khung lục giác bo góc; bên trong là chữ T: thanh ngang là dòng test case, thân là dấu tick -->
+  <path d="M256 44 L440 150 V362 L256 468 L72 362 V150 Z" fill="url(#g)" stroke="url(#g)" stroke-width="56" stroke-linejoin="round"/>
+  <path d="M146 168 H366" fill="none" stroke="#fff" stroke-width="50" stroke-linecap="round"/>
+  <path d="M174 280 L252 358 L372 238" fill="none" stroke="#5CF2A6" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

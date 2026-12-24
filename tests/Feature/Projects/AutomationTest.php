@@ -184,4 +184,31 @@ class AutomationTest extends TestCase
             ['Accept' => 'application/json, text/event-stream'])->json('result.content.0.text');
         $this->assertSame(2, json_decode((string) $result, true)['total']);
     }
+
+    public function test_history_puts_many_runs_side_by_side_and_matches_each_run(): void
+    {
+        $runs = [
+            ['2026-12-20', ['CRM_LOGIN_TC_001' => 'pass', 'CRM_LOGIN_TC_002' => 'pass', 'Không mã' => 'fail']],
+            ['2026-12-21', ['CRM_LOGIN_TC_001' => 'fail', 'CRM_LOGIN_TC_002' => 'pass']],
+            ['2026-12-22', ['CRM_LOGIN_TC_001' => 'pass', 'CRM_LOGIN_TC_003' => 'skipped']],
+        ];
+
+        foreach ($runs as [$day, $results]) {
+            $this->send('r.xml', $this->junit($results, "{$day}T01:00:00"), ['branch' => $day === '2026-12-22' ? 'dev' : 'main'])->assertRedirect();
+        }
+
+        $this->get('/projects/CRM/automation/history')->assertInertia(fn ($p) => $p->component('projects/automation/history')
+            ->has('runs', 3)->where('runs.0.stats.pass', 2)->where('runs.0.stats.fail', 1)->where('runs.0.stats.unlinked', 1)->where('runs.2.stats.skipped', 1)
+            ->where('summary', ['cases' => 3, 'failed' => 1, 'flaky' => 1])->where('cases.total', 3)
+            // hay hỏng nhất lên đầu; ô cùng thứ tự với các lần chạy, null = lần đó không chạy
+            ->where('cases.data.0.key', 'CRM_LOGIN_TC_001')->where('cases.data.0.cells', ['pass', 'fail', 'pass'])->where('cases.data.0.fail', 1)->where('cases.data.0.ran', 3)
+            ->where('cases.data.1.cells', ['pass', 'pass', null])->where('cases.data.2.cells', [null, null, 'skipped'])
+            ->where('branches', ['dev', 'main']));
+        // số trên thẻ bằng số dòng của danh sách; lọc nhánh thì chỉ còn lần chạy của nhánh đó
+        $this->get('/projects/CRM/automation/history?show=fail')->assertInertia(fn ($p) => $p->where('cases.total', 1)->where('summary.cases', 3));
+        $this->get('/projects/CRM/automation/history?show=flaky')->assertInertia(fn ($p) => $p->where('cases.total', 1));
+        $this->get('/projects/CRM/automation/history?branch=main')->assertInertia(fn ($p) => $p->has('runs', 2)->where('summary.flaky', 0)->where('cases.data.0.cells', ['pass', 'fail']));
+        $this->get('/projects/CRM/automation/history?last=10&module=LOGIN&sort=rate&dir=asc')->assertInertia(fn ($p) => $p->where('cases.data.0.key', 'CRM_LOGIN_TC_001'));
+        $this->get('/projects/CRM/automation/history?last=7')->assertSessionHasErrors('last');
+    }
 }

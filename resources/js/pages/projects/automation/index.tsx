@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Bot, GitBranch, TriangleAlert } from 'lucide-react';
+import { Bot, ChartPie, GitBranch, TriangleAlert } from 'lucide-react';
 import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import ConnectCi from '@/components/automation/connect-ci';
 import { formatDuration } from '@/components/automation/pills';
@@ -55,6 +55,19 @@ export default function AutomationIndex({
                 <>
                     <span className="flex flex-wrap items-center gap-2">
                         <span className="code-chip">{run.key}</span>
+                        {run.has_report && (
+                            <Link
+                                className="run-chart__report"
+                                href={`${base}/${run.key}/report`}
+                                data-tip={t('automation.report.open')}
+                                aria-label={`${t('automation.report.open')} ${run.key}`}
+                            >
+                                <ChartPie
+                                    className="size-5"
+                                    aria-hidden="true"
+                                />
+                            </Link>
+                        )}
                         <span className="tag">
                             {t(`automation.format.${run.format}`)}
                         </span>

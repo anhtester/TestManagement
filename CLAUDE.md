@@ -35,7 +35,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/WorkItems/` | Nghiệp vụ ticket: tạo, sửa, kéo thả, comment, đính kèm, thông báo, quyền theo loại ticket; web, API và MCP cùng gọi vào đây |
 | `app/TestRuns/` | Nghiệp vụ lần chạy test: tạo, phân công, chấm kết quả, tải evidence chia khúc; web, API, MCP và nhập báo cáo cùng gọi vào đây |
 | `app/Runners/` | Runner và hàng đợi job giao cho agent; danh sách workflow, lựa chọn ở `config/runner.php`. Chương trình runner nằm ở repo skills |
-| `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright JSON / Allure, trạng thái automate, test không ổn định; `ReportStore` giữ report HTML, mở trong khung cách ly; `CiFetcher` tự lấy kết quả từ GitHub Actions, GitLab CI (cron `automation:fetch`) |
+| `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright JSON / Allure, trạng thái automate, test không ổn định; `ReportStore` giữ report HTML, mở trong khung cách ly; `RunHistory` đặt nhiều lần chạy cạnh nhau; `CiFetcher` tự lấy kết quả từ GitHub Actions, GitLab CI (cron `automation:fetch`) |
 | `app/Integrations/` | Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub (`IssueSync`, cron `issues:sync`, trang Kết nối); mỗi nơi một lớp trong `Trackers/`; `GitLab` là client dùng chung với phần lấy kết quả CI |
 | `app/Settings/` | Cài đặt chung của hệ thống (trang Quản trị → Cài đặt chung): `GeneralSettings` đè cấu hình `.env` ở mỗi yêu cầu, lệnh nền và job |
 | `app/Cleanup/` | Trang Quản trị → Dọn dẹp dữ liệu: `DataCleaner` chỉ xoá file; `DataWiper` xoá sạch dữ liệu mọi dự án |
@@ -53,6 +53,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `tools/test.cjs` | Chạy test theo nhóm: `smoke`, từng tính năng, `changed`, `all`, `code`; nhóm khai ở `tools/test-groups.json`, phần giao diện ở `tools/smoke-ui.js` |
 | `tools/headless.cjs` | Chạy script thử giao diện bằng Chrome ẩn, không bật cửa sổ lên màn hình người dùng |
 | `tools/ui-scan.js` | Bộ dò giao diện chạy qua Playwright: control thuần, chữ nhỏ, chữ dính, tương phản, tràn |
+| `design/logo/` | Logo mẫu: `mark` (vuông) và `horizontal` (ngang), để tải lên ở Quản trị → Cài đặt chung |
 | `design/mockup/` | Mã nguồn canvas mockup (`*.dc.html`), xem cách mở trong README của thư mục |
 | `.claude/rules/` | Quy ước làm việc, Claude tự nạp |
 | `.claude/skills/` | Quy trình lặp lại: `tien-do`, `mockup`, `chuyen-may`, `chay-test` |

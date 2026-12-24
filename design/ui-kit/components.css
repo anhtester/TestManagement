@@ -55,9 +55,10 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
   display: grid; place-items: center;
   background: var(--sb-brand-bg); color: var(--sb-brand-ink);
 }
-/* logo Admin tải lên thay cho ô dấu tick: cao bằng ô, ngang tối đa gấp bốn; thu gọn sidebar thì vừa đúng ô */
+/* logo Admin tải lên thay cho ô dấu tick: cao bằng ô, ngang tối đa gấp bốn. is-alone: logo ngang không kèm tên nên được lớn hơn; is-square: menu thu gọn */
 .brand-logo { flex: none; height: 34px; width: auto; max-width: 136px; object-fit: contain; }
-[data-collapsible="icon"] .brand-logo { max-width: 34px; }
+.brand-logo.is-alone { flex: 0 1 auto; min-width: 0; height: 46px; max-width: min(100%, 220px); object-position: left center; }
+.brand-logo.is-square { width: 34px; }
 .color-dot { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: var(--radius-full); border: 1px solid var(--border-strong); }
 .brand-name { font: var(--fw-heavy) var(--fs-lead)/var(--lh-lead) var(--font-sans); letter-spacing: -.01em; }
 .project-switch {
@@ -1394,6 +1395,25 @@ button.dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px;
 .month-key { width: 14px; height: 14px; border-radius: 4px; }
 :is(.month-chart__bar, .month-key).is-found  { background: var(--chart-1); }
 :is(.month-chart__bar, .month-key).is-closed { background: var(--chart-pair); }
+
+/* mỗi lần chạy một cột chồng Pass / Skipped / Fail (màu kết quả cố định); khe 2px giữa các phần, số Fail trên đầu cột, bấm cột mở lần chạy */
+.run-chart__col .is-pass, .month-key.is-pass { background: var(--chart-pass); }
+.run-chart__col .is-skipped, .month-key.is-skipped { background: var(--chart-idle); }
+.run-chart__col .is-fail, .month-key.is-fail { background: var(--chart-fail); }
+.run-chart { display: flex; gap: var(--space-1); min-width: 100%; width: max-content; margin: 0; padding: 0; list-style: none; }
+.run-chart > li { display: grid; justify-items: center; flex: 1 0 44px; max-width: 110px; }
+.run-chart__plot { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; width: calc(100% + var(--space-1)); height: 190px; border-bottom: 1px solid var(--border-strong); font-variant-numeric: tabular-nums; }
+.run-chart__col { display: flex; flex-direction: column; gap: 2px; width: 24px; }
+.run-chart__col > :first-child { border-radius: 4px 4px 0 0; }
+.run-chart__col:hover { filter: brightness(.9); }
+.run-chart__name { padding-top: var(--space-2); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.run-chart__report { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-md); color: var(--accent); }
+a.run-chart__report:hover { background: var(--accent-bg); }
+/* kết quả một test case ở từng lần chạy: ô cùng thứ tự với các cột ở trên, lần không chạy để dấu chấm */
+.run-cells { display: flex; width: max-content; }
+.run-cells > * { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; border-radius: var(--radius-sm); }
+.run-cells > a:hover { background: var(--accent-bg); }
+.run-cells > .is-none::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--border-strong); }
 
 /* Dòng số liệu bấm được cả dòng (Tổng quan: việc cần chú ý, bug theo mức độ); is-bars có thêm cột thanh, một màu vì chỉ so lớn bé */
 .num-rows { display: grid; margin: 0; padding: 0; list-style: none; }
