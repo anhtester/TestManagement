@@ -24,8 +24,9 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `docs/API.md` | Hướng dẫn gọi REST API: token, đọc, ghi theo lô, chờ duyệt, JSON mẫu |
 | `docs/openapi.json` | Bản OpenAPI của REST API (nhập Postman, sinh mã), tải ở `/guides/openapi.json`. Thêm route hay đổi trường thì sửa cả bản `docs/en/`; `OpenApiTest` đối chiếu với API thật. Trang Gọi thử API (`/guides/reference`, Scalar) đọc file này; chữ tiếng Việt của Scalar ở `lang/vi/scalar.json`, màu ở `resources/css/scalar.css` |
 | `docs/MCP.md` | Hướng dẫn nối AI agent qua MCP: cấu hình từng agent, danh sách công cụ |
+| `docs/CLI.md` | Lệnh `tm` (mã ở repo skills, `scripts/test-management/`): cài, khai token, gửi kết quả Allure, đồng bộ tài liệu, lỗi hay gặp |
 | `docs/RUNNER.md` | Runner: cài đặt, giao job, bảo mật, giao thức, thêm workflow |
-| `docs/en/` | Bản English của API, MCP, RUNNER; cả hai bản hiện ở trang Hướng dẫn kết nối trong app (`app/Support/Guide.php`) |
+| `docs/en/` | Bản English của API, CLI, MCP, RUNNER; cả hai bản hiện ở trang Hướng dẫn kết nối trong app (`app/Support/Guide.php`) |
 | `docs/INSTALL-WINDOWS.md` | Cài trên Windows bằng `install.bat`, bật tắt bằng `start.bat`, `stop.bat`; mã ở `tools/windows/` (`tm.ps1` phải giữ BOM UTF-8) |
 | `docs/BUGS.md` | Danh sách lỗi đã biết của chính hệ thống: chỗ sai, cách gặp, hướng sửa, trạng thái |
 | `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |

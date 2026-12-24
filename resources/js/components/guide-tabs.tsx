@@ -5,6 +5,7 @@ import {
     MessagesSquare,
     MonitorCog,
     SquarePlay,
+    SquareTerminal,
 } from 'lucide-react';
 import { useT } from '@/lib/i18n';
 
@@ -12,6 +13,7 @@ import { useT } from '@/lib/i18n';
 export const GUIDE_TABS = [
     ['api', Code],
     ['reference', SquarePlay],
+    ['cli', SquareTerminal],
     ['mcp', Bot],
     ['runner', MonitorCog],
     ['chat', MessagesSquare],

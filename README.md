@@ -15,6 +15,7 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 | Quản trị | Vai trò và quyền, đăng nhập Google / GitHub / GitLab, nhật ký, thùng rác, sao lưu và khôi phục, nâng cấp trên web, dữ liệu mẫu |
 
 - Kế hoạch đầy đủ: [docs/PLAN.md](docs/PLAN.md)
+- Gửi kết quả automation, đồng bộ tài liệu từ máy tester bằng lệnh `tm`: [docs/CLI.md](docs/CLI.md)
 - Giao việc cho AI agent: [docs/RUNNER.md](docs/RUNNER.md) · nối agent qua MCP: [docs/MCP.md](docs/MCP.md) · Chat AI: [docs/AI-CHAT.md](docs/AI-CHAT.md) · REST API: [docs/API.md](docs/API.md), [OpenAPI](docs/openapi.json)
 - Lỗi đã biết của hệ thống: [docs/BUGS.md](docs/BUGS.md)
 - Mockup giao diện: [design/mockup/](design/mockup/README.md)
@@ -154,7 +155,7 @@ node tools/test.cjs all code   # toàn bộ test PHP, PHPStan, lint, TypeScript 
 
 Chạy `node tools/test.cjs` để xem các nhóm test theo tính năng. Phần giao diện cần Google Chrome và `npm i -g playwright`. Trong Claude Code thì nói "chạy test".
 
-Nối AI agent sau khi cài: xem [docs/MCP.md](docs/MCP.md) (MCP), [docs/API.md](docs/API.md) (REST API), [docs/RUNNER.md](docs/RUNNER.md) (giao việc cho agent trên máy tester). Ba tài liệu này cũng xem được ngay trong app, ở mục Hướng dẫn kết nối.
+Nối AI agent sau khi cài: xem [docs/MCP.md](docs/MCP.md) (MCP), [docs/API.md](docs/API.md) (REST API), [docs/CLI.md](docs/CLI.md) (lệnh `tm`), [docs/RUNNER.md](docs/RUNNER.md) (giao việc cho agent trên máy tester). Bốn tài liệu này cũng xem được ngay trong app, ở mục Hướng dẫn kết nối.
 
 ## Làm tiếp trên máy khác
 

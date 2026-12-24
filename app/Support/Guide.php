@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 class Guide
 {
     /** tên trên địa chỉ => file */
-    public const FILES = ['api' => 'API.md', 'mcp' => 'MCP.md', 'runner' => 'RUNNER.md', 'chat' => 'AI-CHAT.md'];
+    public const FILES = ['api' => 'API.md', 'cli' => 'CLI.md', 'mcp' => 'MCP.md', 'runner' => 'RUNNER.md', 'chat' => 'AI-CHAT.md'];
 
     /** Tải về ở /guides/openapi.json, không hiện thành trang */
     public const OPENAPI = 'openapi.json';

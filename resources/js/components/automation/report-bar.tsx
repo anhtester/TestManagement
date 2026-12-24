@@ -3,6 +3,7 @@ import { ChartPie, ExternalLink, FileUp, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
+import GuideLink from '@/components/guide-link';
 import InputError from '@/components/input-error';
 import { fileSize } from '@/components/tickets/attachments';
 import { Button } from '@/components/ui/button';
@@ -149,6 +150,9 @@ export default function ReportBar({
                 <p className="muted">
                     <CodeText text={note} />
                 </p>
+            )}
+            {!run.has_report && !run.report_pruned && canManage && (
+                <GuideLink guide="cli" />
             )}
             <InputError message={error} />
             {deleting && (

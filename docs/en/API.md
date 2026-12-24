@@ -295,7 +295,7 @@ Test results are read from `allure-results`. The full report (every step, image 
 2. `POST /projects/{code}/automation/{run key}/report` with `{"size": <bytes>}`. The response has `url` and `chunk`.
 3. `PUT` pieces of at most `chunk` bytes to `url`, adding `&offset=<bytes already sent>`. The link expires and needs no token.
 
-On a machine with the skills repo, one command does it all: `node scripts/test-management/tm.mjs allure push`. If the results folder holds tests of several systems, add `--only CRM_,LOGIN_` to send only tests whose TC ID starts with those prefixes. On CI, copy the commands from **Automation → Connect CI → Allure**.
+On a machine with the skills repo, one command does it all: `tm allure push` (setup and usage: [The tm command](CLI.md)). If the results folder holds tests of several systems, add `--only CRM_,LOGIN_` to send only tests whose TC ID starts with those prefixes. On CI, copy the commands from **Automation → Connect CI → Allure**.
 
 - Each project keeps the reports of its 20 latest runs (an Admin can change this under **Data cleanup**). Runs in a release milestone always keep theirs. Results stay when a report is dropped.
 - A report holds everything the script printed, including passwords typed into forms. The `tm` command looks for secret values from `.env` before sending; when you call the API yourself, check it yourself.

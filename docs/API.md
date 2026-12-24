@@ -295,7 +295,7 @@ Kết quả từng test đọc từ `allure-results`; còn report đầy đủ (
 2. `POST /projects/{mã}/automation/{mã lần chạy}/report` với `{"size": <số byte>}`, nhận `url` và `chunk`.
 3. `PUT` từng khúc tối đa `chunk` byte tới `url`, thêm `&offset=<số byte đã gửi>`. Link có hạn, không cần token.
 
-Ở máy có repo skills thì một lệnh làm đủ: `node scripts/test-management/tm.mjs allure push`. Thư mục kết quả chứa test của nhiều hệ thống thì thêm `--only CRM_,LOGIN_` để chỉ gửi test có TC ID bắt đầu bằng các tiền tố đó. Trên CI thì chép lệnh ở **Automation → Nối CI → Allure**.
+Ở máy có repo skills thì một lệnh làm đủ: `tm allure push` (cài và cách dùng: [Lệnh tm](CLI.md)). Thư mục kết quả chứa test của nhiều hệ thống thì thêm `--only CRM_,LOGIN_` để chỉ gửi test có TC ID bắt đầu bằng các tiền tố đó. Trên CI thì chép lệnh ở **Automation → Nối CI → Allure**.
 
 - Mỗi dự án giữ report của 20 lần chạy gần nhất (Admin đổi ở **Dọn dẹp dữ liệu**). Lần chạy gắn mốc release giữ report luôn. Report bị bỏ thì kết quả vẫn còn.
 - Report chứa mọi thứ script đã in ra, kể cả mật khẩu gõ vào form. Lệnh `tm` dò giá trị bí mật trong `.env` trước khi gửi; tự gọi API thì tự kiểm tra.
