@@ -283,6 +283,7 @@ Gửi cả thư mục kết quả thì tệp mà script đính vào **test fail 
 
 - Tối đa 10 MB một tệp (trace: 50 MB), 10 tệp một test, 200 tệp một lần chạy. Giữ cùng thời hạn với report.
 - Lần gửi quá 11 MB thì để hệ thống tự lấy artifact từ GitHub Actions, GitLab CI (**Automation → Nối CI**): không vướng mức này.
+- **Dòng mã bị lỗi** hiện cạnh thông báo lỗi. Playwright ghi sẵn đoạn mã; với Allure thì `tm allure push` lấy từ máy gửi, còn khi hệ thống tự lấy từ CI thì đọc ở đúng commit (token GitHub cần quyền **Contents: Read-only**, token GitLab cần `read_api`). Không đọc được thì chỉ hiện file và số dòng.
 - **Trace** (`trace: 'retain-on-failure'`) có nút **Xem trace**. Trình xem cần `https` hoặc `localhost`. Trace ghi cả giá trị đã gõ vào form, kể cả mật khẩu: chỉ dùng tài khoản test.
 
 ### Report Allure

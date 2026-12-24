@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Automation\AutomationService;
 use App\Automation\AutomationStatus;
 use App\Automation\CiFetcher;
+use App\Automation\FailurePoint;
 use App\Automation\ReportFile;
 use App\Automation\ReportStore;
 use App\Automation\RunHistory;
@@ -125,11 +126,12 @@ class AutomationController extends Controller
             ...$this->shared($request, $project), 'filters' => $filters, 'run' => self::runProps($run), 'stats' => AutomationStatus::stats([$run->id])[$run->id],
             'milestones' => fn () => PlanController::openMilestones($project, $run->milestone_id), 'reportMaxMb' => intdiv((int) config('uploads.report_max_kb'), 1024),
             'members' => fn () => Mentions::options($project), 'createBug' => $access->create(WorkItemType::Bug), 'keep' => ReportStore::keep(),
-            'results' => $page->through(function (AutomationResult $r) use ($cases, $bugs, $defaults, $project, $request, $manage): array {
+            'results' => $page->through(function (AutomationResult $r) use ($run, $cases, $bugs, $defaults, $project, $request, $manage): array {
                 $case = $r->tc_key === null ? null : $cases->get($r->tc_key);
 
                 return [
-                    ...$r->only(['id', 'title', 'file', 'variant', 'params', 'result', 'failure_type', 'retries', 'is_flaky', 'duration_ms', 'error', 'step', 'trace']), 'key' => $r->tc_key,
+                    ...$r->only(['id', 'title', 'file', 'variant', 'params', 'result', 'failure_type', 'retries', 'is_flaky', 'duration_ms', 'step']), 'key' => $r->tc_key,
+                    'error' => FailurePoint::withoutCode($r->error), 'trace' => FailurePoint::withoutCode($r->trace), 'point' => FailurePoint::of($r, $run),
                     'known' => $case !== null, 'scenario' => $case?->scenario, 'deprecated' => $case !== null && $case->is_deprecated,
                     'case' => $case === null || $r->result !== 'fail' ? null : ['id' => $case->id, 'priority' => $defaults->priority($case->priority), 'assignee_id' => $defaults->assignee($case->module_id), 'steps' => $case->steps, 'expected' => $case->expected_result],
                     'bugs' => $case === null ? [] : $bugs[$case->id] ?? [],

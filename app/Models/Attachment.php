@@ -61,6 +61,7 @@ class Attachment extends Model
             'id' => $this->id, 'name' => $this->original_name, 'size' => $this->size,
             'image' => str_starts_with($this->mime, 'image/') && in_array($this->mime, self::INLINE, true),
             'video' => str_starts_with($this->mime, 'video/') && in_array($this->mime, self::INLINE, true),
+            'text' => preg_match('~^text/|^application/([\w.-]+\+)?(json|xml|x-ndjson|yaml)$~', $this->mime) === 1,
             'trace' => $this->mime === self::TRACE ? "/projects/{$project->code}/automation/traces/{$this->id}" : null,
             'url' => $this->url($project), 'can_delete' => $canDelete || $this->uploaded_by === $viewer->id,
         ];

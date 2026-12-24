@@ -70,6 +70,7 @@ class AutomationGitHubTest extends TestCase
                 preg_match('~/actions/(workflows/playwright\.yml/)?runs$~', $path) === 1 => Http::response(['workflow_runs' => array_values(array_filter($this->runs, fn ($r) => $r['created_at'] >= ltrim((string) ($request->data()['created'] ?? ''), '>=')))]),
                 preg_match('~/runs/(\d+)/artifacts$~', $path, $m) === 1 => Http::response(['artifacts' => $this->artifacts[(int) $m[1]] ?? []]),
                 preg_match('~/artifacts/(\d+)/zip$~', $path, $m) === 1 => in_array((int) $m[1], $this->broken, true) ? Http::failedConnection() : Http::response($this->zips[(int) $m[1]]),
+                $path === '/repos/acme/e2e/contents/src/tests/login.spec.ts' && $request->data() === ['ref' => 'abc1234'] => Http::response("import x;\n\ntest('a', async () => {\n  await login();\n});\n"),
                 default => Http::response(['message' => 'Not Found'], 404),
             };
         });
@@ -151,6 +152,21 @@ class AutomationGitHubTest extends TestCase
         $this->getJson('/notifications')->assertOk()->assertJsonFragment(['kind' => 'automation_failed', 'key' => 'CRM-A1', 'count' => 1]);
         $this->get('/projects/CRM/automation/CRM-A1')->assertOk();
         $this->assertSame(0, $this->pm->unreadNotifications()->count());
+    }
+
+    public function test_the_failed_line_of_allure_results_gets_its_source_code_at_that_commit()
+    {
+        $result = fn (string $id, string $file) => (string) json_encode(['uuid' => $id, 'name' => "{$id} mở trang", 'status' => 'failed', 'start' => 1766451600000, 'stop' => 1766451601000,
+            'statusDetails' => ['message' => 'Error: sai', 'trace' => "Error: sai\n    at /home/runner/work/e2e/e2e/src/tests/{$file}:4:9"]]);
+        $this->ghRun(1, ['head_sha' => 'abc1234']);
+        $this->artifact(1, 10, ['a-result.json' => $result('CRM_LOGIN_TC_001', 'login.spec.ts'), 'b-result.json' => $result('CRM_LOGIN_TC_002', 'secret.spec.ts')]);
+        $this->connect();
+
+        $this->get('/projects/CRM/automation/CRM-A1')->assertInertia(fn ($page) => $page
+            ->where('results.data.0.point.path', 'src/tests/login.spec.ts')->where('results.data.0.point.code.1', ['line' => 3, 'text' => "test('a', async () => {", 'bad' => false])
+            ->where('results.data.0.point.code.2', ['line' => 4, 'text' => '  await login();', 'bad' => true])->where('results.data.0.trace', 'at /home/runner/work/e2e/e2e/src/tests/login.spec.ts:4:9')
+            // không đọc được mã nguồn thì vẫn có chỗ hỏng và link
+            ->where('results.data.1.point.code', [])->where('results.data.1.point.url', 'https://github.com/acme/e2e/blob/abc1234/src/tests/secret.spec.ts#L4'));
     }
 
     public function test_the_scheduler_takes_each_run_once_and_a_rerun_only_uses_its_own_artifacts()

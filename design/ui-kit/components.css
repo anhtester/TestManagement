@@ -866,6 +866,14 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .codebox__copy:hover { background: var(--surface); color: var(--text); }
 .doc .codebox__bar { position: sticky; top: 64px; z-index: 1; }   /* khối mã dài: nút vẫn thấy khi cuộn */
 
+/* Vài dòng mã quanh chỗ test hỏng; dòng hỏng nền đỏ nhạt, có vạch bên trái để không chỉ dựa vào màu */
+.code-frame { margin: 0; padding: var(--space-2) 0; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--sunken); font: var(--fs-body)/var(--lh-body) var(--font-mono); }
+.code-frame__row { display: flex; gap: var(--space-3); min-width: max-content; padding: 0 var(--space-3); border-left: 3px solid transparent; white-space: pre; }
+.code-frame__row.is-bad { background: var(--fail-bg); border-left-color: var(--fail); }
+.code-frame__no { min-width: 3ch; text-align: right; color: var(--muted); user-select: none; }
+.code-frame__row.is-bad .code-frame__no { color: var(--fail); font-weight: var(--fw-semibold); }
+.code-frame code { font: inherit; background: none; padding: 0; }
+
 /* Tô màu mã: class do highlight.js sinh ra */
 .hljs-attr, .hljs-attribute, .hljs-property, .hljs-section, .hljs-title, .hljs-name { color: var(--code-key); }
 .hljs-string, .hljs-regexp, .hljs-addition, .hljs-link { color: var(--code-string); }

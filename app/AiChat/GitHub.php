@@ -144,6 +144,14 @@ class GitHub implements CiClient
         }
     }
 
+    public function source(string $repo, string $path, string $commit): ?string
+    {
+        $path = implode('/', array_map(rawurlencode(...), explode('/', $path)));
+        $response = $this->send(fn () => $this->http()->accept('application/vnd.github.raw+json')->get("repos/{$repo}/contents/{$path}", ['ref' => $commit]));
+
+        return $response->successful() ? $response->body() : null;
+    }
+
     /** Tải artifact (.zip) thẳng ra file, không giữ trong bộ nhớ */
     public function download(string $repo, int $artifact, string $path): void
     {

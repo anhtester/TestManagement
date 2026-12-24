@@ -46,7 +46,7 @@
     },
     "automation": {
       "about": "Kết quả CI, report Allure, test không ổn định",
-      "tests": ["AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "SortTest"],
+      "tests": ["AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "FailurePointTest", "SortTest"],
       "paths": ["app/Automation/", "resources/js/pages/projects/automation/"]
     },
     "ket-noi": {

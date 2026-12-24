@@ -22,7 +22,10 @@ class ReportFile
     public const MAX_TESTS = 20000;
 
     /** Phần đầu của stack trace đem lưu; đọc hết thì mở report */
-    private const TRACE_LINES = 15;
+    private const TRACE_LINES = 22;
+
+    /** File mã nguồn đọc từ GitHub, GitLab mỗi lần chạy */
+    private const MAX_SOURCES = 10;
 
     /** Đã đọc kết quả từ report HTML của Playwright: file gửi lên dùng làm report được luôn */
     public bool $isHtmlReport = false;
@@ -493,6 +496,33 @@ class ReportFile
         }
 
         return null;
+    }
+
+    /**
+     * Chèn đoạn mã quanh dòng hỏng cho lỗi chỉ có file:dòng (Allure).
+     *
+     * @param  callable(string): (string|null)  $read  nội dung file theo đường dẫn tính từ gốc repo
+     */
+    public function addCode(callable $read, ?string $ciUrl): void
+    {
+        $sources = [];
+
+        foreach ($this->tests as $i => $test) {
+            $text = "{$test['error']}\n{$test['trace']}";
+            $place = $test['error'] === null || FailurePoint::code($text) !== [] ? null : FailurePoint::places($text)[0] ?? null;
+            $path = $place === null ? null : FailurePoint::inRepo($place[0], $ciUrl);
+
+            if ($path === null || (! array_key_exists($path, $sources) && count($sources) >= self::MAX_SOURCES)) {
+                continue;
+            }
+
+            $sources[$path] ??= (string) $read($path);
+            $frame = FailurePoint::frame($sources[$path], $place[1]);
+
+            if ($frame !== null && trim($sources[$path]) !== '') {
+                $this->tests[$i]['trace'] = mb_substr("{$frame}\n\n{$test['trace']}", 0, 3000);
+            }
+        }
     }
 
     /** Bỏ mã màu của terminal, ký tự hỏng */

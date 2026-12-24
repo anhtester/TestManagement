@@ -311,6 +311,14 @@ class CiFetcher
         // file kết quả không ghi giờ thì lấy giờ của lượt chạy, không phải lúc tải về
         $report->startedAt ??= (int) self::ranAt($run)->getTimestampMs();
 
+        if (is_string($run['head_sha'] ?? null)) {
+            try {
+                $report->addCode(fn (string $path): ?string => $ci->source($source->repo, $path, $run['head_sha']), self::cut($run['html_url'] ?? null, 500));
+            } catch (ServiceError) {
+                // không đọc được mã nguồn thì kết quả vẫn đủ, chỉ thiếu đoạn mã
+            }
+        }
+
         $stored = $this->service->store($project, $owner, $report, [
             'run_id' => self::code($run), 'name' => self::title($run), 'branch' => self::cut($run['head_branch'] ?? null, 255),
             'commit' => self::cut($run['head_sha'] ?? null, 64), 'ci_url' => self::cut($run['html_url'] ?? null, 500),

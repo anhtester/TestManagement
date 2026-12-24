@@ -30,6 +30,9 @@ interface CiClient
     /** Token tải được artifact không, chưa tải gì */
     public function checkDownload(string $repo, int $artifact): void;
 
+    /** Nội dung một file mã nguồn ở đúng commit; null nếu không có hoặc token không được đọc mã nguồn */
+    public function source(string $repo, string $path, string $commit): ?string;
+
     /** Tải artifact (.zip) thẳng ra file */
     public function download(string $repo, int $artifact, string $path): void;
 }

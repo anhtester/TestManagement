@@ -48,6 +48,13 @@ export type AutomationResult = {
     error: string | null;
     step: string | null;
     trace: string | null;
+    /** Dòng mã làm test hỏng; code trống khi chỉ biết file và số dòng */
+    point: {
+        path: string;
+        line: number;
+        url: string | null;
+        code: { line: number; text: string; bad: boolean }[];
+    } | null;
     /** Để điền sẵn khi mở bug từ test hỏng */
     case: {
         id: number;

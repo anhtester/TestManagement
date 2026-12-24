@@ -8,6 +8,7 @@ import {
     FlakyPill,
     formatDuration,
 } from '@/components/automation/pills';
+import FailurePoint from '@/components/automation/failure-point';
 import EditRun from '@/components/automation/edit-run';
 import ReportBar from '@/components/automation/report-bar';
 import CodeText from '@/components/code-text';
@@ -53,6 +54,17 @@ function bugActual(
         r.params && `**${t('automation.params')}:** ${r.params}`,
         r.step && `**${t('automation.step')}:** ${r.step}`,
         r.error && `\`\`\`\n${r.error}\n\`\`\``,
+        r.point &&
+            `**${t('automation.failed_line')}:** ${
+                r.point.url
+                    ? `[${r.point.path}:${r.point.line}](${r.point.url})`
+                    : `\`${r.point.path}:${r.point.line}\``
+            }`,
+        r.point &&
+            r.point.code.length > 0 &&
+            `\`\`\`${/\.(\w+)$/.exec(r.point.path)?.[1] ?? ''}\n${r.point.code
+                .map((c) => `${c.bad ? '>' : ' '} ${c.line} | ${c.text}`)
+                .join('\n')}\n\`\`\``,
         `[${run.key}](/projects/${project}/automation/${run.key})`,
     ]
         .filter(Boolean)
@@ -310,6 +322,9 @@ export default function AutomationShow({
                                             </span>
                                             {r.step}
                                         </span>
+                                    )}
+                                    {r.point && (
+                                        <FailurePoint point={r.point} />
                                     )}
                                     {r.error && (
                                         <details

@@ -119,6 +119,13 @@ class GitLab extends RestClient implements CiClient
         $response->toPsrResponse()->getBody()->close();
     }
 
+    public function source(string $repo, string $path, string $commit): ?string
+    {
+        $response = $this->send(fn () => $this->http()->accept('*/*')->get($this->project($repo).'/repository/files/'.rawurlencode($path).'/raw', ['ref' => $commit]));
+
+        return $response->successful() ? $response->body() : null;
+    }
+
     public function download(string $repo, int $artifact, string $path): void
     {
         $this->check($this->send(fn () => $this->http()->withOptions(['allow_redirects' => true])->accept('*/*')->timeout(300)->sink($path)

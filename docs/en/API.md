@@ -283,6 +283,7 @@ When the whole results folder is sent, files the script attached to **failed tes
 
 - At most 10 MB per file (traces: 50 MB), 10 files per test, 200 files per run. Kept as long as the report.
 - For more than 11 MB, let the system fetch the artifacts from GitHub Actions or GitLab CI (**Automation → Connect CI**), which does not have this limit.
+- The **failing line of code** is shown next to the error. Playwright records the code itself; for Allure, `tm allure push` reads it on the sending machine, and when the system fetches from CI it reads the file at that commit (a GitHub token needs **Contents: Read-only**, a GitLab token `read_api`). If it cannot be read, only the file and line number are shown.
 - A **trace** (`trace: 'retain-on-failure'`) has an **Open trace** button. The viewer needs `https` or `localhost`. Traces record everything typed into forms, passwords included: use test accounts only.
 
 ### Allure report

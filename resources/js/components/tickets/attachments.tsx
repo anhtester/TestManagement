@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
-import { FileText, Paperclip, ScanSearch, Trash2, X } from 'lucide-react';
+import { Eye, FileText, Paperclip, ScanSearch, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
+import TextPreview from '@/components/tickets/text-preview';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocale, useT } from '@/lib/i18n';
@@ -29,6 +30,7 @@ export function AttachmentList({
     const t = useT();
     const locale = useLocale();
     const [removing, setRemoving] = useState<TicketAttachment | null>(null);
+    const [reading, setReading] = useState<TicketAttachment | null>(null);
 
     if (items.length === 0) {
         return null;
@@ -43,6 +45,13 @@ export function AttachmentList({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-link"
+                onClick={(e) => {
+                    // giữ Ctrl, Shift… thì vẫn tải file như link thường
+                    if (a.text && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                        e.preventDefault();
+                        setReading(a);
+                    }
+                }}
             >
                 {a.name}
             </a>{' '}
@@ -127,10 +136,31 @@ export function AttachmentList({
                                     </Button>
                                 )}
                             </span>
-                            {remove(a) ?? <span />}
+                            <span className="flex gap-2">
+                                {a.text && (
+                                    <Button
+                                        variant="outline"
+                                        size="icon-sm"
+                                        data-test="read-file"
+                                        data-tip={t('attachments.preview')}
+                                        aria-label={`${t('attachments.preview')}: ${a.name}`}
+                                        onClick={() => setReading(a)}
+                                    >
+                                        <Eye />
+                                    </Button>
+                                )}
+                                {remove(a)}
+                            </span>
                         </li>
                     ))}
                 </ul>
+            )}
+            {reading && (
+                <TextPreview
+                    file={reading}
+                    size={fileSize(reading.size, locale)}
+                    onClose={() => setReading(null)}
+                />
             )}
             {removing && (
                 <ConfirmDialog
