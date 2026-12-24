@@ -181,6 +181,7 @@ return [
     */
 
     'custom' => [
+        'dashboard.*.*' => ['regex' => 'A widget id may only contain lowercase letters, `-` and `_`, e.g. `bug-months`.'],
         'exclude' => ['regex' => 'A list of ids separated by commas, for example `12,15`.'],
         'google.client_id' => [
             'regex' => 'A Client ID may only contain letters, digits and `.` `_` `-`, e.g. `123456-abc.apps.googleusercontent.com` or `Ov23liAbCd12`.',
@@ -362,6 +363,9 @@ return [
         'upload_mb' => 'maximum size per file',
         'per_page' => 'rows per page',
         'ticket_view' => 'ticket start page',
+        'dashboard' => 'dashboard layout',
+        'dashboard.*' => 'dashboard area',
+        'dashboard.*.*' => 'widget id',
         'department' => 'department',
         'deprecated_rows' => 'items moved to Deprecated',
         'description' => 'description',

@@ -35,7 +35,7 @@ class PreferencesController extends Controller
             $user->forceFill(['preferences' => $merged])->save();
         }
 
-        Cookie::queue(Preferences::COOKIE, json_encode($merged), 60 * 24 * 365);
+        Cookie::queue(Preferences::COOKIE, Preferences::toCookie($merged), 60 * 24 * 365);
 
         return back();
     }

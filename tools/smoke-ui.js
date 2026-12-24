@@ -156,6 +156,24 @@ async (page) => {
     await page.waitForURL('**/projects/CRM/test-cases');
   });
 
+  await step('Tuỳ chỉnh trang Tổng quan: ẩn, thêm widget, tải lại vẫn giữ', async () => {
+    await go('/dashboard');
+    await test('customize').click();
+    await test('hide-my-work').click();
+    await test('add-results').click();
+    await test('layout-save').click();
+    await test('results').waitFor();
+    await page.waitForLoadState('networkidle');
+    await go('/dashboard');
+    await test('results').waitFor();
+    if (await test('my-work').count()) throw new Error('widget đã ẩn vẫn hiện');
+    await test('customize').click();
+    await test('layout-reset').click();
+    await test('layout-save').click();
+    await test('my-work').waitFor();
+    await page.waitForLoadState('networkidle');
+  });
+
   // mọi trang còn lại mở được, có tiêu đề, không lỗi
   const pages = ['/dashboard', '/projects', P, `${P}/members`, `${P}/tickets/backlog`, `${P}/requirements/ambiguities`, `${P}/requirements/risks`, `${P}/requirements/changes`, `${P}/requirements/change-requests`,
     `${P}/plans`, `${P}/plans/suites`, `${P}/plans/checklists`, `${P}/runs`, `${P}/automation`, `${P}/automation/cases`, `${P}/automation/history`, `${P}/automation/github`, `${P}/reports`, `${P}/reports/risk`, `${P}/reports/trends`, `${P}/reports/select`,

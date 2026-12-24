@@ -17,8 +17,10 @@ import type { TourKey, TourStep } from '@/lib/tours';
 /**
  * Tour hướng dẫn từng bước, cùng kiểu atTour của AnhTester LMS (.claude/plans/23-onboarding-tour.md của repo LMS; người
  * dùng gửi ảnh mẫu 22-12-2026): phủ tối khoét lỗ quanh phần tử, hộp gợi ý có nhãn nhỏ, nút ⓧ, mũi nhọn chỉ vào phần tử,
- * chấm tiến độ và nút Tiếp nhỏ gọn. Hộp đặt dưới / trên / bên phải; phần tử cao hơn chỗ trống thì cuộn lên sát thanh trên
- * cùng và chỉ khoanh phần đầu. Bước không có phần tử tự bỏ qua; el là mảng thì khoanh hợp các khung.
+ * chấm tiến độ và nút Tiếp nhỏ gọn. Khung luôn khoanh trọn phần tử: thử đặt hộp dưới / trên / phải / trái, chưa đủ chỗ thì
+ * cuộn phần tử lên sát thanh trên cùng rồi thử lại. Phần tử cao hơn cả màn hình mới khoanh phần đầu, và chỉ dừng ở chỗ
+ * trống giữa hai hàng, không cắt ngang thẻ hay dòng chữ (người dùng báo 25-12-2026: khung cắt ngang hàng thẻ thứ hai).
+ * Bước không có phần tử tự bỏ qua; el là mảng thì khoanh hợp các khung.
  * Esc đóng, ← / → lui tới. Đã xem lưu theo tài khoản (POST /onboarding) ngay khi tour hiện.
  */
 
@@ -30,7 +32,7 @@ const GAP = 14;
 const EDGE = 12;
 const RADIUS = 12;
 /** Phần đầu tối thiểu còn khoanh khi phần tử quá cao */
-const MIN_HEAD = 56;
+const MIN_HEAD = 20;
 
 function shown(el: Element): boolean {
     const r = el.getBoundingClientRect();
@@ -63,21 +65,119 @@ function targets(step: TourStep): Element[] | null {
     return alt.length ? alt : null;
 }
 
-function union(els: Element[]): Box {
-    const rects = els.map((e) => e.getBoundingClientRect());
-    // khung sát mép màn hình (cột menu): giữ trong màn hình để viền không bị lẹm
-    const top = Math.max(2, Math.min(...rects.map((r) => r.top)) - PAD);
-    const left = Math.max(2, Math.min(...rects.map((r) => r.left)) - PAD);
-    const bottom = Math.min(
-        window.innerHeight - 2,
-        Math.max(...rects.map((r) => r.bottom)) + PAD,
-    );
-    const right = Math.min(
-        window.innerWidth - 2,
-        Math.max(...rects.map((r) => r.right)) + PAD,
-    );
+type Edges = { top: number; left: number; bottom: number; right: number };
 
-    return { top, left, width: right - left, height: bottom - top };
+const hull = (rects: Edges[]): Edges => ({
+    top: Math.min(...rects.map((r) => r.top)),
+    left: Math.min(...rects.map((r) => r.left)),
+    bottom: Math.max(...rects.map((r) => r.bottom)),
+    right: Math.max(...rects.map((r) => r.right)),
+});
+
+/** Khung thật của phần tử, kể cả phần đang nằm ngoài màn hình */
+const measure = (els: Element[]): Edges =>
+    hull(els.map((e) => e.getBoundingClientRect()));
+
+/** Phần tử nằm trong khối đứng yên khi trang cuộn (thanh trên cùng, cột menu) */
+function pinned(el: Element): boolean {
+    for (let p: Element | null = el; p; p = p.parentElement) {
+        if (['fixed', 'sticky'].includes(getComputedStyle(p).position)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/** Phần đang nhìn thấy: bỏ phần bị khung cuộn riêng, thanh trên cùng hay mép màn hình che. null = không thấy gì */
+function visible(els: Element[]): Edges | null {
+    const parts = els.flatMap((el) => {
+        const r = el.getBoundingClientRect();
+        let top = Math.max(r.top, pinned(el) ? 0 : topInset());
+        let left = Math.max(r.left, 0);
+        let bottom = Math.min(r.bottom, window.innerHeight);
+        let right = Math.min(r.right, window.innerWidth);
+
+        for (
+            let p = el.parentElement, from: Element = el;
+            p && p !== document.body;
+            from = p, p = p.parentElement
+        ) {
+            // khối fixed không bị khung cha cắt
+            if (getComputedStyle(from).position === 'fixed') {
+                break;
+            }
+
+            if (getComputedStyle(p).overflowY !== 'visible') {
+                const c = p.getBoundingClientRect();
+                top = Math.max(top, c.top);
+                left = Math.max(left, c.left);
+                bottom = Math.min(bottom, c.bottom);
+                right = Math.min(right, c.right);
+            }
+        }
+
+        return bottom - top > 4 && right - left > 4
+            ? [{ top, left, bottom, right }]
+            : [];
+    });
+
+    return parts.length ? hull(parts) : null;
+}
+
+/** Thêm lề quanh phần tử; khung sát mép màn hình thì giữ trong màn hình để viền không bị lẹm */
+function pad(e: Edges): Box {
+    const top = Math.max(2, e.top - PAD);
+    const left = Math.max(2, e.left - PAD);
+
+    return {
+        top,
+        left,
+        width: Math.min(window.innerWidth - 2, e.right + PAD) - left,
+        height: Math.min(window.innerHeight - 2, e.bottom + PAD) - top,
+    };
+}
+
+/** Thứ mà khung cắt ngang qua là thấy ngay: chữ, hình, khối có nền hoặc viền */
+function solid(el: Element): boolean {
+    if (el.matches('svg, img, canvas, video, input, button')) {
+        return true;
+    }
+
+    if (
+        [...el.childNodes].some(
+            (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
+        )
+    ) {
+        return true;
+    }
+
+    const s = getComputedStyle(el);
+
+    return (
+        parseFloat(s.borderBottomWidth) > 0 ||
+        !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor)
+    );
+}
+
+/** Khe trống thấp nhất ở trên limit, nơi khung dừng mà không cắt ngang thẻ hay dòng chữ nào. null = không có khe nào */
+function rowEnd(els: Element[], limit: number): number | null {
+    const { top } = measure(els);
+    const rects = els
+        .flatMap((el) => [...el.querySelectorAll('*')])
+        .filter((el) => !el.parentElement?.closest('svg') && solid(el))
+        .slice(0, 800)
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.height > 0);
+    const ends = [...new Set(rects.map((r) => Math.round(r.bottom)))]
+        .filter((y) => y <= limit && y - top >= MIN_HEAD)
+        .sort((a, b) => b - a);
+
+    return (
+        ends.find(
+            (y) => !rects.some((r) => r.top < y - 1 && r.bottom > y + 1),
+        ) ?? null
+    );
 }
 
 /** Lỗ bo góc trên lớp phủ: cả màn hình trừ khung phần tử (evenodd). Không dùng box-shadow 200vmax: Chrome không vẽ */
@@ -105,7 +205,7 @@ async function settle(els: Element[]): Promise<void> {
 
     for (let i = 0; i < 90 && still < 3; i++) {
         await new Promise((done) => requestAnimationFrame(done));
-        const now = JSON.stringify(union(els));
+        const now = JSON.stringify(measure(els));
         still = now === last ? still + 1 : 0;
         last = now;
     }
@@ -113,26 +213,34 @@ async function settle(els: Element[]): Promise<void> {
 
 /** Cuộn phần tử vào màn hình: vừa thì để giữa, cao quá nửa màn hình thì đưa mép trên xuống sát thanh trên cùng */
 async function reveal(els: Element[], forceTop = false): Promise<void> {
-    const box = union(els);
-    const tall = box.height > window.innerHeight * 0.5;
+    const box = measure(els);
+    const seen = visible(els);
+    const whole =
+        seen !== null && seen.top - box.top < 1 && box.bottom - seen.bottom < 1;
+    const tall = box.bottom - box.top > window.innerHeight * 0.5;
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 'auto'
         : 'smooth';
 
-    if (forceTop || tall) {
-        const delta = box.top - (topInset() + EDGE + PAD);
+    if (whole && els.every(pinned)) {
+        return; // thanh trên cùng, cột menu: đang thấy đủ thì cuộn trang cũng không đổi gì
+    }
 
-        if (Math.abs(delta) > 4) {
+    if (forceTop || tall) {
+        const start = topInset() + EDGE + PAD;
+
+        if (Math.abs(box.top - start) > 4) {
             // phần tử nằm trong khung cuộn riêng (cột menu) thì để trình duyệt tự cuộn khung đó
             const html = els[0] as HTMLElement;
             const margin = html.style.scrollMarginTop;
-            html.style.scrollMarginTop = `${topInset() + EDGE + PAD}px`;
+            html.style.scrollMarginTop = `${start}px`;
             html.scrollIntoView({ block: 'start', behavior });
             html.style.scrollMarginTop = margin;
         }
     } else if (
-        box.top < topInset() + EDGE ||
-        box.top + box.height > window.innerHeight - EDGE
+        !whole ||
+        (!els.every(pinned) && box.top < topInset() + EDGE) ||
+        box.bottom > window.innerHeight - EDGE
     ) {
         els[0].scrollIntoView({ block: 'center', behavior });
     }
@@ -170,123 +278,202 @@ function Overlay({ steps, onEnd }: { steps: TourStep[]; onEnd: () => void }) {
     const step = steps[index];
     const last = index === steps.length - 1;
 
-    /** Đo và đặt; trả về bên đã đặt ('float' = không có chỗ cạnh phần tử) */
-    const place = useCallback((): string => {
+    /** Đo và đặt; false = chưa khoanh được trọn phần tử hoặc hộp phải đè lên nó, cuộn thêm rồi thử lại */
+    const place = useCallback((): boolean => {
         const els = targets(step);
         const el = popRef.current;
-        let target = els && els.length ? union(els) : null;
 
         if (!el) {
-            return 'none';
+            return true;
         }
 
         const w = el.offsetWidth;
         const h = el.offsetHeight;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const centerOf = (b: Box) => b.left + b.width / 2;
-        let next: Pop;
+        const middle = Math.max(EDGE, (vw - w) / 2);
+        const put = (target: Box | null, next: Pop, done: boolean) => {
+            setBox(target);
+            setPop(next);
 
-        if (!target) {
-            next = {
-                top: Math.max(EDGE, (vh - h) / 2),
-                left: Math.max(EDGE, (vw - w) / 2),
-                side: 'center',
-                arrow: 0,
-            };
-        } else {
-            const left = Math.min(
-                Math.max(EDGE, centerOf(target) - w / 2),
-                vw - w - EDGE,
-            );
-            const arrow = Math.min(
-                Math.max(20, centerOf(target) - left),
-                w - 20,
-            );
-            const below = target.top + target.height + GAP;
-            const above = target.top - GAP - h;
-            // chỗ cho phần đầu của phần tử cao: khoanh phần đầu, hộp ngay bên dưới (LMS đã gặp ở khối cao hơn màn hình)
-            const headRoom = vh - EDGE - h - GAP - target.top;
+            return done;
+        };
 
-            if (below + h <= vh - EDGE) {
-                next = { top: below, left, side: 'bottom', arrow };
-            } else if (above >= topInset() + EDGE) {
-                next = { top: above, left, side: 'top', arrow };
-            } else if (target.left + target.width + GAP + w <= vw - EDGE) {
-                // cột menu cao gần hết màn hình: đặt bên phải
-                const top = Math.min(
+        if (!els || !els.length) {
+            return put(
+                null,
+                {
+                    top: Math.max(EDGE, (vh - h) / 2),
+                    left: middle,
+                    side: 'center',
+                    arrow: 0,
+                },
+                true,
+            );
+        }
+
+        const float: Pop = {
+            top: Math.max(EDGE, vh - h - EDGE),
+            left: middle,
+            side: 'float',
+            arrow: 0,
+        };
+        const real = measure(els);
+        const seen = visible(els);
+
+        if (!seen) {
+            return put(null, float, false); // người dùng cuộn phần tử ra khỏi màn hình
+        }
+
+        const whole =
+            seen.top - real.top < 1 &&
+            real.bottom - seen.bottom < 1 &&
+            seen.bottom <= vh - 2;
+        const target = pad(seen);
+        const bottom = target.top + target.height;
+        const right = target.left + target.width;
+        const center = target.left + target.width / 2;
+        const left = Math.max(EDGE, Math.min(center - w / 2, vw - w - EDGE));
+        const arrow = Math.min(Math.max(20, center - left), w - 20);
+        const above = target.top - GAP - h;
+        const below = (top: number): Pop => ({
+            top,
+            left,
+            side: 'bottom',
+            arrow,
+        });
+
+        if (bottom + GAP + h <= vh - EDGE) {
+            return put(target, below(bottom + GAP), whole);
+        }
+
+        if (whole && above >= topInset() + EDGE) {
+            return put(target, { top: above, left, side: 'top', arrow }, true);
+        }
+
+        /** Khoanh tới chỗ dừng y; không có chỗ dừng đẹp thì khoanh hết phần đang thấy */
+        const until = (y: number | null): Box =>
+            y === null ? target : { ...target, height: y + PAD - target.top };
+        const side =
+            right + GAP + w <= vw - EDGE
+                ? { side: 'right', left: right + GAP }
+                : target.left - GAP - w >= EDGE
+                  ? { side: 'left', left: target.left - GAP - w }
+                  : null;
+
+        if (side) {
+            const top = Math.max(
+                EDGE,
+                Math.min(
                     Math.max(topInset() + EDGE, target.top),
                     vh - h - EDGE,
-                );
-                next = {
+                ),
+            );
+
+            return put(
+                whole
+                    ? target
+                    : until(rowEnd(els, Math.min(seen.bottom, vh - EDGE))),
+                {
+                    ...side,
                     top,
-                    left: target.left + target.width + GAP,
-                    side: 'right',
                     arrow: Math.min(
                         Math.max(20, target.top + 24 - top),
                         h - 20,
                     ),
-                };
-            } else if (headRoom >= MIN_HEAD) {
-                target = { ...target, height: headRoom };
-                next = {
-                    top: target.top + headRoom + GAP,
-                    left,
-                    side: 'bottom',
-                    arrow,
-                };
-            } else {
-                next = {
-                    top: vh - h - EDGE,
-                    left: Math.max(EDGE, (vw - w) / 2),
-                    side: 'float',
-                    arrow: 0,
-                };
-            }
+                },
+                whole,
+            );
         }
 
-        setBox(target);
-        setPop(next);
+        // phần tử và hộp không cùng vừa màn hình: khoanh các hàng đầu, hộp ngay bên dưới
+        const cut = rowEnd(els, vh - EDGE - h - GAP - PAD);
 
-        return next.side;
+        if (cut !== null) {
+            return put(until(cut), below(cut + PAD + GAP), false);
+        }
+
+        return put(target, float, false);
     }, [step]);
 
-    useEffect(() => {
-        let cancelled = false;
-        const els = targets(step);
+    /** Đưa phần tử vào màn hình rồi đặt khung; chưa trọn thì cuộn phần tử lên sát thanh trên cùng và đặt lại */
+    const arrange = useCallback(
+        async (cancelled: () => boolean) => {
+            const els = targets(step) ?? [];
 
-        setPop(null);
-        void (async () => {
-            if (els && els.length) {
+            if (els.length) {
                 await reveal(els);
             }
 
-            // không có chỗ cạnh phần tử: đưa phần tử lên sát thanh trên cùng rồi đặt lại
-            if (!cancelled && place() === 'float' && els && els.length) {
+            if (!cancelled() && !place() && els.length) {
                 await reveal(els, true);
-            }
 
+                if (!cancelled()) {
+                    place();
+                }
+            }
+        },
+        [step, place],
+    );
+
+    useEffect(() => {
+        let cancelled = false;
+        let timer = 0;
+        const stopped = () => cancelled;
+
+        setPop(null);
+        void arrange(stopped).then(() => {
             if (!cancelled) {
-                place();
                 nextRef.current?.focus({ preventScroll: true });
             }
-        })();
+        });
+
+        // đổi cỡ cửa sổ, xoay máy, hoặc phần tử đổi cỡ (tải thêm dữ liệu, thu menu): đặt lại từ đầu, kể cả cuộn
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        const sizes = new Map<Element, string>();
+        const again = () => {
+            place();
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => void arrange(stopped), 150);
+        };
+        const resized = () => {
+            if (window.innerWidth !== width || window.innerHeight !== height) {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                again();
+            }
+        };
+        const observer = new ResizeObserver((entries) => {
+            let changed = false;
+
+            for (const { target, contentRect } of entries) {
+                const size = `${Math.round(contentRect.width)}x${Math.round(contentRect.height)}`;
+                changed ||= sizes.has(target) && sizes.get(target) !== size;
+                sizes.set(target, size);
+            }
+
+            if (changed) {
+                again();
+            }
+        });
+        (targets(step) ?? []).forEach((el) => observer.observe(el));
+        window.addEventListener('resize', resized);
 
         return () => {
             cancelled = true;
+            window.clearTimeout(timer);
+            observer.disconnect();
+            window.removeEventListener('resize', resized);
         };
-    }, [step, place]);
+    }, [step, place, arrange]);
 
-    // đổi cỡ, cuộn (cả khung cuộn riêng như cột menu): đặt lại, không cuộn thêm
+    // cuộn (cả khung cuộn riêng như cột menu): khung đi theo phần tử, không cuộn thêm
     useLayoutEffect(() => {
-        const again = () => void place();
-        window.addEventListener('resize', again);
-        window.addEventListener('scroll', again, true);
+        const follow = () => void place();
+        window.addEventListener('scroll', follow, true);
 
-        return () => {
-            window.removeEventListener('resize', again);
-            window.removeEventListener('scroll', again, true);
-        };
+        return () => window.removeEventListener('scroll', follow, true);
     }, [place]);
 
     useEffect(() => {
@@ -378,7 +565,7 @@ function Overlay({ steps, onEnd }: { steps: TourStep[]; onEnd: () => void }) {
                             total: steps.length,
                         })}
                     >
-                        {steps.length <= 12 && (
+                        {steps.length <= 14 && (
                             <span className="tour-dots" aria-hidden="true">
                                 {steps.map((s, i) => (
                                     <span

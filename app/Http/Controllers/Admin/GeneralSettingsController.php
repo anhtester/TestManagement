@@ -52,9 +52,12 @@ class GeneralSettingsController extends Controller
             'upload_mb' => ['required', 'integer', 'between:1,'.GeneralSettings::MAX_UPLOAD_MB],
             ...array_map(fn (array $rule): array => ['required', ...array_slice($rule, 1)], $rules),
         ]);
+        $look = Preferences::sanitize(array_intersect_key($data, $rules));
+        unset($look['dashboard']); // bố cục Tổng quan là của từng người, không đặt chung
+
         $changed = GeneralSettings::save([
             'name' => $data['name'], 'show_name' => $request->boolean('show_name'), 'timezone' => $data['timezone'], 'upload_mb' => (int) $data['upload_mb'],
-            'look' => [...GeneralSettings::current()['look'], ...Preferences::sanitize(array_intersect_key($data, $rules))],
+            'look' => [...GeneralSettings::current()['look'], ...$look],
         ]);
 
         if ($changed !== []) {

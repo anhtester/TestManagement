@@ -169,6 +169,7 @@ return [
     'uuid' => 'Trường :attribute phải là UUID hợp lệ.',
 
     'custom' => [
+        'dashboard.*.*' => ['regex' => 'Mã widget chỉ gồm chữ thường không dấu và các dấu `-` `_`, VD `bug-months`.'],
         'exclude' => ['regex' => 'Danh sách id cách nhau bằng dấu phẩy, ví dụ `12,15`.'],
         'google.client_id' => [
             'regex' => 'Client ID chỉ gồm chữ không dấu, số và các dấu `.` `_` `-`, VD `123456-abc.apps.googleusercontent.com` hoặc `Ov23liAbCd12`.',
@@ -339,6 +340,9 @@ return [
         'upload_mb' => 'dung lượng tối đa mỗi tệp',
         'per_page' => 'số dòng mỗi trang',
         'ticket_view' => 'trang mở Ticket',
+        'dashboard' => 'bố cục trang Tổng quan',
+        'dashboard.*' => 'vùng của trang Tổng quan',
+        'dashboard.*.*' => 'mã widget',
         'department' => 'đơn vị',
         'deprecated_rows' => 'số mục chuyển Deprecated',
         'description' => 'mô tả',

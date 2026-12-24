@@ -21,7 +21,7 @@ export function AppSidebarHeader({
     const t = useT();
 
     return (
-        <header className="topbar shrink-0 !flex-nowrap !px-4 md:!px-6">
+        <header className="topbar shrink-0 !flex-nowrap !px-4 max-[359px]:!gap-1 max-[359px]:!px-2 md:!px-6">
             <SidebarTrigger />
             <div className="min-w-0 flex-1">
                 <Breadcrumbs breadcrumbs={breadcrumbs} />

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 /**
  * Cài đặt giao diện của từng người (UI Kit: design/ui-kit/theme.js).
@@ -36,6 +37,17 @@ class Preferences
     /** Trang mở ra khi bấm mục Ticket của dự án */
     public const TICKET_VIEWS = ['board', 'backlog', 'list'];
 
+    /**
+     * Bố cục trang Tổng quan: mỗi vùng là danh sách mã widget theo thứ tự hiện; stats là các thẻ số liệu.
+     * Danh sách widget khai ở resources/js/lib/dashboard-layout.ts, nơi bỏ mã không còn và thêm widget mới vào bản lưu cũ.
+     */
+    public const DASHBOARD_LISTS = ['top', 'left', 'right', 'hidden', 'stats', 'stats_hidden'];
+
+    /** Chặn phình cột preferences nếu bị gọi bừa */
+    private const DASHBOARD_MAX = 40;
+
+    private const DASHBOARD_ID = '/^[a-z][a-z_-]{0,39}$/';
+
     /** Cỡ chữ gốc (px); tiêu đề, số lớn cộng thêm từ số này (tokens.css, --fs-base). */
     public const TEXT_SIZE = 15;
 
@@ -43,7 +55,7 @@ class Preferences
 
     public const TEXT_SIZE_MAX = 24;
 
-    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string, dashboard: array<string, list<string>>|null} */
     public static function defaults(): array
     {
         return [
@@ -58,6 +70,8 @@ class Preferences
             'text_weight' => 'default',
             'per_page' => 50,
             'ticket_view' => 'board',
+            // null: bố cục mặc định
+            'dashboard' => null,
             // Admin đặt sẵn cho người mới ở Cài đặt chung (GeneralSettings::apply)
             ...self::sanitize((array) config('app.look', [])),
         ];
@@ -81,6 +95,9 @@ class Preferences
             'text_weight' => ['sometimes', 'string', 'in:'.implode(',', self::TEXT_WEIGHTS)],
             'per_page' => ['sometimes', 'integer', 'in:'.implode(',', self::PER_PAGES)],
             'ticket_view' => ['sometimes', 'string', 'in:'.implode(',', self::TICKET_VIEWS)],
+            'dashboard' => ['sometimes', 'nullable', 'array:'.implode(',', self::DASHBOARD_LISTS)],
+            'dashboard.*' => ['array', 'list', 'max:'.self::DASHBOARD_MAX],
+            'dashboard.*.*' => ['string', 'regex:'.self::DASHBOARD_ID],
         ];
     }
 
@@ -88,7 +105,7 @@ class Preferences
      * Giữ lại các khoá hợp lệ, bỏ giá trị lạ (cookie bị sửa tay, dữ liệu cũ).
      *
      * @param  array<string, mixed>  $values
-     * @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string}
+     * @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string, dashboard?: array<string, list<string>>|null}
      */
     public static function sanitize(array $values): array
     {
@@ -126,19 +143,50 @@ class Preferences
             $clean['per_page'] = (int) $values['per_page'];
         }
 
+        if (array_key_exists('dashboard', $values)) {
+            $clean['dashboard'] = is_array($values['dashboard']) ? self::dashboard($values['dashboard']) : null;
+        }
+
         return $clean;
     }
 
-    /** @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string} */
+    /**
+     * @param  array<mixed>  $lists
+     * @return array<string, list<string>>
+     */
+    private static function dashboard(array $lists): array
+    {
+        $clean = [];
+
+        foreach (self::DASHBOARD_LISTS as $list) {
+            $ids = array_filter((array) ($lists[$list] ?? []), fn ($id) => is_string($id) && preg_match(self::DASHBOARD_ID, $id) === 1);
+            $clean[$list] = array_slice(array_values(array_unique($ids)), 0, self::DASHBOARD_MAX);
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Phần ghi vào cookie. Bố cục Tổng quan là của riêng tài khoản: để trong cookie thì người khác đăng nhập trên cùng máy
+     * sẽ nhận bố cục của người trước.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public static function toCookie(array $values): string
+    {
+        return (string) json_encode(Arr::except($values, 'dashboard'));
+    }
+
+    /** @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string, dashboard?: array<string, list<string>>|null} */
     public static function fromCookie(Request $request): array
     {
         $raw = $request->cookie(self::COOKIE);
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
 
-        return is_array($decoded) ? self::sanitize($decoded) : [];
+        return is_array($decoded) ? self::sanitize(Arr::except($decoded, 'dashboard')) : [];
     }
 
-    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string, dashboard: array<string, list<string>>|null} */
     public static function resolve(Request $request): array
     {
         /** @var User|null $user */

@@ -89,6 +89,31 @@ export function dashboardTour(isAdmin: boolean): TourStep[] {
             text: 'tour.dashboard.charts_text',
         },
         {
+            el: nav('dashboard-customize'),
+            title: 'tour.dashboard.customize_title',
+            text: 'tour.dashboard.customize_text',
+        },
+        // đang ở màn sắp xếp bố cục
+        {
+            el: [
+                nav('dashboard-zone-top'),
+                nav('dashboard-zone-left'),
+                nav('dashboard-zone-right'),
+            ],
+            title: 'tour.dashboard.zones_title',
+            text: 'tour.dashboard.zones_text',
+        },
+        {
+            el: nav('dashboard-zone-hidden'),
+            title: 'tour.dashboard.hidden_title',
+            text: 'tour.dashboard.hidden_text',
+        },
+        {
+            el: nav('dashboard-zone-stats'),
+            title: 'tour.dashboard.cards_title',
+            text: 'tour.dashboard.cards_text',
+        },
+        {
             el: '[data-test="sidebar-menu-button"]',
             alt: MENU,
             title: 'tour.dashboard.replay_title',

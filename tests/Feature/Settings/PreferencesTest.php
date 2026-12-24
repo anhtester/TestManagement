@@ -73,6 +73,7 @@ class PreferencesTest extends TestCase
             'text_weight' => 'light',
             'per_page' => 100,
             'ticket_view' => 'list',
+            'dashboard' => null,
         ], $user->fresh()->preferences);
 
         $this->actingAs($user->fresh())
@@ -129,6 +130,39 @@ class PreferencesTest extends TestCase
             ->withCookie(Preferences::COOKIE, json_encode(['lang' => 'en']))
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page->where('locale', 'vi'));
+    }
+
+    public function test_the_dashboard_layout_belongs_to_the_account_and_can_be_reset()
+    {
+        $user = User::factory()->create();
+        $layout = [
+            'top' => ['stats'], 'left' => ['my-work', 'my-work'], 'right' => [], 'hidden' => ['attention'],
+            'stats' => ['open_bugs', 'projects'], 'stats_hidden' => ['runs'],
+        ];
+
+        $response = $this->actingAs($user)->patch(route('preferences.update'), ['dashboard' => $layout])->assertSessionHasNoErrors();
+        $this->assertEquals([...$layout, 'left' => ['my-work']], $user->fresh()->preferences['dashboard']);
+        // cookie dùng chung cho cả máy: người đăng nhập sau không được nhận bố cục của người trước
+        $this->assertArrayNotHasKey('dashboard', json_decode($response->getCookie(Preferences::COOKIE)->getValue() ?? '{}', true));
+
+        // đổi cài đặt khác thì bố cục giữ nguyên
+        $this->actingAs($user->fresh())->patch(route('preferences.update'), ['theme' => 'dark'])->assertSessionHasNoErrors();
+        $this->actingAs($user->fresh())->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('preferences.dashboard.hidden', ['attention'])->where('preferences.theme', 'dark'));
+
+        $this->actingAs($user->fresh())->patch(route('preferences.update'), ['dashboard' => null])->assertSessionHasNoErrors();
+        $this->assertNull($user->fresh()->preferences['dashboard']);
+    }
+
+    public function test_a_malformed_dashboard_layout_is_rejected()
+    {
+        $user = User::factory()->create();
+
+        foreach (['x', ['gone' => []], ['top' => 'stats'], ['top' => ['<script>']], ['top' => array_fill(0, 41, 'stats')], ['top' => [['a']]]] as $bad) {
+            $this->actingAs($user)->patch(route('preferences.update'), ['dashboard' => $bad])->assertSessionHasErrors();
+        }
+
+        $this->assertNull($user->fresh()->preferences);
     }
 
     public function test_tampered_cookie_values_are_ignored()

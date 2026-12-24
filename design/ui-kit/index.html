@@ -265,6 +265,14 @@
         <ul class="num-rows"><li><span>Ticket quá hạn</span><a class="num-link num-rows__value" href="#so-lieu">6</a></li><li><span>Requirement chưa có test case</span><button type="button" class="num-link num-rows__value">108</button></li></ul>
         <ul class="num-rows is-bars"><li><span class="prio prio-critical">Critical</span><span aria-hidden="true"><span class="num-rows__bar" style="display:block;width:100%"></span></span><a class="num-link num-rows__value" href="#so-lieu">3</a></li><li><span class="prio prio-high">Major</span><span aria-hidden="true"><span class="num-rows__bar" style="display:block;width:33%"></span></span><a class="num-link num-rows__value" href="#so-lieu">1</a></li><li><span class="prio prio-medium">Minor</span><span aria-hidden="true"><span class="num-rows__bar" style="display:block;width:66%"></span></span><a class="num-link num-rows__value" href="#so-lieu">2</a></li></ul>
       </div>
+      <div class="card stack">
+        <h3>Tuỳ chỉnh trang Tổng quan: mỗi vùng một .dash-zone, mỗi widget một ô .dash-tile kéo được</h3>
+        <div class="dash-zones">
+          <section class="dash-zone"><h4 class="dash-zone__title">Cột trái</h4><ul class="dash-zone__list"><li class="dash-tile"><button type="button" class="drag-handle" aria-label="Di chuyển Việc của tôi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></button><svg class="i dash-tile__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg><span class="dash-tile__text"><strong>Việc của tôi</strong><span class="muted">Lần chạy và ticket đang chờ bạn.</span></span><button type="button" class="btn btn-sm">Ẩn</button></li></ul></section>
+          <section class="dash-zone"><h4 class="dash-zone__title">Cột phải</h4><p class="dash-zone__empty">Kéo widget vào đây</p></section>
+          <section class="dash-zone is-hidden"><h4 class="dash-zone__title">Đang ẩn</h4><ul class="dash-zone__list"><li class="dash-tile"><button type="button" class="drag-handle" aria-label="Di chuyển Kết quả test case"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></button><svg class="i dash-tile__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg><span class="dash-tile__text"><strong>Kết quả test case</strong><span class="muted">Số test case Pass, Fail, Blocked, Skipped, chưa chạy.</span></span><button type="button" class="btn btn-soft btn-sm">Thêm</button></li></ul></section>
+        </div>
+      </div>
     </section>
 
     <!-- Màn mẫu -->

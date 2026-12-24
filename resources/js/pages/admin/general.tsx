@@ -18,7 +18,7 @@ import { useT } from '@/lib/i18n';
 import { ACCENTS, PRIMARIES, SIDEBAR_PRESETS, sidebarKey } from '@/lib/look';
 import type { Preferences } from '@/types/preferences';
 
-type Look = Omit<Preferences, 'per_page' | 'ticket_view'>;
+type Look = Omit<Preferences, 'per_page' | 'ticket_view' | 'dashboard'>;
 
 type Props = {
     settings: {

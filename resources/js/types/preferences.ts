@@ -36,6 +36,8 @@ export type Preferences = {
     per_page: PerPage;
     /** Trang mở ra khi bấm mục Ticket của dự án */
     ticket_view: TicketView;
+    /** Bố cục trang Tổng quan (lib/dashboard-layout.ts); null = mặc định */
+    dashboard: Partial<Record<string, string[]>> | null;
 };
 
 /** Kết quả tính màu sidebar (window.TMPrefs.deriveSidebar, partials/preferences-boot.blade.php). */
