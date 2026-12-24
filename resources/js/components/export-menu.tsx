@@ -7,6 +7,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Spinner } from '@/components/ui/spinner';
+import { useDownload } from '@/hooks/use-download';
 import { useT } from '@/lib/i18n';
 
 const FORMATS = {
@@ -35,6 +37,7 @@ export default function ExportMenu({
     labels?: string;
 }) {
     const t = useT();
+    const { busy, download } = useDownload();
     const href = (format: string) =>
         `${url}/export?${new URLSearchParams({
             ...Object.fromEntries(
@@ -51,8 +54,10 @@ export default function ExportMenu({
                 <Button
                     data-test="export"
                     variant={secondary ? 'outline' : 'default'}
+                    disabled={busy}
+                    aria-busy={busy}
                 >
-                    <Download />
+                    {busy ? <Spinner /> : <Download />}
                     {t('export.button')}
                 </Button>
             </DropdownMenuTrigger>
@@ -60,24 +65,21 @@ export default function ExportMenu({
                 {formats
                     .map((format) => [format, FORMATS[format]] as const)
                     .map(([format, Icon]) => (
-                        <DropdownMenuItem key={format} asChild>
-                            {/* tải file: đi thẳng tới server, không qua Inertia */}
-                            <a
-                                href={href(format)}
-                                download
-                                data-test={`export-${format}`}
-                                className="items-start text-[var(--text)] no-underline"
-                            >
-                                <Icon className="mt-1" aria-hidden="true" />
-                                <span className="grid gap-0.5">
-                                    <strong>{t(`${labels}.${format}`)}</strong>
-                                    <span className="text-[var(--muted)]">
-                                        <CodeText
-                                            text={t(`${labels}.${format}_help`)}
-                                        />
-                                    </span>
+                        <DropdownMenuItem
+                            key={format}
+                            data-test={`export-${format}`}
+                            className="items-start"
+                            onSelect={() => void download(href(format))}
+                        >
+                            <Icon className="mt-1" aria-hidden="true" />
+                            <span className="grid gap-0.5">
+                                <strong>{t(`${labels}.${format}`)}</strong>
+                                <span className="text-[var(--muted)]">
+                                    <CodeText
+                                        text={t(`${labels}.${format}_help`)}
+                                    />
                                 </span>
-                            </a>
+                            </span>
                         </DropdownMenuItem>
                     ))}
             </DropdownMenuContent>

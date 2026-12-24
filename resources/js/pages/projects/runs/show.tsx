@@ -11,7 +11,6 @@ import {
     CircleCheck,
     CirclePlay,
     Copy,
-    Download,
     GitCompareArrows,
     ListPlus,
     Pencil,
@@ -27,6 +26,7 @@ import StartJob from '@/components/agents/start-job';
 import { Fact } from '@/components/asset-browser';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
+import DownloadButton from '@/components/download-button';
 import { HistoryList } from '@/components/history-list';
 import LoadState from '@/components/load-state';
 import Markdown from '@/components/markdown';
@@ -778,17 +778,14 @@ export default function RunShow({
                         >
                             {t('audit.history')}
                         </Button>
-                        <Button variant="ghost" asChild>
-                            {/* tải file, không phải trang Inertia */}
-                            <a
-                                href={`${url}/report.md`}
-                                data-test="export-run"
-                                data-tip={t('runs.export_help')}
-                            >
-                                <Download />
-                                {t('runs.export')}
-                            </a>
-                        </Button>
+                        <DownloadButton
+                            variant="ghost"
+                            href={`${url}/report.md`}
+                            data-test="export-run"
+                            data-tip={t('runs.export_help')}
+                        >
+                            {t('runs.export')}
+                        </DownloadButton>
                         <span className="ml-auto flex flex-wrap justify-end gap-3">
                             {can.manageRuns && (
                                 <>

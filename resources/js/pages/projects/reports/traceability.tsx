@@ -2,11 +2,11 @@ import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
     Bot,
-    Download,
     FileText,
     MonitorSmartphone,
     Play,
 } from 'lucide-react';
+import DownloadButton from '@/components/download-button';
 import { listUrl } from '@/lib/list-url';
 import NumberLink from '@/components/number-link';
 import { PlatformLabel, RequirementStatusPill } from '@/components/asset-pills';
@@ -286,15 +286,13 @@ export default function TraceabilityPage({
                         pages={reportPages(project.code)}
                         label={t('reports.nav')}
                     />
-                    <Button variant="outline" asChild>
-                        <a
-                            href={`${base}/traceability.csv?${query}`}
-                            data-test="export-rtm"
-                        >
-                            <Download />
-                            {t('reports.export')}
-                        </a>
-                    </Button>
+                    <DownloadButton
+                        variant="outline"
+                        href={`${base}/traceability.csv?${query}`}
+                        data-test="export-rtm"
+                    >
+                        {t('reports.export')}
+                    </DownloadButton>
                 </div>
                 <section className="card grid gap-3" data-test="report-scope">
                     <div className="grid gap-4 sm:grid-cols-2">

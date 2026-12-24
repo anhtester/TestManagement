@@ -1,8 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ClipboardCheck, Download, Flag, Play, Trash2 } from 'lucide-react';
+import { ClipboardCheck, Flag, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
+import DownloadButton from '@/components/download-button';
 import { HistoryDialog } from '@/components/history-list';
 import InputError from '@/components/input-error';
 import SecretWarning from '@/components/tickets/secret-warning';
@@ -313,17 +314,15 @@ export default function ChecklistShow({
                                 id={checklist.id}
                                 itemKey={checklist.code}
                             />
-                            <Button variant="outline" size="sm" asChild>
-                                {/* tải file, không phải trang Inertia */}
-                                <a
-                                    href={`/projects/${project.code}/plans/checklists/${checklist.id}/export.md`}
-                                    data-test="export-checklist"
-                                    data-tip={t('checklists.export_help')}
-                                >
-                                    <Download />
-                                    {t('checklists.export')}
-                                </a>
-                            </Button>
+                            <DownloadButton
+                                variant="outline"
+                                size="sm"
+                                href={`/projects/${project.code}/plans/checklists/${checklist.id}/export.md`}
+                                data-test="export-checklist"
+                                data-tip={t('checklists.export_help')}
+                            >
+                                {t('checklists.export')}
+                            </DownloadButton>
                             {can.managePlans && (
                                 <Button
                                     variant="ghost-danger"

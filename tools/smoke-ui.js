@@ -126,6 +126,29 @@ async (page) => {
   });
 
   // mọi trang còn lại mở được, có tiêu đề, không lỗi
+  await step('Xuất cả dự án: nút báo đang tải rồi trả file zip', async () => {
+    await go(P);
+    await page.route('**/export.zip', async (route) => { await new Promise((r) => setTimeout(r, 600)); await route.continue(); });
+    const file = page.waitForEvent('download');
+    await test('export-project').click();
+    await page.locator('[data-test=export-project][aria-busy=true] [role=status]').waitFor();
+    if (!/^crm_.+\.zip$/.test((await file).suggestedFilename())) throw new Error('tên file sai');
+    await page.locator('[data-test=export-project][aria-busy=false]').waitFor();
+    await page.unroute('**/export.zip');
+  });
+
+  await step('Xuất test case ra Excel và bảng truy vết ra CSV', async () => {
+    await go(`${P}/test-cases`);
+    await test('export').click();
+    let file = page.waitForEvent('download');
+    await test('export-xlsx').click();
+    if (!/\.xlsx$/.test((await file).suggestedFilename())) throw new Error('không phải file Excel');
+    await go(`${P}/reports`);
+    file = page.waitForEvent('download');
+    await test('export-rtm').click();
+    if (!/\.csv$/.test((await file).suggestedFilename())) throw new Error('không phải file CSV');
+  });
+
   const pages = ['/dashboard', '/projects', P, `${P}/members`, `${P}/tickets/backlog`, `${P}/requirements/ambiguities`, `${P}/requirements/risks`, `${P}/requirements/changes`, `${P}/requirements/change-requests`,
     `${P}/plans`, `${P}/plans/suites`, `${P}/plans/checklists`, `${P}/runs`, `${P}/automation`, `${P}/automation/cases`, `${P}/automation/github`, `${P}/reports`, `${P}/reports/risk`, `${P}/reports/trends`, `${P}/reports/select`,
     `${P}/reports/bugs`, `${P}/jobs`, `${P}/jobs/runners`, `${P}/chat`, `${P}/imports`, `${P}/tokens`, `${P}/audit`, `${P}/trash`, '/guides/api', '/guides/mcp', '/guides/reference', '/notifications/all',

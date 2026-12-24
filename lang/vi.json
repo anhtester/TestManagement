@@ -1000,6 +1000,7 @@
     "export.csv": "CSV",
     "export.csv_help": "Để xem hoặc đưa vào công cụ khác",
     "export.empty": "Không có mục nào khớp bộ lọc.",
+    "export.failed": "Chưa tải được file. Kiểm tra mạng rồi bấm lại; vẫn không được thì tải lại trang và đăng nhập lại.",
     "audit.field.format": "Định dạng",
     "audit.field.rows": "Số dòng",
     "imports.format.md": "Markdown",

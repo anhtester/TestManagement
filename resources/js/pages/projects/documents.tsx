@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Download, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import AssetBrowser, {
@@ -9,6 +9,7 @@ import AssetBrowser, {
 import DocumentFormDialog from '@/components/assets/document-form-dialog';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
+import DownloadButton from '@/components/download-button';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
 import RequirementTabs from '@/components/requirement-tabs';
@@ -86,12 +87,13 @@ function Detail({
                             }
                         />
                     )}
-                    <Button variant="outline" size="sm" asChild>
-                        <a href={`${base}/download`} download>
-                            <Download />
-                            {t('documents.download')}
-                        </a>
-                    </Button>
+                    <DownloadButton
+                        variant="outline"
+                        size="sm"
+                        href={`${base}/download`}
+                    >
+                        {t('documents.download')}
+                    </DownloadButton>
                     {can.deleteRequirements && (
                         <Button
                             variant="ghost-danger"

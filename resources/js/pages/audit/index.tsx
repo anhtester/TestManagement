@@ -1,7 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import {
     ChevronDown,
-    Download,
     History,
     Monitor,
     Smartphone,
@@ -16,12 +15,12 @@ import AuditEvent, {
 import AuditLines from '@/components/audit-lines';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
+import DownloadButton from '@/components/download-button';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import Heading from '@/components/heading';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
-import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { useColumns } from '@/hooks/use-columns';
@@ -453,16 +452,12 @@ export default function AuditIndex({
                 end={
                     <>
                         <ColumnMenu columns={columns} />
-                        <Button asChild>
-                            {/* tải file: đi thẳng tới server, không qua Inertia */}
-                            <a
-                                href={`${url}/export?${new URLSearchParams(toQuery({ ...filters, q }))}`}
-                                data-test="audit-export"
-                            >
-                                <Download />
-                                {t('audit.export')}
-                            </a>
-                        </Button>
+                        <DownloadButton
+                            href={`${url}/export?${new URLSearchParams(toQuery({ ...filters, q }))}`}
+                            data-test="audit-export"
+                        >
+                            {t('audit.export')}
+                        </DownloadButton>
                     </>
                 }
             >

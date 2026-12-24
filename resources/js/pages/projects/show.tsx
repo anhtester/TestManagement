@@ -1,6 +1,7 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
+import DownloadButton from '@/components/download-button';
 import { tableWidth } from '@/lib/utils';
-import { Boxes, Download, Pencil, Plus, Upload } from 'lucide-react';
+import { Boxes, Pencil, Plus, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import CodeText from '@/components/code-text';
@@ -264,16 +265,14 @@ export default function ProjectShow({
                             </>
                         )}
                         {/* một file zip đúng cây docs/ của repo skills */}
-                        <Button variant="outline" asChild>
-                            <a
-                                href={`/projects/${project.code}/export.zip`}
-                                data-tip={t('projects.export_all_help')}
-                                data-test="export-project"
-                            >
-                                <Download />
-                                {t('projects.export_all')}
-                            </a>
-                        </Button>
+                        <DownloadButton
+                            variant="outline"
+                            href={`/projects/${project.code}/export.zip`}
+                            data-tip={t('projects.export_all_help')}
+                            data-test="export-project"
+                        >
+                            {t('projects.export_all')}
+                        </DownloadButton>
                     </>
                 }
             >

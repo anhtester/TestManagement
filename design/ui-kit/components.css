@@ -135,6 +135,8 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
 .btn:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; }
+/* đang tải: vẫn rõ màu để thấy icon quay */
+.btn[aria-busy="true"] { opacity: 1; cursor: progress; }
 
 /* Gradient đặc, chữ trắng, quầng sáng cùng màu */
 .btn-primary, .btn-accent, .btn-info, .btn-success, .btn-danger { color: var(--on-solid); }

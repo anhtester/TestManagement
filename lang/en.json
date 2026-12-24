@@ -1000,6 +1000,7 @@
     "export.csv": "CSV",
     "export.csv_help": "To view, or to load into another tool",
     "export.empty": "Nothing matches the filters.",
+    "export.failed": "The file could not be downloaded. Check your connection and try again; if it still fails, reload the page and sign in again.",
     "audit.field.format": "Format",
     "audit.field.rows": "Rows",
     "imports.format.md": "Markdown",

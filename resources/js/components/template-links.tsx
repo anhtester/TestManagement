@@ -1,5 +1,4 @@
-import { Download } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import DownloadButton from '@/components/download-button';
 import { useT } from '@/lib/i18n';
 
 export type TemplateKind = 'requirements' | 'test_cases';
@@ -27,18 +26,15 @@ export default function TemplateLinks({
                         {t(`imports.template.${kind}`)}
                     </span>
                     {(['md', 'xlsx'] as const).map((format) => (
-                        <Button key={format} size="sm" asChild>
-                            {/* tải file: đi thẳng tới server, không qua Inertia */}
-                            <a
-                                href={`/projects/${projectCode}/imports/templates/${kind}${format === 'xlsx' ? '?format=xlsx' : ''}`}
-                                download
-                                data-test={`template-${kind}-${format}`}
-                                aria-label={`${t(`imports.template.${kind}`)} ${t(`imports.format.${format}`)}`}
-                            >
-                                <Download />
-                                {t(`imports.format.${format}`)}
-                            </a>
-                        </Button>
+                        <DownloadButton
+                            key={format}
+                            size="sm"
+                            href={`/projects/${projectCode}/imports/templates/${kind}${format === 'xlsx' ? '?format=xlsx' : ''}`}
+                            data-test={`template-${kind}-${format}`}
+                            aria-label={`${t(`imports.template.${kind}`)} ${t(`imports.format.${format}`)}`}
+                        >
+                            {t(`imports.format.${format}`)}
+                        </DownloadButton>
                     ))}
                 </div>
             ))}
