@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 use ZipArchive;
@@ -167,6 +168,47 @@ class AutomationGitHubTest extends TestCase
             ->where('results.data.0.point.code.2', ['line' => 4, 'text' => '  await login();', 'bad' => true])->where('results.data.0.trace', 'at /home/runner/work/e2e/e2e/src/tests/login.spec.ts:4:9')
             // không đọc được mã nguồn thì vẫn có chỗ hỏng và link
             ->where('results.data.1.point.code', [])->where('results.data.1.point.url', 'https://github.com/acme/e2e/blob/abc1234/src/tests/secret.spec.ts#L4'));
+    }
+
+    public function test_a_playwright_report_artifact_brings_results_evidence_trace_and_the_report()
+    {
+        Storage::fake('local');
+        $make = function (array $files): string {
+            $path = (string) tempnam(sys_get_temp_dir(), 'tm');
+            $zip = new ZipArchive;
+            $zip->open($path, ZipArchive::OVERWRITE);
+            array_walk($files, fn (string $content, string $name) => $zip->addFromString($name, $content));
+            $zip->close();
+            $content = (string) file_get_contents($path);
+            unlink($path);
+
+            return $content;
+        };
+        $shard = function (string $id) use ($make): array {
+            $attempt = ['status' => 'failed', 'duration' => 100, 'startTime' => '2026-12-23T01:00:00.000Z', 'errors' => [['message' => 'sai']], 'steps' => [], 'attachments' => [
+                ['name' => 'log', 'contentType' => 'text/plain', 'path' => "data/{$id}.txt"], ['name' => 'trace', 'contentType' => 'application/zip', 'path' => "data/{$id}.zip"]]];
+            $tests = [['title' => "{$id} mở trang", 'path' => [], 'projectName' => 'chromium', 'location' => ['file' => 'a.spec.ts'], 'tags' => [], 'annotations' => [], 'outcome' => 'unexpected', 'results' => [$attempt]]];
+            $inner = $make(['f.json' => (string) json_encode(['fileName' => 'a.spec.ts', 'tests' => $tests]), 'report.json' => (string) json_encode(['startTime' => 1766451600000, 'duration' => 100, 'files' => []])]);
+
+            return ['index.html' => '<!DOCTYPE html><html><head></head><body><template id="playwrightReportBase64">data:application/zip;base64,'.base64_encode($inner).'</template></body></html>',
+                "data/{$id}.txt" => "log của {$id}", "data/{$id}.zip" => $make(['0-trace.trace' => '{}']), 'trace/index.html' => '<!doctype html><html></html>'];
+        };
+        // CI chia hai máy: mỗi máy một artifact playwright-report
+        $this->ghRun(1);
+        $this->artifact(1, 10, $shard('CRM_LOGIN_TC_001'));
+        $this->artifact(1, 11, $shard('CRM_LOGIN_TC_002'));
+        $this->connect();
+
+        $run = AutomationRun::sole();
+        $this->assertSame('playwright', $run->format);
+        $this->assertNotNull($run->report_path);
+        $results = $run->results()->orderBy('tc_key')->get();
+        $this->assertSame(['CRM_LOGIN_TC_001', 'CRM_LOGIN_TC_002'], $results->pluck('tc_key')->all());
+
+        foreach ($results as $r) {
+            $this->assertSame(['log.txt', 'trace.zip'], $r->attachments->pluck('original_name')->all());
+            $this->assertSame("log của {$r->tc_key}", Storage::disk('local')->get($r->attachments[0]->path));
+        }
     }
 
     public function test_the_scheduler_takes_each_run_once_and_a_rerun_only_uses_its_own_artifacts()
