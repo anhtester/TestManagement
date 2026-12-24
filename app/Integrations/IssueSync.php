@@ -18,6 +18,7 @@ use App\Models\WorkItem;
 use App\Support\FailureLog;
 use App\Support\GitHubRepo;
 use App\WorkItems\Statuses;
+use App\WorkItems\TicketTypes;
 use App\WorkItems\WorkItemService;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -326,6 +327,19 @@ class IssueSync
         };
     }
 
+    /** Loại bên Jira không có ở dự án thì thêm luôn, như API và MCP; chủ kết nối không có quyền thêm thì là Task */
+    private function typeOf(IssueTracker $tracker, RemoteIssue $issue, User $owner): string
+    {
+        if ($issue->type !== WorkItemType::Task || $issue->typeName === null) {
+            return $issue->type->value;
+        }
+
+        $types = TicketTypes::for($tracker->project);
+        $key = $types->resolve($issue->typeName) ?? $types->ensure($issue->typeName, $owner)['key'];
+
+        return TicketTypes::for($tracker->project)->base($key) === WorkItemType::Task ? $key : $issue->type->value;
+    }
+
     private function import(IssueTracker $tracker, Tracker $client, User $owner): int
     {
         if (! $tracker->import_issues) {
@@ -345,7 +359,7 @@ class IssueSync
             }
 
             $item = $this->tickets->create($tracker->project, $owner, [
-                'type' => $issue->type->value, 'title' => mb_substr(SecretScanner::redact(trim($issue->title) ?: $issue->key), 0, 500),
+                'type' => $this->typeOf($tracker, $issue, $owner), 'title' => mb_substr(SecretScanner::redact(trim($issue->title) ?: $issue->key), 0, 500),
                 'description' => mb_substr(SecretScanner::redact($issue->description), 0, 50000) ?: null, 'priority' => $issue->priority?->value,
                 'status' => $issue->group === 'doing' ? (Statuses::for($tracker->project)->all->firstWhere('category', 'doing')->key ?? null) : null,
             ], [], ['source' => 'sync']);
@@ -393,7 +407,7 @@ class IssueSync
         Cache::put($key, true, now()->addDays(30));
 
         try {
-            $issue = $client->create((string) $item->title, IssueBody::for($item, $tracker->provider !== 'jira'), $item->type, $item->priority);
+            $issue = $client->create((string) $item->title, IssueBody::for($item, $tracker->provider !== 'jira'), $item->type, $item->priority, $item->custom_type === null ? null : TicketTypes::for($item->project)->get($item->custom_type)?->name);
         } catch (ServiceError $e) {
             // có mã trả về nghĩa là bên kia đã từ chối, chưa tạo gì
             if ($e->status >= 400 && $e->status < 500) {

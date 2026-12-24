@@ -375,13 +375,13 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 }
 .stat__top { display: flex; align-items: flex-start; gap: 14px; }   /* nhãn dài xuống dòng thì icon các thẻ cùng hàng vẫn ngang nhau */
 .stat__icon {
-  flex: none; width: 48px; height: 48px; border-radius: var(--radius-icon);
+  flex: none; width: 44px; height: 44px; border-radius: var(--radius-icon);
   display: grid; place-items: center; color: #FFFFFF;
   background: var(--tone, var(--deco-green)); box-shadow: 0 4px 12px var(--tone-glow, rgba(38, 138, 36, .28)), var(--gloss);
 }
 .stat__icon .i { width: var(--icon-lg); height: var(--icon-lg); }
-.stat__value { font: var(--fw-heavy) var(--fs-h1)/var(--lh-h1) var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.stat__label { color: var(--muted); text-transform: uppercase; letter-spacing: var(--tracking-caps); font-weight: var(--fw-bold); }
+.stat__value { font: var(--fw-heavy) var(--fs-h2)/var(--lh-h2) var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.stat__label { color: var(--muted); font-size: var(--fs-caps); line-height: var(--lh-caps); text-transform: uppercase; letter-spacing: var(--tracking-caps); font-weight: var(--fw-bold); }
 .stat__foot {
   margin-top: auto; padding-top: var(--space-3); border-top: 1px dashed var(--border);
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--muted);
@@ -1045,21 +1045,48 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .kanban__list { position: relative; list-style: none; margin: -4px; padding: 4px; display: grid; gap: var(--space-3); align-content: start; min-height: 104px; border-radius: var(--radius-md); }
 .kanban__list[data-over] { outline: 2px dashed var(--accent-line); }
 .kanban__empty { padding: var(--space-4); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md); color: var(--muted); text-align: center; }
-.kcard { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.kcard { position: relative; display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .kcard.is-movable { cursor: grab; }
 .kcard:hover { border-color: var(--accent-line); }
 .kcard[data-dragging] { opacity: .45; }
 .kcard.is-overlay { cursor: grabbing; box-shadow: var(--shadow-lg); border-color: var(--accent); }
 .kcard__title { color: var(--text); font-weight: var(--fw-medium); text-decoration: none; overflow-wrap: anywhere; }
 .kcard__title:hover { color: var(--accent); }
+/* Thẻ gọn như Jira (25-12-2026): tên, dòng phụ nếu có, chân thẻ gồm loại + mã và Priority + người */
+.kcard__extra, .kcard__foot, .kcard__marks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.kcard__extra { gap: var(--space-1) var(--space-3); }
+.kcard__marks { margin-left: auto; }
+.kcard__fact { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.kcard__who { display: inline-flex; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.kcard__who:is(:hover, [data-state="open"]) { box-shadow: 0 0 0 2px var(--accent-line); }
+/* Nút của từng ticket: hiện khi rê chuột hoặc đi bằng phím Tab; màn cảm ứng luôn hiện */
+.card-tools { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); }
+.card-tools .kanban__btn { margin: 0; }
+.kcard__tools { position: absolute; z-index: 1; top: var(--space-2); right: var(--space-2); display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-sm); }
+.kcard__tools .kanban__btn:is(:hover, [data-state="open"]) { background: var(--accent-bg); color: var(--accent); box-shadow: none; }
+@media (hover: hover) {
+  .kcard__tools { opacity: 0; pointer-events: none; }
+  .kcard:is(:hover, :focus-within, :has([data-state="open"])) .kcard__tools { opacity: 1; pointer-events: auto; }
+  .kcard[data-dragging] .kcard__tools { opacity: 0; }
+}
+@media (hover: none) {
+  .kcard__tools { position: static; justify-self: end; border: 0; padding: 0; box-shadow: none; }
+}
 .drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); cursor: grab; touch-action: none; }
 .drag-handle:hover { background: var(--sunken); color: var(--text); }
 .drag-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+/* Lưới chọn icon (loại ticket tự thêm) */
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--control-md), 1fr)); gap: var(--space-1); }
+.icon-grid__btn { height: var(--control-md); display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; cursor: pointer; }
+.icon-grid__btn:hover { background: var(--sunken); }
+.icon-grid__btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
+.icon-grid__btn svg { width: var(--icon-md); height: var(--icon-md); }
+
 .backlog { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 .backlog__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); background: var(--sunken); border-radius: var(--radius-lg) var(--radius-lg) 0 0; font: var(--fw-semibold) var(--fs-body)/var(--lh-body) var(--font-sans); }
 .backlog ul { list-style: none; margin: 0; padding: 0; }
-.backlog__row { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: 10px var(--space-3); border-bottom: 1px solid var(--border); background: var(--surface); }
+.backlog__row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: 10px var(--space-3); border-bottom: 1px solid var(--border); background: var(--surface); }
 .backlog__row:hover { background: var(--accent-bg); }
 .backlog__row[data-dragging] { position: relative; z-index: 1; box-shadow: var(--shadow-lg); }
 

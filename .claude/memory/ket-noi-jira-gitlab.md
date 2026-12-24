@@ -21,6 +21,10 @@ Ngày 24-12-2026 người dùng yêu cầu "Ưu tiên chức năng dễ dùng, t
 
 **Học từ Jira:** đã làm 25-12-2026 (người dùng chọn): ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, thu gọn và chuyển cột, thanh thao tác nổi khi chọn tất cả. **Chưa làm, người dùng bảo khoan:** Group by, phím M để viết comment, xuất đúng cột đang hiện. Người dùng muốn đơn giản hơn Jira nên hỏi trước.
 
+**Loại issue lạ (25-12-2026, người dùng hỏi "có tự thêm hoặc mapping không"):** nhập từ Jira, API, MCP đều khớp theo tên, chưa có thì tự thêm loại vào dự án, không có quyền thì thành Task. Hoàn tác lô không gỡ loại đã tự thêm. Gửi ticket sang Jira thì tìm loại cùng tên bên đó, không có thì gửi là Task.
+
+**Phiên Jira đã đăng nhập** (chỉ để xem tham khảo): cookie Atlassian ở `.playwright-mcp/jira-state.json` (git bỏ qua, chỉ có trên máy này), mở bằng `newContext({ storageState })`. Hết hạn thì nhờ người dùng đăng nhập lại.
+
 **Why:** người dùng muốn hệ thống nối được với nơi đội dev đang làm việc, không phải thay thế chúng.
 **How to apply:** thêm nơi mới thì thêm một lớp trong `app/Integrations/Trackers/`. Thử thật thì xin phạm vi trước và ghi chữ `[TM test]` vào issue.
 

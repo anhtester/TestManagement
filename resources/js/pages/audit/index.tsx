@@ -105,6 +105,9 @@ const PLAIN = [
     'status_created',
     'status_updated',
     'status_deleted',
+    'type_created',
+    'type_updated',
+    'type_deleted',
 ];
 
 /** "Ticket" → "ticket"; "AMB, RISK" giữ nguyên */

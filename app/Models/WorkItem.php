@@ -29,6 +29,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $project_id
  * @property int $number
  * @property WorkItemType $type
+ * @property string|null $custom_type khoá loại tự thêm của dự án, chỉ khi type là Task
  * @property int|null $parent_id
  * @property string|null $external_code
  * @property string|null $title
@@ -54,7 +55,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property CarbonInterface|null $purged_at
  */
 #[Fillable([
-    'project_id', 'number', 'type', 'parent_id', 'module_id', 'external_code', 'title', 'description',
+    'project_id', 'number', 'type', 'custom_type', 'parent_id', 'module_id', 'external_code', 'title', 'description',
     'status', 'priority', 'assignee_id', 'reporter_id', 'due_date', 'milestone_id', 'sort_order', 'source', 'ingest_batch_id',
 ])]
 class WorkItem extends Model
@@ -67,7 +68,7 @@ class WorkItem extends Model
 
     public const VERSIONED_FIELDS = ['title', 'description', 'external_code', 'status', 'priority', 'due_date'];
 
-    public const PURGE_KEEP = ['number', 'type', 'external_code', 'status'];
+    public const PURGE_KEEP = ['number', 'type', 'custom_type', 'external_code', 'status'];
 
     /** Khoảng cách giữa hai ticket liền nhau, để kéo thả chỉ phải sửa một dòng */
     public const SORT_STEP = 1000;
@@ -85,7 +86,7 @@ class WorkItem extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['type', 'title', 'status', 'priority', 'assignee_id', 'parent_id', 'module_id', 'milestone_id', 'due_date', 'deleted_by', 'purged_at'])
+            ->logOnly(['type', 'custom_type', 'title', 'status', 'priority', 'assignee_id', 'parent_id', 'module_id', 'milestone_id', 'due_date', 'deleted_by', 'purged_at'])
             ->logOnlyDirty()->dontLogEmptyChanges()->useLogName('work_item');
     }
 
@@ -223,6 +224,12 @@ class WorkItem extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(IngestBatch::class, 'ingest_batch_id');
+    }
+
+    /** Khoá loại dùng ở web, API, MCP: loại tự thêm, không có thì loại sẵn có */
+    public function typeKey(): string
+    {
+        return $this->custom_type ?? $this->type->value;
     }
 
     public function statuses(): Statuses

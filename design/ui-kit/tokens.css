@@ -30,7 +30,8 @@
   --fs-lead: calc(var(--fs-base) + 2px);    --lh-lead: calc(var(--fs-base) + 12px);     /* tiêu đề khối, nội dung cần nhấn */
   --fs-h3: calc(var(--fs-base) + 4px);      --lh-h3: calc(var(--fs-base) + 12px);
   --fs-h2: calc(var(--fs-base) + 8px);      --lh-h2: calc(var(--fs-base) + 16px);
-  --fs-h1: calc(var(--fs-base) + 12px);     --lh-h1: calc(var(--fs-base) + 20px);       /* tiêu đề trang, số trên thẻ số liệu */
+  --fs-h1: calc(var(--fs-base) + 12px);     --lh-h1: calc(var(--fs-base) + 20px);       /* tiêu đề trang */
+  --fs-caps: max(12px, calc(var(--fs-base) - 2px)); --lh-caps: calc(var(--fs-base) + 5px);   /* chỉ nhãn IN HOA của thẻ số liệu (người dùng yêu cầu nhỏ lại 25-12-2026) */
   --fs-display: calc(var(--fs-base) + 20px); --lh-display: calc(var(--fs-base) + 28px);
   --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700; --fw-heavy: 800;
   --tracking-caps: .04em;                  /* nhãn in hoa: nhãn thẻ số liệu, nhóm menu */

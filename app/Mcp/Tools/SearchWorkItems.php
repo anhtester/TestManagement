@@ -3,7 +3,6 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\Priority;
-use App\Enums\WorkItemType;
 use App\Ingest\Payload;
 use App\Models\WorkItem;
 use App\Queries\WorkItemQuery;
@@ -24,7 +23,7 @@ class SearchWorkItems extends TmTool
     {
         return [
             'q' => $schema->string()->description('Words to find in the key, title, and description.'),
-            'type' => $schema->string()->enum(WorkItemType::class),
+            'type' => $schema->string()->description('epic, story, task, subtask, bug, or a type the project added (key or name). task means plain tasks only.'),
             'status' => $schema->string()->description('Status key of the project, for example todo, in_progress, done; tm_list_modules returns the list. The default keys still work if the project removed that column.'),
             'priority' => $schema->string()->enum(Priority::class),
             'assignee' => $schema->string()->enum(['me', 'none']),
@@ -43,7 +42,7 @@ class SearchWorkItems extends TmTool
     protected function run(Request $request): array
     {
         $project = $this->project();
-        $page = WorkItemQuery::filtered($project, $this->user(), $this->filters($request, WorkItemQuery::rules()))
+        $page = WorkItemQuery::filtered($project, $this->user(), $this->filters($request, WorkItemQuery::rules($project)))
             ->with(Payload::TICKET_RELATIONS)->orderBy('number')->paginate(self::PER_PAGE, page: max(1, (int) $request->get('page', 1)));
 
         return $this->list($page, fn (WorkItem $item) => Payload::ticket($item, $project));

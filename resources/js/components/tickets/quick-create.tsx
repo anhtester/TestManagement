@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { typeIcon } from '@/components/tickets/pills';
+import { useTypeOptions } from '@/components/tickets/pills';
 import InputError from '@/components/input-error';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,7 @@ export default function QuickCreate({
     onCancel,
 }: Props & { autoFocus?: boolean; onCancel?: () => void }) {
     const t = useT();
+    const typeOptions = useTypeOptions();
     const form = useForm<{ type: TicketType; title: string }>({
         type:
             type && types.includes(type)
@@ -85,11 +86,7 @@ export default function QuickCreate({
                     <Combobox
                         id={`${id}-type`}
                         value={form.data.type}
-                        options={types.map((value) => ({
-                            value,
-                            label: t(`tickets.type.${value}`),
-                            icon: typeIcon(value),
-                        }))}
+                        options={typeOptions(types)}
                         onChange={(value) =>
                             form.setData('type', value as TicketType)
                         }

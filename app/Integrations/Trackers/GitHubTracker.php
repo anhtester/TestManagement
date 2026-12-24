@@ -45,7 +45,7 @@ class GitHubTracker extends GitTracker
         return isset($data['pull_request']) ? throw new ServiceError('pull_request', 0, 'GitHub') : $this->issue($data);
     }
 
-    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null): RemoteIssue
+    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null, ?string $typeName = null): RemoteIssue
     {
         return $this->issue($this->gone('issues_off', fn (): array => $this->api->createIssue($this->target, mb_substr($title, 0, 255), self::harmless($markdown), $type === WorkItemType::Bug ? ['bug'] : [])));
     }

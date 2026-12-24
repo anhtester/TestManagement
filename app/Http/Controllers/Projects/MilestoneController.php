@@ -15,6 +15,7 @@ use App\Models\WorkItem;
 use App\Planning\ExitCriteria;
 use App\Reports\ReleaseReport;
 use App\TestRuns\TestRunService;
+use App\WorkItems\TicketTypes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -145,7 +146,7 @@ class MilestoneController extends PlanController
             'total' => (clone $all)->count(), 'open' => (clone $all)->open()->count(),
             'items' => (clone $all)->open()->with(['project', 'bug', 'assignee'])->orderByRaw("case when type = 'bug' then 0 else 1 end")->orderBy('sort_order')->limit(20)->get()
                 ->map(fn (WorkItem $w) => [
-                    'number' => $w->number, 'key' => "{$project->code}-{$w->number}", 'type' => $w->type->value, 'title' => $w->title,
+                    'number' => $w->number, 'key' => "{$project->code}-{$w->number}", 'type' => $w->typeKey(), 'type_info' => TicketTypes::for($project)->info($w->typeKey()), 'title' => $w->title,
                     'status' => $w->status, 'status_info' => $w->statuses()->info($w->status), 'severity' => $w->bug?->severity?->value, 'assignee' => $w->assignee?->name,
                 ])->all(),
         ];

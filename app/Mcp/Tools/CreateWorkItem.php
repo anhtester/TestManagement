@@ -2,7 +2,6 @@
 
 namespace App\Mcp\Tools;
 
-use App\Enums\WorkItemType;
 use App\Ingest\TicketPushService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -19,7 +18,7 @@ class CreateWorkItem extends TmTicketTool
     {
         return [
             'items' => $schema->array()->items($schema->object([
-                'type' => $schema->string()->enum(WorkItemType::class)->required(),
+                'type' => $schema->string()->description('epic, story, task, subtask, bug, or a type the project added (key or name; tm_list_modules returns the list as ticket_types). An unknown name is added to the project as a new type that works like task; if you may not add types the ticket becomes a task and the row says so.')->required(),
                 'title' => $schema->string()->required(),
                 ...$this->fields($schema),
             ]))->min(1)->max(TicketPushService::MAX_ITEMS)->required(),

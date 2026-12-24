@@ -85,10 +85,10 @@ class JiraTracker extends RestClient implements Tracker
         return $this->search(implode(' AND ', array_filter([$filter === '' ? '' : "({$filter})", $since === null ? 'statusCategory != Done' : $this->since($since)])).' ORDER BY '.($since === null ? 'created DESC' : 'updated ASC'), $limit);
     }
 
-    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null): RemoteIssue
+    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null, ?string $typeName = null): RemoteIssue
     {
         $fields = [
-            'project' => ['key' => $this->target], 'issuetype' => ['name' => $this->typeFor($type)],
+            'project' => ['key' => $this->target], 'issuetype' => ['name' => $this->typeFor($type, $typeName)],
             'summary' => mb_substr((string) preg_replace('/\s+/u', ' ', $title), 0, 255), 'description' => mb_substr(JiraMarkup::fromMarkdown($markdown), 0, 32000),
         ];
         $send = fn (array $extra): array => $this->json(fn () => $this->http()->post('issue', ['fields' => [...$fields, ...$extra]]));
@@ -174,6 +174,7 @@ class JiraTracker extends RestClient implements Tracker
                 'medium' => Priority::Medium, 'low', 'lowest', 'minor', 'trivial' => Priority::Low, default => null,
             },
             updatedAt: isset($f['updated']) ? CarbonImmutable::parse($f['updated']) : null,
+            typeName: $type === '' || ($f['issuetype']['subtask'] ?? false) ? null : $type,
         );
     }
 
@@ -186,7 +187,7 @@ class JiraTracker extends RestClient implements Tracker
     }
 
     /** Tên loại issue của project ứng với loại ticket; project không có thì dùng loại của bug */
-    private function typeFor(WorkItemType $type): string
+    private function typeFor(WorkItemType $type, ?string $typeName = null): string
     {
         $types = $this->json(fn () => $this->http()->get('project/'.rawurlencode($this->target)))['issueTypes'] ?? [];
         $names = array_values(array_map(fn (array $t): string => (string) $t['name'], array_filter($types, fn (array $t): bool => ! ($t['subtask'] ?? false))));
@@ -208,7 +209,7 @@ class JiraTracker extends RestClient implements Tracker
             WorkItemType::Bug => $bug,
             WorkItemType::Epic => $pick(['Epic']) ?? $bug,
             WorkItemType::Story => $pick(['Story', 'User Story', 'Câu chuyện', 'Task', 'Tác vụ']) ?? $bug,
-            default => $pick(['Task', 'Tác vụ', 'Nhiệm vụ']) ?? $bug,
+            default => $pick([...($typeName === null ? [] : [$typeName]), 'Task', 'Tác vụ', 'Nhiệm vụ']) ?? $bug,
         };
     }
 }

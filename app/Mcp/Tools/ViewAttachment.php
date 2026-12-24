@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Models\Attachment;
 use App\Models\TestRun;
 use App\Models\WorkItem;
+use App\Support\ImageOpener;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Storage;
@@ -117,7 +118,7 @@ class ViewAttachment extends TmTool
             return [$data, $mime];
         }
 
-        $image = function_exists('imagecreatefromstring') && $width * $height <= self::MAX_PIXELS ? @imagecreatefromstring($data) : false;
+        $image = function_exists('imagecreatefromstring') && $width * $height <= self::MAX_PIXELS ? ImageOpener::open($data) : false;
 
         if ($image === false) {
             return [strlen($data) <= 4 * self::RAW_BYTES ? $data : null, $mime];

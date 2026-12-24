@@ -29,7 +29,7 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | `GET /me` | Project, access, token expiry, batch limits, review thresholds | |
 | `GET /projects/{code}/modules` | Modules with their number of requirements and test cases, and `next`: the next REQ, TC, AMB, RISK IDs (deleted ones count, IDs are never reused). Before minting new IDs in the repo, take the larger of `next` and the `README.md` catalog | |
 | `GET /projects/{code}/stories` | User stories | |
-| `GET /projects/{code}/ticket-options` | Kanban columns, members, and labels to use in tickets | |
+| `GET /projects/{code}/ticket-options` | Kanban columns, ticket types, members, and labels to use in tickets | |
 | `GET /projects/{code}/work-items` | Tickets | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, a member id), `epic` (Epic number, `none`), `label` (label id), `module`, `severity`, `confirm=waiting` (bugs opened by AI that nobody has confirmed), `milestone` (release milestone slug, `none`), `state` (`open`, `closed`), `due=overdue` (past due and not done), `tc_id` (bugs of one test case, `none`), `req_id` (bugs of the test cases linked to a requirement, `none`), `platform`, `defect` (`real`, `old`, `not_fixed`), `found`, `resolved` (month, `2026-12`). Get the ids from `ticket-options` |
 | `GET /projects/{code}/work-items/{CRM-12}` | One ticket with its child tickets, links, and comments | |
 | `GET /projects/{code}/runs` | Test runs, newest first, with a count of each result | `q`, `platform`, `status` (`open`, `done`), `module` |
@@ -228,7 +228,8 @@ One bad row does not break the batch: check `result` and `message` on each row. 
 | `PATCH /projects/{code}/work-items/{CRM-12}` | Edit; send only the fields to change, `null` to clear one |
 | `POST /projects/{code}/work-items/{CRM-12}/comments` | Comment: `{"body": "Done"}` |
 
-- Fields: `type` (`epic`, `story`, `task`, `subtask`, `bug`; on creation only), `title`, `description` (Markdown), `status` (a Kanban column key of the project; the default set is `todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`. Projects can change their columns: call `GET /projects/{code}/ticket-options` for the list. A default key the project removed still works and goes to the first column of the same group; a column in group `done` means the ticket is finished), `priority`, `parent` (the Epic's key; for a subtask, the parent ticket's key), `module` (prefix), `assignee` (a member's full name or email), `due_date` (`yyyy-mm-dd`), `labels` (names of existing labels).
+- Fields: `type` (`epic`, `story`, `task`, `subtask`, `bug` or a type added by the project; key or name), `title`, `description` (Markdown), `status` (a Kanban column key of the project; the default set is `todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`. Projects can change their columns: call `GET /projects/{code}/ticket-options` for the list. A default key the project removed still works and goes to the first column of the same group; a column in group `done` means the ticket is finished), `priority`, `parent` (the Epic's key; for a subtask, the parent ticket's key), `module` (prefix), `assignee` (a member's full name or email), `due_date` (`yyyy-mm-dd`), `labels` (names of existing labels).
+- **Unknown ticket types**: get the list from `ticket-options`. On creation, names match regardless of case and accents, including common names (`User Story`, `Lỗi`). If nothing matches, the type is added to the project when the token owner can manage modules and the project has fewer than 20 types; otherwise the ticket is a Task. Either way the result's `message` says so. On update you can only switch between Task and types added by the project.
 - Results come back per batch as above; the key of a new ticket is in `results[].key`. `Idempotency-Key` works for all three.
 - A token can do exactly what its owner can do on the web. Changes are written directly and can be undone on the web; undo skips tickets that someone has edited since.
 
@@ -277,7 +278,7 @@ Test results are read from `allure-results`. The full report (every step, image 
 2. `POST /projects/{code}/automation/{run key}/report` with `{"size": <bytes>}`. The response has `url` and `chunk`.
 3. `PUT` pieces of at most `chunk` bytes to `url`, adding `&offset=<bytes already sent>`. The link expires and needs no token.
 
-On a machine with the skills repo, one command does it all: `node scripts/test-management/tm.mjs allure push`. On CI, copy the commands from **Automation → Connect CI → Allure**.
+On a machine with the skills repo, one command does it all: `node scripts/test-management/tm.mjs allure push`. If the results folder holds tests of several systems, add `--only CRM_,LOGIN_` to send only tests whose TC ID starts with those prefixes. On CI, copy the commands from **Automation → Connect CI → Allure**.
 
 - Each project keeps the reports of its 20 latest runs (an Admin can change this under **Data cleanup**). Runs in a release milestone always keep theirs. Results stay when a report is dropped.
 - A report holds everything the script printed, including passwords typed into forms. The `tm` command looks for secret values from `.env` before sending; when you call the API yourself, check it yourself.
@@ -512,6 +513,11 @@ Each list shows a single sample item with made-up values. Fields without a value
       { "key": "in_progress", "name": "In Progress", "group": "doing" },
       { "key": "done", "name": "Done", "group": "done" }
     ],
+    "types": [
+      { "key": "story", "name": "User Story" },
+      { "key": "task", "name": "Task" },
+      { "key": "cai_tien", "name": "Cải tiến" }
+    ],
     "members": [{ "id": 7, "name": "Dev Demo" }],
     "labels": [{ "id": 3, "name": "Backend" }]
   },
@@ -530,6 +536,7 @@ Each list shows a single sample item with made-up values. Fields without a value
       "key": "CRM-12",
       "code": null,
       "type": "bug",
+      "type_name": "Bug",
       "title": "Blank page after login",
       "status": "in_progress",
       "status_name": "In Progress",
@@ -558,6 +565,7 @@ The ticket list returns 100 items per page by default, other lists 50. `code` is
     "key": "CRM-12",
     "code": null,
     "type": "bug",
+    "type_name": "Bug",
     "title": "Blank page after login",
     "status": "in_progress",
     "status_name": "In Progress",

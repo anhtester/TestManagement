@@ -6,6 +6,7 @@ use App\Models\Label;
 use App\Models\Project;
 use App\Models\WorkItem;
 use App\Support\Csv;
+use App\WorkItems\TicketTypes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use RuntimeException;
@@ -79,7 +80,7 @@ final class TicketExporter
         $time = fn ($d) => $d?->copy()->setTimezone((string) config('app.local_timezone'))->format('d-m-Y H:i') ?? '';
 
         return [
-            $w->key(), __("tickets.type.{$w->type->value}", [], 'vi'), (string) $w->title,
+            $w->key(), TicketTypes::for($w->project)->label($w->typeKey(), 'vi'), (string) $w->title,
             (string) $w->statuses()->get($w->status)?->label(), (string) $w->priority?->value, (string) $w->bug?->severity?->value,
             (string) $w->assignee?->name, (string) $w->reporter?->name, $w->parent ? $w->parent->key().' · '.$w->parent->title : '',
             (string) $w->module?->name, $w->labels->map(fn (Label $l) => $l->name)->implode(', '), $date($w->due_date), (string) $w->milestone?->name,

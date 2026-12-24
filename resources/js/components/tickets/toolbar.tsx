@@ -9,10 +9,15 @@ import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import LabelManager from '@/components/tickets/label-manager';
 import PeopleFilter from '@/components/tickets/people-filter';
-import { useStatus, typeIcon, statusIcon } from '@/components/tickets/pills';
+import {
+    useStatus,
+    useTypeOptions,
+    statusIcon,
+} from '@/components/tickets/pills';
 import SavedFilters from '@/components/tickets/saved-filters';
 import StatusManager from '@/components/tickets/status-manager';
 import TicketDialog from '@/components/tickets/ticket-dialog';
+import TypeManager from '@/components/tickets/type-manager';
 import { Button } from '@/components/ui/button';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
@@ -72,6 +77,7 @@ export default function TicketToolbar({
 }) {
     const t = useT();
     const status = useStatus();
+    const typeOptions = useTypeOptions();
     const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const { filters } = context;
     const bugFiles = useRef<HTMLInputElement>(null);
@@ -167,6 +173,12 @@ export default function TicketToolbar({
                         <StatusManager
                             project={project}
                             statuses={context.statuses}
+                        />
+                    )}
+                    {can.manageModules && (
+                        <TypeManager
+                            project={project}
+                            types={context.ticketTypes}
                         />
                     )}
                     {can.manageModules && (
@@ -297,11 +309,10 @@ export default function TicketToolbar({
                     id="f-type"
                     label={t('audit.field.type')}
                     value={filters.type}
-                    options={TICKET_TYPES.map((value) => ({
-                        value,
-                        label: t(`tickets.type.${value}`),
-                        icon: typeIcon(value),
-                    }))}
+                    options={typeOptions([
+                        ...TICKET_TYPES,
+                        ...context.ticketTypes.map((c) => c.key),
+                    ])}
                     onChange={(type) => apply({ type })}
                 />
                 {showStatus && (

@@ -20,5 +20,7 @@ final readonly class RemoteIssue
         public WorkItemType $type = WorkItemType::Task,
         public ?Priority $priority = null,
         public ?CarbonImmutable $updatedAt = null,
+        /** tên loại bên đó khi không phải Epic, Story, Bug, để khớp với loại dự án tự thêm */
+        public ?string $typeName = null,
     ) {}
 }

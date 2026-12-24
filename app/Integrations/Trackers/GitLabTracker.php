@@ -29,7 +29,7 @@ class GitLabTracker extends GitTracker
         return $this->issue($this->api->issue($this->target, (int) $id));
     }
 
-    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null): RemoteIssue
+    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null, ?string $typeName = null): RemoteIssue
     {
         return $this->issue($this->api->createIssue($this->target, [
             'title' => mb_substr($title, 0, 255), 'description' => self::harmless($markdown), ...($type === WorkItemType::Bug ? ['labels' => 'bug'] : []),

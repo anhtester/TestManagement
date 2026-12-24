@@ -154,7 +154,7 @@ Ba điểm then chốt:
 
 | Phần | Nội dung |
 |---|---|
-| Loại ticket | **Epic**, **User Story**, **Task**, **Subtask**, **Bug** |
+| Loại ticket | **Epic**, **User Story**, **Task**, **Subtask**, **Bug**. Dự án tự thêm loại khác (tên, icon, màu, tối đa 20; người dùng yêu cầu 25-12-2026, bảng `ticket_types`): lưu là Task kèm `custom_type` nên quyền, phân cấp, báo cáo chạy như Task. API, MCP, Jira gửi loại lạ thì khớp theo tên, chưa có thì tự thêm khi người ghi quản lý được module, không thì thành Task kèm lời báo |
 | Phân cấp | Epic không có cha. Story / Task / Bug thuộc tối đa một Epic. Subtask bắt buộc có cha là Story, Task hoặc Bug. Không lồng sâu hơn |
 | Mã ticket | `<PROJECT>-<số>`, ví dụ `CRM-123`. Số tăng dần trong project, chung cho mọi loại, **không cấp lại** kể cả khi đã xoá vĩnh viễn |
 | Trường | Tiêu đề, mô tả (Markdown), loại, trạng thái, priority, người phụ trách (assignee), người tạo (reporter), nhãn, hạn (due date), module (tuỳ chọn), Epic / ticket cha |

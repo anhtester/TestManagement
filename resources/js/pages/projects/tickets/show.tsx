@@ -50,6 +50,7 @@ import {
     useStatus,
     useStatusList,
     TypePill,
+    useCustomTypes,
     statusIcon,
 } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
@@ -564,8 +565,11 @@ function Side({
 /** Subtask của Story, Task, Bug; Story, Task, Bug của Epic */
 function Children({ project, ticket, context }: Props) {
     const t = useT();
+    const customTypes = useCustomTypes().map((c) => c.key);
     const types: TicketType[] =
-        ticket.type === 'epic' ? ['story', 'task', 'bug'] : ['subtask'];
+        ticket.type === 'epic'
+            ? ['story', 'task', 'bug', ...customTypes]
+            : ['subtask'];
     const creatable = types.filter((type) => context.creatable.includes(type));
     // cột tự tạo trong nhóm Xong cũng là xong, như trên thẻ Kanban
     const status = useStatus();

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\TestRuns\TestRunService;
 use App\WorkItems\Statuses;
+use App\WorkItems\TicketTypes;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -109,7 +110,7 @@ class ProgressQuery
                 ->selectRaw('projects.code, count(*) as total')->pluck('total', 'code')->map(fn ($n) => (int) $n)->all(),
             'tickets' => array_values($tickets->with('project')->orderByRaw('due_date is null')->orderBy('due_date')->orderBy('sort_order')->limit(8)->get()
                 ->map(fn (WorkItem $w) => [
-                    'project' => $w->project->code, 'number' => $w->number, 'key' => $w->key(), 'type' => $w->type->value, 'title' => $w->title,
+                    'project' => $w->project->code, 'number' => $w->number, 'key' => $w->key(), 'type' => $w->typeKey(), 'type_info' => TicketTypes::for($w->project)->info($w->typeKey()), 'title' => $w->title,
                     'status' => $w->status, 'status_info' => $w->statuses()->info($w->status), 'due_date' => $w->due_date?->format('Y-m-d'),
                 ])->all()),
         ];

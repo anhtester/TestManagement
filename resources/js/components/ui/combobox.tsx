@@ -156,7 +156,7 @@ export function Combobox({
                 aria-label={label}
                 data-tip={trigger ? label : undefined}
                 className={trigger ? className : cn(
-                    'select dropdown__trigger w-full aria-invalid:border-[var(--fail)] data-[state=open]:border-[var(--accent)] data-[state=open]:shadow-[0_0_0_3px_var(--focus)] [&[data-state=open]>svg]:rotate-180',
+                    'select dropdown__trigger w-full aria-invalid:border-[var(--fail)] data-[state=open]:border-[var(--accent)] data-[state=open]:shadow-[var(--ring-field)] [&[data-state=open]>svg]:rotate-180',
                     className,
                 )}
                 onKeyDown={(e) => {

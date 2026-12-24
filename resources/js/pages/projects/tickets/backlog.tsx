@@ -7,6 +7,7 @@ import {
 } from '@dnd-kit/sortable';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import CardMenu, { RenameField } from '@/components/tickets/card-menu';
 import {
     LabelPill,
     PersonLabel,
@@ -28,9 +29,20 @@ import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { Card, TicketContext } from '@/types/ticket';
 
-function Row({ project, card }: { project: string; card: Card }) {
+function Row({
+    project,
+    card,
+    first,
+    last,
+}: {
+    project: string;
+    card: Card;
+    first: number;
+    last: number;
+}) {
     const t = useT();
     const { node, handle } = useDragItem(card);
+    const [renaming, setRenaming] = useState(false);
 
     return (
         <li {...node} className="backlog__row" data-key={card.key}>
@@ -47,13 +59,23 @@ function Row({ project, card }: { project: string; card: Card }) {
                 <span className="font-mono text-[var(--muted)]">
                     {card.key}
                 </span>
-                <Link
-                    href={ticketUrl(project, card.number)}
-                    className="kcard__title min-w-0 flex-1 basis-[240px]"
-                    draggable={false}
-                >
-                    {card.title}
-                </Link>
+                {renaming ? (
+                    <span className="min-w-0 flex-1 basis-[240px]">
+                        <RenameField
+                            project={project}
+                            card={card}
+                            onDone={() => setRenaming(false)}
+                        />
+                    </span>
+                ) : (
+                    <Link
+                        href={ticketUrl(project, card.number)}
+                        className="kcard__title min-w-0 flex-1 basis-[240px]"
+                        draggable={false}
+                    >
+                        {card.title}
+                    </Link>
+                )}
                 {card.labels.map((l) => (
                     <LabelPill key={l.id} name={l.name} color={l.color} />
                 ))}
@@ -61,6 +83,13 @@ function Row({ project, card }: { project: string; card: Card }) {
                 <TicketStatusPill status={card.status} />
                 <PersonLabel person={card.assignee} />
             </span>
+            <CardMenu
+                project={project}
+                card={card}
+                first={first}
+                last={last}
+                onRename={() => setRenaming(true)}
+            />
         </li>
     );
 }
@@ -221,6 +250,8 @@ export default function TicketBacklog({
                                             key={card.id}
                                             project={project.code}
                                             card={card}
+                                            first={rows[0].id}
+                                            last={rows[rows.length - 1].id}
                                         />
                                     ))}
                                 </ul>

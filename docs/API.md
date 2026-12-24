@@ -29,7 +29,7 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | `GET /me` | Dự án, quyền, hạn dùng của token, giới hạn mỗi lô, ngưỡng chờ duyệt | |
 | `GET /projects/{mã}/modules` | Module kèm số requirement, test case, và `next`: mã REQ, TC, AMB, RISK kế tiếp (tính cả mục đã xoá, không bao giờ cấp lại). Trước khi sinh mã mới trong repo, lấy số lớn hơn giữa `next` và danh mục `README.md` | |
 | `GET /projects/{mã}/stories` | User Story | |
-| `GET /projects/{mã}/ticket-options` | Cột Kanban, thành viên, nhãn dùng được cho ticket | |
+| `GET /projects/{mã}/ticket-options` | Cột Kanban, loại ticket, thành viên, nhãn dùng được cho ticket | |
 | `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, id thành viên), `epic` (số của Epic, `none`), `label` (id nhãn), `module`, `severity`, `confirm=waiting` (bug do AI mở, chưa ai xác nhận), `milestone` (slug mốc release, `none`), `state` (`open`, `closed`), `due=overdue` (chưa xong mà đã quá hạn), `tc_id` (bug của một test case, `none`), `req_id` (bug của các test case gắn requirement, `none`), `platform`, `defect` (`real`, `old`, `not_fixed`), `found`, `resolved` (tháng, `2026-12`). Các id lấy ở `ticket-options` |
 | `GET /projects/{mã}/work-items/{CRM-12}` | Một ticket kèm ticket con, liên kết, comment | |
 | `GET /projects/{mã}/runs` | Lần chạy, mới nhất trước, kèm số lượng từng kết quả | `q`, `platform`, `status` (`open`, `done`), `module` |
@@ -228,7 +228,8 @@ Một dòng lỗi không làm hỏng cả lô: xem `result` và `message` của 
 | `PATCH /projects/{mã}/work-items/{CRM-12}` | Sửa; chỉ gửi trường cần đổi, gửi `null` để xoá trống |
 | `POST /projects/{mã}/work-items/{CRM-12}/comments` | Comment: `{"body": "Đã xong"}` |
 
-- Trường: `type` (`epic`, `story`, `task`, `subtask`, `bug`, chỉ khi tạo), `title`, `description` (Markdown), `status` (khoá cột Kanban của dự án; bộ mặc định `todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`. Dự án đổi được cột: gọi `GET /projects/{mã}/ticket-options` để lấy danh sách. Khoá mặc định mà dự án đã xoá vẫn nhận, quy về cột đầu tiên cùng nhóm; cột nhóm `done` là ticket đã xong), `priority`, `parent` (mã Epic; Subtask thì mã ticket cha), `module` (prefix), `assignee` (họ tên hoặc email thành viên), `due_date` (`yyyy-mm-dd`), `labels` (tên nhãn đã có).
+- Trường: `type` (`epic`, `story`, `task`, `subtask`, `bug` hoặc loại dự án tự thêm; nhận cả khoá lẫn tên), `title`, `description` (Markdown), `status` (khoá cột Kanban của dự án; bộ mặc định `todo`, `in_progress`, `in_review`, `testing`, `done`, `blocked`. Dự án đổi được cột: gọi `GET /projects/{mã}/ticket-options` để lấy danh sách. Khoá mặc định mà dự án đã xoá vẫn nhận, quy về cột đầu tiên cùng nhóm; cột nhóm `done` là ticket đã xong), `priority`, `parent` (mã Epic; Subtask thì mã ticket cha), `module` (prefix), `assignee` (họ tên hoặc email thành viên), `due_date` (`yyyy-mm-dd`), `labels` (tên nhãn đã có).
+- **Loại ticket lạ**: lấy danh sách ở `ticket-options`. Khi tạo, tên được khớp không phân biệt hoa thường, dấu và cả tên quen dùng (`User Story`, `Lỗi`). Không khớp thì hệ thống thêm loại đó vào dự án nếu người sở hữu token có quyền quản lý module và dự án chưa đủ 20 loại; không thì ticket là Task. Cả hai trường hợp đều ghi rõ ở `message` của kết quả. Khi sửa chỉ đổi qua lại được giữa Task và loại dự án tự thêm.
 - Kết quả trả về theo lô như ở trên; mã ticket mới nằm ở `results[].key`. `Idempotency-Key` dùng được cho cả ba.
 - Token làm được đúng những gì người sở hữu làm được trên web. Ghi thẳng, hoàn tác được trên web; ticket đã có người sửa tiếp thì hoàn tác bỏ qua.
 
@@ -277,7 +278,7 @@ Kết quả từng test đọc từ `allure-results`; còn report đầy đủ (
 2. `POST /projects/{mã}/automation/{mã lần chạy}/report` với `{"size": <số byte>}`, nhận `url` và `chunk`.
 3. `PUT` từng khúc tối đa `chunk` byte tới `url`, thêm `&offset=<số byte đã gửi>`. Link có hạn, không cần token.
 
-Ở máy có repo skills thì một lệnh làm đủ: `node scripts/test-management/tm.mjs allure push`. Trên CI thì chép lệnh ở **Automation → Nối CI → Allure**.
+Ở máy có repo skills thì một lệnh làm đủ: `node scripts/test-management/tm.mjs allure push`. Thư mục kết quả chứa test của nhiều hệ thống thì thêm `--only CRM_,LOGIN_` để chỉ gửi test có TC ID bắt đầu bằng các tiền tố đó. Trên CI thì chép lệnh ở **Automation → Nối CI → Allure**.
 
 - Mỗi dự án giữ report của 20 lần chạy gần nhất (Admin đổi ở **Dọn dẹp dữ liệu**). Lần chạy gắn mốc release giữ report luôn. Report bị bỏ thì kết quả vẫn còn.
 - Report chứa mọi thứ script đã in ra, kể cả mật khẩu gõ vào form. Lệnh `tm` dò giá trị bí mật trong `.env` trước khi gửi; tự gọi API thì tự kiểm tra.
@@ -512,6 +513,11 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
       { "key": "in_progress", "name": "In Progress", "group": "doing" },
       { "key": "done", "name": "Done", "group": "done" }
     ],
+    "types": [
+      { "key": "story", "name": "User Story" },
+      { "key": "task", "name": "Task" },
+      { "key": "cai_tien", "name": "Cải tiến" }
+    ],
     "members": [{ "id": 7, "name": "Dev Demo" }],
     "labels": [{ "id": 3, "name": "Backend" }]
   },
@@ -530,6 +536,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
       "key": "CRM-12",
       "code": null,
       "type": "bug",
+      "type_name": "Bug",
       "title": "Đăng nhập xong hiện trang trắng",
       "status": "in_progress",
       "status_name": "In Progress",
@@ -558,6 +565,7 @@ Danh sách ticket mặc định 100 mục mỗi trang, các danh sách khác 50.
     "key": "CRM-12",
     "code": null,
     "type": "bug",
+    "type_name": "Bug",
     "title": "Đăng nhập xong hiện trang trắng",
     "status": "in_progress",
     "status_name": "In Progress",

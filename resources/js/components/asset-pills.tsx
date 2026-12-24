@@ -2,8 +2,12 @@ import {
     Archive,
     Bot,
     CheckCircle2,
+    ChevronDown,
+    ChevronUp,
+    ChevronsUp,
     CircleHelp,
     Clock,
+    Equal,
     Eye,
     Globe,
     Pencil,
@@ -135,6 +139,26 @@ export function LevelDot({ level }: { level: Level | null }) {
         </span>
     ) : (
         <span className="text-[var(--muted)]">—</span>
+    );
+}
+
+const PRIORITY: Record<Level, [string, LucideIcon]> = {
+    critical: ['var(--fail)', ChevronsUp],
+    high: ['var(--fail)', ChevronUp],
+    medium: ['var(--block)', Equal],
+    low: ['var(--blue-ink)', ChevronDown],
+};
+
+/** Priority chỉ bằng icon (thẻ Kanban, menu): hình khác nhau từng mức, không chỉ khác màu */
+export function PriorityIcon({ level }: { level: Level }) {
+    const [color, Icon] = PRIORITY[level];
+
+    return (
+        <Icon
+            className="size-4 shrink-0"
+            style={{ color }}
+            aria-hidden="true"
+        />
     );
 }
 

@@ -30,7 +30,7 @@ interface Tracker
     public function importable(?string $filter, ?CarbonInterface $since, int $limit): array;
 
     /** Nơi không có mức ưu tiên (GitLab, GitHub) bỏ qua $priority: IssueBody ghi mức đó trong mô tả */
-    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null): RemoteIssue;
+    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null, ?string $typeName = null): RemoteIssue;
 
     /** Đưa issue sang nhóm trạng thái todo | doing | done */
     public function move(string $id, string $group): RemoteIssue;

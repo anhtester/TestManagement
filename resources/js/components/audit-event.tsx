@@ -179,6 +179,8 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     label_deleted: ['danger', Trash2],
     status_created: ['good', CirclePlus],
     status_deleted: ['danger', Trash2],
+    type_created: ['good', CirclePlus],
+    type_deleted: ['danger', Trash2],
 };
 
 /** Phân hệ để chữ thường, không màu (người dùng yêu cầu 23-12-2026): màu chỉ dành cho cột Thao tác */

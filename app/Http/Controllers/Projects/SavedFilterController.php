@@ -20,7 +20,7 @@ class SavedFilterController extends Controller
     {
         $this->authorize('view', $project);
         $name = $request->validate(['name' => ['required', 'string', 'max:60']])['name'];
-        $rules = WorkItemQuery::rules();
+        $rules = WorkItemQuery::rules($project);
         $filters = array_filter(
             array_map(strval(...), array_intersect_key(Validator::make((array) $request->input('filters'), $rules)->validate(), $rules)),
             fn (string $value) => $value !== '',

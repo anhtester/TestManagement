@@ -18,6 +18,7 @@ import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
+import CardMenu, { RenameField } from '@/components/tickets/card-menu';
 import {
     DueDate,
     LabelPill,
@@ -177,6 +178,8 @@ export default function TicketList({
 
             return next;
         });
+    /** Số của ticket đang đổi tên ngay trong bảng */
+    const [renaming, setRenaming] = useState<number | null>(null);
     const pageNumbers = items.data.map((card) => card.number);
     const pagePicked = pageNumbers.filter((n) => picked.has(n)).length;
 
@@ -202,32 +205,45 @@ export default function TicketList({
                             pick([card.number], on === true)
                         }
                     />
-                    <Link
-                        href={ticketUrl(project.code, card.number)}
-                        className="grid gap-1 text-[var(--text)] no-underline"
-                    >
-                        <span className="flex flex-wrap items-center gap-2">
-                            <TypePill type={card.type} />
-                            <span className="code-chip">{card.key}</span>
-                            <BugMeta card={card} />
-                            {card.labels.map((l) => (
-                                <LabelPill
-                                    key={l.id}
-                                    name={l.name}
-                                    color={l.color}
-                                />
-                            ))}
-                            <span className="md:hidden">
-                                <TicketStatusPill status={card.status} />
+                    {renaming === card.number ? (
+                        <RenameField
+                            project={project.code}
+                            card={card}
+                            onDone={() => setRenaming(null)}
+                        />
+                    ) : (
+                        <Link
+                            href={ticketUrl(project.code, card.number)}
+                            className="grid min-w-0 flex-1 gap-1 text-[var(--text)] no-underline"
+                        >
+                            <span className="flex flex-wrap items-center gap-2">
+                                <TypePill type={card.type} />
+                                <span className="code-chip">{card.key}</span>
+                                <BugMeta card={card} />
+                                {card.labels.map((l) => (
+                                    <LabelPill
+                                        key={l.id}
+                                        name={l.name}
+                                        color={l.color}
+                                    />
+                                ))}
+                                <span className="md:hidden">
+                                    <TicketStatusPill status={card.status} />
+                                </span>
                             </span>
-                        </span>
-                        <span className="break-words">{card.title}</span>
-                        {card.parent && (
-                            <span className="text-[var(--muted)]">
-                                {card.parent.key} · {card.parent.title}
-                            </span>
-                        )}
-                    </Link>
+                            <span className="break-words">{card.title}</span>
+                            {card.parent && (
+                                <span className="text-[var(--muted)]">
+                                    {card.parent.key} · {card.parent.title}
+                                </span>
+                            )}
+                        </Link>
+                    )}
+                    <CardMenu
+                        project={project.code}
+                        card={card}
+                        onRename={() => setRenaming(card.number)}
+                    />
                 </span>
             ),
         },

@@ -43,7 +43,7 @@ class AuditTrail
             'sso_linked', 'sso_unlinked',
         ],
         'user' => ['created', 'updated', 'deleted', 'invited', 'invitation_accepted', 'sso_signup'],
-        'project' => ['created', 'updated', 'deleted', 'restored', 'demo_created', 'label_created', 'label_updated', 'label_deleted', 'status_created', 'status_updated', 'status_deleted', 'environment_added', 'environment_removed'],
+        'project' => ['created', 'updated', 'deleted', 'restored', 'demo_created', 'label_created', 'label_updated', 'label_deleted', 'status_created', 'status_updated', 'status_deleted', 'type_created', 'type_updated', 'type_deleted', 'environment_added', 'environment_removed'],
         'module' => ['created', 'updated', 'deleted', 'restored'],
         'member' => ['member_added', 'member_removed', 'member_roles_changed', 'permission_changed', 'permissions_reset'],
         'role' => ['role_created', 'role_updated', 'role_permissions_changed', 'role_deleted'],

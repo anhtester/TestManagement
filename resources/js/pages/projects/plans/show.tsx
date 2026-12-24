@@ -42,7 +42,12 @@ import type {
 } from '@/types/plan';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { RunStats, Severity } from '@/types/run';
-import type { StatusInfo, TicketStatus, TicketType } from '@/types/ticket';
+import type {
+    StatusInfo,
+    TicketStatus,
+    TicketType,
+    TypeInfo,
+} from '@/types/ticket';
 
 type Detail = Milestone & {
     description: string | null;
@@ -200,6 +205,7 @@ export default function MilestoneShow({
             number: number;
             key: string;
             type: TicketType;
+            type_info: TypeInfo | null;
             title: string | null;
             status: TicketStatus;
             status_info: StatusInfo | null;
@@ -410,7 +416,10 @@ export default function MilestoneShow({
                                 {tickets.items.map((w) => (
                                     <li key={w.number} className="grid gap-1">
                                         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                            <TypeIcon type={w.type} />
+                                            <TypeIcon
+                                                type={w.type}
+                                                info={w.type_info}
+                                            />
                                             <span className="code-chip">
                                                 {w.key}
                                             </span>

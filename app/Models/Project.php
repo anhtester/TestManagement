@@ -48,6 +48,12 @@ class Project extends Model
         return $this->hasMany(TicketStatus::class)->orderBy('position')->orderBy('id');
     }
 
+    /** @return HasMany<TicketType, $this> */
+    public function ticketTypes(): HasMany
+    {
+        return $this->hasMany(TicketType::class)->orderBy('position')->orderBy('id');
+    }
+
     /** @return HasMany<Module, $this> */
     public function modules(): HasMany
     {

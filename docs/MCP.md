@@ -57,10 +57,10 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 
 | Công cụ | Việc |
 |---|---|
-| `tm_list_modules` | Module, thành viên, cột Kanban (trạng thái ticket của dự án), nhãn, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
+| `tm_list_modules` | Module, thành viên, cột Kanban (trạng thái ticket của dự án), loại ticket, nhãn, quyền của token, giới hạn mỗi lô. Agent nên gọi đầu tiên |
 | `tm_list_stories`, `tm_search_work_items` | User Story; tìm ticket theo chữ, loại, trạng thái, Epic, module, mốc release, việc của tôi, bug của một test case hay requirement |
 | `tm_get_work_item` | Một ticket: mô tả, ticket con, liên kết, comment; Story kèm requirement và độ phủ |
-| `tm_create_work_item`, `tm_update_work_item` | Tạo (tối đa 50 ticket mỗi lô), sửa ticket |
+| `tm_create_work_item`, `tm_update_work_item` | Tạo (tối đa 50 ticket mỗi lô), sửa ticket. Loại lạ được khớp theo tên hoặc tự thêm vào dự án |
 | `tm_add_comment` | Comment vào ticket; `@` + họ tên thì người đó nhận thông báo |
 | `tm_search_requirements`, `tm_get_requirement` | Tìm, đọc đầy đủ requirement |
 | `tm_search_documents`, `tm_get_document` | Tìm, đọc tài liệu trong kho: test plan, hướng dẫn sử dụng, báo cáo phân tích. Tài liệu dài trả từng phần |

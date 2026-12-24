@@ -17,6 +17,7 @@ use App\Reports\ReleaseReport;
 use App\Support\Search;
 use App\Support\Sort;
 use App\WorkItems\Statuses;
+use App\WorkItems\TicketTypes;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,11 +33,16 @@ class WorkItemQuery
     public const ME = 'me';
 
     /** @return array<string, list<mixed>> */
-    public static function rules(): array
+    public static function rules(Project $project): array
     {
         return [
             'q' => ['nullable', 'string', 'max:100'],
-            'type' => ['nullable', Rule::enum(WorkItemType::class)],
+            // khoá hoặc tên loại, kể cả loại dự án tự thêm
+            'type' => ['nullable', 'string', 'max:60', function (string $attribute, mixed $value, Closure $fail) use ($project): void {
+                if (TicketTypes::for($project)->resolve((string) $value) === null) {
+                    $fail(__('tickets.error.type'));
+                }
+            }],
             'status' => ['nullable', 'string', 'max:20'],
             'priority' => ['nullable', Rule::enum(Priority::class)],
             'assignee' => ['nullable', 'string', 'regex:/^(none|me|\d{1,18})$/'],
@@ -79,7 +85,7 @@ class WorkItemQuery
     {
         $f = fn (string $key) => $filters[$key] ?? '';
         $query = WorkItem::query()->where('work_items.project_id', $project->id)
-            ->when($f('type') !== '', fn ($q) => $q->where('type', $f('type')))
+            ->when($f('type') !== '', fn ($q) => TicketTypes::for($project)->filter($q, $f('type')))
             ->when($f('status') !== '', fn ($q) => $q->where('status', $f('status')))
             ->when($f('priority') !== '', fn ($q) => $q->where('priority', $f('priority')))
             ->when($f('assignee') === self::NONE, fn ($q) => $q->whereNull('assignee_id'))

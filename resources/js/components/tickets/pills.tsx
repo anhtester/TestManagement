@@ -9,7 +9,9 @@ import {
     Eye,
     FlaskConical,
     ListTree,
+    Shapes,
     SquareCheck,
+    UserRound,
     Zap,
 } from 'lucide-react';
 import { usePage } from '@inertiajs/react';
@@ -19,6 +21,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/hooks/use-initials';
 import { pillColors } from '@/lib/color';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
+import { TICKET_ICONS } from '@/lib/ticket-icons';
+import { cn } from '@/lib/utils';
 import type {
     Card,
     LabelColor,
@@ -28,64 +32,144 @@ import type {
     TicketStatus,
     TicketStatusDef,
     TicketType,
+    TicketTypeDef,
+    TypeInfo,
 } from '@/types/ticket';
 
-/** Mỗi loại một màu cố định; Bug luôn đỏ (người dùng yêu cầu 22-12-2026) */
-const TYPE: Record<
-    TicketType,
-    [tone: string, color: string, Icon: LucideIcon]
-> = {
-    epic: ['pill-purple', 'var(--purple-ink)', Zap],
-    story: ['pill-teal', 'var(--teal-ink)', Bookmark],
-    task: ['pill-blue', 'var(--blue-ink)', SquareCheck],
-    subtask: ['pill-indigo', 'var(--indigo-ink)', ListTree],
-    bug: ['pill-red', 'var(--fail)', Bug],
+/** Mỗi loại sẵn có một màu cố định; Bug luôn đỏ (người dùng yêu cầu 22-12-2026) */
+const TYPE: Record<string, [color: LabelColor, Icon: LucideIcon]> = {
+    epic: ['purple', Zap],
+    story: ['teal', Bookmark],
+    task: ['blue', SquareCheck],
+    subtask: ['indigo', ListTree],
+    bug: ['red', Bug],
 };
 
-/** Nhãn màu có chữ: loại của ticket đang nói tới */
-export function TypePill({ type }: { type: TicketType }) {
+export type TypeView = {
+    name: string;
+    description: string | null;
+    color: TicketStatusDef['color'];
+    Icon: LucideIcon;
+    /** màu của icon đứng một mình */
+    ink: string;
+};
+
+/** Loại dự án tự thêm (trang ticket); trang khác: rỗng */
+export function useCustomTypes(): TicketTypeDef[] {
+    return (
+        (usePage().props as { ticketTypes?: TicketTypeDef[] }).ticketTypes ?? []
+    );
+}
+
+/** Tên, icon, màu của một loại. info: gửi kèm ở màn không có bộ loại của dự án. */
+export function useTicketType() {
     const t = useT();
-    const [tone, , Icon] = TYPE[type];
+    const custom = useCustomTypes();
+
+    return (key: TicketType, info?: TypeInfo | null): TypeView => {
+        const own = TYPE[key];
+
+        if (own) {
+            return {
+                name: t(`tickets.type.${key}`),
+                description: null,
+                color: own[0],
+                Icon: own[1],
+                ink: STATUS_INK[own[0]],
+            };
+        }
+
+        const def = custom.find((c) => c.key === key);
+        const color = def?.color ?? info?.color ?? 'gray';
+
+        return {
+            name: def?.name ?? info?.name ?? key,
+            description: def?.description ?? null,
+            color,
+            Icon: TICKET_ICONS[def?.icon ?? info?.icon ?? ''] ?? Shapes,
+            ink: color.startsWith('#') ? color : STATUS_INK[color],
+        };
+    };
+}
+
+/** Nhãn màu có chữ từ một TypeView: dùng cả khi đang soạn loại mới */
+export function TypeBadge({ view }: { view: TypeView }) {
+    const custom = view.color.startsWith('#');
 
     return (
         <span
-            className={`pill pill-no-dot flex-none ${tone}`}
-            data-test={`type-${type}`}
+            className={cn(
+                'pill pill-no-dot flex-none',
+                !custom && view.color !== 'gray' && `pill-${view.color}`,
+            )}
+            style={custom ? pillColors(view.color) : undefined}
+            data-tip={view.description ?? undefined}
         >
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
-            {t(`tickets.type.${type}`)}
+            <view.Icon className="size-4 shrink-0" aria-hidden="true" />
+            {view.name}
         </span>
     );
 }
 
-/** Chỉ icon màu: ticket cha, tiêu đề nhóm Epic */
-export function TypeIcon({ type }: { type: TicketType }) {
-    const t = useT();
-    const [, color, Icon] = TYPE[type];
+/** Nhãn màu có chữ: loại của ticket đang nói tới */
+export function TypePill({
+    type,
+    info,
+}: {
+    type: TicketType;
+    info?: TypeInfo | null;
+}) {
+    const view = useTicketType()(type, info);
+
+    return (
+        <span className="inline-flex flex-none" data-test={`type-${type}`}>
+            <TypeBadge view={view} />
+        </span>
+    );
+}
+
+/** Chỉ icon màu: thẻ Kanban, ticket cha, tiêu đề nhóm Epic */
+export function TypeIcon({
+    type,
+    info,
+}: {
+    type: TicketType;
+    info?: TypeInfo | null;
+}) {
+    const { name, ink, Icon } = useTicketType()(type, info);
 
     return (
         <span className="inline-flex items-center gap-2 whitespace-nowrap">
             <Icon
                 className="size-4 shrink-0"
-                style={{ color }}
+                style={{ color: ink }}
                 aria-hidden="true"
             />
-            <span className="sr-only">{t(`tickets.type.${type}`)}</span>
+            <span className="sr-only">{name}</span>
         </span>
     );
 }
 
-/** Icon màu cho ô chọn loại ticket (ComboboxOption.icon); tên đã nằm ngay cạnh */
-export function typeIcon(type: TicketType) {
-    const [, color, Icon] = TYPE[type];
+/** Các lựa chọn cho ô chọn loại ticket */
+export function useTypeOptions() {
+    const view = useTicketType();
 
-    return (
-        <Icon
-            className="size-4 shrink-0"
-            style={{ color }}
-            aria-hidden="true"
-        />
-    );
+    return (types: readonly TicketType[]) =>
+        types.map((value) => {
+            const { name, ink, Icon } = view(value);
+
+            return {
+                value,
+                label: name,
+                icon: (
+                    <Icon
+                        className="size-4 shrink-0"
+                        style={{ color: ink }}
+                        aria-hidden="true"
+                    />
+                ),
+            };
+        });
 }
 
 /** Icon riêng của 6 cột mặc định; cột tự thêm lấy icon theo nhóm */
@@ -263,18 +347,38 @@ export function DueDate({
     );
 }
 
+/** Ảnh hoặc chữ cái đầu; chưa giao thì icon người. Tên do chỗ dùng tự ghi. */
+export function PersonAvatar({ person }: { person: Person | null }) {
+    const initials = useInitials();
+
+    return (
+        <Avatar className="size-7 flex-none overflow-hidden rounded-full">
+            {person?.avatar && <AvatarImage src={person.avatar} alt="" />}
+            <AvatarFallback
+                className={cn(
+                    'rounded-full text-[length:min(var(--fs-body),16px)] leading-none font-semibold',
+                    person
+                        ? 'bg-[var(--accent-bg)] text-[var(--accent)]'
+                        : 'bg-[var(--sunken)] text-[var(--muted)]',
+                )}
+                aria-hidden="true"
+            >
+                {person ? (
+                    initials(person.name).slice(0, 1)
+                ) : (
+                    <UserRound className="size-4" />
+                )}
+            </AvatarFallback>
+        </Avatar>
+    );
+}
+
 export function PersonLabel({ person }: { person: Person | null }) {
     const t = useT();
-    const initials = useInitials();
 
     return person ? (
         <span className="inline-flex min-w-0 items-center gap-2">
-            <Avatar className="size-7 flex-none overflow-hidden rounded-full">
-                {person.avatar && <AvatarImage src={person.avatar} alt="" />}
-                <AvatarFallback className="rounded-full bg-[var(--accent-bg)] text-[length:min(var(--fs-body),16px)] leading-none font-semibold text-[var(--accent)]">
-                    {initials(person.name).slice(0, 1)}
-                </AvatarFallback>
-            </Avatar>
+            <PersonAvatar person={person} />
             <span className="min-w-0 break-words">{person.name}</span>
         </span>
     ) : (

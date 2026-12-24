@@ -41,10 +41,13 @@ final class WorkItemAccess
         return $statuses->isClosed($statuses->resolve($status) ?? $status);
     }
 
-    /** @return list<string> */
+    /** @return list<string> khoá loại */
     public function creatable(): array
     {
-        return array_values(array_map(fn (WorkItemType $t) => $t->value, array_filter(WorkItemType::cases(), fn (WorkItemType $t) => $this->create($t))));
+        $own = array_values(array_map(fn (WorkItemType $t) => $t->value, array_filter(WorkItemType::cases(), fn (WorkItemType $t) => $this->create($t))));
+
+        // loại dự án tự thêm chạy như Task
+        return $this->create(WorkItemType::Task) ? [...$own, ...TicketTypes::for($this->project)->keys()] : $own;
     }
 
     /** Sửa nội dung, giao lại, gắn nhãn, liên kết */

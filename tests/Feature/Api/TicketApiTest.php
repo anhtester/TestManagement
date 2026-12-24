@@ -157,4 +157,34 @@ class TicketApiTest extends TestCase
         $this->assertSame(['blocked', 'created'], array_column($this->use('tm_create_work_item', $items, $this->token($this->dev))['results'], 'result'));
         $this->assertSame(['created', 'created'], array_column($this->use('tm_create_work_item', $items, $this->token($this->pm))['results'], 'result'));
     }
+
+    public function test_unknown_type_is_matched_added_or_falls_back_to_task()
+    {
+        $token = $this->token($this->pm);
+        $made = $this->use('tm_create_work_item', ['items' => [
+            ['type' => 'Cải tiến', 'title' => 'Tìm nhanh hơn'],
+            ['type' => 'cai tien', 'title' => 'Lọc nhanh hơn'],
+            ['type' => 'User Story', 'title' => 'Khách xem đơn'],
+            ['type' => 'Lỗi', 'title' => 'Sai tổng tiền', 'severity' => 'major'],
+        ]], $token);
+        $this->assertSame(['created', 'created', 'created', 'created'], array_column($made['results'], 'result'));
+        $this->assertSame(['cai_tien', 'cai_tien', 'story', 'bug'], WorkItem::query()->orderBy('number')->get()->map(fn (WorkItem $w) => $w->typeKey())->all());
+        $this->assertStringContainsString('Cải tiến', $made['results'][0]['message']);
+        $this->assertNull($made['results'][1]['message']);
+        $this->assertContains(['key' => 'cai_tien', 'name' => 'Cải tiến'], $this->use('tm_list_modules', [], $token)['ticket_types']);
+        $this->assertCount(2, $this->use('tm_search_work_items', ['type' => 'Cải tiến'], $token)['items']);
+
+        // người không quản lý module: ticket là Task kèm lời báo; sửa loại qua API chỉ trong nhóm Task
+        $dev = $this->token($this->dev);
+        $row = $this->use('tm_create_work_item', ['items' => [['type' => 'Thiết kế', 'title' => 'Vẽ màn hình']]], $dev)['results'][0];
+        $this->assertSame('created', $row['result']);
+        $this->assertStringContainsString('Task', $row['message']);
+        $task = WorkItem::query()->where('title', 'Vẽ màn hình')->sole();
+        $this->assertSame('task', $task->typeKey());
+        $this->app['auth']->forgetGuards();
+        $this->patchJson("/api/v1/projects/CRM/work-items/{$task->key()}", ['type' => 'cai_tien'], ['Authorization' => "Bearer {$token}"])->assertOk();
+        $this->assertSame('cai_tien', $task->fresh()->typeKey());
+        $this->patchJson("/api/v1/projects/CRM/work-items/{$task->key()}", ['type' => 'bug'], ['Authorization' => "Bearer {$token}"]);
+        $this->assertSame('cai_tien', $task->fresh()->typeKey());
+    }
 }

@@ -25,7 +25,21 @@ export type StatusCategory = (typeof STATUS_CATEGORIES)[number];
 
 export const PRIORITIES: Level[] = ['critical', 'high', 'medium', 'low'];
 
-export type TicketType = (typeof TICKET_TYPES)[number];
+/** Khoá loại: 5 loại sẵn có hoặc khoá của loại dự án tự thêm */
+export type TicketType = string;
+/** Loại dự án tự thêm, chạy như Task (App\WorkItems\TicketTypes) */
+export type TicketTypeDef = {
+    id: number;
+    key: string;
+    name: string;
+    description: string | null;
+    icon: string;
+    color: TicketStatusDef['color'];
+    /** số ticket, tính cả thùng rác */
+    count: number;
+};
+/** Tên, icon, màu gửi kèm ở màn không có cả bộ loại (Tổng quan, mốc release) */
+export type TypeInfo = Pick<TicketTypeDef, 'name' | 'icon' | 'color'>;
 /** Khoá trạng thái của dự án: 6 khoá mặc định hoặc khoá của cột tự thêm */
 export type TicketStatus = string;
 /** Một cột Kanban của dự án. name null = tên mặc định theo ngôn ngữ */
@@ -93,6 +107,8 @@ export type Card = {
     /** [đã xong, tổng số] */
     subtasks: [number, number];
     can_move: boolean;
+    watching: boolean;
+    can: { edit: boolean; delete: boolean };
     /** chỉ có ở Bug */
     severity: Severity | null;
     /** bug do AI mở, chưa ai xác nhận */
@@ -120,7 +136,6 @@ export type TicketDetail = Card & {
     updated_at: string | null;
     resolved_at: string | null;
     watchers: string[];
-    watching: boolean;
     attachments: TicketAttachment[];
     children: Card[];
     can: {
@@ -201,6 +216,7 @@ export type TicketContext = {
     filters: TicketFilters;
     savedFilters: SavedFilter[];
     statuses: TicketStatusDef[];
+    ticketTypes: TicketTypeDef[];
     creatable: TicketType[];
     closeBug: boolean;
     members: Member[];

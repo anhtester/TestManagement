@@ -21,6 +21,7 @@ use App\Models\WorkItem;
 use App\Models\WorkItemComment;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
+use App\WorkItems\TicketTypes;
 use App\WorkItems\WorkItemAccess;
 use App\WorkItems\WorkItemService;
 use Illuminate\Support\Facades\Validator;
@@ -53,14 +54,21 @@ class TicketPushService extends BatchWriter
 
         return $this->batch($project, $token, $owner, 'work_items', ['create' => $rows], $source, $model, $key, fn (IngestBatch $batch): array => array_map(
             fn (mixed $row): array => $this->row('work_item', is_array($row) && is_string($row['title'] ?? null) ? mb_substr($row['title'], 0, 120) : '', 'create', function () use ($row, $project, $access, $owner, $batch): array {
-                $isBug = is_array($row) && ($row['type'] ?? null) === WorkItemType::Bug->value;
-                $data = $this->read($row, $project, ['type' => ['required', Rule::enum(WorkItemType::class)], 'title' => ['required', 'string', 'max:500']], $isBug);
-                $type = WorkItemType::from($data['type']);
+                $project->unsetRelation('ticketTypes');   // dòng trước có thể vừa thêm loại rồi bị huỷ
+                $types = TicketTypes::for($project);
+                $isBug = is_array($row) && is_string($row['type'] ?? null) && $types->resolve($row['type']) === WorkItemType::Bug->value;
+                $data = $this->read($row, $project, ['type' => ['required', 'string', 'max:60'], 'title' => ['required', 'string', 'max:500']], $isBug);
+                $this->clean([$data['type']]);
+                $asked = $data['type'];
+                // loại lạ chỉ thêm khi người gọi tạo được Task
+                $type = $types->base($types->resolve($asked)) ?? WorkItemType::Task;
                 $this->allow($access->create($type), $type->createPermission());
                 $this->allow(! $access->closesBug($type, $data['status'] ?? null), 'bug.close');
+                ['key' => $data['type'], 'added' => $added, 'missed' => $missed] = $types->ensure($asked, $owner);
                 $item = $this->tickets->create($project, $owner, $data, origin: ['source' => 'ai', 'ingest_batch_id' => $batch->id]);
+                $note = $added ? __('tickets.type_added', ['name' => $asked]) : ($missed === null ? null : __("tickets.type_missed.{$missed}", ['name' => $asked, 'max' => TicketTypes::MAX]));
 
-                return ['key' => $item->key(), 'result' => 'created', 'id' => $item->id, 'before' => ['old' => null, 'new' => $this->tickets->snapshot($item)]];
+                return ['key' => $item->key(), 'result' => 'created', 'id' => $item->id, 'message' => $note, 'before' => ['old' => null, 'new' => $this->tickets->snapshot($item)]];
             }),
             $rows,
         ));
@@ -76,7 +84,24 @@ class TicketPushService extends BatchWriter
 
         return $this->batch($project, $token, $owner, 'work_items', ['update' => $item->number, 'fields' => $fields], $source, $model, $key, fn (): array => [
             $this->row('work_item', $item->key(), 'update', function () use ($fields, $project, $access, $owner, $item): array {
-                $data = $this->read($fields, $project, ['title' => ['string', 'max:500', 'filled']], $item->type === WorkItemType::Bug, $item);
+                $data = $this->read($fields, $project, ['type' => ['string', 'max:60', 'filled'], 'title' => ['string', 'max:500', 'filled']], $item->type === WorkItemType::Bug, $item);
+
+                if (isset($data['type'])) {
+                    $types = TicketTypes::for($project);
+                    $key = $types->resolve($data['type']);
+
+                    // Task và loại tự thêm đổi qua lại được; các loại khác giữ nguyên từ lúc tạo
+                    if ($types->base($key) !== $item->type) {
+                        $this->fail('tickets.error.type_change', ['type' => $types->label($item->typeKey())]);
+                    }
+
+                    if ($item->type === WorkItemType::Task) {
+                        $data['custom_type'] = $types->get($key)?->key;
+                    }
+
+                    unset($data['type']);
+                }
+
                 $status = $data['status'] ?? null;
                 $this->allow(array_diff(array_keys($data), ['status', 'resolution']) === [] || $access->edit($item), match ($item->type) {
                     WorkItemType::Epic, WorkItemType::Story => 'epic_story.edit', WorkItemType::Bug => 'bug.edit', default => 'task.edit_any',

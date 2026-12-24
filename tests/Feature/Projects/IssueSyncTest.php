@@ -330,6 +330,19 @@ class IssueSyncTest extends TestCase
         $this->assertSame(0, $this->sync($tracker)['imported']);
     }
 
+    public function test_a_jira_type_the_project_lacks_is_added_to_the_project(): void
+    {
+        $this->issues = [
+            'SHOP-1' => ['id' => '1001', 'key' => 'SHOP-1', 'title' => 'Tìm nhanh hơn', 'type' => 'Improvement', 'state' => 'new'],
+            'SHOP-2' => ['id' => '1002', 'key' => 'SHOP-2', 'title' => 'Lọc nhanh hơn', 'type' => 'improvement', 'state' => 'new'],
+            'SHOP-3' => ['id' => '1003', 'key' => 'SHOP-3', 'title' => 'Việc con', 'type' => 'Sub-task', 'state' => 'new'],
+        ];
+        $this->connect(data: ['import_issues' => true]);
+        $keys = WorkItem::query()->orderBy('id')->get()->mapWithKeys(fn (WorkItem $w) => [$w->title => $w->typeKey()])->all();
+        $this->assertEquals(['Tìm nhanh hơn' => 'improvement', 'Lọc nhanh hơn' => 'improvement', 'Việc con' => 'task'], $keys);
+        $this->assertEqualsIgnoringCase('Improvement', $this->project->ticketTypes()->sole()->name);
+    }
+
     public function test_an_interrupted_create_is_not_repeated_and_a_missing_workflow_step_is_shown_on_the_ticket(): void
     {
         $tracker = $this->connect();

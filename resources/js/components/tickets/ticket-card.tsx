@@ -3,16 +3,21 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Link } from '@inertiajs/react';
 import { Bot, GripVertical, ListTree, MessageSquare } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { LevelDot } from '@/components/asset-pills';
-import { SeverityDot } from '@/components/runs/pills';
+import { LevelDot, PriorityIcon } from '@/components/asset-pills';
+import { SeverityDot, SeverityIcon } from '@/components/runs/pills';
+import CardMenu, {
+    AssigneeButton,
+    RenameField,
+} from '@/components/tickets/card-menu';
 import {
     DueDate,
     LabelPill,
-    PersonLabel,
     TicketStatusPill,
     TypeIcon,
     TypePill,
+    useTicketType,
 } from '@/components/tickets/pills';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -73,55 +78,128 @@ export function CardMeta({ card }: { card: Card }) {
     );
 }
 
-/** Nội dung thẻ Kanban; handle: nút cầm để kéo bằng bàn phím */
+/** Thông tin phụ: chỉ hiện thứ nào có, mỗi thứ một icon kèm số; tên đầy đủ ở tooltip */
+function CardExtra({ card }: { card: Card }) {
+    const t = useT();
+    const [done, total] = card.subtasks;
+
+    return (
+        <span className="kcard__extra empty:hidden">
+            {card.unconfirmed && (
+                <span className="pill pill-no-dot pill-amber">
+                    <Bot className="size-4 shrink-0" aria-hidden="true" />
+                    {t('bugs.unconfirmed')}
+                </span>
+            )}
+            {card.labels.map((l) => (
+                <LabelPill key={l.id} name={l.name} color={l.color} />
+            ))}
+            {card.parent && (
+                <span
+                    className="kcard__fact"
+                    data-tip={`${card.parent.key} · ${card.parent.title ?? ''}`}
+                >
+                    <TypeIcon type={card.parent.type} />
+                    <span>{card.parent.key}</span>
+                </span>
+            )}
+            <DueDate card={card} />
+            {total > 0 && (
+                <span
+                    className="kcard__fact"
+                    data-tip={t('tickets.type.subtask')}
+                >
+                    <ListTree className="size-4 shrink-0" aria-hidden="true" />
+                    <span>
+                        {done}/{total}
+                    </span>
+                    <span className="sr-only">{t('tickets.type.subtask')}</span>
+                </span>
+            )}
+            {card.comments > 0 && (
+                <span className="kcard__fact" data-tip={t('tickets.comments')}>
+                    <MessageSquare
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span>{card.comments}</span>
+                    <span className="sr-only">{t('tickets.comments')}</span>
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** Icon có tooltip và lời đọc: Priority, mức ảnh hưởng ở chân thẻ */
+function Mark({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <span className="inline-flex" data-tip={label}>
+            {children}
+            <span className="sr-only">{label}</span>
+        </span>
+    );
+}
+
+/**
+ * Nội dung thẻ Kanban, gọn hai dòng như Jira (người dùng yêu cầu 25-12-2026): tên, rồi loại + mã bên trái, Priority và
+ * người phụ trách bên phải. title: thay tên bằng ô đổi tên; tools: nút bút chì, ba chấm.
+ */
 export function CardBody({
     project,
     card,
-    handle,
+    title,
+    tools,
 }: {
     project: string;
     card: Card;
-    handle?: ReactNode;
+    title?: ReactNode;
+    tools?: ReactNode;
 }) {
+    const t = useT();
+    const type = useTicketType()(card.type);
+
     return (
         <>
-            <div className="flex items-start gap-2">
-                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                    <TypePill type={card.type} />
-                    <span className="font-mono whitespace-nowrap text-[var(--muted)]">
+            {tools}
+            {title || (
+                <Link
+                    href={ticketUrl(project, card.number)}
+                    className="kcard__title"
+                    draggable={false}
+                >
+                    {card.title}
+                </Link>
+            )}
+            <CardExtra card={card} />
+            <span className="kcard__foot">
+                <span
+                    className="kcard__fact"
+                    data-tip={type.name}
+                    data-test={`type-${card.type}`}
+                >
+                    <TypeIcon type={card.type} />
+                    <span className="font-mono whitespace-nowrap">
                         {card.key}
                     </span>
                 </span>
-                {handle}
-            </div>
-            <Link
-                href={ticketUrl(project, card.number)}
-                className="kcard__title"
-                draggable={false}
-            >
-                {card.title}
-            </Link>
-            {card.parent && (
-                <span className="flex items-start gap-2 text-[var(--muted)]">
-                    <span className="mt-0.5 flex-none">
-                        <TypeIcon type={card.parent.type} />
-                    </span>
-                    <span className="min-w-0 break-words">
-                        {card.parent.title}
-                    </span>
+                <span className="kcard__marks">
+                    {card.severity && (
+                        <Mark
+                            label={`Severity: ${t(`bugs.severity.${card.severity}`)}`}
+                        >
+                            <SeverityIcon severity={card.severity} />
+                        </Mark>
+                    )}
+                    {card.priority && (
+                        <Mark
+                            label={`Priority: ${t(`assets.level.${card.priority}`)}`}
+                        >
+                            <PriorityIcon level={card.priority} />
+                        </Mark>
+                    )}
+                    <AssigneeButton project={project} card={card} />
                 </span>
-            )}
-            {card.labels.length > 0 && (
-                <span className="flex flex-wrap gap-1.5">
-                    {card.labels.map((l) => (
-                        <LabelPill key={l.id} name={l.name} color={l.color} />
-                    ))}
-                </span>
-            )}
-            <span className="flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden">
-                <CardMeta card={card} />
             </span>
-            <PersonLabel person={card.assignee} />
         </>
     );
 }
@@ -184,12 +262,17 @@ export function useDragItem(card: Card) {
 export function SortableCard({
     project,
     card,
+    first,
+    last,
 }: {
     project: string;
     card: Card;
+    first?: number;
+    last?: number;
 }) {
     const t = useT();
     const { node, handle } = useDragItem(card);
+    const [renaming, setRenaming] = useState(false);
 
     return (
         <li
@@ -200,12 +283,32 @@ export function SortableCard({
             <CardBody
                 project={project}
                 card={card}
-                handle={
-                    card.can_move && (
-                        <DragHandle
-                            label={t('tickets.drag', { key: card.key })}
-                            handle={handle}
+                title={
+                    renaming && (
+                        <RenameField
+                            project={project}
+                            card={card}
+                            onDone={() => setRenaming(false)}
                         />
+                    )
+                }
+                tools={
+                    !renaming && (
+                        <span className="kcard__tools">
+                            {card.can_move && (
+                                <DragHandle
+                                    label={t('tickets.drag', { key: card.key })}
+                                    handle={handle}
+                                />
+                            )}
+                            <CardMenu
+                                project={project}
+                                card={card}
+                                first={first}
+                                last={last}
+                                onRename={() => setRenaming(true)}
+                            />
+                        </span>
                     )
                 }
             />

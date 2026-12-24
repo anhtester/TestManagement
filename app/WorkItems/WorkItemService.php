@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
 class WorkItemService
 {
     /** Trường sửa được; labels là danh sách id nhãn */
-    public const FIELDS = ['title', 'description', 'status', 'priority', 'parent_id', 'module_id', 'milestone_id', 'assignee_id', 'due_date', 'labels'];
+    public const FIELDS = ['custom_type', 'title', 'description', 'status', 'priority', 'parent_id', 'module_id', 'milestone_id', 'assignee_id', 'due_date', 'labels'];
 
     /** Trường thêm của ticket Bug, lưu ở bug_details. test_run_id suy ra từ test_result_id nên không gửi riêng. */
     public const BUG_FIELDS = ['severity', 'resolution', 'test_case_id', 'test_result_id', 'platform', 'environment', 'build', 'steps', 'expected', 'actual', 'found_on'];
@@ -56,7 +56,8 @@ class WorkItemService
     public function create(Project $project, User $user, array $data, array $mentions = [], array $origin = ['source' => 'web']): WorkItem
     {
         return DB::transaction(function () use ($project, $user, $data, $mentions, $origin): WorkItem {
-            $type = WorkItemType::from($data['type']);
+            $types = TicketTypes::for($project);
+            $type = $types->base($data['type']) ?? throw ValidationException::withMessages(['type' => __('tickets.error.type')]);
             $parent = $this->checkParent($project, $type, $data['parent_id'] ?? null);
             $this->checkReferences($project, $data);
             $bug = $type === WorkItemType::Bug ? $this->bugData($project, $data) : null;
@@ -74,7 +75,7 @@ class WorkItemService
             $item = new WorkItem([
                 ...array_intersect_key($data, array_flip(['title', 'description', 'priority', 'assignee_id', 'due_date', 'milestone_id'])),
                 ...$origin,
-                'project_id' => $project->id, 'number' => $number, 'type' => $type, 'status' => $status,
+                'project_id' => $project->id, 'number' => $number, 'type' => $type, 'custom_type' => $types->get($data['type'])?->key, 'status' => $status,
                 'parent_id' => $parent?->id, 'module_id' => $moduleId,
                 'reporter_id' => $user->id, 'sort_order' => $number * WorkItem::SORT_STEP,
             ]);
@@ -118,6 +119,11 @@ class WorkItemService
             }
 
             $this->checkReferences($item->project, $data);
+
+            // chỉ Task và các loại tự thêm đổi qua lại được; loại đã bị xoá (hoàn tác lô cũ) thì về Task
+            if (array_key_exists('custom_type', $data)) {
+                $data['custom_type'] = $item->type === WorkItemType::Task ? TicketTypes::for($item->project)->get($data['custom_type'])?->key : null;
+            }
 
             if (isset($data['status'])) {
                 $data['status'] = $this->status($item->statuses(), (string) $data['status']);
@@ -320,7 +326,7 @@ class WorkItemService
     public function snapshot(WorkItem $item): array
     {
         return [
-            'title' => $item->title, 'description' => $item->description,
+            'custom_type' => $item->custom_type, 'title' => $item->title, 'description' => $item->description,
             'status' => $item->status, 'priority' => $item->priority?->value,
             'parent_id' => $item->parent_id, 'module_id' => $item->module_id, 'milestone_id' => $item->milestone_id, 'assignee_id' => $item->assignee_id,
             'due_date' => $item->due_date?->format('Y-m-d'),
@@ -486,7 +492,7 @@ class WorkItemService
         }
 
         if ($parent->id === $item?->id || ! in_array($parent->type, $type->parents(), true)) {
-            return $fail('parent_type', ['child' => __('tickets.type.'.$type->value), 'parent' => __('tickets.type.'.$parent->type->value)]);
+            return $fail('parent_type', ['child' => __('tickets.type.'.$type->value), 'parent' => TicketTypes::for($project)->label($parent->typeKey())]);
         }
 
         return $parent;

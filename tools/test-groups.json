@@ -31,7 +31,7 @@
     },
     "ticket": {
       "about": "Ticket, Kanban, comment, đính kèm",
-      "tests": ["KnownBugsTest", "ReviewBugsTest", "TicketTest", "TicketStatusTest", "SavedFilterTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest", "SortTest"],
+      "tests": ["KnownBugsTest", "ReviewBugsTest", "TicketTest", "TicketStatusTest", "TicketTypeTest", "SavedFilterTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest", "SortTest"],
       "paths": ["app/WorkItems/", "resources/js/pages/projects/tickets/", "resources/js/components/tickets/"]
     },
     "chay-test": {

@@ -5,7 +5,7 @@ import { levelIcon } from '@/components/asset-pills';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import { CandidatePicker, MultiPicker } from '@/components/tickets/picker';
-import { LabelPill, typeIcon } from '@/components/tickets/pills';
+import { LabelPill, useTypeOptions } from '@/components/tickets/pills';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
@@ -58,6 +58,7 @@ function TicketForm({
     onDone: () => void;
 }) {
     const t = useT();
+    const typeOptions = useTypeOptions();
     const form = useForm<Draft>({
         type: types.includes('task') ? 'task' : types[0],
         title: '',
@@ -156,11 +157,7 @@ function TicketForm({
                         <Combobox
                             id="t-type"
                             value={data.type}
-                            options={types.map((value) => ({
-                                value,
-                                label: t(`tickets.type.${value}`),
-                                icon: typeIcon(value),
-                            }))}
+                            options={typeOptions(types)}
                             onChange={(type) => {
                                 setData({
                                     ...data,

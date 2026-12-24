@@ -49,7 +49,12 @@ import type { Milestone, MilestoneSummary } from '@/types/plan';
 import type { TrendReport } from '@/types/report';
 import { SEVERITIES } from '@/types/run';
 import type { RunStats } from '@/types/run';
-import type { StatusInfo, TicketStatus, TicketType } from '@/types/ticket';
+import type {
+    StatusInfo,
+    TicketStatus,
+    TicketType,
+    TypeInfo,
+} from '@/types/ticket';
 
 /** null: vai trò không được xem phần đó của dự án */
 type ProjectRow = {
@@ -85,6 +90,7 @@ type Work = {
         number: number;
         key: string;
         type: TicketType;
+        type_info: TypeInfo | null;
         title: string | null;
         status: TicketStatus;
         status_info: StatusInfo | null;
@@ -208,7 +214,10 @@ function MyWork({ work, mine }: { work: Work; mine: Part[] }) {
                                     key={w.key}
                                     className="flex flex-wrap items-center gap-x-3 gap-y-1"
                                 >
-                                    <TypePill type={w.type} />
+                                    <TypePill
+                                        type={w.type}
+                                        info={w.type_info}
+                                    />
                                     <Link
                                         className="text-link font-mono"
                                         href={ticketUrl(w.project, w.number)}

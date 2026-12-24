@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Rules\SafeFile;
+use App\Support\ImageOpener;
 use App\Support\SecureUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class AvatarController extends Controller
             ],
         ]);
 
-        $source = @imagecreatefromstring((string) file_get_contents($request->file('avatar')->getRealPath()));
+        $source = ImageOpener::open((string) file_get_contents($request->file('avatar')->getRealPath()));
 
         if ($source === false) {
             throw ValidationException::withMessages(['avatar' => __('validation.image', ['attribute' => __('validation.attributes.avatar')])]);

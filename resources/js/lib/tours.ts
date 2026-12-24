@@ -380,6 +380,16 @@ function pageTour(component: string): TourStep[] {
             text: 'tour.ticket.column_text',
         },
         {
+            el: '.kcard',
+            title: 'tour.ticket.card_title',
+            text: 'tour.ticket.card_text',
+        },
+        {
+            el: '[data-tour="ticket-types"]',
+            title: 'tour.ticket.types_title',
+            text: 'tour.ticket.types_text',
+        },
+        {
             el: '[data-tour="ticket-pick"]',
             title: 'tour.ticket.bulk_title',
             text: 'tour.ticket.bulk_text',

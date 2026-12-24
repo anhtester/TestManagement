@@ -23,6 +23,7 @@ use App\Models\Requirement;
 use App\Models\SavedFilter;
 use App\Models\TestCase;
 use App\Models\TicketStatus;
+use App\Models\TicketType;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
@@ -39,6 +40,7 @@ use App\WorkItems\InlineImages;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
 use App\WorkItems\TicketText;
+use App\WorkItems\TicketTypes;
 use App\WorkItems\WorkItemAccess;
 use App\WorkItems\WorkItemService;
 use Illuminate\Database\Eloquent\Builder;
@@ -175,11 +177,11 @@ class TicketController extends Controller
     {
         $access = $this->access($request, $project);
         $data = $request->validate([
-            'type' => ['required', Rule::enum(WorkItemType::class)],
+            'type' => ['required', 'string', Rule::in([...WorkItemType::values(), ...TicketTypes::for($project)->keys()])],
             'title' => ['required', 'string', 'max:500'],
             ...$this->rules(),
         ]);
-        abort_unless($access->create(WorkItemType::from($data['type']), $data['status'] ?? null), 403);
+        abort_unless($access->create(TicketTypes::for($project)->base($data['type']) ?? WorkItemType::Task, $data['status'] ?? null), 403);
         TicketText::check($request, array_intersect_key($data, self::TEXTS));
 
         $item = $this->tickets->create($project, $request->user(), $data, $this->mentions($request));
@@ -196,7 +198,18 @@ class TicketController extends Controller
     {
         $access = $this->access($request, $project);
         $item = $this->find($project, $number);
-        $data = $request->validate(['title' => ['sometimes', 'required', 'string', 'max:500'], ...$this->rules()]);
+        $types = TicketTypes::for($project);
+        $data = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:500'],
+            // Task và loại tự thêm đổi qua lại được; loại khác có quyền, phân cấp riêng nên không đổi
+            'type' => ['sometimes', 'required', 'string', Rule::in($item->type === WorkItemType::Task ? [WorkItemType::Task->value, ...$types->keys()] : [$item->type->value])],
+            ...$this->rules(),
+        ]);
+
+        if (isset($data['type'])) {
+            $data['custom_type'] = $types->get($data['type'])?->key;
+            unset($data['type']);
+        }
 
         // kết luận xử lý đi cùng quyền đổi trạng thái (docs/PLAN.md mục 9.1)
         abort_unless(array_diff(array_keys($data), ['status', 'resolution', 'mentions']) === [] || $access->edit($item), 403);
@@ -314,7 +327,8 @@ class TicketController extends Controller
         $item->trashWithSubtasks($request->user());
         Undo::flash(__('tickets.toast.deleted', ['key' => $item->key()]), $project, 'work_item', $item->id);
 
-        return redirect("/projects/{$project->code}/tickets");
+        // xoá từ menu của thẻ: ở lại đúng màn đang xem
+        return $request->boolean('stay') ? back() : redirect("/projects/{$project->code}/tickets");
     }
 
     public function watch(Request $request, Project $project, int $number): RedirectResponse
@@ -466,8 +480,8 @@ class TicketController extends Controller
     private function open(Request $request, Project $project): array
     {
         $access = $this->access($request, $project);
-        $data = $request->validate([...WorkItemQuery::rules(), 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
-        $keys = array_keys(WorkItemQuery::rules());
+        $data = $request->validate([...WorkItemQuery::rules($project), 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
+        $keys = array_keys(WorkItemQuery::rules($project));
 
         return [$access, array_map(fn (string $key) => (string) ($data[$key] ?? ''), array_combine($keys, $keys))];
     }
@@ -502,6 +516,12 @@ class TicketController extends Controller
                 $counts = DB::table('work_items')->where('project_id', $project->id)->groupBy('status')->pluck(DB::raw('count(*)'), 'status');
 
                 return Statuses::for($project)->all->map(fn (TicketStatus $s) => [...$s->present(), 'count' => (int) ($counts[$s->key] ?? 0)])->values()->all();
+            },
+            // loại dự án tự thêm; count tính cả thùng rác
+            'ticketTypes' => function () use ($project): array {
+                $counts = DB::table('work_items')->where('project_id', $project->id)->whereNotNull('custom_type')->groupBy('custom_type')->pluck(DB::raw('count(*)'), 'custom_type');
+
+                return TicketTypes::for($project)->all->map(fn (TicketType $t) => [...$t->present(), 'count' => (int) ($counts[$t->key] ?? 0)])->values()->all();
             },
             'creatable' => fn () => $access->creatable(),
             'closeBug' => fn () => $access->has('bug.close'),
@@ -551,8 +571,9 @@ class TicketController extends Controller
         $items = $query->with(['parent.parent', 'assignee', 'labels', 'bug'])
             ->withCount(['comments', 'children as subtasks_count' => fn ($q) => $q->where('type', WorkItemType::Subtask),
                 'children as subtasks_done' => fn ($q) => $q->where('type', WorkItemType::Subtask)->closed()])
+            ->withExists(['watchers as watching' => fn ($q) => $q->whereKey($access->user->id)])
             // mô tả có thể rất dài, thẻ không cần
-            ->get(['id', 'project_id', 'number', 'type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by', 'source']);
+            ->get(['id', 'project_id', 'number', 'type', 'custom_type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by', 'source']);
 
         return array_values($items->map(fn (WorkItem $i) => $this->card($i, $access))->all());
     }
@@ -567,19 +588,21 @@ class TicketController extends Controller
             'id' => $item->id,
             'number' => $item->number,
             'key' => "{$code}-{$item->number}",
-            'type' => $item->type->value,
+            'type' => $item->typeKey(),
             'title' => $item->title,
             'status' => $item->status,
             'priority' => $item->priority?->value,
             'due_date' => $item->due_date?->format('Y-m-d'),
             'assignee' => $this->person($item->assignee),
-            'parent' => $parent === null ? null : ['id' => $parent->id, 'number' => $parent->number, 'key' => "{$code}-{$parent->number}", 'title' => $parent->title, 'type' => $parent->type->value],
+            'parent' => $parent === null ? null : ['id' => $parent->id, 'number' => $parent->number, 'key' => "{$code}-{$parent->number}", 'title' => $parent->title, 'type' => $parent->typeKey()],
             // Epic của thẻ: cha trực tiếp, hay cha của ticket cha (Subtask)
             'epic' => $parent === null ? null : ($parent->type === WorkItemType::Epic ? $parent->id : $parent->parent?->id), // Epic ở thùng rác: coi như không có
             'labels' => $item->relationLoaded('labels') ? $item->labels->map(fn (Label $l) => ['id' => $l->id, 'name' => $l->name, 'color' => $l->color])->all() : [],
             'comments' => (int) $item->getAttribute('comments_count'),
             'subtasks' => [(int) $item->getAttribute('subtasks_done'), (int) $item->getAttribute('subtasks_count')],
             'can_move' => $access->transition($item),
+            'watching' => (bool) ($item->getAttributes()['watching'] ?? false),
+            'can' => ['edit' => $access->edit($item), 'delete' => $access->delete($item)],
             'severity' => $item->type === WorkItemType::Bug ? $item->bug?->severity?->value : null,
             'unconfirmed' => $item->type === WorkItemType::Bug && $item->source === 'ai' && $item->bug?->confirmed_at === null && $item->bug?->resolution === null,
         ];
@@ -640,7 +663,7 @@ class TicketController extends Controller
                 return [
                     'id' => $l->id, 'type' => $forward ? $l->type : WorkItemService::inverse($l->type),
                     'key' => "{$code}-{$other->number}", 'number' => $other->number, 'title' => $other->title,
-                    'ticket_type' => $other->type->value, 'status' => $other->status,
+                    'ticket_type' => $other->typeKey(), 'status' => $other->status,
                 ];
             })->all());
     }

@@ -157,6 +157,17 @@ function BoardColumn({
                             key={card.id}
                             project={project}
                             card={card}
+                            // cột nhóm Xong xếp theo lúc xong, không đổi thứ tự được
+                            first={
+                                view.category === 'done'
+                                    ? undefined
+                                    : cards[0]?.id
+                            }
+                            last={
+                                total > cards.length
+                                    ? undefined
+                                    : cards[cards.length - 1]?.id
+                            }
                         />
                     ))}
                     {cards.length === 0 && (

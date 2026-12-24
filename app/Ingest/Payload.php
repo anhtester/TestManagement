@@ -21,6 +21,7 @@ use App\Models\WorkItemComment;
 use App\Models\WorkItemLink;
 use App\Queries\RequirementQuery;
 use App\TestRuns\TestRunService;
+use App\WorkItems\TicketTypes;
 use App\WorkItems\WorkItemService;
 
 /** Bản ghi → JSON trả cho API / MCP, cùng tên trường với JSON ghi vào (JsonDocument), kèm vài trường chỉ đọc. */
@@ -230,7 +231,7 @@ class Payload
         return [
             'key' => "{$project->code}-{$w->number}",
             'code' => $w->external_code,
-            'type' => $w->type->value,
+            'type' => $w->typeKey(), 'type_name' => TicketTypes::for($project)->label($w->typeKey()),
             'title' => $w->title,
             'status' => $w->status, 'status_name' => $w->statuses()->get($w->status)?->label(), 'closed' => $w->isClosed(),
             'priority' => $w->priority?->value,
@@ -260,7 +261,7 @@ class Payload
             ...($w->type === WorkItemType::Bug ? ['bug' => self::bug($w, $project, $viewer)] : []),
             'reporter' => $w->reporter?->name,
             'attachments' => $w->attachments->pluck('original_name')->all(),
-            'children' => $w->children->map(fn (WorkItem $c) => ['key' => $key($c), 'type' => $c->type->value, 'title' => $c->title, 'status' => $c->status])->all(),
+            'children' => $w->children->map(fn (WorkItem $c) => ['key' => $key($c), 'type' => $c->typeKey(), 'title' => $c->title, 'status' => $c->status])->all(),
             // issue tương ứng ở Jira, GitLab, GitHub
             'external_issues' => $w->issueLinks()->with('tracker')->get()->map(fn (IssueLink $l) => [
                 'provider' => $l->tracker->provider, 'key' => $l->external_key, 'url' => $l->url, 'status' => $l->remote_status,

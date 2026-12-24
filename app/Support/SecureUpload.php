@@ -44,7 +44,7 @@ class SecureUpload
             return null;
         }
 
-        $image = @imagecreatefromstring((string) file_get_contents($source));
+        $image = ImageOpener::open((string) file_get_contents($source), 3);
 
         if ($image === false) {
             return null;

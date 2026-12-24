@@ -46,7 +46,8 @@ window.__scan = function () {
     const txt = n.textContent; if (!txt.trim()) continue;
     const el = n.parentElement; if (!el || el.closest('script,style,[aria-hidden=true]') || !vis(el)) continue;
     const fs = parseFloat(getComputedStyle(el).fontSize);
-    if (fs < minFs) out.small.push(el.tagName + '.' + el.className + ' ' + fs + 'px "' + txt.trim().slice(0, 30) + '"');
+    if (fs < minFs && !el.closest('.stat__label'))   /* nhãn in hoa của thẻ số liệu nhỏ hơn 2px theo ý người dùng */
+      out.small.push(el.tagName + '.' + el.className + ' ' + fs + 'px "' + txt.trim().slice(0, 30) + '"');
     const start = txt.search(/\S/), end = txt.trimEnd().length;
     const rg = document.createRange(); rg.setStart(n, start); rg.setEnd(n, end);
     const rects = [...rg.getClientRects()].filter(r => r.width > 0 && inView(el, r));
