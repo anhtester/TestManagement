@@ -6,7 +6,7 @@ Giao việc từ web (chạy test, retest bug, review test case) cho AI agent (C
 
 ## Cài đặt
 
-Máy cần Node 20 trở lên, repo skills, và ít nhất một agent **đã đăng nhập sẵn**.
+Máy cần [Node.js 20 trở lên](https://nodejs.org/en/download), [repo skills](https://github.com/anhtester/claude-testing-skills-new), và ít nhất một agent **đã đăng nhập sẵn**: [Claude Code](https://code.claude.com/docs/en/setup), [Codex](https://developers.openai.com/codex/cli) hoặc [Antigravity](https://antigravity.google/download).
 
 1. Trên web: dự án → tab **Agent** → **Runner** → **Thêm runner**. Token chỉ hiện một lần.
 2. Ghi vào `.env` ở gốc repo skills:

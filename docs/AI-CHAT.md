@@ -29,7 +29,7 @@ Việc nền `chat:poll` mỗi phút đọc các hội thoại đang chờ. Mỗ
 ## Chuẩn bị repo trên GitHub
 
 1. Đưa repo skills lên GitHub, **nên để private**: issue chứa lệnh và câu trả lời của agent.
-2. Cài Claude GitHub App cho repo: chạy `/install-github-app` trong Claude Code, hoặc cài ở `https://github.com/apps/claude`.
+2. Cài Claude GitHub App cho repo: chạy `/install-github-app` trong Claude Code, hoặc cài ở [trang của app trên GitHub](https://github.com/apps/claude).
 3. Repo skills đã có sẵn ba workflow trong `.github/workflows/`: `claude.yml`, `tm-sync.yml` và `tm-pull.yml`. Repo khác thì chép từ mục **Workflow mẫu cho repo skills** bên dưới.
 4. Vào **Settings → Secrets and variables → Actions** của repo, thêm secret:
 

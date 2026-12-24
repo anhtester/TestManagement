@@ -1,0 +1,18 @@
+---
+name: cai-docker
+description: Cài bằng Docker cho macOS (người dùng chọn 25-12-2026 thay cho bộ cài Homebrew, "yêu cầu cài docker trước"); cách thử, phần chưa thử
+metadata:
+  type: project
+---
+
+Người dùng yêu cầu bộ cài macOS ngày 25-12-2026, rồi chọn Docker cho đơn giản: "Phức tạp không, có thể dùng docker cho tiện không / Khi ấy yêu cầu cài docker trước". Bản viết bằng Homebrew đã bỏ, đừng làm lại.
+
+**Claude tự chọn, chờ góp ý:** không có file bấm đúp, chỉ một lệnh `docker compose up -d --build`; chỉ mở cho `127.0.0.1`; dữ liệu nằm trong volume; mật khẩu cơ sở dữ liệu tạo ngẫu nhiên, nằm ở volume `secrets`.
+
+**How to apply:**
+- Sửa `Dockerfile`, `compose.yaml`, `docker/` thì đẩy lên nhánh `docker-…` trước: workflow `docker` chạy `docker/smoke.sh` (cài, tạo Admin, đăng nhập, tắt hẳn rồi bật lại) trên chip Intel và ARM. Đạt mới đưa vào `main`.
+- `.dockerignore` không được loại `design/ui-kit` (CSS của app lấy từ đó) và `docs/` (trang Hướng dẫn đọc từ đó).
+- `/var/www/html` của image php để quyền 1777, `.env` lại là lối tắt sang volume: Linux chặn Apache đi theo, `file_exists` sai nên `public/index.php` ghi đè `.env` mỗi lần mở trang (lỗi 419 ở trang cài đặt, 25-12-2026). `Dockerfile` đổi quyền thư mục về 755; đừng bỏ dòng đó.
+- Chưa thử: máy Mac thật, Docker Desktop trên Windows.
+
+Liên quan: [[cai-dat-windows]].

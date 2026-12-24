@@ -27,14 +27,14 @@ class Installer
         return (bool) config('app.installer');
     }
 
-    /** Cài bằng install.bat: cơ sở dữ liệu đã dựng sẵn, chỉ còn tạo Admin */
+    /** Cài bằng install.bat hoặc Docker: cơ sở dữ liệu đã dựng sẵn, chỉ còn tạo Admin */
     public static function local(): bool
     {
         return (bool) config('app.local_setup');
     }
 
     /**
-     * Địa chỉ và cơ sở dữ liệu install.bat đã ghi vào .env, theo đúng tên trường của form cài đặt.
+     * Địa chỉ và cơ sở dữ liệu install.bat (Docker: docker/setup.php) đã ghi vào .env, theo đúng tên trường của form cài đặt.
      *
      * @return array{app_url: string, db_host: string, db_port: string, db_database: string, db_username: string, db_password: string}
      */

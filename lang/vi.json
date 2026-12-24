@@ -2488,7 +2488,7 @@
     "install.db_password": "Mật khẩu",
     "install.db_failed": "Không kết nối được cơ sở dữ liệu: :error. Kiểm tra máy chủ, tên database, user và mật khẩu; user phải được thêm vào database.",
     "install.local_note": "Địa chỉ và cơ sở dữ liệu đã được chuẩn bị sẵn trên máy này. Chỉ cần tạo tài khoản Admin. Email gửi đi điền sau ở Quản trị → Kênh thông báo.",
-    "install.local_db_failed": "Không kết nối được cơ sở dữ liệu trên máy này: :error. Chạy `stop.bat` rồi `start.bat`; đang dùng MySQL của WAMP, XAMPP hoặc Laragon thì bật nó lên trước.",
+    "install.local_db_failed": "Không kết nối được cơ sở dữ liệu trên máy này: :error. Chạy `stop.bat` rồi `start.bat`; đang dùng MySQL của WAMP, XAMPP hoặc Laragon thì bật nó lên trước. Cài bằng Docker thì chạy `docker compose restart`.",
     "install.db_in_use": "Database này đã có dữ liệu của TestManagement. Chọn một database trống, hoặc sao lưu rồi xoá bảng cũ trước.",
     "install.admin_title": "Tài khoản Admin",
     "install.admin_description": "Admin là quyền cao nhất: tạo dự án, mời người dùng, chỉnh vai trò và quyền.",

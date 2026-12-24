@@ -6,7 +6,7 @@
 
 ## Install once on each machine
 
-The machine needs Node 20 or later and the skills repo. Open a terminal at the **root of the skills repo** and run:
+The machine needs [Node.js 20 or later](https://nodejs.org/en/download) and the [skills repo](https://github.com/anhtester/claude-testing-skills-new). Open a terminal at the **root of the skills repo** and run:
 
 ```bash
 npm install -g ./scripts/test-management
@@ -55,7 +55,7 @@ The command finds the `allure-results` folder, then sends every test result, the
 | Send the results only, no report | `tm allure push --no-report` |
 
 - Scripts are linked to test cases by the `testId` label, whose value is the TC ID.
-- Building the report needs Allure 2.24 or later and Java. Without them, use `--no-report`.
+- Building the report needs [Allure 2.24 or later](https://allurereport.org/docs/v2/install/) and [Java](https://adoptium.net/). Without them, use `--no-report`.
 - Sending the same results again does not create another run.
 - If the report contains a password or token from `.env`, the command stops before sending anything. For a test account that need not stay secret, add `--allow <VARIABLE_NAME>`.
 

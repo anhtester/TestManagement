@@ -2488,7 +2488,7 @@
     "install.db_password": "Password",
     "install.db_failed": "Could not connect to the database: :error. Check the host, database name, user and password; the user must be added to the database.",
     "install.local_note": "The address and database are already set up on this computer. Just create the Admin account. Add outgoing email later under Admin → Notification channels.",
-    "install.local_db_failed": "Could not connect to the database on this computer: :error. Run `stop.bat`, then `start.bat`; if you use MySQL from WAMP, XAMPP or Laragon, start it first.",
+    "install.local_db_failed": "Could not connect to the database on this computer: :error. Run `stop.bat`, then `start.bat`; if you use MySQL from WAMP, XAMPP or Laragon, start it first. With Docker, run `docker compose restart`.",
     "install.db_in_use": "This database already holds TestManagement data. Pick an empty database, or back up and drop the old tables first.",
     "install.admin_title": "Admin account",
     "install.admin_description": "Admin is the highest role: creates projects, invites people, edits roles and permissions.",

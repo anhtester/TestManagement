@@ -25,6 +25,8 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 
 **Chạy trên máy Windows của mình:** clone repo về rồi bấm đúp `install.bat`. Máy chưa có PHP, MySQL thì bộ cài tự tải; xem [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md).
 
+**Chạy trên máy Mac (hoặc Linux):** cài [Docker Desktop](https://www.docker.com/products/docker-desktop/) trước, clone repo về rồi chạy `docker compose up -d --build`; xem [docs/INSTALL-DOCKER.md](docs/INSTALL-DOCKER.md). Windows có Docker cũng dùng được cách này.
+
 Đưa lên server hoặc cài để phát triển thì chọn một trong ba cách:
 
 | Cách | Dùng khi | Server cần |
@@ -37,10 +39,10 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 
 | Thành phần | Phiên bản |
 |---|---|
-| PHP | 8.4 trở lên, có extension `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `gd`, `dom`, `simplexml`, `ctype`, `tokenizer` và băm được mật khẩu Argon2id. Trang Cài đặt tự kiểm tra và báo mục thiếu |
-| Composer | 2 (gói zip không cần trên server) |
-| Node.js | 24.11 trở lên, hoặc 22.18 trở lên của nhánh 22 (chỉ để build giao diện ở máy dev; server không cần) |
-| Cơ sở dữ liệu | MySQL 8 hoặc MariaDB 10.6 trở lên. Chạy thử nhanh có thể dùng SQLite |
+| [PHP](https://www.php.net/downloads.php) | 8.4 trở lên, có extension `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `gd`, `dom`, `simplexml`, `ctype`, `tokenizer` và băm được mật khẩu Argon2id. Trang Cài đặt tự kiểm tra và báo mục thiếu |
+| [Composer](https://getcomposer.org/download/) | 2 (gói zip không cần trên server) |
+| [Node.js](https://nodejs.org/en/download) | 24.11 trở lên, hoặc 22.18 trở lên của nhánh 22 (chỉ để build giao diện ở máy dev; server không cần) |
+| Cơ sở dữ liệu | [MySQL 8](https://dev.mysql.com/downloads/mysql/) hoặc [MariaDB 10.6](https://mariadb.org/download/) trở lên. Chạy thử nhanh có thể dùng SQLite |
 
 Chạy được trên cPanel shared hosting (chỉ cần PHP, MySQL) lẫn VPS, cùng một mã nguồn, khác nhau ở file `.env`. Cron không bắt buộc: không có thì việc nền tự chạy khi có người mở hệ thống.
 
@@ -153,7 +155,7 @@ node tools/test.cjs changed    # test của phần đang sửa
 node tools/test.cjs all code   # toàn bộ test PHP, PHPStan, lint, TypeScript như GitHub Actions
 ```
 
-Chạy `node tools/test.cjs` để xem các nhóm test theo tính năng. Phần giao diện cần Google Chrome và `npm i -g playwright`. Trong Claude Code thì nói "chạy test".
+Chạy `node tools/test.cjs` để xem các nhóm test theo tính năng. Phần giao diện cần [Google Chrome](https://www.google.com/chrome/) và `npm i -g playwright`. Trong Claude Code thì nói "chạy test".
 
 Nối AI agent sau khi cài: xem [docs/MCP.md](docs/MCP.md) (MCP), [docs/API.md](docs/API.md) (REST API), [docs/CLI.md](docs/CLI.md) (lệnh `tm`), [docs/RUNNER.md](docs/RUNNER.md) (giao việc cho agent trên máy tester). Bốn tài liệu này cũng xem được ngay trong app, ở mục Hướng dẫn kết nối.
 

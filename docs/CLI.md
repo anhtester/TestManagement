@@ -6,7 +6,7 @@
 
 ## Cài một lần trên mỗi máy
 
-Máy cần Node 20 trở lên và repo skills. Mở terminal ở **gốc repo skills**, chạy:
+Máy cần [Node.js 20 trở lên](https://nodejs.org/en/download) và [repo skills](https://github.com/anhtester/claude-testing-skills-new). Mở terminal ở **gốc repo skills**, chạy:
 
 ```bash
 npm install -g ./scripts/test-management
@@ -55,7 +55,7 @@ Lệnh tự tìm thư mục `allure-results`, gửi kết quả từng test, ả
 | Chỉ gửi kết quả, không gửi report | `tm allure push --no-report` |
 
 - Script nối với test case qua nhãn `testId`, giá trị là TC ID.
-- Tạo report cần Allure 2.24 trở lên và Java. Máy không có thì dùng `--no-report`.
+- Tạo report cần [Allure 2.24 trở lên](https://allurereport.org/docs/v2/install/) và [Java](https://adoptium.net/). Máy không có thì dùng `--no-report`.
 - Gửi lại cùng một bộ kết quả không tạo thêm lần chạy.
 - Report có chứa mật khẩu, token trong `.env` thì lệnh dừng, chưa gửi gì. Tài khoản thử không cần giữ kín thì thêm `--allow <TÊN_BIẾN>`.
 

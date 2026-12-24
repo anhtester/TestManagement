@@ -1,0 +1,69 @@
+# Chạy TestManagement bằng Docker trên macOS, Windows, Linux (docs/INSTALL-DOCKER.md):
+#   docker compose up -d --build        rồi mở http://localhost:8000
+# Đổi cổng: TM_PORT=8080 docker compose up -d
+name: testmanagement
+
+services:
+    # chạy một lần rồi thoát: tạo .env, khoá ứng dụng và mật khẩu cơ sở dữ liệu ngẫu nhiên cho máy này
+    setup:
+        build: .
+        image: testmanagement
+        command: setup
+        environment:
+            TM_PORT: ${TM_PORT:-8000}
+        volumes:
+            - config:/config
+            - secrets:/secrets
+
+    db:
+        image: mariadb:11.4
+        restart: unless-stopped
+        command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --max-allowed-packet=64M
+        depends_on:
+            setup:
+                condition: service_completed_successfully
+        environment:
+            MARIADB_DATABASE: testmanagement
+            MARIADB_USER: testmanagement
+            MARIADB_PASSWORD_FILE: /secrets/db_password
+            MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        volumes:
+            - database:/var/lib/mysql
+            - secrets:/secrets:ro
+        healthcheck:
+            test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+            interval: 5s
+            timeout: 5s
+            retries: 30
+            start_period: 30s
+
+    web:
+        image: testmanagement
+        pull_policy: never
+        command: web
+        restart: unless-stopped
+        depends_on:
+            db:
+                condition: service_healthy
+        # chỉ mở cho chính máy này
+        ports:
+            - '127.0.0.1:${TM_PORT:-8000}:80'
+        volumes: &data
+            - config:/config
+            - storage:/var/www/html/storage
+
+    # việc chạy nền: gửi thông báo, lấy kết quả CI, dọn thùng rác
+    worker:
+        image: testmanagement
+        pull_policy: never
+        command: worker
+        restart: unless-stopped
+        depends_on:
+            - web
+        volumes: *data
+
+volumes:
+    config:
+    secrets:
+    database:
+    storage:

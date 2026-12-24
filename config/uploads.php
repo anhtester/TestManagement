@@ -22,7 +22,7 @@ return [
     // Đính kèm, evidence, kết quả automation tải lên từng khúc cỡ này, để hosting giới hạn mỗi lần gửi vài MB vẫn nhận được file 100 MB
     'chunk_kb' => (int) env('UPLOAD_CHUNK_KB', 1024),
 
-    // Mức PHP nên có, trình cài đặt kiểm và chỉ cách sửa; cùng số với public/.user.ini, public/.htaccess, tools/windows/tm.ps1
+    // Mức PHP nên có, trình cài đặt kiểm và chỉ cách sửa; cùng số với public/.user.ini, public/.htaccess, tools/windows/tm.ps1, docker/php.ini
     'php_ini' => ['upload_max_filesize' => '100M', 'post_max_size' => '128M', 'memory_limit' => '512M'],
 
     // Đĩa lưu: "local" = storage/app/private, ngoài webroot, chỉ phục vụ qua URL ký có hạn

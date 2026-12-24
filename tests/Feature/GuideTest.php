@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\Package;
 use App\Models\User;
 use App\Support\Guide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,10 +43,23 @@ class GuideTest extends TestCase
             }
         }
 
+        // cần cài thêm gì thì có link tải, mở tab mới
+        foreach (['cli' => 'https://nodejs.org/', 'runner' => 'https://code.claude.com/', 'mcp' => 'https://code.claude.com/'] as $name => $link) {
+            $this->assertMatchesRegularExpression('~<a href="'.preg_quote($link, '~').'[^"]*" target="_blank"~', Guide::render($name, 'en')['html']);
+        }
+
         $this->assertStringContainsString('href="/guides/runner"', Guide::render('api', 'vi')['html']);
         $this->assertStringContainsString('href="/guides/reference"', Guide::render('api', 'vi')['html']);
         $this->assertStringContainsString('href="/guides/reference"', Guide::render('api', 'en')['html']);
         $this->assertStringContainsString(url('/').'/api/v1', Guide::render('api', 'en')['html']);
+    }
+
+    /** Thiếu file trong gói cPanel thì trang hướng dẫn đó hỏng trên hosting */
+    public function test_the_hosting_package_ships_every_guide()
+    {
+        foreach (Guide::FILES as $file) {
+            $this->assertContains("docs/{$file}", Package::INCLUDE);
+        }
     }
 
     /** Sửa bản tiếng Việt mà quên bản tiếng Anh thì số mục, bảng, dòng, khối mã sẽ lệch */

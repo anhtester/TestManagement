@@ -2,7 +2,7 @@
 
 <!-- Bản tiếng Anh của docs/MCP.md, hiện ở trang Hướng dẫn kết nối. Sửa một bản thì sửa cả hai. -->
 
-Lets an AI agent (Claude Code, Codex, Antigravity) find, read, and write the tickets, requirements, test cases, test results, and bugs of a project on its own. Scripts and command-line tools use the [REST API](API.md); both share the same tokens, rules, and review queue.
+Lets an AI agent ([Claude Code](https://code.claude.com/docs/en/setup), [Codex](https://developers.openai.com/codex/cli), [Antigravity](https://antigravity.google/download)) find, read, and write the tickets, requirements, test cases, test results, and bugs of a project on its own. Scripts and command-line tools use the [REST API](API.md); both share the same tokens, rules, and review queue.
 
 Address: `<system address>/mcp`, over HTTP, stateless.
 

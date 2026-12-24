@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { platformIcon } from '@/components/asset-pills';
 import { agentName } from '@/components/agents/pills';
 import CodeText from '@/components/code-text';
+import ExternalLink from '@/components/external-link';
 import InputError from '@/components/input-error';
 import LoadState from '@/components/load-state';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,13 @@ import { Label } from '@/components/ui/label';
 import { useT } from '@/lib/i18n';
 import type { Platform } from '@/types/asset';
 import type { RunnerOption } from '@/types/job';
+
+/** Trang cài chính thức của từng agent */
+const AGENT_DOWNLOADS = [
+    ['Claude Code', 'https://code.claude.com/docs/en/setup'],
+    ['Codex', 'https://developers.openai.com/codex/cli'],
+    ['Antigravity', 'https://antigravity.google/download'],
+];
 
 type Options = {
     runners: RunnerOption[];
@@ -158,6 +166,15 @@ function StartForm({
                         <CircleAlert className="i" aria-hidden="true" />
                         <span>
                             <CodeText text={t(note)} />
+                            {note === 'jobs.no_agent_note' && (
+                                <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                                    {AGENT_DOWNLOADS.map(([name, href]) => (
+                                        <ExternalLink key={name} href={href}>
+                                            {name}
+                                        </ExternalLink>
+                                    ))}
+                                </span>
+                            )}
                         </span>
                     </p>
                 )}

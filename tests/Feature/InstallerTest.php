@@ -98,7 +98,7 @@ class InstallerTest extends TestCase
     /** Gói cài đặt khai sẵn đúng mức mà trình cài đặt đòi */
     public function test_shipped_php_settings_match_the_installer()
     {
-        $files = array_map(fn (string $f): string => (string) file_get_contents(base_path($f)), ['public/.user.ini', 'public/.htaccess', 'tools/windows/tm.ps1']);
+        $files = array_map(fn (string $f): string => (string) file_get_contents(base_path($f)), ['public/.user.ini', 'public/.htaccess', 'tools/windows/tm.ps1', 'docker/php.ini']);
 
         foreach (config('uploads.php_ini') as $name => $value) {
             foreach ($files as $content) {

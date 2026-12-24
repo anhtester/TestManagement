@@ -64,6 +64,13 @@ class Guide
             $html = str_replace('href="'.$file.'"', 'href="/guides/'.$page.'"', $html);
         }
 
+        // link ra ngoài (trang tải Node, Docker…) mở tab mới, có icon như components/external-link.tsx
+        $html = (string) preg_replace(
+            '~<a href="(https?://[^"]+)">(.*?)</a>~s',
+            '<a href="$1" target="_blank" rel="noreferrer noopener" class="external-link">$2<svg class="external-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>',
+            $html,
+        );
+
         // trang gọi thử không có file Markdown: trong tài liệu ghi link kiểu #reference
         $html = str_replace('href="#reference"', 'href="/guides/reference"', $html);
 

@@ -29,7 +29,7 @@ The `chat:poll` background task reads waiting chats every minute. Each command i
 ## Prepare the repo on GitHub
 
 1. Put the skills repo on GitHub, **preferably private**: issues hold the commands and the agent's answers.
-2. Install the Claude GitHub App on the repo: run `/install-github-app` in Claude Code, or install it from `https://github.com/apps/claude`.
+2. Install the Claude GitHub App on the repo: run `/install-github-app` in Claude Code, or install it from [the app's GitHub page](https://github.com/apps/claude).
 3. The skills repo already has three workflows in `.github/workflows/`: `claude.yml`, `tm-sync.yml` and `tm-pull.yml`. For another repo, copy them from **Workflow template for the skills repo** below.
 4. In the repo's **Settings → Secrets and variables → Actions**, add these secrets:
 
