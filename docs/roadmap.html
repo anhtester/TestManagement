@@ -362,7 +362,7 @@ const ITEMS=[
 {p:7,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Nút đóng của hộp thoại nổi nền và viền, nút x của ô tìm đậm lên và có bàn tay; áp dụng cho mọi hộp thoại, mọi ô tìm',t:'Tiêu đề hộp thoại to hơn, nút X có hiệu ứng khi rê chuột'},
 {p:7,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Viết tài liệu, mốc release, checklist, change request dùng chung trình soạn thảo; gõ thẳng Markdown cũng có nút chèn cú pháp. File sẽ bị viết lại khác đi thì mở sẵn ở chế độ Markdown',t:'Thanh công cụ Markdown ở mọi ô nội dung dài'},
 {p:7,g:13,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Tuỳ chọn, mỗi dự án tự nối ở trang Kết nối. Đã chạy thật hai chiều với Jira Cloud (project TMT) và gitlab.com (tm-test); issue GitHub mới thử với máy chủ giả',t:'Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub',l:'https://github.com/anhtester/TestManagement/blob/main/docs/PLAN.md'},
-{p:7,g:9,s:'doing',n:'Dùng chung trang Tự lấy từ CI với GitHub Actions. Pipeline thật đã có ở tm-test; chờ người dùng dán token để lấy lượt đầu tiên',t:'Tự lấy kết quả từ GitLab CI, kể cả GitLab tự dựng'},
+{p:7,g:9,s:'done',d:'25-12-2026',n:'Dùng chung trang Tự lấy từ CI với GitHub Actions. Đã chạy thật với gitlab.com, kể cả chạy lại job; GitLab tự dựng chưa thử thật',t:'Tự lấy kết quả từ GitLab CI, kể cả GitLab tự dựng'},
 {p:7,g:1,s:'done',d:'24-12-2026',n:'Bật tắt riêng ở Quản trị → Đăng nhập SSO, nhận cả GitLab tự dựng. Chưa đăng nhập thử với GitLab thật',t:'Đăng nhập bằng GitLab'},
 {p:7,g:13,s:'done',d:'24-12-2026',n:'Học từ Jira: tạo nhanh ngay dưới cột Kanban, nút Nhận việc, thông báo tạo xong có link mở ticket',t:'Thao tác ticket nhanh hơn'},
 {p:7,g:12,s:'done',d:'24-12-2026',n:'L-27 tới L-49. Phần lớn có test giữ lại, mục ghi Đọc mã thì chưa',t:'Rà lại cả hệ thống lần hai, sửa 23 mục lỗi',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'}
@@ -482,7 +482,8 @@ const LOG=[
 {d:'24-12-2026',t:'Nâng toàn bộ thư viện lên bản mới nhất, gồm các bản lớn PHPUnit 13, TypeScript 7, lucide 1, vite-plus 1.11; chạy lại đủ test trên SQLite, MySQL và giao diện, đạt hết.'},
 {d:'24-12-2026',t:'Rà và gõ thử mọi thanh tìm kiếm, sửa 3 lỗi (L-24 đến L-26): Kanban và Backlog tìm được Epic, mọi thanh tìm nhận chữ không dấu và đảo thứ tự từ. Hộp thoại có tiêu đề to hơn, nút X có hiệu ứng; thêm thanh công cụ Markdown cho Viết tài liệu, mốc release, checklist, change request.'},
 {d:'24-12-2026',t:'Nâng cấp cơ sở dữ liệu và khôi phục bản sao lưu ngay trên web, không cần gõ lệnh hay phpMyAdmin; cả hai tự sao lưu trước và tự trả dữ liệu về khi lỗi. 503 test đạt trên SQLite và MySQL. Viết lại README cho khớp với các tính năng đang có.'},
-{d:'24-12-2026',t:'Nối dự án với Jira, GitLab, GitHub để đồng bộ ticket hai chiều; chạy thật với Jira Cloud và gitlab.com, sửa 3 lỗi gặp khi chạy thật. Thêm đăng nhập GitLab, lấy kết quả GitLab CI. Rà lại cả hệ thống, sửa 23 mục lỗi (L-27 tới L-49).'}
+{d:'24-12-2026',t:'Nối dự án với Jira, GitLab, GitHub để đồng bộ ticket hai chiều; chạy thật với Jira Cloud và gitlab.com, sửa 3 lỗi gặp khi chạy thật. Thêm đăng nhập GitLab, lấy kết quả GitLab CI. Rà lại cả hệ thống, sửa 23 mục lỗi (L-27 tới L-49).'},
+{d:'25-12-2026',t:'Lấy kết quả GitLab CI chạy thật với gitlab.com: đạt. Sửa lỗi gặp khi chạy thật (L-51): lần hỏi nào cũng ghi thêm một lượt chạy lại không có thật.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

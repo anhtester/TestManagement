@@ -188,13 +188,14 @@ class CiFetcher
 
         if ($source->provider === 'gitlab') {
             // chạy lại job trong GitLab không tạo số lần chạy: pipeline cũ đổi giờ cập nhật là có lần chạy mới, và chỉ lấy
-            // artifact của job xong sau lần trước (chạy tiếp một job deploy thì không có gì mới để lấy)
+            // artifact của job xong sau lần trước (chạy tiếp một job deploy thì không có gì mới để lấy). GitLab trả giờ có phần
+            // nghìn giây còn database chỉ giữ tới giây: so theo giây, không thì lần hỏi nào cũng thấy mới hơn
             $last = $fetches->keyBy('run_id');
             $runs = array_map(function (array $r) use ($last): array {
                 $before = $last->get($r['id']);
 
-                return $before === null || ! Carbon::parse($r['settled_at'])->isAfter($before->ran_at) ? [...$r, 'run_attempt' => $before->attempt ?? 1]
-                    : [...$r, 'run_attempt' => $before->attempt + 1, 'run_started_at' => $before->ran_at->toIso8601String()];
+                return $before === null || ! self::ranAt($r)->startOfSecond()->isAfter($before->ran_at) ? [...$r, 'run_attempt' => $before->attempt ?? 1]
+                    : [...$r, 'run_attempt' => $before->attempt + 1, 'run_started_at' => $before->ran_at->addSecond()->toIso8601String()];
             }, $runs);
         }
 
@@ -307,6 +308,9 @@ class CiFetcher
             return ['status' => 'skipped', 'reason' => 'no_match', 'dropped' => $dropped];
         }
 
+        // file kết quả không ghi giờ thì lấy giờ của lượt chạy, không phải lúc tải về
+        $report->startedAt ??= (int) self::ranAt($run)->getTimestampMs();
+
         $stored = $this->service->store($project, $owner, $report, [
             'run_id' => self::code($run), 'name' => self::title($run), 'branch' => self::cut($run['head_branch'] ?? null, 255),
             'commit' => self::cut($run['head_sha'] ?? null, 64), 'ci_url' => self::cut($run['html_url'] ?? null, 500),
@@ -351,9 +355,15 @@ class CiFetcher
     {
         $source->fetches()->create([
             'run_id' => (int) $run['id'], 'attempt' => (int) ($run['run_attempt'] ?? 1), 'title' => self::title($run), 'branch' => self::cut($run['head_branch'] ?? null, 255),
-            'conclusion' => self::cut($run['conclusion'] ?? null, 30), 'url' => (string) self::cut($run['html_url'] ?? '', 500), 'ran_at' => Carbon::parse($run['settled_at'] ?? $run['run_started_at'] ?? $run['created_at']),
+            'conclusion' => self::cut($run['conclusion'] ?? null, 30), 'url' => (string) self::cut($run['html_url'] ?? '', 500), 'ran_at' => self::ranAt($run),
             ...$outcome,
         ]);
+    }
+
+    /** @param  array<string, mixed>  $run */
+    private static function ranAt(array $run): Carbon
+    {
+        return Carbon::parse($run['settled_at'] ?? $run['run_started_at'] ?? $run['created_at']);
     }
 
     /** Ghi trạng thái hỏng; nhật ký chỉ một dòng cho mỗi lần chuyển sang hỏng, không phải mỗi 5 phút một dòng */

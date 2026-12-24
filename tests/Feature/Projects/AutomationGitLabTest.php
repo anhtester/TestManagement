@@ -71,13 +71,13 @@ class AutomationGitLabTest extends TestCase
     }
 
     /** @param  array<string, string>  $tests  TC ID => pass, fail */
-    private function job(int $pipeline, int $id, string $finished, array $tests, string $name = 'e2e'): void
+    private function job(int $pipeline, int $id, string $finished, array $tests, string $name = 'e2e', string $stamp = ' timestamp="2026-12-24T01:00:00"'): void
     {
         $cases = array_map(fn ($tc, $r) => "<testcase name=\"{$tc} mở trang\" time=\"1\">".($r === 'fail' ? '<failure message="sai"/>' : '').'</testcase>', array_keys($tests), $tests);
         $path = (string) tempnam(sys_get_temp_dir(), 'tm');
         $zip = new ZipArchive;
         $zip->open($path, ZipArchive::OVERWRITE);
-        $zip->addFromString('results/junit.xml', '<testsuites><testsuite name="s" timestamp="2026-12-24T01:00:00">'.implode('', $cases).'</testsuite></testsuites>');
+        $zip->addFromString('results/junit.xml', '<testsuites><testsuite name="s"'.$stamp.'>'.implode('', $cases).'</testsuite></testsuites>');
         $zip->close();
         $this->zips[$id] = (string) file_get_contents($path);
         unlink($path);
@@ -116,6 +116,28 @@ class AutomationGitLabTest extends TestCase
         $this->artisan('automation:fetch')->assertSuccessful();
         $this->artisan('automation:fetch')->assertSuccessful();
         $this->assertSame(2, AutomationRun::count());
+    }
+
+    /** gitlab.com trả giờ có phần nghìn giây, database chỉ giữ tới giây (gặp khi chạy thật 25-12-2026) */
+    public function test_times_with_milliseconds_do_not_invent_a_retry(): void
+    {
+        $this->pipeline(11, '2026-12-24T01:10:00.912Z');
+        $this->job(11, 101, '2026-12-24T01:10:00.480Z', ['CRM_LOGIN_TC_001' => 'fail'], stamp: '');
+        $source = $this->connect();
+        // file kết quả không ghi giờ: lấy giờ của pipeline, không phải lúc tải về
+        $this->assertSame('2026-12-24 01:10:00', AutomationRun::sole()->started_at->utc()->format('Y-m-d H:i:s'));
+
+        $this->artisan('automation:fetch')->assertSuccessful();
+        $this->artisan('automation:fetch')->assertSuccessful();
+        $this->assertSame([1], $source->fetches()->pluck('attempt')->all());
+
+        // chạy tiếp job deploy: artifact cũ không được nhập lần nữa
+        $this->travelTo('2026-12-24 04:00:00');
+        $this->pipeline(11, '2026-12-24T03:30:00.250Z', 'success');
+        $this->artisan('automation:fetch')->assertSuccessful();
+        $this->artisan('automation:fetch')->assertSuccessful();
+        $this->assertSame([1, 2], $source->fetches()->orderBy('attempt')->pluck('attempt')->all());
+        $this->assertSame(1, AutomationRun::count());
     }
 
     public function test_a_self_managed_server_needs_its_own_token_and_a_correct_address(): void
