@@ -191,7 +191,7 @@ export default function AutomationShow({
                         ))}
                     </dl>
                 </section>
-                <section className="card grid gap-4">
+                <section id="results" className="card grid scroll-mt-20 gap-4">
                     <FilterBar
                         id="automation-results"
                         search={{
@@ -311,7 +311,10 @@ export default function AutomationShow({
                                         </span>
                                     )}
                                     {r.error && (
-                                        <details className="accordion">
+                                        <details
+                                            className="accordion"
+                                            open={results.total === 1}
+                                        >
                                             <summary>
                                                 {t('automation.error_text')}
                                                 <ChevronDown

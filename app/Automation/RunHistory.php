@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
  * Khoảng xem là N lần chạy gần nhất khớp bộ lọc. Số của mỗi lần lấy từ AutomationStatus::stats nên bằng đúng số ở trang Lần chạy;
  * flaky và kết quả của một test case trong một lần chạy tính cùng luật với AutomationStatus.
  *
- * @phpstan-type Row array{id: string, key: string, title: string|null, module: string|null, known: bool, ran: int, pass: int, fail: int, flaky: bool, cells: list<string|null>}
+ * @phpstan-type Row array{id: string, key: string, title: string|null, module: string|null, known: bool, ran: int, pass: int, fail: int, flaky: bool, cells: list<array{result: string, flaky: bool}|null>}
  */
 class RunHistory
 {
@@ -94,7 +94,7 @@ class RunHistory
             $row = [
                 'id' => $key, 'key' => $key, 'title' => $case->scenario ?? $titles[$key], 'module' => $case?->prefix, 'known' => $case !== null,
                 'ran' => count($seen), 'pass' => $count['pass'] ?? 0, 'fail' => $count['fail'] ?? 0, 'flaky' => AutomationStatus::unstable($seen),
-                'cells' => array_map(fn (?array $c) => $c['result'] ?? null, $cells),
+                'cells' => array_map(fn (?array $c) => $c === null ? null : ['result' => $c['result'], 'flaky' => $c['flaky']], $cells),
             ];
             $summary['cases']++;
             $summary['failed'] += $row['fail'] > 0 ? 1 : 0;

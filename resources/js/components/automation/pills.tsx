@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import {
     Bot,
     CalendarClock,
@@ -8,8 +9,9 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { OutcomeIcon } from '@/components/runs/pills';
-import { useT } from '@/lib/i18n';
+import { formatDate, useLocale, useT } from '@/lib/i18n';
 import type { AutomationKind, AutomationState } from '@/types/automation';
+import type { Outcome } from '@/types/run';
 
 const KIND: Record<AutomationKind, [tone: string, icon: LucideIcon]> = {
     automated: ['pill-purple', Bot],
@@ -55,14 +57,77 @@ export function FailurePill({ type }: { type: 'failed' | 'broken' }) {
     );
 }
 
-/** Kết quả các lần chạy gần đây, cũ bên trái, mới nhất bên phải */
-export function RunHistory({ state }: { state: AutomationState }) {
+export type RunCell = {
+    key: string;
+    href: string;
+    /** null: lần đó không chạy test case này */
+    result: Outcome | null;
+    /** Đạt nhờ chạy lại trong cùng một lần chạy */
+    flaky?: boolean;
+    at?: string;
+};
+
+/** Kết quả của một test case qua các lần chạy; bấm icon nào mở đúng kết quả của lần đó */
+export function RunCells({ cells }: { cells: RunCell[] }) {
+    const t = useT();
+    const locale = useLocale();
+
     return (
-        <span className="flex w-max items-center gap-0.5">
-            {state.history.toReversed().map((h) => (
-                <OutcomeIcon key={h.run} result={h.result} />
-            ))}
+        <span className="run-cells">
+            {cells.map(({ key, href, result, flaky, at }) => {
+                const tip = [
+                    key,
+                    at && formatDate(at, locale),
+                    t(
+                        result
+                            ? `runs.outcome.${result}`
+                            : 'automation.history.not_run',
+                    ),
+                    flaky && t('automation.flaky'),
+                ]
+                    .filter(Boolean)
+                    .join(' · ');
+
+                return result ? (
+                    <Link key={key} href={href} data-tip={tip} aria-label={tip}>
+                        {flaky && result === 'pass' ? (
+                            <span className="outcome-icon is-flaky">
+                                <Shuffle
+                                    className="size-5 shrink-0"
+                                    aria-hidden="true"
+                                />
+                            </span>
+                        ) : (
+                            <OutcomeIcon result={result} />
+                        )}
+                    </Link>
+                ) : (
+                    <span key={key} className="is-none" data-tip={tip} />
+                );
+            })}
         </span>
+    );
+}
+
+/** Kết quả các lần chạy gần đây, cũ bên trái, mới nhất bên phải */
+export function RunHistory({
+    state,
+    project,
+    tcId,
+}: {
+    state: AutomationState;
+    project: string;
+    tcId: string;
+}) {
+    return (
+        <RunCells
+            cells={state.history.toReversed().map((h) => ({
+                key: `${project}-A${h.run}`,
+                href: `/projects/${project}/automation/${project}-A${h.run}?q=${tcId}#results`,
+                result: h.result,
+                flaky: h.flaky,
+            }))}
+        />
     );
 }
 

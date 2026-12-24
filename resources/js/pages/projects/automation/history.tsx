@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ChartNoAxesColumn, CircleX, Gauge, Shuffle } from 'lucide-react';
 import { platformIcon } from '@/components/asset-pills';
-import { FlakyPill } from '@/components/automation/pills';
+import { FlakyPill, RunCells } from '@/components/automation/pills';
 import RunChart from '@/components/automation/run-chart';
 import type { ChartRun } from '@/components/automation/run-chart';
 import ColumnMenu from '@/components/column-menu';
@@ -11,7 +11,6 @@ import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
-import { OutcomeIcon } from '@/components/runs/pills';
 import { Stat } from '@/components/runs/progress';
 import SubTabs from '@/components/sub-tabs';
 import { Combobox } from '@/components/ui/combobox';
@@ -39,7 +38,7 @@ type Row = {
     fail: number;
     flaky: boolean;
     /** Kết quả ở từng lần chạy, cùng thứ tự với runs; null: lần đó không chạy test case này */
-    cells: (AutomationOutcome | null)[];
+    cells: ({ result: AutomationOutcome; flaky: boolean } | null)[];
 };
 
 /** Nhiều lần chạy đặt cạnh nhau: số của từng lần, và kết quả từng test case qua các lần */
@@ -140,29 +139,15 @@ export default function AutomationHistory({
             id: 'runs',
             label: t('automation.history.each'),
             cell: (c) => (
-                <span className="run-cells">
-                    {c.cells.map((result, i) => {
-                        const run = runs[i];
-                        const tip = `${run.key} · ${formatDate(run.started_at, locale)} · ${t(result ? `runs.outcome.${result}` : 'automation.history.not_run')}`;
-
-                        return result ? (
-                            <Link
-                                key={run.key}
-                                href={`${auto}/${run.key}?q=${c.key}`}
-                                data-tip={tip}
-                                aria-label={tip}
-                            >
-                                <OutcomeIcon result={result} />
-                            </Link>
-                        ) : (
-                            <span
-                                key={run.key}
-                                className="is-none"
-                                data-tip={tip}
-                            />
-                        );
-                    })}
-                </span>
+                <RunCells
+                    cells={c.cells.map((cell, i) => ({
+                        key: runs[i].key,
+                        href: `${auto}/${runs[i].key}?q=${c.key}#results`,
+                        at: runs[i].started_at,
+                        result: cell?.result ?? null,
+                        flaky: cell?.flaky,
+                    }))}
+                />
             ),
         },
     ]);

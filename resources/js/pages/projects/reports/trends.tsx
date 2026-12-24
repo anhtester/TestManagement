@@ -7,7 +7,8 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { PlatformLabel } from '@/components/asset-pills';
 import Markdown from '@/components/markdown';
-import { OutcomeIcon, SeverityDot } from '@/components/runs/pills';
+import { RunCells } from '@/components/automation/pills';
+import { SeverityDot } from '@/components/runs/pills';
 import MonthChart from '@/components/reports/month-chart';
 import SubTabs from '@/components/sub-tabs';
 import ProjectLayout from '@/layouts/project-layout';
@@ -420,18 +421,15 @@ export default function TrendsPage({
                                                     <PlatformLabel
                                                         platform={c.platform}
                                                     />
-                                                    <span className="flex items-center gap-0.5">
-                                                        {c.results.map(
-                                                            (r, i) => (
-                                                                <OutcomeIcon
-                                                                    key={i}
-                                                                    result={
-                                                                        r.result
-                                                                    }
-                                                                />
-                                                            ),
+                                                    <RunCells
+                                                        cells={c.results.map(
+                                                            (r) => ({
+                                                                key: `${project.code}-R${r.run}`,
+                                                                href: `${root}/run/${project.code}-R${r.run}?open=${c.key}`,
+                                                                result: r.result,
+                                                            }),
                                                         )}
-                                                    </span>
+                                                    />
                                                     {c.bugs.map((b) => (
                                                         <Link
                                                             key={b.number}

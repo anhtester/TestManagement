@@ -34,10 +34,11 @@ class MemberPermissionTest extends TestCase
     {
         $project = $this->project();
         $pm = $this->member($project, ['project_manager']);
+        $pm->forceFill(['name' => 'Lê Quản Lý', 'email' => 'pm@example.com'])->save(); // tên ngẫu nhiên có khi trùng chữ đang tìm
         $qa = $this->member($project, ['qa', 'ba']);
         $qa->forceFill(['name' => 'Đặng Thử'])->save();
         $dev = $this->member($project, ['developer']);
-        $dev->forceFill(['disabled_at' => now()])->save();
+        $dev->forceFill(['name' => 'Trần Lập Trình', 'email' => 'dev@example.com', 'disabled_at' => now()])->save();
         $outsider = User::factory()->create();
         $props = fn (array $query) => $this->actingAs($pm)->get('/projects/CRM/members?'.http_build_query($query))->assertOk()->inertiaProps();
         $ids = fn (array $query) => collect($props($query)['members'])->pluck('id')->sort()->values()->all();

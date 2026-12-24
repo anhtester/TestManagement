@@ -126,7 +126,11 @@ export default function AutomationCases({
             cell: (c) =>
                 c.state ? (
                     <span className="grid justify-items-start gap-2">
-                        <RunHistory state={c.state} />
+                        <RunHistory
+                            state={c.state}
+                            project={project.code}
+                            tcId={c.key}
+                        />
                         {c.state.flaky && <FlakyPill />}
                     </span>
                 ) : (
