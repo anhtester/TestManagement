@@ -5,6 +5,7 @@ namespace Tests\Feature\Projects;
 use App\Automation\AutomationStatus;
 use App\Automation\EvidenceStore;
 use App\Automation\PlaywrightReport;
+use App\Enums\ProjectRole;
 use App\Models\Attachment;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
@@ -224,6 +225,21 @@ class AutomationTest extends TestCase
         $this->get("/projects/CRM/automation/traces/{$files[1]->id}")->assertOk()->assertInertia(fn ($page) => $page->component('projects/automation/trace')->where('tc', 'CRM_LOGIN_TC_002')->where('file', 'trace.zip'));
         $this->get("/projects/CRM/automation/traces/{$files[0]->id}")->assertNotFound();
         $this->actingAs(User::factory()->create())->get("/projects/CRM/automation/traces/{$files[1]->id}")->assertForbidden();
+
+        // bug mang theo đủ evidence, kể cả trace; mở trace từ bug thì quay lại bug
+        $this->actingAs($this->qa)->post('/projects/CRM/tickets', ['type' => 'bug', 'title' => 'Hết giờ', 'severity' => 'major', 'automation_result_id' => $failed->id])->assertSessionHasNoErrors();
+        $bug = WorkItem::sole();
+        $this->assertSame(['screenshot.png', 'trace.zip', 'console log.txt'], $bug->attachments->pluck('original_name')->all());
+        $this->get("/projects/CRM/automation/traces/{$bug->attachments[1]->id}")->assertOk()->assertInertia(fn ($page) => $page->where('back', "/projects/CRM/ticket/{$bug->key()}"));
+
+        // người bị tắt quyền xem lần chạy: thấy bug, mở được ảnh, không mở được trace
+        $dev = $this->member($this->project, ['developer']);
+        $keep = array_values(array_diff(ProjectRole::from('developer')->permissions(), ['test_case.view', 'requirement.view']));
+        $this->actingAs($this->admin())->patch('/admin/roles', ['roles' => ['developer' => $keep]])->assertSessionHasNoErrors();
+        [$shot, $trace] = $bug->attachments->map(fn (Attachment $a) => $a->url($this->project))->all();
+        $this->actingAs($dev->fresh())->get($shot)->assertOk();
+        $this->get($trace)->assertForbidden();
+        $this->get("/projects/CRM/automation/traces/{$bug->attachments[1]->id}")->assertForbidden();
         $this->actingAs($this->qa);
         $flaky = AutomationResult::where('is_flaky', true)->sole();
         $this->assertSame(['lỗi kiểu cũ', 1, ['console log.txt']], [$flaky->error, $flaky->retries, $flaky->attachments->pluck('original_name')->all()]);

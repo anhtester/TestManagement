@@ -20,4 +20,4 @@ Làm ngày 22-12-2026, người dùng chỉ nói "Làm tiếp giai đoạn 6 đi
 
 Liên quan: [[chay-app]], [[kiem-tra-giao-dien]].
 
-**Playwright HTML report và trace (25-12-2026)**, người dùng yêu cầu "xem trực tiếp giống Allure". Chọn thay người dùng, chờ góp ý: trace lưu cùng lần chạy dù có mật khẩu đã gõ (trang có dòng nhắc, không chép sang ticket); trình xem đặt trong app thay vì gửi sang trace.playwright.dev. Repo automation của người dùng cố ý bỏ trace khỏi Allure, nên lần chạy gửi bằng `tm allure push` từ đó không có trace.
+**Playwright HTML report và trace (25-12-2026)**, người dùng yêu cầu "xem trực tiếp giống Allure". Chọn thay người dùng, chờ góp ý: trace lưu cùng lần chạy dù có mật khẩu đã gõ (trang có dòng nhắc; chép sang bug vì người dùng muốn bug có đủ evidence, nhưng chỉ người xem được lần chạy mở được); trình xem đặt trong app thay vì gửi sang trace.playwright.dev. Repo automation của người dùng cố ý bỏ trace khỏi Allure, nên lần chạy gửi bằng `tm allure push` từ đó không có trace.

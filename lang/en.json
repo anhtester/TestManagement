@@ -1446,6 +1446,7 @@
     "runs.latest_results": "Latest results",
     "bugs.create": "Create bug",
     "bugs.create_help": "The test case, run, and evidence of this result are linked to the bug.",
+    "bugs.no_evidence": "This result has no evidence. You can attach files after creating the bug.",
     "bugs.info": "Bug details",
     "bugs.steps": "Steps to reproduce",
     "bugs.expected": "Expected result",

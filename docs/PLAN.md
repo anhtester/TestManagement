@@ -205,7 +205,7 @@ Người dùng giao 23-12-2026. Hệ thống lưu hai thứ tách nhau cho mỗi
 | Report Playwright | `playwright-report` ghép thành một file HTML, ảnh và video nằm trong file (tối đa 12 MB) | Như trên |
 | Evidence của test fail | Ảnh, video, log, trace đính trong kết quả Allure, Playwright | Như trên |
 
-- **Trace Playwright** mở bằng trình xem của Playwright đặt sẵn trong app (`public/trace-viewer/`), không gửi gì ra ngoài. Trình xem cần service worker nên không để trong khung cách ly được; bù lại `TraceViewerController` chỉ cho mở trace của hệ thống và CSP chặn tải từ nơi khác. Trace có mật khẩu đã gõ nên không chép sang ticket.
+- **Trace Playwright** mở bằng trình xem của Playwright đặt sẵn trong app (`public/trace-viewer/`), không gửi gì ra ngoài. Trình xem cần service worker nên không để trong khung cách ly được; bù lại `TraceViewerController` chỉ cho mở trace của hệ thống và CSP chặn tải từ nơi khác. Trace có mật khẩu đã gõ nên chép sang bug rồi vẫn chỉ người có quyền xem lần chạy mở được.
 - **Xem nhiều lần**: Automation → Nhiều lần chạy đặt 10–50 lần cạnh nhau (biểu đồ từng lần, tỉ lệ Pass cộng dồn, bảng test case × lần chạy), lọc theo nhánh, mốc release, nền tảng, module. Report Allure là file riêng của từng lần nên không gộp được; trang xem report có ô đổi sang lần khác.
 - **Đường vào**: nút tải lên ở trang lần chạy, `tm allure push` ở dự án automation, hoặc REST API trên CI. Report nằm ở nơi khác (GitHub Pages) thì chỉ lưu link.
 - **Mở an toàn**: report là HTML có script nên chỉ chạy trong khung cách ly (`CSP: sandbox`, không `allow-same-origin`), không đọc được cookie hay phiên đăng nhập. Tải lên thường (evidence, đính kèm) vẫn cấm HTML.

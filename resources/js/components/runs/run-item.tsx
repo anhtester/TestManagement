@@ -671,6 +671,7 @@ export default function RunItemPanel({
                         {item.result === 'fail' && item.can.create_bug && (
                             <BugDialog
                                 project={project}
+                                evidence={item.attachments}
                                 members={members}
                                 draft={{
                                     title: item.title ?? '',

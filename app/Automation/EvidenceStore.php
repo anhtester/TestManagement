@@ -179,11 +179,6 @@ class EvidenceStore
         $disk = Storage::disk(config('uploads.disk'));
 
         foreach ($result->attachments as $a) {
-            // trace ghi cả mật khẩu đã gõ: ở lại lần chạy, không sang ticket nơi nhiều người xem hơn
-            if ($a->mime === Attachment::TRACE) {
-                continue;
-            }
-
             $path = "attachments/{$item->project_id}/".Str::uuid()->toString().'.'.pathinfo($a->path, PATHINFO_EXTENSION);
 
             if ($disk->exists($a->path) && $disk->copy($a->path, $path)) {

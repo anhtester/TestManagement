@@ -1446,6 +1446,7 @@
     "runs.latest_results": "Kết quả chạy gần nhất",
     "bugs.create": "Tạo bug",
     "bugs.create_help": "Test case, lần chạy và evidence của kết quả này tự gắn vào bug.",
+    "bugs.no_evidence": "Kết quả này không có evidence. Tạo bug xong bạn đính kèm thêm được.",
     "bugs.info": "Thông tin bug",
     "bugs.steps": "Các bước tái hiện",
     "bugs.expected": "Mong đợi",

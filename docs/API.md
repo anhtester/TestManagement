@@ -272,7 +272,7 @@ Số của automation không cộng vào kết quả chạy tay.
 
 ### Ảnh, video, log và trace của test fail
 
-Gửi cả thư mục kết quả thì tệp mà script đính vào **test fail và test đạt nhờ chạy lại** được lưu cạnh kết quả, xem ngay ở trang lần chạy; bấm **Tạo bug** thì chép sang bug (trừ trace).
+Gửi cả thư mục kết quả thì tệp mà script đính vào **test fail và test đạt nhờ chạy lại** được lưu cạnh kết quả, xem ngay ở trang lần chạy; bấm **Tạo bug** thì chép hết sang bug.
 
 | Gửi gì | Có kèm tệp |
 |---|---|

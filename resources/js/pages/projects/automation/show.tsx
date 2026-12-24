@@ -388,6 +388,7 @@ export default function AutomationShow({
                                             {r.case && createBug && (
                                                 <BugDialog
                                                     project={project.code}
+                                                    evidence={r.evidence}
                                                     members={members}
                                                     draft={{
                                                         title: r.scenario

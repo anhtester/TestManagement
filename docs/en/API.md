@@ -272,7 +272,7 @@ Automation numbers are never added to manual results.
 
 ### Screenshots, videos, logs and traces of failed tests
 
-When the whole results folder is sent, files the script attached to **failed tests and tests that passed on retry** are kept with the result and shown on the run page; **Create bug** copies them to the bug (except traces).
+When the whole results folder is sent, files the script attached to **failed tests and tests that passed on retry** are kept with the result and shown on the run page; **Create bug** copies all of them to the bug.
 
 | What is sent | Files included |
 |---|---|

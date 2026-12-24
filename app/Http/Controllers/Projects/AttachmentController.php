@@ -45,7 +45,9 @@ class AttachmentController extends Controller
         abort_unless($attachment->project_id === $project->id, 404);
         // comment đã xoá, ticket hoặc lần chạy trong thùng rác: file cũng không mở được
         $result = $this->result($attachment);
-        $result === null ? $this->item($attachment) : $this->authorize('viewRuns', $project);
+        $result === null && $this->item($attachment);
+        // trace ghi cả mật khẩu đã gõ: chép sang bug rồi vẫn chỉ người xem được lần chạy mới mở được
+        ($result !== null || $attachment->mime === Attachment::TRACE) && $this->authorize('viewRuns', $project);
         $inline = in_array($attachment->mime, Attachment::INLINE, true) && ! $request->boolean('download');
 
         $headers = [
@@ -69,13 +71,15 @@ class AttachmentController extends Controller
         abort_unless($attachment->project_id === $project->id && $attachment->mime === Attachment::TRACE, 404);
         $this->authorize('viewRuns', $project);
         $result = $this->result($attachment);
-        abort_unless($result instanceof AutomationResult, 404);
-        $run = $result->run->setRelation('project', $project);
+        abort_if($result instanceof TestResult, 404);
+        // evidence của lần chạy, hoặc bản chép trong bug
+        [$tc, $title, $back] = $result === null
+            ? [($item = $this->item($attachment)->setRelation('project', $project))->key(), $item->title, "ticket/{$item->key()}"]
+            : [$result->tc_key, $result->title, "automation/{$result->run->setRelation('project', $project)->key()}?q=".urlencode(mb_substr((string) ($result->tc_key ?? $result->title), 0, 100)).'#results'];
 
         return Inertia::render('projects/automation/trace', [
             'project' => ProjectController::projectProps($project), 'can' => ProjectController::abilities($request->user(), $project),
-            'file' => $attachment->original_name, 'url' => $attachment->url($project), 'tc' => $result->tc_key, 'title' => $result->title,
-            'back' => "/projects/{$project->code}/automation/{$run->key()}?q=".urlencode(mb_substr((string) ($result->tc_key ?? $result->title), 0, 100)).'#results',
+            'file' => $attachment->original_name, 'url' => $attachment->url($project), 'tc' => $tc, 'title' => $title, 'back' => "/projects/{$project->code}/{$back}",
         ]);
     }
 

@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { Paperclip } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { severityIcon } from '@/components/runs/pills';
@@ -228,11 +229,14 @@ function BugForm({
 /** Mở bug từ kết quả Fail: tự điền test case, lần chạy, bước, expected, actual; evidence đi theo kết quả */
 export function BugDialog({
     trigger,
+    evidence,
     ...props
 }: {
     project: string;
     draft: Partial<BugDraft>;
     members: Member[];
+    /** File sẽ theo sang bug: hiện ra để người tạo biết đã đủ chưa */
+    evidence: { id: number; name: string }[];
     trigger: ReactNode;
 }) {
     const t = useT();
@@ -247,6 +251,34 @@ export function BugDialog({
             >
                 <DialogTitle>{t('bugs.create')}</DialogTitle>
                 <DialogDescription>{t('bugs.create_help')}</DialogDescription>
+                <div
+                    className="flex flex-wrap items-center gap-2"
+                    data-test="bug-evidence"
+                >
+                    <Paperclip
+                        className="size-[var(--icon-sm)] text-[var(--muted)]"
+                        aria-hidden="true"
+                    />
+                    {evidence.length === 0 ? (
+                        <span className="muted">{t('bugs.no_evidence')}</span>
+                    ) : (
+                        <>
+                            <span className="muted">
+                                {t('runs.evidence', {
+                                    count: evidence.length,
+                                })}
+                            </span>
+                            {evidence.map((a) => (
+                                <span
+                                    key={a.id}
+                                    className="tag [overflow-wrap:anywhere]"
+                                >
+                                    {a.name}
+                                </span>
+                            ))}
+                        </>
+                    )}
+                </div>
                 <BugForm {...props} onDone={() => setOpen(false)} />
             </DialogContent>
         </Dialog>
