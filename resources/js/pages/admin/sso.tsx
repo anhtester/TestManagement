@@ -8,7 +8,7 @@ import ExternalLink from '@/components/external-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import { ProviderLogo } from '@/components/sso-buttons';
+import { ProviderLogo, SSO_PROVIDERS } from '@/components/sso-buttons';
 import type { SsoProvider } from '@/components/sso-buttons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,8 @@ type Provider = {
     secret_hint: string | null;
     callback: string;
     linked: number;
+    /** Chỉ GitLab: máy chủ tự dựng */
+    host?: string | null;
 };
 
 type Props = {
@@ -32,11 +34,16 @@ type Props = {
 };
 
 const URL = '/admin/sso';
-const PROVIDERS: SsoProvider[] = ['google', 'github'];
 // nơi tạo OAuth app của từng nhà cung cấp
 const LINKS: Record<SsoProvider, string> = {
     google: 'https://console.cloud.google.com/apis/credentials',
     github: 'https://github.com/settings/developers',
+    gitlab: 'https://gitlab.com/-/user_settings/applications',
+};
+const LINK_TEXT: Record<SsoProvider, string> = {
+    google: 'link.google_console',
+    github: 'link.github_oauth',
+    gitlab: 'link.gitlab_oauth',
 };
 
 function values({ providers, domains }: Props) {
@@ -46,7 +53,12 @@ function values({ providers, domains }: Props) {
         secret: '',
     });
 
-    return { google: of('google'), github: of('github'), domains };
+    return {
+        google: of('google'),
+        github: of('github'),
+        gitlab: { ...of('gitlab'), host: providers.gitlab.host ?? '' },
+        domains,
+    };
 }
 
 /** Quản trị → Đăng nhập Google / GitHub: bật / tắt riêng từng nhà cung cấp, nhập khoá OAuth */
@@ -57,7 +69,7 @@ export default function SsoSettings({ providers, domains }: Props) {
     const errors = form.errors as Record<string, string | undefined>;
     const set = (
         p: SsoProvider,
-        key: 'on' | 'client_id' | 'secret',
+        key: 'on' | 'client_id' | 'secret' | 'host',
         value: boolean | string,
     ) => form.setData(p, { ...form.data[p], [key]: value });
 
@@ -81,6 +93,7 @@ export default function SsoSettings({ providers, domains }: Props) {
                                     ...form.data,
                                     google: { ...form.data.google, secret: '' },
                                     github: { ...form.data.github, secret: '' },
+                                    gitlab: { ...form.data.gitlab, secret: '' },
                                 }),
                         });
                     }}
@@ -90,7 +103,7 @@ export default function SsoSettings({ providers, domains }: Props) {
                         <span>{t('sso.admin.help')}</span>
                     </div>
 
-                    {PROVIDERS.map((p) => {
+                    {SSO_PROVIDERS.map((p) => {
                         const cfg = providers[p];
                         const name = t(`sso.provider.${p}`);
 
@@ -129,17 +142,47 @@ export default function SsoSettings({ providers, domains }: Props) {
                                             text={t(`sso.admin.${p}_help`)}
                                         />{' '}
                                         <ExternalLink
-                                            href={LINKS[p]}
+                                            href={
+                                                p === 'gitlab' && cfg.host
+                                                    ? `${cfg.host}/-/user_settings/applications`
+                                                    : LINKS[p]
+                                            }
                                             test={`link-${p}`}
                                         >
-                                            {t(
-                                                p === 'google'
-                                                    ? 'link.google_console'
-                                                    : 'link.github_oauth',
-                                            )}
+                                            {t(LINK_TEXT[p])}
                                         </ExternalLink>
                                     </span>
                                 </div>
+                                {p === 'gitlab' && (
+                                    <div className="grid max-w-2xl gap-2">
+                                        <Label htmlFor="gitlab-host">
+                                            {t('sso.admin.host')}
+                                        </Label>
+                                        <Input
+                                            id="gitlab-host"
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            placeholder="https://gitlab.com"
+                                            value={form.data.gitlab.host}
+                                            aria-invalid={
+                                                errors['gitlab.host']
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            onChange={(e) =>
+                                                set(p, 'host', e.target.value)
+                                            }
+                                        />
+                                        <span className="help">
+                                            <CodeText
+                                                text={t('sso.admin.host_help')}
+                                            />
+                                        </span>
+                                        <InputError
+                                            message={errors['gitlab.host']}
+                                        />
+                                    </div>
+                                )}
                                 <div className="grid max-w-2xl gap-2">
                                     <Label htmlFor={`${p}-client-id`}>
                                         {t('sso.admin.client_id')}

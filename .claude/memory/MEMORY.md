@@ -15,7 +15,7 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Tự bật môi trường](tu-bat-moi-truong.md) — Claude tự bật MySQL, chạy app, mở giao diện full maximize; không nhờ người dùng bật WAMP
 - [Runner và job](runner-va-job.md) — giai đoạn 5: quyết định chờ góp ý, cách thử thật với agent, Codex / Antigravity chưa chạy thật
 - [Giai đoạn 6](giai-doan-6.md) — automation, mốc release, checklist, change request, báo cáo: quyết định chờ góp ý, cách dựng app thử với dữ liệu thật
-- [Quản lý công việc](quan-ly-cong-viec.md) — không dùng Jira, muốn đơn giản hơn Jira (bỏ Sprint, story point, time tracking 23-12-2026); ticket Epic/Story/Task/Subtask/Bug + Kanban; Story là gốc; vai trò Admin / PM / QA / Dev / BA; thùng rác 30 ngày
+- [Quản lý công việc](quan-ly-cong-viec.md) — chạy đủ không cần Jira, muốn đơn giản hơn Jira (bỏ Sprint, story point, time tracking 23-12-2026); ticket Epic/Story/Task/Subtask/Bug + Kanban; Story là gốc; vai trò Admin / PM / QA / Dev / BA; thùng rác 30 ngày
 - [Tích hợp repo skills](tich-hop-repo-skills.md) — dữ liệu và tính năng đi qua token, tm sync push / pull, REST, MCP; không ghi thẳng database; trang Chat AI chờ chốt
 - [Thông báo ngoài app](thong-bao-ngoai-app.md) — email / Telegram / Slack có bật tắt hai tầng (Admin, từng người); Telegram đã chạy thật; Slack, email thật chưa thử
 - [Tour đi kèm](tour-di-kem.md) — thêm chức năng / trang mới thì làm luôn tour hướng dẫn, không đợi nhắc
@@ -24,3 +24,4 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Cài trên Windows](cai-dat-windows.md) — install.bat, không exe; thiếu PHP / MySQL thì tự cài, không ổn thì cảnh báo; cách thử lại, phần chưa thử
 - [Không giới hạn tần suất](khong-gioi-han-tan-suat.md) — tuyệt đối không để 429; không thêm throttle, chỉ chống dò mật khẩu và báo ở form
 - [Nâng cấp và khôi phục trên web](nang-cap-va-khoi-phuc.md) — làm 24-12-2026; dừng cả hệ thống khi còn migration, nhật ký trở về theo bản sao lưu: chờ góp ý; chưa thử trên cPanel thật
+- [Kết nối Jira, GitLab](ket-noi-jira-gitlab.md) — làm 24-12-2026, tuỳ chọn; issue hai chiều đã chạy thật với Jira Cloud, gitlab.com; lựa chọn chờ góp ý, ý học từ Jira

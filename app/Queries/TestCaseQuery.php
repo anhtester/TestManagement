@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Lọc test case: module, group ("mã|tên"), platform, priority, risk, automation, round, review, tag, state, q; theo kết quả:
- * result (gần nhất, trong milestone / environment nếu có), trend, script; theo liên kết: linked, req_id, suite.
+ * result (gần nhất, trong milestone / environment nếu có), trend, script; theo liên kết: linked, req_id, req_module, suite.
  * Mọi con số ở Tổng quan và Báo cáo mở danh sách này nên phải đếm bằng đúng các lớp mà báo cáo dùng.
  */
 class TestCaseQuery extends AssetQuery
@@ -68,6 +68,7 @@ class TestCaseQuery extends AssetQuery
             'script' => ['nullable', Rule::in(['yes', 'no'])],  // đã có script automation gửi kết quả về
             'linked' => ['nullable', Rule::in(['yes', 'no'])],  // có gắn requirement
             'req_id' => ['nullable', 'string', 'max:60'],
+            'req_module' => ['nullable', 'string', 'max:30'],   // gắn requirement của module này (test case có thể thuộc module khác)
             'suite' => ['nullable', 'integer', 'min:1'],
         ];
     }
@@ -99,7 +100,7 @@ class TestCaseQuery extends AssetQuery
      */
     public static function filtered(Project $project, array $filters): Builder
     {
-        $filters += array_fill_keys(['module', 'group', 'tag', 'state', 'flag', 'result', 'milestone', 'environment', 'trend', 'script', 'linked', 'req_id', 'suite', ...array_keys(self::COLUMNS)], '');
+        $filters += array_fill_keys(['module', 'group', 'tag', 'state', 'flag', 'result', 'milestone', 'environment', 'trend', 'script', 'linked', 'req_id', 'req_module', 'suite', ...array_keys(self::COLUMNS)], '');
         $query = TestCase::query()->where('test_cases.project_id', $project->id);
 
         if ($filters['module'] !== '') {
@@ -128,7 +129,7 @@ class TestCaseQuery extends AssetQuery
         }
 
         // báo cáo không tính Deprecated: lọc theo số liệu của báo cáo thì cũng vậy, trừ khi người dùng chọn rõ trạng thái
-        if ($filters['state'] === '' && $filters['result'].$filters['milestone'].$filters['environment'].$filters['trend'].$filters['script'].$filters['linked'] !== '') {
+        if ($filters['state'] === '' && $filters['result'].$filters['milestone'].$filters['environment'].$filters['trend'].$filters['script'].$filters['linked'].$filters['req_module'] !== '') {
             $query->where('test_cases.is_deprecated', false);
         }
 
@@ -154,6 +155,10 @@ class TestCaseQuery extends AssetQuery
 
         if ($filters['req_id'] !== '') {
             $query->whereHas('requirements', fn ($q) => $q->where('req_id', $filters['req_id']));
+        }
+
+        if ($filters['req_module'] !== '') {
+            $query->whereHas('requirements', fn ($q) => $q->whereIn('requirements.module_id', $project->modules()->reorder()->where('prefix', $filters['req_module'])->select('id')));
         }
 
         if ($filters['suite'] !== '') {

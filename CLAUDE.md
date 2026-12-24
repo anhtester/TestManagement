@@ -14,7 +14,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đã xong phần chính của giai đoạn 1 đến 6 (tới automation, kế hoạch release và báo cáo) ngày 22-12-2026; kế tiếp là giai đoạn 7 (mở rộng). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (người dùng không dùng Jira). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
+Đã xong phần chính của giai đoạn 1 đến 6 (tới automation, kế hoạch release và báo cáo) ngày 22-12-2026; kế tiếp là giai đoạn 7 (mở rộng). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (chạy đủ mà không cần Jira; nối Jira, GitLab, GitHub là tuỳ chọn, từ 24-12-2026). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
 
 ## Bản đồ repo
 
@@ -35,7 +35,8 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/WorkItems/` | Nghiệp vụ ticket: tạo, sửa, kéo thả, comment, đính kèm, thông báo, quyền theo loại ticket; web, API và MCP cùng gọi vào đây |
 | `app/TestRuns/` | Nghiệp vụ lần chạy test: tạo, phân công, chấm kết quả, tải evidence chia khúc; web, API, MCP và nhập báo cáo cùng gọi vào đây |
 | `app/Runners/` | Runner và hàng đợi job giao cho agent; danh sách workflow, lựa chọn ở `config/runner.php`. Chương trình runner nằm ở repo skills |
-| `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright JSON / Allure, trạng thái automate, test không ổn định; `ReportStore` giữ report HTML, mở trong khung cách ly; `GitHubFetcher` tự lấy kết quả từ GitHub Actions (cron `automation:fetch`) |
+| `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright JSON / Allure, trạng thái automate, test không ổn định; `ReportStore` giữ report HTML, mở trong khung cách ly; `CiFetcher` tự lấy kết quả từ GitHub Actions, GitLab CI (cron `automation:fetch`) |
+| `app/Integrations/` | Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub (`IssueSync`, cron `issues:sync`, trang Kết nối); mỗi nơi một lớp trong `Trackers/`; `GitLab` là client dùng chung với phần lấy kết quả CI |
 | `app/Cleanup/` | Trang Quản trị → Dọn dẹp dữ liệu: `DataCleaner` chỉ xoá file; `DataWiper` xoá sạch dữ liệu mọi dự án |
 | `app/Demo/` | Dự án mẫu: tạo, tìm, xoá; nội dung ở `resources/templates/demo/`. Nhận ra bằng id trong cài đặt hệ thống, không bằng mã `DEMO` |
 | `app/Planning/` | Tiêu chí exit của mốc release, checklist `CL-…` (tạo, rà, nhập) |

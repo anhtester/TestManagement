@@ -21,6 +21,7 @@ import {
     UserRound,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { JobStatusPill } from '@/components/agents/pills';
 import StartJob from '@/components/agents/start-job';
 import { Fact } from '@/components/asset-browser';
@@ -562,13 +563,28 @@ export default function RunShow({
         );
     };
     const move = (step: 1 | -1) => {
-        const index = rows.findIndex((r) => r.key === current);
-        const next = rows[index + step];
+        const next =
+            here >= 0
+                ? rows[here + step]
+                : rows[
+                      Math.min(
+                          place.current - (step < 0 ? 1 : 0),
+                          rows.length - 1,
+                      )
+                  ];
 
         if (next) {
             openItem(next.key);
         }
     };
+    // đang lọc mà mục vừa chấm rơi khỏi danh sách: đi tiếp từ chỗ nó đứng, không nhảy về đầu
+    const place = useRef(0);
+    const here = rows.findIndex((r) => r.key === current);
+    useEffect(() => {
+        if (here >= 0) {
+            place.current = here;
+        }
+    }, [here]);
     const nextUntested = () => {
         const index = results.findIndex((r) => r.key === current);
         const next = [
@@ -616,6 +632,19 @@ export default function RunShow({
     }, [working, start, stop]);
 
     const toRetest = stats.fail + stats.blocked;
+    // đang tạo lần chạy mới: khoá nút, bấm đúp không thành hai lần chạy
+    const [creating, setCreating] = useState(false);
+    const once = {
+        onStart: () => setCreating(true),
+        onFinish: () => setCreating(false),
+        onError: (e: Record<string, string>) => {
+            const [message] = Object.values(e);
+
+            if (message) {
+                toast.error(message);
+            }
+        },
+    };
 
     return (
         <>
@@ -787,13 +816,16 @@ export default function RunShow({
                                         <Button
                                             variant="outline"
                                             data-test="retest-run"
-                                            disabled={saving}
+                                            disabled={saving || creating}
                                             onClick={() =>
                                                 router.post(
                                                     `${url}/retest`,
                                                     {},
                                                     // lần chạy mới: bỏ bộ lọc, mục đang mở của lần cũ
-                                                    { preserveState: false },
+                                                    {
+                                                        preserveState: false,
+                                                        ...once,
+                                                    },
                                                 )
                                             }
                                         >
@@ -806,12 +838,15 @@ export default function RunShow({
                                     <Button
                                         variant="outline"
                                         data-test="duplicate-run"
-                                        disabled={saving}
+                                        disabled={saving || creating}
                                         onClick={() =>
                                             router.post(
                                                 `${url}/duplicate`,
                                                 {},
-                                                { preserveState: false },
+                                                {
+                                                    preserveState: false,
+                                                    ...once,
+                                                },
                                             )
                                         }
                                     >

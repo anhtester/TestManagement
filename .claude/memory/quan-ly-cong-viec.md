@@ -1,13 +1,13 @@
 ---
 name: quan-ly-cong-viec
-description: Quyết định 21-12-2026 — không dùng Jira, hệ thống tự quản lý ticket kiểu Jira (Epic/Story/Task/Subtask/Bug, Kanban); Story là gốc; Admin hệ thống + thùng rác 30 ngày; audit log làm trước
+description: Quyết định 21-12-2026 — chạy đủ mà không cần Jira (nối Jira là tuỳ chọn từ 24-12-2026), hệ thống tự quản lý ticket kiểu Jira (Epic/Story/Task/Subtask/Bug, Kanban); Story là gốc; Admin hệ thống + thùng rác 30 ngày; audit log làm trước
 metadata:
   type: project
 ---
 
 Người dùng chốt ngày 21-12-2026, khi đang dựng schema giai đoạn 1:
 
-- **Không dùng Jira.** Hệ thống phải tự có quản lý công việc kiểu Jira: User Story, ticket, comment từng ticket, task, subtask, assignee, status, Kanban board. Câu gốc: "Tôi không dùng Jira. Tôi muốn làm hệ thống này có chức năng tương tự… Chỗ này cần lập kế hoạch lại."
+- **Không dùng Jira** (từ 24-12-2026 có thêm kết nối tuỳ chọn, xem [[ket-noi-jira-gitlab]]). Hệ thống phải tự có quản lý công việc kiểu Jira: User Story, ticket, comment từng ticket, task, subtask, assignee, status, Kanban board. Câu gốc: "Tôi không dùng Jira. Tôi muốn làm hệ thống này có chức năng tương tự… Chỗ này cần lập kế hoạch lại."
 - Loại ticket: **Epic, User Story, Task + Subtask, Bug**. Bug dùng chung loại ticket với bug sinh từ lần chạy test.
 - **User Story là gốc**: REQ và test case gắn vào Story; STORY-… của repo skills nhập vào thành ticket Story. Truy vết: Epic → Story → REQ → TC → run → Bug.
 - Trạng thái: bộ cố định trước (To Do → In Progress → In Review → Testing → Done, + Blocked), tuỳ biến theo project để sau.

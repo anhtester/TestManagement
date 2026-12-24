@@ -8,10 +8,11 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 |---|---|
 | Tài sản kiểm thử | Requirement, test case, kho Tài liệu, change request; nhập và xuất Markdown, Excel, cả dự án bằng một file zip |
 | Công việc | Ticket (Epic, User Story, Task, Subtask, Bug), Kanban, Backlog, comment, thông báo trong app, email, Telegram, Slack |
-| Chạy test | Lần chạy, evidence, bug, kết quả automation và report Allure từ CI, tự lấy kết quả từ GitHub Actions |
+| Chạy test | Lần chạy, evidence, bug, kết quả automation và report Allure từ CI, tự lấy kết quả từ GitHub Actions, GitLab CI |
 | Kế hoạch, báo cáo | Mốc release, bộ test, checklist, truy vết, go / no-go, rủi ro, xu hướng lỗi, chọn test |
 | AI | REST API, MCP, runner giao việc cho agent trên máy tester, Chat AI qua GitHub Actions, đồng bộ hai chiều với repo skills |
-| Quản trị | Vai trò và quyền, đăng nhập Google / GitHub, nhật ký, thùng rác, sao lưu và khôi phục, nâng cấp trên web, dữ liệu mẫu |
+| Kết nối | Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub (tuỳ chọn) |
+| Quản trị | Vai trò và quyền, đăng nhập Google / GitHub / GitLab, nhật ký, thùng rác, sao lưu và khôi phục, nâng cấp trên web, dữ liệu mẫu |
 
 - Kế hoạch đầy đủ: [docs/PLAN.md](docs/PLAN.md)
 - Giao việc cho AI agent: [docs/RUNNER.md](docs/RUNNER.md) · nối agent qua MCP: [docs/MCP.md](docs/MCP.md) · Chat AI: [docs/AI-CHAT.md](docs/AI-CHAT.md) · REST API: [docs/API.md](docs/API.md), [OpenAPI](docs/openapi.json)

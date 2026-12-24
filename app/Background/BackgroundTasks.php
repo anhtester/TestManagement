@@ -35,7 +35,9 @@ class BackgroundTasks
         'queue' => ['command' => 'queue:work --stop-when-empty --max-time=50 --tries=1 --sleep=0 --memory=512', 'cron' => '* * * * *', 'minutes' => 1],
         // nối Telegram: đọc lệnh /start <mã> của người vừa bấm Start trong bot, chỉ khi có người đang chờ nối
         'telegram' => ['command' => 'telegram:link', 'cron' => '* * * * *', 'minutes' => 1],
-        // kết quả automation từ GitHub Actions. Đặt cuối: tải artifact có thể lâu, việc khác chạy trước
+        // issue của Jira, GitLab, GitHub ↔ ticket
+        'issues' => ['command' => 'issues:sync', 'cron' => '*/5 * * * *', 'minutes' => 5],
+        // kết quả automation từ GitHub Actions, GitLab CI. Đặt cuối: tải artifact có thể lâu, việc khác chạy trước
         'github' => ['command' => 'automation:fetch', 'cron' => '*/5 * * * *', 'minutes' => 5],
     ];
 

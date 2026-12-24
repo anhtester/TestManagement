@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
-import { ProviderLogo } from '@/components/sso-buttons';
+import { ProviderLogo, SSO_PROVIDERS } from '@/components/sso-buttons';
 import type { SsoProvider } from '@/components/sso-buttons';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/audit';
@@ -22,14 +22,14 @@ export type SsoProps = {
 };
 
 /**
- * Cài đặt → Bảo mật → Đăng nhập bằng Google / GitHub: nối, gỡ tài khoản. Hiện nhà cung cấp Admin đang bật, và cả tài
+ * Cài đặt → Bảo mật → Đăng nhập bằng Google, GitHub, GitLab: nối, gỡ tài khoản. Hiện nhà cung cấp Admin đang bật, và cả tài
  * khoản đã nối trước khi Admin tắt (để gỡ được).
  */
 export default function ManageSso({ sso }: SsoProps) {
     const t = useT();
     const locale = useLocale();
     const [removing, setRemoving] = useState<SsoProvider | null>(null);
-    const providers = (['google', 'github'] as SsoProvider[]).filter(
+    const providers = SSO_PROVIDERS.filter(
         (p) =>
             sso.enabled.includes(p) || sso.linked.some((a) => a.provider === p),
     );

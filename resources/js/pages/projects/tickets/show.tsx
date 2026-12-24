@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Bell,
     BellOff,
@@ -11,9 +11,9 @@ import {
     Trash2,
     TriangleAlert,
     X,
+    UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import { assetUrl, Fact } from '@/components/asset-browser';
 import {
     DeprecatedPill,
@@ -33,7 +33,13 @@ import {
     ResultBar,
 } from '@/components/runs/pills';
 import TicketAttachments from '@/components/tickets/attachments';
+import Block from '@/components/tickets/block';
 import TicketComments from '@/components/tickets/comments';
+import ExternalIssues from '@/components/tickets/external-issues';
+import type {
+    ExternalIssue,
+    TrackerRef,
+} from '@/components/tickets/external-issues';
 import { CandidatePicker, MultiPicker } from '@/components/tickets/picker';
 import {
     DueDate,
@@ -85,29 +91,6 @@ const LINK_TYPES = [
     'duplicated_by',
 ] as const;
 
-/** Khối có tiêu đề và nút thêm ở bên phải */
-function Block({
-    title,
-    action,
-    children,
-}: {
-    title: string;
-    action?: ReactNode;
-    children: ReactNode;
-}) {
-    return (
-        <section className="grid gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-base font-semibold text-[var(--muted)]">
-                    {title}
-                </h3>
-                {action}
-            </div>
-            {children}
-        </section>
-    );
-}
-
 /** Tiêu đề và mô tả; bấm Sửa thì đổi thành ô nhập */
 function Content({ project, ticket, context }: Props) {
     const t = useT();
@@ -119,10 +102,22 @@ function Content({ project, ticket, context }: Props) {
     });
     const errors = form.errors as Record<string, string | undefined>;
 
+    // giá trị lúc bấm Sửa: chỉ gửi ô đã sửa, không ghi đè ô người khác vừa đổi
+    const [initial, setInitial] = useState({ title: '', description: '' });
     const submit = (accept = false) => {
-        form.transform((data) => ({
-            ...data,
-            description: data.description || null,
+        const { title, description, mentions } = form.data;
+
+        if (title === initial.title && description === initial.description) {
+            setEditing(false);
+
+            return;
+        }
+
+        form.transform(() => ({
+            ...(title !== initial.title ? { title } : {}),
+            ...(description !== initial.description
+                ? { description: description || null, mentions }
+                : {}),
             ...(accept ? { accept_secret: true } : {}),
         }));
         form.patch(ticketUrl(project.code, ticket.number), {
@@ -145,11 +140,12 @@ function Content({ project, ticket, context }: Props) {
                             className="flex-none"
                             data-test="edit-ticket"
                             onClick={() => {
-                                form.setData({
+                                const now = {
                                     title: ticket.title ?? '',
                                     description: ticket.description ?? '',
-                                    mentions: [],
-                                });
+                                };
+                                setInitial(now);
+                                form.setData({ ...now, mentions: [] });
                                 form.clearErrors();
                                 setEditing(true);
                             }}
@@ -252,6 +248,7 @@ function Side({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const url = ticketUrl(project.code, ticket.number);
     const edit = ticket.can.edit;
+    const me = usePage().props.auth.user.id;
     const save = (data: Record<string, string | number | number[] | null>) =>
         router.patch(url, data, {
             preserveScroll: true,
@@ -308,6 +305,19 @@ function Side({
                             ]}
                             onChange={(id) => save({ assignee_id: toId(id) })}
                         />
+                        {ticket.assignee?.id !== me &&
+                            context.members.some((m) => m.id === me) && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    className="justify-self-start"
+                                    data-test="assign-me"
+                                    onClick={() => save({ assignee_id: me })}
+                                >
+                                    <UserRound />
+                                    {t('tickets.assign_me')}
+                                </Button>
+                            )}
                         <InputError message={errors.assignee_id} />
                     </div>
                     <div className="field">
@@ -949,6 +959,8 @@ export default function TicketShow({
     testing,
     bug,
     parentOptions,
+    issues,
+    trackers,
     ...context
 }: TicketContext & {
     project: ProjectSummary;
@@ -959,6 +971,8 @@ export default function TicketShow({
     testing: Testing;
     bug: BugInfo | null;
     parentOptions: EpicRef[];
+    issues: ExternalIssue[];
+    trackers: TrackerRef[];
 }) {
     const t = useT();
     const [tab, setTab] = useState<'comments' | 'history'>('comments');
@@ -1058,6 +1072,12 @@ export default function TicketShow({
                                 ticket={ticket}
                                 links={links}
                             />
+                            <ExternalIssues
+                                url={`${ticketUrl(project.code, ticket.number)}/issues`}
+                                issues={issues}
+                                trackers={trackers}
+                                canEdit={ticket.can.edit}
+                            />
                             <TicketAttachments
                                 project={project.code}
                                 number={ticket.number}
@@ -1104,7 +1124,8 @@ export default function TicketShow({
                                 role="tabpanel"
                                 aria-labelledby={`tab-${tab}`}
                             >
-                                {tab === 'comments' ? (
+                                {/* chỉ ẩn, không gỡ: comment đang viết dở vẫn còn khi quay lại */}
+                                <div hidden={tab !== 'comments'}>
                                     <TicketComments
                                         project={project.code}
                                         number={ticket.number}
@@ -1112,7 +1133,8 @@ export default function TicketShow({
                                         members={context.members}
                                         canComment={ticket.can.comment}
                                     />
-                                ) : (
+                                </div>
+                                {tab === 'history' && (
                                     <HistoryList
                                         projectCode={project.code}
                                         type="work_item"

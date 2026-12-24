@@ -2,6 +2,7 @@
 
 namespace App\AiChat;
 
+use App\Automation\CiClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -9,10 +10,10 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Gọi REST API của GitHub bằng token của dự án: Chat AI (đọc repo, issue, comment) và tự lấy kết quả automation
- * (App\Automation\GitHubFetcher: đọc lượt chạy Actions, tải artifact).
+ * (App\Automation\CiFetcher: đọc lượt chạy Actions, tải artifact).
  * Địa chỉ API đổi được (services.github.api) cho GitHub Enterprise và để thử với máy chủ giả.
  */
-class GitHub
+class GitHub implements CiClient
 {
     /** Số trang comment đọc tối đa mỗi lần (100 comment một trang) */
     private const MAX_PAGES = 10;
@@ -44,10 +45,13 @@ class GitHub
         return true;
     }
 
-    /** @return array<string, mixed> */
-    public function createIssue(string $repo, string $title, string $body): array
+    /**
+     * @param  list<string>  $labels
+     * @return array<string, mixed>
+     */
+    public function createIssue(string $repo, string $title, string $body, array $labels = []): array
     {
-        return $this->json(fn () => $this->http()->post("repos/{$repo}/issues", ['title' => $title, 'body' => $body]));
+        return $this->json(fn () => $this->http()->post("repos/{$repo}/issues", ['title' => $title, 'body' => $body, ...($labels === [] ? [] : ['labels' => $labels])]));
     }
 
     /** @return array<string, mixed> */
@@ -64,7 +68,22 @@ class GitHub
 
     public function close(string $repo, int $number): void
     {
-        $this->json(fn () => $this->http()->patch("repos/{$repo}/issues/{$number}", ['state' => 'closed']));
+        $this->setState($repo, $number, 'closed');
+    }
+
+    /** @return array<string, mixed> */
+    public function setState(string $repo, int $number, string $state): array
+    {
+        return $this->json(fn () => $this->http()->patch("repos/{$repo}/issues/{$number}", ['state' => $state]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return list<array<string, mixed>> cả pull request: GitHub coi đó cũng là issue
+     */
+    public function issues(string $repo, array $query): array
+    {
+        return array_values($this->json(fn () => $this->http()->get("repos/{$repo}/issues", $query)));
     }
 
     /** @return list<array<string, mixed>> */

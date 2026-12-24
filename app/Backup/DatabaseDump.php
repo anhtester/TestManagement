@@ -5,6 +5,8 @@ namespace App\Backup;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use PDO;
+use Pdo\Mysql;
+use PDOStatement;
 use RuntimeException;
 
 /**
@@ -97,7 +99,22 @@ class DatabaseDump
             return;
         }
 
-        $rows = $this->query("SELECT * FROM {$name}");
+        // MySQL: đọc từng dòng từ máy chủ, không nạp cả bảng vào bộ nhớ PHP (hosting chia sẻ hay giới hạn 128 MB)
+        $mysql = in_array($this->db->getDriverName(), ['mysql', 'mariadb'], true);
+        $mysql && $this->pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, false);
+        $rows = null;
+
+        try {
+            $rows = $this->query("SELECT * FROM {$name}");
+            $this->rows($name, $rows);
+        } finally {
+            $rows?->closeCursor();
+            $mysql && $this->pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, true);
+        }
+    }
+
+    private function rows(string $name, PDOStatement $rows): void
+    {
         $size = 0;
 
         while (is_array($row = $rows->fetch(PDO::FETCH_ASSOC))) {
@@ -115,8 +132,6 @@ class DatabaseDump
         if ($size > 0) {
             $this->raw(";\n");
         }
-
-        $rows->closeCursor();
     }
 
     private function value(mixed $value): string
@@ -135,7 +150,7 @@ class DatabaseDump
         return ! mb_check_encoding($text, 'UTF-8') || str_contains($text, "\0") ? "x'".bin2hex($text)."'" : (string) $this->pdo->quote($text);
     }
 
-    private function query(string $sql): \PDOStatement
+    private function query(string $sql): PDOStatement
     {
         return $this->pdo->query($sql) ?: throw new RuntimeException("Không đọc được: {$sql}");
     }

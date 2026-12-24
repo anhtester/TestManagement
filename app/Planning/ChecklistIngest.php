@@ -39,7 +39,7 @@ class ChecklistIngest
         $module = $this->module($project, $items);
         $old = $this->find($project, $c['code'], $d->platform?->value, $module?->id);
         $bad = array_values(array_filter(array_column($c['items'], 'error')));
-        [$secret, $suspect] = $this->secret(implode("\n", array_map(fn (array $i) => $i['title']."\n".$i['expected'], $items)), $acceptSuspects);
+        [$secret, $suspect] = $this->secret(implode("\n", [$c['title'], (string) $c['scope'], ...array_map(fn (array $i) => implode("\n", [$i['group_name'], $i['title'], $i['expected']]), $items)]), $acceptSuspects);
         $problem = match (true) {
             $c['error'] !== null => $c['error'],
             $bad !== [] => $bad[0],
@@ -53,7 +53,7 @@ class ChecklistIngest
             return [[[...$row, 'message' => $problem, 'suspect' => $suspect && $problem === $secret], null]];
         }
 
-        $same = $old !== null && $old->deleted_at === null && $this->content($old) == $items;
+        $same = $old !== null && $old->deleted_at === null && $this->content($old) == $items && $old->title === $c['title'] && (string) $old->scope === (string) $c['scope'];
 
         if ($old !== null && $same) {
             return [[[...$row, 'result' => 'unchanged'], ['id' => $old->id, 'module' => $module?->id]]];
@@ -63,7 +63,7 @@ class ChecklistIngest
             return [[[...$row, 'message' => Message::get('checklist_used')], null]];
         }
 
-        $before = $old === null ? null : ['items' => $this->content($old), 'trashed' => $old->deleted_at !== null];
+        $before = $old === null ? null : ['items' => $this->content($old), 'title' => $old->title, 'scope' => $old->scope, 'trashed' => $old->deleted_at !== null];
 
         if ($write) {
             $checklist = $old ?? new Checklist(['project_id' => $project->id, 'module_id' => $module?->id, 'code' => $c['code'], 'platform' => $d->platform, 'type' => $c['type'], 'source' => 'import', 'ingest_batch_id' => $batch?->id]);
@@ -163,7 +163,11 @@ class ChecklistIngest
             return Message::get('revert.deleted');
         }
 
-        if ($checklist->runs()->exists()) {
+        // đã rà, hoặc lô sau đã ghi nội dung khác
+        $later = IngestBatchItem::query()->where('entity_type', 'checklist')->where('entity_id', $checklist->id)->where('id', '>', $item->id)->where('result', 'updated')
+            ->whereIn('ingest_batch_id', IngestBatch::query()->where('status', 'applied')->select('id'))->exists();
+
+        if ($later || $checklist->runs()->exists()) {
             return Message::get('revert.changed');
         }
 
@@ -172,6 +176,8 @@ class ChecklistIngest
         if ($old === null || ($old['trashed'] ?? false)) {
             $checklist->moveToTrash($user);
         } else {
+            // hoàn tác cả tiêu đề, phạm vi; lô ghi trước bản này chưa lưu hai trường đó
+            $checklist->fill(array_intersect_key((array) $old, ['title' => 1, 'scope' => 1]))->forceFill(['updated_by' => $user->id])->save();
             $this->service->saveItems($checklist, array_values((array) $old['items']));
         }
 

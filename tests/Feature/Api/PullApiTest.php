@@ -124,6 +124,21 @@ class PullApiTest extends TestCase
         $this->assertStringContainsString('Đăng nhập đúng bằng email', $theirs);
     }
 
+    /** L-43 */
+    public function test_a_web_edit_brought_back_by_an_undo_still_waits_to_be_pulled()
+    {
+        $this->push($this->file([$this->row(1, 'Mở trang')]));
+        $case = TestCaseModel::query()->sole();
+        $case->applyVersioned(['scenario' => 'Sửa trên web'], 'web');
+        $case->applyVersioned(['scenario' => 'Từ file'], 'api');
+        $case->applyVersioned(['scenario' => 'Sửa trên web'], 'revert');
+        $this->assertTrue($case->refresh()->hasUnpulledWebEdit());
+
+        $row = $this->push($this->file([$this->row(1, 'Từ máy tester')]))->json('data.0.blocked.0') ?? [];
+        $this->assertSame('Sửa trên web', $case->refresh()->scenario);
+        $this->assertNotSame('', (string) ($row['message'] ?? ''));
+    }
+
     public function test_files_with_renamed_and_extra_columns_are_pushed_and_pulled()
     {
         $file = implode("\n", [

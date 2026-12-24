@@ -13,6 +13,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\BugDetail;
 use App\Models\BugRetest;
+use App\Models\IssueLink;
+use App\Models\IssueTracker;
 use App\Models\Label;
 use App\Models\Milestone;
 use App\Models\Module;
@@ -117,7 +119,7 @@ class TicketController extends Controller
         $format = $request->validate(['format' => ['required', Rule::in(TicketExporter::FORMATS)]])['format'];
         set_time_limit(120);
 
-        return (new TicketExporter($project))->download(WorkItemQuery::filtered($project, $access->user, $filters), $format, $filters);
+        return (new TicketExporter($project, $access->has('test_case.view')))->download(WorkItemQuery::filtered($project, $access->user, $filters), $format, $filters);
     }
 
     public function show(Request $request, Project $project, int $number): Response
@@ -153,6 +155,10 @@ class TicketController extends Controller
                 ],
             ],
             'links' => fn () => $this->links($item),
+            'issues' => fn () => $this->issues($item),
+            // nơi quản lý issue đang nối: chỉ người sửa được ticket mới cần, để tạo hay nối issue
+            'trackers' => fn () => $canEdit ? IssueTracker::query()->where('project_id', $project->id)->where('is_active', true)->orderBy('id')->get()
+                ->map(fn (IssueTracker $t): array => ['provider' => $t->provider, 'target' => $t->target])->all() : [],
             // nhiều comment: chỉ gửi các luồng mới nhất, bấm Xem thêm mới tải hết (?comments=all)
             'comments' => fn () => $this->comments($item, $access, $request->query('comments') === 'all'),
             'testing' => fn () => $this->testing($item, $access),
@@ -174,9 +180,12 @@ class TicketController extends Controller
         TicketText::check($request, array_intersect_key($data, self::TEXTS));
 
         $item = $this->tickets->create($project, $request->user(), $data, $this->mentions($request));
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('tickets.toast.created', ['key' => $item->key()])]);
+        $url = "/projects/{$project->code}/ticket/{$item->key()}";
+        $stay = $request->boolean('stay');
+        // ở lại trang cũ: kèm nút mở, vì ticket mới có thể không khớp bộ lọc đang bật
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('tickets.toast.created', ['key' => $item->key()]), ...($stay ? ['link' => ['url' => $url, 'label' => __('tickets.toast.open')]] : [])]);
 
-        return $request->boolean('stay') ? back() : redirect("/projects/{$project->code}/ticket/{$item->key()}");
+        return $stay ? back() : redirect($url);
     }
 
     /** Sửa một hoặc nhiều trường; chỉ gửi trường cần sửa. Người chỉ được đổi trạng thái thì gửi mỗi status. */
@@ -204,11 +213,12 @@ class TicketController extends Controller
         $item = $this->find($project, $number);
         $inProject = Rule::exists('work_items', 'id')->where('project_id', $project->id);
         $data = $request->validate([
-            'status' => ['required', 'string', Rule::in(Statuses::for($project)->keys())],
+            // bỏ trống là chỉ đổi thứ tự: trang đang mở có thể còn trạng thái cũ, không được ghi đè lên cột người khác vừa chuyển
+            'status' => ['nullable', 'string', Rule::in(Statuses::for($project)->keys())],
             'above' => ['nullable', 'integer', $inProject],
             'below' => ['nullable', 'integer', $inProject],
         ]);
-        $status = $data['status'];
+        $status = $data['status'] ?? null;
         abort_unless($access->transition($item, $status), 403);
 
         $this->tickets->move($item, $request->user(), $status, isset($data['above']) ? (int) $data['above'] : null, isset($data['below']) ? (int) $data['below'] : null);
@@ -398,7 +408,10 @@ class TicketController extends Controller
         $data = $request->validate([
             'kind' => ['required', Rule::in(['ticket', 'parent', 'requirement', 'test_case'])],
             'q' => ['nullable', 'string', 'max:100'],
+            // id đã gắn rồi, cách nhau bằng dấu phẩy: bỏ ở đây, không thì 20 mục đầu đã gắn hết là danh sách trống
+            'exclude' => ['nullable', 'string', 'max:20000', 'regex:/^[\d,]*$/'],
         ]);
+        $exclude = array_flip(explode(',', $data['exclude'] ?? ''));
         [$query, $column, $title] = match ($data['kind']) {
             'requirement' => [Requirement::query()->toBase(), 'req_id', 'title'],
             'test_case' => [TestCase::query()->where('is_deprecated', false)->toBase(), 'tc_id', 'scenario'],
@@ -414,7 +427,7 @@ class TicketController extends Controller
         foreach ($query->where('project_id', $project->id)->select(['id', "{$column} as item_key", "{$title} as item_title"])->cursor() as $row) {
             $key = $column === 'number' ? "{$project->code}-{$row->item_key}" : (string) $row->item_key;
 
-            if (Search::matches($words, $key, $row->item_title)) {
+            if (! isset($exclude[(string) $row->id]) && Search::matches($words, $key, $row->item_title)) {
                 $found[] = ['id' => (int) $row->id, 'key' => $key, 'title' => mb_substr((string) $row->item_title, 0, 300)];
             }
 
@@ -487,14 +500,27 @@ class TicketController extends Controller
             'milestones' => fn () => Milestone::query()->where('project_id', $project->id)->orderByRaw("case when status = 'done' then 1 else 0 end")->orderByDesc('id')->get()
                 ->map(fn (Milestone $m) => ['id' => $m->id, 'slug' => $m->slug, 'name' => $m->name, 'done' => $m->status === 'done']),
             // bộ lọc bug theo test case, requirement: chỉ liệt kê mã đang có bug
-            'bugSources' => function () use ($project): array {
+            'bugSources' => function () use ($project, $access): array {
+                if (! $access->has('test_case.view')) {
+                    return ['test_cases' => [], 'requirements' => []];
+                }
+
                 $cases = TestCase::query()->where('project_id', $project->id)->whereIn('id', BugDetail::query()->whereIn('work_item_id', WorkItem::query()->where('project_id', $project->id)->select('id'))
                     ->whereNotNull('test_case_id')->select('test_case_id'))->with('requirements:id,req_id')->orderByRaw('length(tc_id)')->orderBy('tc_id')->get(['id', 'tc_id']);
 
-                return ['test_cases' => $cases->pluck('tc_id')->all(), 'requirements' => $cases->flatMap(fn (TestCase $c) => $c->requirements->pluck('req_id'))->unique()->sort(SORT_NATURAL)->values()->all()];
+                return ['test_cases' => $cases->pluck('tc_id')->all(), 'requirements' => ! $access->has('requirement.view') ? [] : $cases->flatMap(fn (TestCase $c) => $c->requirements->pluck('req_id'))->unique()->sort(SORT_NATURAL)->values()->all()];
             },
             'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
         ];
+    }
+
+    /** @return array<int, array<string, mixed>> issue tương ứng ở Jira, GitLab, GitHub */
+    private function issues(WorkItem $item): array
+    {
+        return $item->issueLinks()->with('tracker')->get()->map(fn (IssueLink $l): array => [
+            ...$l->only(['id', 'url', 'origin', 'error']), 'provider' => $l->tracker->provider, 'key' => $l->external_key, 'status' => $l->remote_status, 'group' => $l->remote_group,
+            'active' => $l->tracker->is_active, 'synced_at' => $l->synced_at?->toIso8601String(),
+        ])->all();
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -510,7 +536,7 @@ class TicketController extends Controller
      */
     private function cards(Builder $query, WorkItemAccess $access): array
     {
-        $items = $query->with(['parent', 'assignee', 'labels', 'bug'])
+        $items = $query->with(['parent.parent', 'assignee', 'labels', 'bug'])
             ->withCount(['comments', 'children as subtasks_count' => fn ($q) => $q->where('type', WorkItemType::Subtask),
                 'children as subtasks_done' => fn ($q) => $q->where('type', WorkItemType::Subtask)->closed()])
             // mô tả có thể rất dài, thẻ không cần
@@ -537,7 +563,7 @@ class TicketController extends Controller
             'assignee' => $this->person($item->assignee),
             'parent' => $parent === null ? null : ['id' => $parent->id, 'number' => $parent->number, 'key' => "{$code}-{$parent->number}", 'title' => $parent->title, 'type' => $parent->type->value],
             // Epic của thẻ: cha trực tiếp, hay cha của ticket cha (Subtask)
-            'epic' => $parent === null ? null : ($parent->type === WorkItemType::Epic ? $parent->id : $parent->parent_id),
+            'epic' => $parent === null ? null : ($parent->type === WorkItemType::Epic ? $parent->id : $parent->parent?->id), // Epic ở thùng rác: coi như không có
             'labels' => $item->relationLoaded('labels') ? $item->labels->map(fn (Label $l) => ['id' => $l->id, 'name' => $l->name, 'color' => $l->color])->all() : [],
             'comments' => (int) $item->getAttribute('comments_count'),
             'subtasks' => [(int) $item->getAttribute('subtasks_done'), (int) $item->getAttribute('subtasks_count')],
@@ -574,7 +600,8 @@ class TicketController extends Controller
             'retests' => $item->retests()->with(['user', 'testResult.run'])->get()->map(fn (BugRetest $r) => [
                 'id' => $r->id, 'result' => $r->result->value, 'build' => $r->build, 'note' => $r->note, 'date' => $r->retested_on->format('Y-m-d'),
                 'by' => $r->user?->name, 'agent' => $r->agent,
-                'run' => $sees && $r->testResult !== null ? ['number' => $r->testResult->run->number, 'key' => "{$project->code}-R{$r->testResult->run->number}"] : null,
+                // lần chạy đang ở thùng rác thì quan hệ này là null
+                'run' => $sees && $r->testResult?->run !== null ? ['number' => $r->testResult->run->number, 'key' => "{$project->code}-R{$r->testResult->run->number}"] : null,
             ])->all(),
         ];
     }
@@ -614,9 +641,18 @@ class TicketController extends Controller
     {
         $viewer = $access->user;
         $rows = $item->comments()->with(['user', 'attachments'])->orderBy('id')->get();
-        // comment cha đã xoá: các trả lời đứng thành luồng riêng
+        // comment cha đã xoá: các trả lời đứng thành luồng riêng; trả lời viết lúc đó trỏ vào một trả lời khác, nên lần lên tới gốc
         $ids = $rows->pluck('id')->all();
-        $root = fn (WorkItemComment $c) => $c->parent_id !== null && in_array($c->parent_id, $ids, true) ? $c->parent_id : $c->id;
+        $parents = $rows->pluck('parent_id', 'id')->all();
+        $root = function (WorkItemComment $c) use ($parents): int {
+            $id = $c->id;
+
+            while (($up = $parents[$id] ?? null) !== null && array_key_exists($up, $parents)) {
+                $id = $up;
+            }
+
+            return $id;
+        };
         $threads = $rows->map($root)->unique()->values();
         $shown = $all ? $threads : $threads->slice(-self::COMMENT_THREADS)->values();
         $rows = $rows->filter(fn (WorkItemComment $c) => $shown->contains($root($c)));

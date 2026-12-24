@@ -5,11 +5,8 @@ import {
     SortableContext,
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import InputError from '@/components/input-error';
-import SecretWarning from '@/components/tickets/secret-warning';
 import {
     LabelPill,
     PersonLabel,
@@ -17,6 +14,7 @@ import {
     TypeIcon,
     TypePill,
 } from '@/components/tickets/pills';
+import QuickCreate from '@/components/tickets/quick-create';
 import {
     CardMeta,
     DragHandle,
@@ -24,14 +22,11 @@ import {
     useDragItem,
 } from '@/components/tickets/ticket-card';
 import TicketToolbar from '@/components/tickets/toolbar';
-import { Button } from '@/components/ui/button';
-import { Combobox } from '@/components/ui/combobox';
-import { Input } from '@/components/ui/input';
 import { useTicketDrag } from '@/hooks/use-ticket-drag';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
-import type { Card, EpicRef, TicketContext, TicketType } from '@/types/ticket';
+import type { Card, TicketContext } from '@/types/ticket';
 
 function Row({ project, card }: { project: string; card: Card }) {
     const t = useT();
@@ -67,89 +62,6 @@ function Row({ project, card }: { project: string; card: Card }) {
                 <PersonLabel person={card.assignee} />
             </span>
         </li>
-    );
-}
-
-/** Tạo nhanh một dòng: gõ tiêu đề, Enter. Ở lại ô để gõ tiếp ticket sau. */
-function QuickCreate({
-    project,
-    epic,
-    types,
-}: {
-    project: string;
-    epic: EpicRef | null;
-    types: TicketType[];
-}) {
-    const t = useT();
-    const form = useForm<{ type: TicketType; title: string }>({
-        type: types.includes('task') ? 'task' : types[0],
-        title: '',
-    });
-    const errors = form.errors as Record<string, string | undefined>;
-    const id = `quick-${epic?.number ?? 'none'}`;
-
-    const create = (accept = false) => {
-        form.transform((data) => ({
-            ...data,
-            parent_id: epic?.id ?? null,
-            stay: true,
-            ...(accept ? { accept_secret: true } : {}),
-        }));
-        form.post(`/projects/${project}/tickets`, {
-            preserveScroll: true,
-            onSuccess: () => form.reset('title'),
-        });
-    };
-
-    return (
-        <form
-            noValidate
-            className="grid gap-2 p-3"
-            onSubmit={(e) => {
-                e.preventDefault();
-                create();
-            }}
-        >
-            <div className="flex flex-wrap gap-2">
-                <div className="w-full sm:w-44">
-                    <label htmlFor={`${id}-type`} className="sr-only">
-                        {t('audit.field.type')}
-                    </label>
-                    <Combobox
-                        id={`${id}-type`}
-                        value={form.data.type}
-                        options={types.map((value) => ({
-                            value,
-                            label: t(`tickets.type.${value}`),
-                        }))}
-                        onChange={(type) =>
-                            form.setData('type', type as TicketType)
-                        }
-                    />
-                </div>
-                <Input
-                    className="flex-1 basis-[200px]"
-                    aria-label={t('tickets.quick_title')}
-                    placeholder={t('tickets.quick_title')}
-                    maxLength={500}
-                    required
-                    value={form.data.title}
-                    aria-invalid={errors.title ? true : undefined}
-                    data-test={id}
-                    onChange={(e) => form.setData('title', e.target.value)}
-                />
-                <Button variant="soft" disabled={form.processing}>
-                    <Plus />
-                    {t('tickets.add')}
-                </Button>
-            </div>
-            <InputError message={errors.title} />
-            <SecretWarning
-                message={errors.secret}
-                disabled={form.processing}
-                onAccept={() => create(true)}
-            />
-        </form>
     );
 }
 
@@ -221,7 +133,6 @@ export default function TicketBacklog({
             router.post(
                 `/projects/${project.code}/ticket/${project.code}-${rows[from].number}/move`,
                 {
-                    status: rows[from].status,
                     above: sorted[to - 1]?.id ?? null,
                     below: sorted[to + 1]?.id ?? null,
                 },
@@ -231,6 +142,8 @@ export default function TicketBacklog({
                     only: ['cards'],
                     onError: () => setView({ from: cards, order: cards }),
                     onHttpException: () =>
+                        setView({ from: cards, order: cards }),
+                    onNetworkError: () =>
                         setView({ from: cards, order: cards }),
                 },
             );
@@ -314,11 +227,14 @@ export default function TicketBacklog({
                             </SortableContext>
                         </DndContext>
                         {types.length > 0 && (
-                            <QuickCreate
-                                project={project.code}
-                                epic={epic}
-                                types={types}
-                            />
+                            <div className="p-3">
+                                <QuickCreate
+                                    project={project.code}
+                                    id={`quick-${epic?.number ?? 'none'}`}
+                                    parentId={epic?.id}
+                                    types={types}
+                                />
+                            </div>
                         )}
                     </section>
                 ))}

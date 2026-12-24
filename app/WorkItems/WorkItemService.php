@@ -175,7 +175,8 @@ class WorkItemService
     /**
      * Kéo thả: đổi trạng thái (nếu có) và đặt ticket vào giữa hai ticket đang thấy trên màn hình.
      */
-    public function move(WorkItem $item, User $user, string $status, ?int $aboveId, ?int $belowId): void
+    /** @param  string|null  $status  null là chỉ đổi thứ tự */
+    public function move(WorkItem $item, User $user, ?string $status, ?int $aboveId, ?int $belowId): void
     {
         DB::transaction(function () use ($item, $user, $status, $aboveId, $belowId): void {
             // hai người kéo cùng lúc: lần lượt từng người
@@ -194,7 +195,9 @@ class WorkItemService
                 $item->setRawAttributes([...$item->getAttributes(), 'sort_order' => $order], true);
             }
 
-            $this->update($item, $user, ['status' => $status]);
+            if ($status !== null) {
+                $this->update($item, $user, ['status' => $status]);
+            }
         });
     }
 
@@ -441,7 +444,7 @@ class WorkItemService
 
             [$name, $read] = match ($field) {
                 'test_case_id' => ['test_case', fn (?int $id) => $id === null ? null : TestCase::withTrashed()->whereKey($id)->value('tc_id')],
-                'test_result_id' => ['test_run', fn (?int $id) => $id === null ? null : TestResult::query()->with('run.project')->find($id)?->run->key()],
+                'test_result_id' => ['test_run', fn (?int $id) => $id === null ? null : TestResult::query()->with('run.project')->find($id)?->run?->key()],
                 default => [$field, fn (mixed $value) => $value],
             };
             [$attributes[$name], $before[$name]] = [$read($new[$field]), $read($old[$field])];
@@ -522,7 +525,8 @@ class WorkItemService
     {
         $names = fn () => $item->labels()->pluck('labels.name')->all();
         $old = $names();
-        $result = $item->labels()->sync($ids);
+        // nhãn đang ở thùng rác không hiện trên màn hình nên không có trong $ids: giữ lại, phục hồi nhãn là ticket có lại
+        $result = $item->labels()->sync([...$ids, ...$item->labels()->onlyTrashed()->pluck('labels.id')->all()]);
 
         if ($result['attached'] !== [] || $result['detached'] !== []) {
             $this->log($item, $user, 'updated', ['labels' => $names()], ['labels' => $old]);

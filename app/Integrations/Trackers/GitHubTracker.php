@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Integrations\Trackers;
+
+use App\AiChat\GitHub;
+use App\Enums\Priority;
+use App\Enums\WorkItemType;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+
+class GitHubTracker extends GitTracker
+{
+    public function __construct(private GitHub $api, private string $target) {}
+
+    public function connect(): array
+    {
+        $login = $this->api->user()['login'] ?? null;
+        $repo = $this->api->repo($this->target);
+
+        if (! ($repo['has_issues'] ?? true)) {
+            throw self::noIssues('GitHub');
+        }
+
+        $this->target = (string) ($repo['full_name'] ?? $this->target);
+        $this->page(1, now(), null, true); // token chưa được cấp quyền Issues thì báo ngay lúc nối
+
+        return ['target' => $this->target, 'login' => $login, 'bug_type' => null];
+    }
+
+    public function find(string $id): RemoteIssue
+    {
+        return $this->issue($this->api->issue($this->target, (int) $id));
+    }
+
+    public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null): RemoteIssue
+    {
+        return $this->issue($this->api->createIssue($this->target, mb_substr($title, 0, 255), self::harmless($markdown), $type === WorkItemType::Bug ? ['bug'] : []));
+    }
+
+    public function move(string $id, string $group): RemoteIssue
+    {
+        return $this->issue($this->api->setState($this->target, (int) $id, $group === 'done' ? 'closed' : 'open'));
+    }
+
+    protected function page(int $page, ?CarbonInterface $since, ?string $labels, bool $open): array
+    {
+        return $this->api->issues($this->target, array_filter([
+            'per_page' => 100, 'page' => $page, 'sort' => $since === null ? 'created' : 'updated', 'direction' => $since === null ? 'desc' : 'asc', 'since' => $since === null ? null : self::time($since), 'labels' => $labels, 'state' => $open ? 'open' : 'all',
+        ]));
+    }
+
+    protected function issue(array $data): RemoteIssue
+    {
+        $closed = ($data['state'] ?? '') === 'closed';
+
+        return new RemoteIssue(
+            id: (string) $data['number'], key: "#{$data['number']}", url: (string) ($data['html_url'] ?? ''), title: (string) $data['title'], description: (string) ($data['body'] ?? ''),
+            status: $closed ? 'closed' : 'open', group: $closed ? 'done' : 'todo', type: self::type($data['labels'] ?? []),
+            updatedAt: isset($data['updated_at']) ? CarbonImmutable::parse($data['updated_at']) : null,
+        );
+    }
+}

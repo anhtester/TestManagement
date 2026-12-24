@@ -49,7 +49,8 @@ function EditBug({
     onDone: () => void;
 }) {
     const t = useT();
-    const form = useForm({
+    // giá trị lúc mở form: chỉ gửi ô đã sửa, không ghi đè ô người khác vừa đổi
+    const [initial] = useState({
         steps: bug.steps ?? '',
         expected: bug.expected ?? '',
         actual: bug.actual ?? '',
@@ -58,15 +59,24 @@ function EditBug({
         found_on: bug.found_on ?? '',
         platform: (bug.platform ?? '') as string,
     });
+    const form = useForm(initial);
     const errors = form.errors as Record<string, string | undefined>;
     const submit = (accept = false) => {
         form.transform((data) => ({
             ...Object.fromEntries(
-                Object.entries(data).map(([k, v]) => [k, v || null]),
+                Object.entries(data)
+                    .filter(
+                        ([k, v]) => v !== initial[k as keyof typeof initial],
+                    )
+                    .map(([k, v]) => [k, v || null]),
             ),
             ...(accept ? { accept_secret: true } : {}),
         }));
-        form.patch(url, { preserveScroll: true, onSuccess: onDone });
+        if (form.isDirty) {
+            form.patch(url, { preserveScroll: true, onSuccess: onDone });
+        } else {
+            onDone();
+        }
     };
 
     return (

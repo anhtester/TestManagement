@@ -12,7 +12,7 @@ use Laravel\Socialite\Contracts\User as SocialUser;
 use Laravel\Socialite\Facades\Socialite;
 
 /**
- * Đăng nhập bằng Google, GitHub (OAuth, Laravel Socialite). Admin bật / tắt từng nhà cung cấp và nhập Client ID /
+ * Đăng nhập bằng Google, GitHub, GitLab (OAuth, Laravel Socialite). Admin bật / tắt từng nhà cung cấp và nhập Client ID /
  * Secret ở Quản trị → Đăng nhập SSO; Secret mã hoá, không trả ra trình duyệt.
  *
  * Chỉ người đã có tài khoản mới vào được (khớp email đã xác minh hoặc đã nối trước), trừ email thuộc tên miền Admin
@@ -20,7 +20,7 @@ use Laravel\Socialite\Facades\Socialite;
  */
 final class Sso
 {
-    public const PROVIDERS = ['google', 'github'];
+    public const PROVIDERS = ['google', 'github', 'gitlab'];
 
     /**
      * Nhà cung cấp đang bật và đã có đủ Client ID / Secret: hiện nút ở trang đăng nhập
@@ -52,9 +52,11 @@ final class Sso
     public static function driver(string $provider): Provider
     {
         config(["services.{$provider}" => [
+            ...(array) config("services.{$provider}"),
             'client_id' => SystemSetting::get("sso.{$provider}.client_id"),
             'client_secret' => SystemSetting::secret("sso.{$provider}.secret"),
             'redirect' => self::callbackUrl($provider),
+            ...($provider === 'gitlab' ? ['host' => SystemSetting::get('sso.gitlab.host') ?? config('services.gitlab.url')] : []),
         ]]);
 
         return Socialite::driver($provider);
@@ -71,6 +73,11 @@ final class Sso
 
         // không đọc được dữ liệu gốc thì coi như chưa xác minh
         if ($provider === 'google' && (! $social instanceof AbstractUser || ($social->getRaw()['email_verified'] ?? false) !== true)) {
+            return null;
+        }
+
+        // GitLab chỉ ghi confirmed_at khi chủ tài khoản đã bấm link trong thư
+        if ($provider === 'gitlab' && (! $social instanceof AbstractUser || blank($social->getRaw()['confirmed_at'] ?? null))) {
             return null;
         }
 
@@ -100,7 +107,7 @@ final class Sso
     }
 
     /**
-     * Người dùng ứng với tài khoản Google / GitHub vừa đăng nhập: đã nối trước, hoặc khớp email đã xác minh (nối luôn),
+     * Người dùng ứng với tài khoản bên ngoài vừa đăng nhập: đã nối trước, hoặc khớp email đã xác minh (nối luôn),
      * hoặc tạo mới nếu email thuộc tên miền được phép. Không có thì trả lý do.
      *
      * @return array{0: User|null, 1: string|null}
@@ -114,6 +121,12 @@ final class Sso
 
         if ($user === null && $email !== null) {
             $user = User::query()->where('email', $email)->first();
+
+            // ai cũng đổi được email trong Hồ sơ thành email của người khác: chưa xác minh thì chủ thật của email không được
+            // đưa vào tài khoản đó. Người đang chờ nhận lời mời thì Admin đã nhập đúng email này
+            if ($user !== null && $user->email_verified_at === null && ($user->invited_at === null || $user->invitation_accepted_at !== null)) {
+                return [null, 'unverified'];
+            }
         }
 
         if ($user === null && $email !== null && in_array(Str::after($email, '@'), self::domains(), true)) {
@@ -145,7 +158,7 @@ final class Sso
         return [$user, null];
     }
 
-    /** Nối tài khoản Google / GitHub vào người dùng; đã nối với người khác thì trả false */
+    /** Nối tài khoản bên ngoài vào người dùng; đã nối với người khác thì trả false */
     public static function link(User $user, string $provider, SocialUser $social): bool
     {
         $id = (string) $social->getId();

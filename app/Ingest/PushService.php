@@ -133,7 +133,8 @@ class PushService
 
         $origin = new Origin($source, $token, self::label($token->agent, 50), self::label($model, 100), $key, $hash);
         $plan = $this->trash->plan($project, $owner, $codes);
-        $allowed = array_column(array_filter($plan['rows'], fn ($row) => $row['result'] === 'deleted'), 'key');
+        // key của dòng cắt còn 120 ký tự: lấy mã gốc theo số dòng, đường dẫn tài liệu có thể dài hơn
+        $allowed = array_values(array_map(fn ($row): string => $codes[$row['line'] - 1], array_filter($plan['rows'], fn ($row) => $row['result'] === 'deleted')));
 
         if ($allowed === []) {
             return ['batch' => null, 'report' => $plan, 'replayed' => false];
@@ -160,7 +161,8 @@ class PushService
             $report = isset($batch->payload['trash'])
                 ? $this->trash->apply($batch->project, $owner, $batch->payload['trash'], $origin)
                 : $this->ingest->apply($batch->project, $owner, [self::document($batch->payload)], origin: $origin)[0];
-            abort_if($report['status'] === 'denied', 422, (string) $report['message']);
+            // ignored: dự án đã đổi namespace, file không còn thuộc dự án này; duyệt mà không ghi gì thì phải nói
+            abort_if(in_array($report['status'], ['denied', 'ignored'], true), 422, (string) $report['message']);
 
             $batch->refresh()->update(['payload' => null, 'reviewed_by' => $reviewer->id, 'reviewed_at' => now()]);
             activity('ingest')->causedBy($reviewer)->performedOn($batch)->event('batch_approved')

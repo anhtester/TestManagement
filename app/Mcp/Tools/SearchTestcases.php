@@ -39,6 +39,7 @@ class SearchTestcases extends TmTool
             'script' => $schema->string()->enum(['yes', 'no'])->description('yes: an automation script has reported this test case.'),
             'linked' => $schema->string()->enum(['yes', 'no'])->description('yes: linked to at least one requirement.'),
             'req_id' => $schema->string()->description('Test cases linked to exactly this requirement, for example REQ-LOGIN-01.'),
+            'req_module' => $schema->string()->description('Test cases linked to a requirement of this module prefix, even when the test case itself belongs to another module.'),
             'page' => $schema->integer()->min(1),
         ];
     }

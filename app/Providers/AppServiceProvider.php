@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Auth\GitLabLogin;
 use App\Models\ApiToken;
 use App\Models\SystemSetting;
 use App\Models\User;
@@ -26,6 +27,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
+use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
+use Laravel\Socialite\SocialiteManager;
 use Throwable;
 
 class AppServiceProvider extends ServiceProvider
@@ -50,6 +53,13 @@ class AppServiceProvider extends ServiceProvider
         $this->configureApi();
         $this->configureNotifications();
         $this->configureMail();
+        $this->callAfterResolving(SocialiteFactory::class, function (SocialiteManager $socialite): void {
+            $socialite->extend('gitlab', function () use ($socialite) {
+                $login = $socialite->buildProvider(GitLabLogin::class, (array) config('services.gitlab'));
+
+                return $login instanceof GitLabLogin ? $login->setHost(config('services.gitlab.host')) : $login;
+            });
+        });
     }
 
     /** Worker chạy lâu (VPS) giữ mailer cũ: trước mỗi job đọc lại cấu hình Admin vừa đổi */

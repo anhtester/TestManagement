@@ -313,8 +313,10 @@ export default function RunItemPanel({
     const needsForm = outcome !== null && outcome !== 'pass';
     const dirty =
         outcome !== item.result ||
-        draft.failed_step !== (item.failed_step ?? '') ||
-        draft.actual !== (item.actual ?? '') ||
+        // Pass không có bước hỏng, actual (server bỏ hai ô này)
+        (needsForm &&
+            (draft.failed_step !== (item.failed_step ?? '') ||
+                draft.actual !== (item.actual ?? ''))) ||
         draft.note !== (item.note ?? '') ||
         JSON.stringify(steps) !== JSON.stringify(item.step_results ?? {});
     const openBugs = item.bugs.filter((b) => !b.closed);

@@ -96,12 +96,24 @@ class SqlFile
         };
     }
 
-    /** @return list<string> tên các migration có trong mã đang chạy */
+    /** Danh sách migration của gói cài, do tm:package ghi; mã lấy từ git thì không có file này */
+    public const MANIFEST = 'migrations/manifest.json';
+
+    /**
+     * Tên các migration của mã đang chạy. Giải nén gói cũ đè lên bản mới không xoá được file migration của bản mới, nên gói
+     * mang theo danh sách của nó: file ngoài danh sách không tính, không thì hệ thống đòi nâng cấp mãi.
+     *
+     * @return list<string>
+     */
     public static function known(): array
     {
+        $manifest = database_path(self::MANIFEST);
+        $own = is_file($manifest) ? json_decode((string) file_get_contents($manifest), true) : null;
         /** @var Migrator $migrator */
         $migrator = app('migrator');
 
-        return array_keys($migrator->getMigrationFiles([database_path('migrations'), ...$migrator->paths()]));
+        $files = array_keys($migrator->getMigrationFiles([database_path('migrations'), ...$migrator->paths()]));
+
+        return is_array($own) ? array_values(array_intersect($files, $own)) : $files;
     }
 }

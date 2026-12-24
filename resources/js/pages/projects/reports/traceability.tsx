@@ -188,9 +188,12 @@ export default function TraceabilityPage({
     /** Requirement của module đang xem (hoặc cả dự án) ở một mức; giữ mốc release, môi trường */
     const inMatrix = (coverage: string, module = filters.module) =>
         `${base}?${withScope(new URLSearchParams({ ...(module && { module }), coverage }).toString())}`;
-    /** Test case mà báo cáo đếm: đang dùng và có gắn requirement */
+    /** Test case mà báo cáo đếm: đang dùng và có gắn requirement của module đó (test case có thể thuộc module khác) */
     const inCases = (extra: Record<string, string>, module = filters.module) =>
-        listUrl(`${root}/test-cases`, { linked: 'yes', module, ...extra });
+        listUrl(`${root}/test-cases`, {
+            ...(module ? { req_module: module } : { linked: 'yes' }),
+            ...extra,
+        });
     const byResult = (result: string, module = filters.module) =>
         inCases(
             {

@@ -5,8 +5,16 @@ namespace Tests\Feature\Auth;
 use App\Models\SocialAccount;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Notifications\InvitationNotification;
+use App\Services\InvitationService;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Laravel\Socialite\Contracts\Factory;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialUser;
 use Tests\Concerns\ProjectFixtures;
@@ -39,7 +47,7 @@ class SsoTest extends TestCase
     public function test_admin_turns_each_provider_on_separately_and_the_secret_stays_on_the_server()
     {
         $admin = $this->admin();
-        $page = ['google' => ['on' => false, 'client_id' => '', 'secret' => ''], 'github' => ['on' => false, 'client_id' => '', 'secret' => ''], 'domains' => ''];
+        $page = ['google' => ['on' => false, 'client_id' => '', 'secret' => ''], 'github' => ['on' => false, 'client_id' => '', 'secret' => ''], 'gitlab' => ['on' => false, 'client_id' => '', 'secret' => '', 'host' => ''], 'domains' => ''];
 
         $this->get('/login')->assertInertia(fn ($p) => $p->where('sso', []));
 
@@ -129,6 +137,69 @@ class SsoTest extends TestCase
 
         $this->get('/auth/github/callback')->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_self_managed_gitlab_signs_people_in_through_its_own_address()
+    {
+        $page = ['google' => ['on' => false], 'github' => ['on' => false], 'gitlab' => ['on' => true, 'client_id' => 'abc123', 'secret' => 'FAKE-secret-0000', 'host' => 'gitlab.congty.test/'], 'domains' => ''];
+        $user = User::factory()->create(['email' => 'lan@example.com']);
+        SocialAccount::query()->create(['user_id' => $user->id, 'provider' => 'gitlab', 'provider_id' => '7']);
+        $this->actingAs($this->admin())->put('/admin/sso', ['gitlab' => ['host' => 'http://a:b@x.vn'] + $page['gitlab']] + $page)->assertSessionHasErrors('gitlab.host');
+        $this->put('/admin/sso', $page)->assertSessionHasNoErrors();
+        // số tài khoản của gitlab.com không được dùng cho máy chủ khác
+        $this->assertSame(0, SocialAccount::count());
+        auth()->logout();
+
+        $target = (string) $this->get('/auth/gitlab/redirect')->headers->get('Location');
+        $this->assertStringStartsWith('https://gitlab.congty.test/oauth/authorize?', $target);
+        parse_str((string) parse_url($target, PHP_URL_QUERY), $query);
+
+        $sent = [];
+        $answers = new MockHandler([new Response(200, [], '{"access_token":"FAKE-access"}'), new Response(200, [], '{"id":7,"username":"lan","name":"Lan","email":"lan@example.com","avatar_url":null,"confirmed_at":"2026-01-01T00:00:00Z"}')]);
+        $stack = HandlerStack::create($answers);
+        $stack->push(Middleware::history($sent));
+        config(['services.gitlab.guzzle' => ['handler' => $stack]]);
+        app(Factory::class)->forgetDrivers(); // yêu cầu thật nào cũng dựng driver mới
+        $this->get('/auth/gitlab/callback?code=x&state='.$query['state'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(['https://gitlab.congty.test/oauth/token', 'https://gitlab.congty.test/api/v4/user'], array_map(fn ($s) => (string) $s['request']->getUri(), $sent));
+        $this->assertSame('Bearer FAKE-access', $sent[1]['request']->getHeaderLine('Authorization'));
+    }
+
+    public function test_an_unverified_email_never_opens_someone_elses_account()
+    {
+        $this->turnOn('gitlab');
+        // GitLab chưa xác minh email
+        User::factory()->create(['email' => 'lan@example.com']);
+        Socialite::fake('gitlab', $this->social('9', 'lan@example.com', ['confirmed_at' => null]));
+        $this->get('/auth/gitlab/callback')->assertSessionHasErrors('sso');
+
+        // tài khoản ở đây tự đổi email thành email của người khác, chưa xác minh
+        $squatter = User::factory()->unverified()->create(['email' => 'boss@example.com']);
+        Socialite::fake('gitlab', $this->social('10', 'boss@example.com', ['confirmed_at' => '2026-01-01']));
+        $this->get('/auth/gitlab/callback')->assertSessionHasErrors('sso');
+        $this->assertGuest();
+        $this->assertSame(0, $squatter->socialAccounts()->count());
+    }
+
+    public function test_the_invitation_link_stops_working_after_signing_in_another_way()
+    {
+        $this->turnOn('google');
+        $user = User::factory()->unverified()->create(['email' => 'lan@example.com']);
+        Notification::fake();
+        app(InvitationService::class)->send($user, null);
+        $token = '';
+        Notification::assertSentTo($user, InvitationNotification::class, function (InvitationNotification $n) use (&$token, $user) {
+            return preg_match('~/invitation/([\\w-]+)~', $n->toMail($user)->actionUrl, $m) === 1 && ($token = $m[1]) !== '';
+        });
+        $this->get("/invitation/{$token}")->assertInertia(fn ($p) => $p->where('valid', true));
+
+        Socialite::fake('google', $this->social('g-1', 'lan@example.com', ['email_verified' => true]));
+        $this->get('/auth/google/callback')->assertRedirect('/dashboard');
+        auth()->logout();
+        $this->get("/invitation/{$token}")->assertInertia(fn ($p) => $p->where('valid', false));
+        $this->post("/invitation/{$token}", ['password' => 'Password-123', 'password_confirmation' => 'Password-123'])->assertStatus(410);
+        $this->assertGuest();
     }
 
     public function test_people_connect_and_disconnect_their_own_accounts_from_settings()

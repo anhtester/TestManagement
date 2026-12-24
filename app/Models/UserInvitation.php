@@ -33,6 +33,7 @@ class UserInvitation extends Model
 
     public function isUsable(): bool
     {
-        return $this->accepted_at === null && $this->revoked_at === null && $this->expires_at->isFuture();
+        // đã vào bằng đường khác (SSO, Quên mật khẩu) thì link trong thư mời hết tác dụng: mở link là đặt lại được mật khẩu, bỏ qua 2FA
+        return $this->accepted_at === null && $this->revoked_at === null && $this->expires_at->isFuture() && $this->user->invitation_accepted_at === null;
     }
 }

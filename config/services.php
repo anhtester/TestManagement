@@ -24,6 +24,11 @@ return [
         'web' => env('GITHUB_WEB_URL', 'https://github.com'),
     ],
 
+    // GitLab: địa chỉ khi người dùng để trống ô máy chủ. Mỗi dự án nhập được địa chỉ GitLab tự dựng của mình trên web
+    'gitlab' => [
+        'url' => env('GITLAB_URL', 'https://gitlab.com'),
+    ],
+
     // Thông báo qua Telegram: token bot do Admin nhập trên web (Quản trị → Kênh thông báo), không nằm ở đây
     'telegram' => [
         'api' => env('TELEGRAM_API_URL', 'https://api.telegram.org'),

@@ -203,6 +203,16 @@ class WorkItem extends Model
         return $this->morphMany(Attachment::class, 'attachable')->orderBy('id');
     }
 
+    /**
+     * Issue tương ứng ở Jira, GitLab, GitHub
+     *
+     * @return HasMany<IssueLink, $this>
+     */
+    public function issueLinks(): HasMany
+    {
+        return $this->hasMany(IssueLink::class)->orderBy('id');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function deletedBy(): BelongsTo
     {

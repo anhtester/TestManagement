@@ -24,6 +24,8 @@ class ResetUserPassword implements ResetsUserPasswords
 
         $user->forceFill([
             'password' => $input['password'],
+            // mở được link trong hộp thư là đúng người được mời: coi như đã nhận lời mời, không thì đặt xong vẫn không vào được
+            ...($user->invited_at !== null && $user->invitation_accepted_at === null ? ['invitation_accepted_at' => now(), 'email_verified_at' => $user->email_verified_at ?? now()] : []),
         ])->save();
     }
 }

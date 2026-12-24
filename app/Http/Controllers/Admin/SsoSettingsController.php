@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Auth\Sso;
 use App\Http\Controllers\Controller;
+use App\Integrations\BaseUrl;
 use App\Models\SocialAccount;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +15,7 @@ use Inertia\Response;
 
 /**
  * Quản trị → Đăng nhập SSO: bật / tắt riêng từng nhà cung cấp, nhập Client ID / Secret của OAuth app,
- * tên miền được tự tạo tài khoản. Mặc định tắt cả hai. Secret mã hoá, chỉ hiện đuôi để nhận ra.
+ * tên miền được tự tạo tài khoản. Mặc định tắt hết. Secret mã hoá, chỉ hiện đuôi để nhận ra.
  */
 class SsoSettingsController extends Controller
 {
@@ -30,6 +31,7 @@ class SsoSettingsController extends Controller
                 'client_id' => SystemSetting::get("sso.{$p}.client_id"),
                 'secret_hint' => SystemSetting::get("sso.{$p}.secret_hint"),
                 'callback' => Sso::callbackUrl($p),
+                ...($p === 'gitlab' ? ['host' => SystemSetting::get('sso.gitlab.host')] : []),
                 'linked' => (int) ($linked[$p] ?? 0),
             ];
         }
@@ -48,8 +50,17 @@ class SsoSettingsController extends Controller
             $rules["{$p}.secret"] = ['nullable', 'string', 'max:200'];
         }
 
-        $data = $request->validate($rules);
+        $data = $request->validate([...$rules, 'gitlab.host' => ['nullable', 'string', 'max:200']]);
         $changed = [];
+        $host = trim((string) ($data['gitlab']['host'] ?? ''));
+        $host = $host === '' ? null : BaseUrl::clean($host) ?? throw ValidationException::withMessages(['gitlab.host' => __('integrations.error.base_url')]);
+
+        // tài khoản đã nối thuộc máy chủ cũ: số tài khoản của máy chủ mới trùng số là vào nhầm người
+        if ($host !== SystemSetting::get('sso.gitlab.host')) {
+            $changed[] = 'gitlab.host';
+            SystemSetting::put('sso.gitlab.host', $host);
+            SocialAccount::query()->where('provider', 'gitlab')->delete();
+        }
 
         foreach (Sso::PROVIDERS as $p) {
             $values = $data[$p];

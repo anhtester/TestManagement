@@ -383,7 +383,8 @@ class IngestService
                 'entity_id' => $extra['id'] ?? null, 'action' => 'upsert', 'result' => $row['result'],
                 'version_before' => $extra['before'] ?? null, 'version_after' => $extra['after'] ?? null,
                 'before' => isset($extra['fields']) ? json_encode($extra['fields'], JSON_UNESCAPED_UNICODE) : null,
-                'message' => $row['message'] === null ? null : mb_substr($row['message'], 0, 255),
+                // cảnh báo (giữ bản sửa trên web…) cũng phải tới người gửi, không thì họ tưởng đã ghi
+                'message' => ($text = $row['message'] ?? implode(' ', $row['warnings'])) === '' ? null : mb_substr($text, 0, 255),
             ];
         }
 

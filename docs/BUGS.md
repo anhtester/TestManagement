@@ -58,3 +58,33 @@ Người dùng báo Kanban tìm không ra. Đã gõ thử mọi thanh tìm trên
 | L-24 | **Kanban, Backlog tìm tên Epic không ra**, Danh sách thì ra | Tìm đúng tên hoặc mã của một Epic | `app/Http/Controllers/Projects/TicketController.php` (`visible`) | Chỉ ẩn Epic khi không tìm. Backlog chỉ có ticket chưa xong: không thấy thì có link tìm tiếp ở Danh sách | Tái hiện | Đã sửa 24-12-2026 |
 | L-25 | Ba thanh tìm không theo luật chung: kết quả automation và nội dung tài liệu phải gõ đúng cả cụm, đúng thứ tự, "d" không ra "đ"; ô chọn test case ghi "tag" nhưng không tìm theo tag | Gõ "khau dang nhap", gõ `@Smoke` lúc chọn test case | `AutomationController::show`, `app/Queries/DocumentQuery.php`, `RunController::cases` | Dùng chung `Search`; cột dài thì `Search::inDatabase()` | Tái hiện | Đã sửa 24-12-2026 |
 | L-26 | Nhật ký hoạt động không tìm được theo tên hiện trên dòng: mốc release, bộ test, checklist, change request, token, runner, lô nhập, vai trò; gõ hai từ thì phải liền nhau | Tìm tên mốc release, hoặc tên người kèm mã | `app/Support/AuditTrail.php` (`search`) | Tìm từng từ, trên mọi loại đối tượng có trong nhật ký | Tái hiện | Đã sửa 24-12-2026 |
+
+## Rà cả hệ thống, 24-12-2026
+
+Người dùng yêu cầu rà lại lần nữa trước khi thêm kết nối Jira, GitLab. Tìm bằng cách đọc mã từng phần. Test ở `tests/Feature/Projects/ReviewBugsTest.php`, `SsoTest`, `PasswordResetTest`, `PullApiTest`, `ReportNumbersTest`; mục ghi "Đọc mã" là đã sửa nhưng chưa có test riêng.
+
+| Mã | Lỗi | Khi nào gặp | Chỗ sai | Kiểm chứng | Trạng thái |
+|---|---|---|---|---|---|
+| L-27 | **Đăng nhập Google / GitHub có thể vào nhầm tài khoản người khác**: ai cũng đổi được email trong Hồ sơ thành email người khác, chủ thật của email đăng nhập SSO sẽ vào tài khoản đó | Tài khoản có email chưa xác minh | `app/Auth/Sso.php` | Có test | Đã sửa 24-12-2026 |
+| L-28 | **Link trong thư mời vẫn đặt lại được mật khẩu** sau khi người đó đã vào bằng SSO | Mở lại thư mời cũ | `app/Models/UserInvitation.php` | Có test | Đã sửa 24-12-2026 |
+| L-29 | Người được mời bấm Quên mật khẩu, đặt xong vẫn không vào được | Chưa bấm link mời | `app/Actions/Fortify/ResetUserPassword.php` | Có test | Đã sửa 24-12-2026 |
+| L-30 | **Trang bug báo lỗi 500** | Lần chạy dùng để retest đang ở thùng rác | `TicketController`, `WorkItemService` | Có test | Đã sửa 24-12-2026 |
+| L-31 | **Kéo đổi thứ tự ở trang cũ làm ticket về lại cột cũ** | Người khác vừa chuyển cột ticket đó | `TicketController::move` | Có test | Đã sửa 24-12-2026 |
+| L-32 | Ô chọn ticket, test case báo trống dù còn mục | 20 mục đầu đã gắn hết | `TicketController::candidates` | Có test | Đã sửa 24-12-2026 |
+| L-33 | Nhãn ở thùng rác bị gỡ hẳn khỏi ticket khi sửa nhãn khác; thẻ còn chỉ tới Epic đã xoá; trả lời của comment đã xoá tách rời nhau | Có mục liên quan ở thùng rác | `WorkItemService::setLabels`, `TicketController` | Có test | Đã sửa 24-12-2026 |
+| L-34 | Vai trò không được xem test case vẫn thấy TC ID ở bộ lọc bug và file xuất ticket | Admin bỏ quyền xem test case của một vai trò | `TicketController`, `TicketExporter` | Có test | Đã sửa 24-12-2026 |
+| L-35 | Phục hồi nhiều mục dừng giữa chừng | Một mục đã bị xoá vĩnh viễn | `TrashController::restoreMany` | Có test | Đã sửa 24-12-2026 |
+| L-36 | Bấm thông báo comment không tới được comment | Ticket có nhiều comment, comment đó đang ẩn | `NoticePresenter` | Đọc mã | Đã sửa 24-12-2026 |
+| L-37 | **Tiêu chí exit mới nhận luôn kết luận của tiêu chí vừa xoá** | Xoá tiêu chí tự thêm rồi thêm tiêu chí khác | `ExitCriteria::normalize`, `MilestoneController` | Có test | Đã sửa 24-12-2026 |
+| L-38 | Tỉ lệ Blocked làm tròn xuống nên lọt ngưỡng (5,04% qua mức 5%) | Báo cáo go / no-go | `ReleaseReport` | Có test | Đã sửa 24-12-2026 |
+| L-39 | Nhân bản, retest lần chạy gắn vào mốc release đang ở thùng rác; đưa kết quả về chưa chạy vẫn giữ bước đã chấm | | `TestRunService` | Có test | Đã sửa 24-12-2026 |
+| L-40 | Nhập checklist chỉ đổi tiêu đề, phạm vi thì bị coi là không đổi và không quét bí mật ở đó; hoàn tác lô cũ đè lên lô mới hơn | Nhập lại checklist | `ChecklistIngest` | Có test | Đã sửa 24-12-2026 |
+| L-41 | Agent gửi chuỗi trống cho trường chọn, ngày thì bị từ chối (REST không bị) | MCP | `BatchWriter::object` | Có test | Đã sửa 24-12-2026 |
+| L-42 | Hoàn tác kết quả test không trả lại phiên bản test case, thời gian chạy | Hoàn tác lô kết quả | `RunPushService` | Có test | Đã sửa 24-12-2026 |
+| L-43 | **Bản sửa trên web bị file đè** sau khi hoàn tác; dự án có hơn 2.000 mục đổi từ file thì `tm sync pull` bỏ sót bản sửa trên web; agent không nhận được lời nhắc giữ bản web | Đồng bộ hai chiều | `HasVersions`, `PullService`, `IngestService`, `Payload` | Có test (hoàn tác); phần 2.000 mục: đọc mã | Đã sửa 24-12-2026 |
+| L-44 | Sao lưu dữ liệu lớn hết bộ nhớ PHP | MySQL, bảng lớn, hosting giới hạn 128 MB | `DatabaseDump` | Chạy thật trên MySQL; chưa đo với bảng lớn | Đã sửa 24-12-2026 |
+| L-45 | Giải nén lại gói cũ sau khi nâng cấp lỗi thì hệ thống vẫn đòi nâng cấp | File migration của bản mới còn nằm lại | `SqlFile`, `Package` | Có test | Đã sửa 24-12-2026 |
+| L-46 | Số test case ở bảng Truy vết lệch với danh sách mở ra | Test case gắn requirement của module khác | `traceability.tsx`, `TestCaseQuery` | Có test | Đã sửa 24-12-2026 |
+| L-47 | Mất comment đang viết dở | Bấm sang tab Lịch sử rồi quay lại | `tickets/show.tsx` | Đọc mã | Đã sửa 24-12-2026 |
+| L-48 | Sửa bug ở trang chạy test ghi đè ô người khác vừa đổi; Pass vẫn báo còn thay đổi chưa lưu; trang Thông báo dừng chờ Telegram khi mất mạng; hai người cùng bấm rà checklist tạo hai lần rà | | `bug-block.tsx`, `run-item.tsx`, `notifications.tsx`, `ChecklistController` | Đọc mã | Đã sửa 24-12-2026 |
+| L-49 | Duyệt lô mà không ghi được gì vẫn báo đã duyệt; mục có đường dẫn dài hơn 120 ký tự không vào thùng rác được; gỡ lần chạy khỏi bug bằng API (`run: null`) không có tác dụng; xem tệp không có quyền làm công cụ MCP lỗi; tiêu đề change request không được quét bí mật | REST API, MCP | `PushService`, `TicketPushService`, `ViewAttachment`, `ChangeService` | Đọc mã | Đã sửa 24-12-2026 |

@@ -53,7 +53,7 @@ class AutomationService extends BatchWriter
 
     /**
      * @param  array<string, mixed>  $data  FIELDS và run_id, đã kiểm
-     * @param  'api'|'github'|'web'|null  $source  null: có token là api, không thì web
+     * @param  'api'|'github'|'gitlab'|'web'|null  $source  null: có token là api, không thì web
      * @return array{batch: IngestBatch|null, replayed: bool, run: AutomationRun|null}
      */
     public function store(Project $project, User $user, ReportFile $report, array $data, ?ApiToken $token = null, ?string $key = null, ?string $source = null): array

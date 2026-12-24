@@ -50,7 +50,7 @@ class ReportNumbersTest extends TestCase
         // mã => [nền tảng, requirement, risk, trạng thái duyệt]
         $rows = [
             'LOGIN_TC_001' => ['web', ['LOGIN-01'], 'high', 'approved'], 'LOGIN_TC_002' => ['web', ['LOGIN-01', 'LOGIN-02'], 'critical', 'draft'], 'LOGIN_TC_003' => ['mobile', ['LOGIN-03'], 'low', 'draft'],
-            'LOGIN_TC_004' => ['web', [], 'high', 'draft'], 'LOGIN_TC_005' => ['web', ['LOGIN-02'], 'high', 'draft'], 'CART_TC_001' => ['web', ['CART-01'], 'low', 'approved'], 'CART_TC_002' => ['web', ['CART-01'], 'medium', 'approved'],
+            'LOGIN_TC_004' => ['web', [], 'high', 'draft'], 'LOGIN_TC_005' => ['web', ['LOGIN-02'], 'high', 'draft'], 'CART_TC_001' => ['web', ['CART-01'], 'low', 'approved'], 'CART_TC_002' => ['web', ['CART-01', 'LOGIN-01'], 'medium', 'approved'],
         ];
 
         foreach ($rows as $key => [$platform, $requirements, $risk, $review]) {
@@ -236,11 +236,13 @@ class ReportNumbersTest extends TestCase
                     $this->same($s['in_scope'] - $count, 'reports', [...$in, 'coverage' => "not_{$metric}"]);
                 }
 
-                $this->same($s['cases'], 'test-cases', ['module' => $module, 'linked' => 'yes']);
-                $this->same($s['automated'], 'test-cases', ['module' => $module, 'linked' => 'yes', 'script' => 'yes']);
+                // test case của module này có thể gắn requirement của module kia: đếm theo module của requirement
+                $cases = $module === '' ? ['linked' => 'yes'] : ['req_module' => $module];
+                $this->same($s['cases'], 'test-cases', $cases);
+                $this->same($s['automated'], 'test-cases', [...$cases, 'script' => 'yes']);
 
                 foreach (array_diff_key($s['results'], ['total' => 0]) as $result => $count) {
-                    $this->same($count, 'test-cases', [...$in, 'linked' => 'yes', 'result' => $result]);
+                    $this->same($count, 'test-cases', [...$scope, ...$cases, 'result' => $result]);
                 }
             }
         }
@@ -333,7 +335,7 @@ class ReportNumbersTest extends TestCase
 
     public function test_one_requirement_opens_its_own_test_cases()
     {
-        $this->same(2, 'test-cases', ['req_id' => 'REQ-LOGIN-01', 'state' => 'active']);
+        $this->same(3, 'test-cases', ['req_id' => 'REQ-LOGIN-01', 'state' => 'active']);
         $this->same(1, 'test-cases', ['req_id' => 'REQ-LOGIN-02', 'state' => 'active']);
         $this->same(2, 'test-cases', ['req_id' => 'REQ-LOGIN-02']);
         $this->same(1, 'test-cases', ['linked' => 'no']);

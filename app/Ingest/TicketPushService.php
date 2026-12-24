@@ -274,8 +274,8 @@ class TicketPushService extends BatchWriter
                 : (int) (TestCase::query()->where('project_id', $project->id)->where('tc_id', $data['tc_id'])->value('id') ?? $this->fail('ingest.tc_missing'));
         }
 
-        if (isset($data['run'])) {
-            $out['test_result_id'] = $this->resultId($project, $data['run'], $out['test_case_id'] ?? $item?->bug?->test_case_id);
+        if (array_key_exists('run', $data)) {
+            $out['test_result_id'] = $data['run'] === null ? null : $this->resultId($project, $data['run'], $out['test_case_id'] ?? $item?->bug?->test_case_id);
         }
 
         return $out;

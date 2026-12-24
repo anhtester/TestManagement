@@ -113,9 +113,9 @@ class RunPushService extends BatchWriter
         $result->setRelation('run', $run)->setRelation('testCase', $case);
         $old = [
             ...$this->runs->snapshot($result), 'executed_by' => $result->executed_by, 'executed_at' => $result->executed_at?->toDateTimeString(),
-            'source' => $result->source, 'agent' => $result->agent,
+            'source' => $result->source, 'agent' => $result->agent, 'test_case_version' => $result->test_case_version, 'duration_seconds' => $result->duration_seconds,
         ];
-        $changed = $this->runs->record($result, $user, [...array_fill_keys(['failed_step', 'actual', 'note'], null), ...array_diff_key($data, ['tc_id' => 1])], $origin, log: false);
+        $changed = $this->runs->record($result, $user, [...array_fill_keys(['failed_step', 'actual', 'note', 'step_results'], null), ...array_diff_key($data, ['tc_id' => 1])], $origin, log: false);
 
         if ($changed === [] && ! $isNew) {
             return ['result' => 'unchanged', 'id' => $result->id];
@@ -164,7 +164,7 @@ class RunPushService extends BatchWriter
         $old = $row->before['old'] ?? null;
 
         if ($old !== null) {
-            $result->fill($old)->save();
+            $result->forceFill($old)->save();
 
             return null;
         }

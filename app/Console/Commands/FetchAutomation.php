@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Automation\GitHubFetcher;
+use App\Automation\CiFetcher;
 use App\Models\AutomationSource;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -10,10 +10,10 @@ use Illuminate\Console\Command;
 
 /** Cron gọi mỗi 5 phút. Dự án đã lưu trữ hoặc đang tạm dừng thì không hỏi. */
 #[Signature('automation:fetch')]
-#[Description('Lấy kết quả automation từ GitHub Actions của các dự án đã nối repo')]
+#[Description('Lấy kết quả automation từ GitHub Actions, GitLab CI của các dự án đã nối repo')]
 class FetchAutomation extends Command
 {
-    public function handle(GitHubFetcher $fetcher): int
+    public function handle(CiFetcher $fetcher): int
     {
         $sources = AutomationSource::query()->where('is_active', true)->whereHas('project')->with(['project', 'editor'])->get();
 

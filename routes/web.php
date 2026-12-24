@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\Sso;
 use App\Http\Controllers\Admin\BackgroundController as AdminBackgroundController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\CleanupController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Projects\ChangeRequestController;
 use App\Http\Controllers\Projects\ChecklistController;
 use App\Http\Controllers\Projects\DocumentController;
 use App\Http\Controllers\Projects\ImportController;
+use App\Http\Controllers\Projects\IntegrationController;
 use App\Http\Controllers\Projects\JobController;
 use App\Http\Controllers\Projects\LabelController;
 use App\Http\Controllers\Projects\MemberController;
@@ -43,12 +45,14 @@ use App\Http\Controllers\Projects\SuiteController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TicketCommentController;
 use App\Http\Controllers\Projects\TicketController;
+use App\Http\Controllers\Projects\TicketIssueController;
 use App\Http\Controllers\Projects\TicketStatusController;
 use App\Http\Controllers\Projects\TokenController;
 use App\Http\Controllers\Projects\TrashController;
 use App\Http\Controllers\Projects\VersionController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\UpgradeController;
+use App\Models\IssueTracker;
 use App\Support\Guide;
 use App\Support\ItemKey;
 use Illuminate\Support\Facades\Route;
@@ -76,11 +80,11 @@ Route::middleware('guest')->group(function () {
 
 // Đăng nhập bằng Google / GitHub (Admin bật ở Quản trị → Đăng nhập Google / GitHub). Người đã đăng nhập đi cùng đường
 // này để nối thêm tài khoản (Cài đặt → Bảo mật)
-Route::whereIn('provider', ['google', 'github'])->group(function () {
+Route::whereIn('provider', Sso::PROVIDERS)->group(function () {
     Route::get('auth/{provider}/redirect', [SsoController::class, 'redirect'])->name('sso.redirect');
     Route::get('auth/{provider}/callback', [SsoController::class, 'callback'])->name('sso.callback');
 });
-Route::delete('settings/sso/{provider}', [SsoController::class, 'unlink'])->middleware('auth')->whereIn('provider', ['google', 'github'])->name('sso.unlink');
+Route::delete('settings/sso/{provider}', [SsoController::class, 'unlink'])->middleware('auth')->whereIn('provider', Sso::PROVIDERS)->name('sso.unlink');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -137,6 +141,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('ticket/{number}/watch', [TicketController::class, 'watch'])->where('number', ItemKey::PATTERN)->name('tickets.watch');
         Route::post('ticket/{number}/links', [TicketController::class, 'link'])->where('number', ItemKey::PATTERN)->name('tickets.link');
         Route::delete('ticket/{number}/links/{link}', [TicketController::class, 'unlink'])->where('number', ItemKey::PATTERN)->withoutScopedBindings()->name('tickets.unlink');
+        Route::post('ticket/{number}/issues', [TicketIssueController::class, 'store'])->where('number', ItemKey::PATTERN)->name('tickets.issues.store');
+        Route::post('ticket/{number}/issues/{link}/sync', [TicketIssueController::class, 'sync'])->where('number', ItemKey::PATTERN)->withoutScopedBindings()->name('tickets.issues.sync');
+        Route::delete('ticket/{number}/issues/{link}', [TicketIssueController::class, 'destroy'])->where('number', ItemKey::PATTERN)->withoutScopedBindings()->name('tickets.issues.destroy');
         Route::post('ticket/{number}/reject', [TicketController::class, 'reject'])->where('number', ItemKey::PATTERN)->name('tickets.reject');
         Route::post('ticket/{number}/confirm', [TicketController::class, 'confirm'])->where('number', ItemKey::PATTERN)->name('tickets.confirm');
         Route::post('ticket/{number}/retests', [TicketController::class, 'retest'])->where('number', ItemKey::PATTERN)->name('tickets.retests');
@@ -217,6 +224,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('automation', [AutomationController::class, 'index'])->name('automation.index');
         Route::get('automation/cases', [AutomationController::class, 'cases'])->name('automation.cases');
         // tự lấy kết quả từ GitHub Actions
+        Route::get('integrations', [IntegrationController::class, 'show'])->name('integrations');
+        Route::put('integrations/{provider}', [IntegrationController::class, 'update'])->whereIn('provider', IssueTracker::PROVIDERS)->name('integrations.update');
+        Route::patch('integrations/{provider}', [IntegrationController::class, 'toggle'])->whereIn('provider', IssueTracker::PROVIDERS)->name('integrations.toggle');
+        Route::post('integrations/{provider}/sync', [IntegrationController::class, 'sync'])->whereIn('provider', IssueTracker::PROVIDERS)->name('integrations.sync');
+        Route::delete('integrations/{provider}', [IntegrationController::class, 'destroy'])->whereIn('provider', IssueTracker::PROVIDERS)->name('integrations.destroy');
         Route::get('automation/github', [AutomationSourceController::class, 'show'])->name('automation.github');
         Route::put('automation/github', [AutomationSourceController::class, 'update'])->name('automation.github.update');
         Route::patch('automation/github', [AutomationSourceController::class, 'toggle'])->name('automation.github.toggle');
@@ -362,7 +374,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('background', [AdminBackgroundController::class, 'run'])->name('background.run');
         Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
         Route::put('sso', [SsoSettingsController::class, 'update'])->name('sso.update');
-        Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', ['google', 'github'])->name('sso.forget');
+        Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', Sso::PROVIDERS)->name('sso.forget');
         Route::get('notifications', [NotificationChannelController::class, 'index'])->name('notifications.index');
         Route::put('notifications', [NotificationChannelController::class, 'update'])->name('notifications.update');
         Route::delete('notifications/telegram', [NotificationChannelController::class, 'removeTelegram'])->name('notifications.telegram.remove');

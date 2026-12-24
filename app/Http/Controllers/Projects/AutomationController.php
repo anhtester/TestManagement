@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Automation\AutomationService;
 use App\Automation\AutomationStatus;
+use App\Automation\CiFetcher;
 use App\Automation\ReportFile;
 use App\Automation\ReportStore;
 use App\Enums\WorkItemType;
@@ -41,12 +42,14 @@ class AutomationController extends Controller
             ->with(['creator', 'milestone'])->paginate(self::PER_PAGE)->withQueryString();
         $stats = AutomationStatus::stats(array_values(array_map(fn (AutomationRun $r) => $r->id, $page->items())));
 
+        $broken = AutomationSource::query()->where('project_id', $project->id)->where('is_active', true)->whereNotNull('error')->first();
+
         return Inertia::render('projects/automation/index', [
             ...$this->shared($request, $project), 'filters' => $filters,
             'runs' => $page->through(fn (AutomationRun $r) => [...self::runProps($r->setRelation('project', $project)), 'stats' => $stats[$r->id]]),
             'endpoint' => url("/api/v1/projects/{$project->code}/automation"),
             // repo đang nối bị lỗi: nói ngay ở trang này, không đợi người dùng thấy thiếu kết quả
-            'githubError' => AutomationSource::query()->where('project_id', $project->id)->where('is_active', true)->value('error'),
+            'githubError' => $broken === null ? null : CiFetcher::text($broken->provider, "error.{$broken->error}"),
         ]);
     }
 

@@ -15,6 +15,7 @@ use App\Queries\ProgressQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -109,8 +110,13 @@ class ChecklistController extends PlanController
             'milestone_id' => ['nullable', 'integer', Rule::exists('milestones', 'id')->where('project_id', $project->id)->whereNull('deleted_at')],
         ]);
         $this->checkText($request, $data);
-        abort_if($c->runs()->where('status', 'open')->exists(), 409, __('checklists.error.already_open'));
-        $run = $this->service->start($c, $request->user(), $data);
+        $run = DB::transaction(function () use ($c, $request, $data): ChecklistRun {
+            // hai người bấm cùng lúc: người sau chờ rồi thấy lần rà đang mở
+            Checklist::query()->whereKey($c->id)->lockForUpdate()->value('id');
+            abort_if($c->runs()->where('status', 'open')->exists(), 409, __('checklists.error.already_open'));
+
+            return $this->service->start($c, $request->user(), $data);
+        });
 
         return redirect("/projects/{$project->code}/plans/checklists/{$c->id}?run={$run->id}");
     }

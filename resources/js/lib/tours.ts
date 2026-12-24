@@ -229,6 +229,7 @@ export const PAGES = [
     'projects/imports/create',
     'projects/imports/show',
     'projects/tokens',
+    'projects/integrations',
     'projects/trash',
 ] as const;
 
@@ -304,7 +305,7 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.reference.token_title',
             text: 'tour.reference.token_text',
         },
-        // Quản trị → Đăng nhập Google / GitHub
+        // Quản trị → Đăng nhập SSO
         {
             el: '[data-tour="sso-google"]',
             title: 'tour.sso.google_title',
@@ -314,6 +315,11 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="sso-github"]',
             title: 'tour.sso.github_title',
             text: 'tour.sso.github_text',
+        },
+        {
+            el: '[data-tour="sso-gitlab"]',
+            title: 'tour.sso.gitlab_title',
+            text: 'tour.sso.gitlab_text',
         },
         {
             el: '[data-tour="sso-domains"]',
@@ -341,6 +347,22 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="github-history"]',
             title: 'tour.github.history_title',
             text: 'tour.github.history_text',
+        },
+        // Kết nối: Jira, GitLab, GitHub
+        {
+            el: '[data-tour="integrations-trackers"]',
+            title: 'tour.integrations.trackers_title',
+            text: 'tour.integrations.trackers_text',
+        },
+        {
+            el: '[data-tour="integrations-others"]',
+            title: 'tour.integrations.others_title',
+            text: 'tour.integrations.others_text',
+        },
+        {
+            el: '[data-tour="ticket-issues"]',
+            title: 'tour.ticket.issues_title',
+            text: 'tour.ticket.issues_text',
         },
         // Quản trị → Sao lưu dữ liệu
         {

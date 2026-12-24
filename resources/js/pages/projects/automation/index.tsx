@@ -146,11 +146,7 @@ export default function AutomationIndex({
                     >
                         <TriangleAlert className="i" aria-hidden="true" />
                         <span>
-                            <CodeText
-                                text={t(
-                                    `automation.github.error.${githubError}`,
-                                )}
-                            />{' '}
+                            <CodeText text={githubError} />{' '}
                             <TextLink href={`${base}/github`}>
                                 {t('automation.github.tab')}
                             </TextLink>

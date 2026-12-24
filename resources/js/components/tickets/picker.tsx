@@ -88,6 +88,8 @@ export function CandidatePicker({
     const [query, setQuery] = useState('');
     const [found, setFound] = useState<Candidate[] | null>(null);
     const [failed, setFailed] = useState(false);
+    // chuỗi, để đổi mảng mà không đổi nội dung thì không tải lại
+    const skip = exclude.join(',');
 
     useEffect(() => {
         if (!open) {
@@ -97,7 +99,7 @@ export function CandidatePicker({
         const abort = new AbortController();
         const timer = setTimeout(() => {
             fetch(
-                `/projects/${project}/tickets/candidates?${new URLSearchParams({ kind, q: query.trim() })}`,
+                `/projects/${project}/tickets/candidates?${new URLSearchParams({ kind, q: query.trim(), exclude: skip })}`,
                 {
                     headers: { Accept: 'application/json' },
                     signal: abort.signal,
@@ -119,7 +121,7 @@ export function CandidatePicker({
             clearTimeout(timer);
             abort.abort();
         };
-    }, [open, query, project, kind]);
+    }, [open, query, project, kind, skip]);
 
     const shown = (found ?? []).filter((c) => !exclude.includes(c.id));
 

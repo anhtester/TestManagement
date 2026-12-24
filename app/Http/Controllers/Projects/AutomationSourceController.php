@@ -2,20 +2,21 @@
 
 namespace App\Http\Controllers\Projects;
 
-use App\Automation\GitHubFetcher;
+use App\Automation\CiFetcher;
 use App\Http\Controllers\Controller;
+use App\Integrations\GitLab;
 use App\Models\AutomationFetch;
 use App\Models\AutomationSource;
 use App\Models\Project;
-use App\Support\GitHubRepo;
 use App\Support\Installer;
 use App\Support\Sort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Automation → Tự lấy từ GitHub: nối repo, tạm dừng, lấy ngay, xem các lượt chạy đã xét. */
+/** Automation → Tự lấy từ CI (GitHub Actions, GitLab CI): nối repo, tạm dừng, lấy ngay, xem các lượt chạy đã xét. */
 class AutomationSourceController extends Controller
 {
     private const PER_PAGE = 20;
@@ -32,9 +33,10 @@ class AutomationSourceController extends Controller
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($request->user(), $project),
             'source' => $source === null ? null : [
-                ...$source->only(['repo', 'branch', 'workflow', 'artifact', 'with_report', 'is_active', 'error', 'token_hint']),
+                ...$source->only(['provider', 'base_url', 'repo', 'branch', 'workflow', 'artifact', 'with_report', 'is_active', 'error', 'token_hint']),
                 'login' => $source->github_login, 'editor' => $source->editor?->name,
-                'url' => rtrim((string) config('services.github.web'), '/')."/{$source->repo}/actions",
+                'url' => $source->provider === 'gitlab' ? ($source->base_url ?? rtrim((string) config('services.gitlab.url', GitLab::HOST), '/'))."/{$source->repo}/-/pipelines"
+                    : rtrim((string) config('services.github.web'), '/')."/{$source->repo}/actions",
                 'checked_at' => $source->checked_at?->toIso8601String(), 'updated_at' => $source->updated_at?->toIso8601String(),
             ],
             'fetches' => $source === null ? null : Sort::apply($source->fetches()->getQuery(), $request, ['run' => 'title', 'result' => 'status', 'date' => 'ran_at'])
@@ -47,35 +49,31 @@ class AutomationSourceController extends Controller
         ]);
     }
 
-    public function update(Request $request, Project $project, GitHubFetcher $fetcher): RedirectResponse
+    public function update(Request $request, Project $project, CiFetcher $fetcher): RedirectResponse
     {
         $this->authorize('update', $project);
         $data = $request->validate([
-            'repo' => ['required', 'string', 'max:200'],
+            'provider' => ['nullable', Rule::in(AutomationSource::PROVIDERS)],
+            'base_url' => ['nullable', 'string', 'max:200'],
+            'repo' => ['required', 'string', 'max:400'],
             'branch' => ['nullable', 'string', 'max:100', 'regex:/^[\w.\/-]+$/'],
             'workflow' => ['nullable', 'string', 'max:150'],
             'artifact' => ['nullable', 'string', 'max:150'],
             'with_report' => ['required', 'boolean'],
-            'token' => ['nullable', 'string', 'max:255'],
+            'token' => ['nullable', 'string', 'max:500'],
         ]);
-        $repo = GitHubRepo::name($data['repo']);
-
-        if ($repo === null) {
-            return back()->withErrors(['repo' => __('automation.github.error.repo_format')]);
-        }
-
         set_time_limit(300);
         $source = $fetcher->configure($project, $request->user(), [
-            'repo' => $repo, 'branch' => $data['branch'] ?? null, 'workflow' => $data['workflow'] ?? null, 'artifact' => $data['artifact'] ?? null,
+            'provider' => $data['provider'] ?? 'github', 'base_url' => $data['base_url'] ?? null, 'repo' => $data['repo'], 'branch' => $data['branch'] ?? null, 'workflow' => $data['workflow'] ?? null, 'artifact' => $data['artifact'] ?? null,
             'with_report' => (bool) $data['with_report'], 'token' => $data['token'] ?? null,
         ]);
         // lấy luôn lượt mới nhất: nối xong là thấy kết quả, sai tên artifact cũng biết ngay
-        $this->flash($fetcher->check($source, 1), __('automation.github.saved'));
+        $this->flash($source, $fetcher->check($source, 1), CiFetcher::text($source->provider, 'saved'));
 
         return back();
     }
 
-    public function toggle(Request $request, Project $project, GitHubFetcher $fetcher): RedirectResponse
+    public function toggle(Request $request, Project $project, CiFetcher $fetcher): RedirectResponse
     {
         $this->authorize('update', $project);
         $on = (bool) $request->validate(['is_active' => ['required', 'boolean']])['is_active'];
@@ -85,16 +83,17 @@ class AutomationSourceController extends Controller
         return back();
     }
 
-    public function fetch(Project $project, GitHubFetcher $fetcher): RedirectResponse
+    public function fetch(Project $project, CiFetcher $fetcher): RedirectResponse
     {
         $this->authorize('manageRuns', $project);
         set_time_limit(300);
-        $this->flash($fetcher->check($this->source($project), self::NOW, retry: true));
+        $source = $this->source($project);
+        $this->flash($source, $fetcher->check($source, self::NOW, retry: true));
 
         return back();
     }
 
-    public function destroy(Request $request, Project $project, GitHubFetcher $fetcher): RedirectResponse
+    public function destroy(Request $request, Project $project, CiFetcher $fetcher): RedirectResponse
     {
         $this->authorize('update', $project);
         $fetcher->disconnect($this->source($project), $request->user());
@@ -109,11 +108,11 @@ class AutomationSourceController extends Controller
     }
 
     /** @param  array{imported: int, skipped: int, failed: int, error: string|null, busy: bool}  $done */
-    private function flash(array $done, string $before = ''): void
+    private function flash(AutomationSource $source, array $done, string $before = ''): void
     {
         [$type, $text] = match (true) {
             $done['busy'] => ['info', __('automation.github.busy')],
-            $done['error'] !== null => ['error', __('automation.github.error.'.$done['error'])],
+            $done['error'] !== null => ['error', CiFetcher::text($source->provider, 'error.'.$done['error'])],
             $done['imported'] > 0 => ['success', __('automation.github.imported', ['count' => $done['imported']])],
             $done['failed'] + $done['skipped'] > 0 => ['warning', __('automation.github.none_taken')],
             default => ['success', __('automation.github.nothing_new')],

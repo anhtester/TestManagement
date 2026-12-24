@@ -10,11 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Repo automation trên GitHub mà hệ thống tự lấy kết quả về cho một dự án. token là fine-grained PAT (Actions: đọc), mã hoá
- * bằng APP_KEY, không bao giờ trả ra trình duyệt.
+ * Repo automation trên GitHub, GitLab mà hệ thống tự lấy kết quả về cho một dự án. token chỉ cần quyền đọc, mã hoá bằng APP_KEY, không bao giờ trả ra trình duyệt.
  *
  * @property int $id
  * @property int $project_id
+ * @property string $provider
+ * @property string|null $base_url
  * @property string $repo
  * @property string|null $branch
  * @property string|null $workflow
@@ -32,11 +33,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Project $project
  * @property User|null $editor
  */
-#[Fillable(['project_id', 'repo', 'branch', 'workflow', 'artifact', 'with_report', 'token', 'token_hint', 'github_login', 'is_active', 'since', 'checked_at', 'error', 'updated_by'])]
+#[Fillable(['project_id', 'provider', 'base_url', 'repo', 'branch', 'workflow', 'artifact', 'with_report', 'token', 'token_hint', 'github_login', 'is_active', 'since', 'checked_at', 'error', 'updated_by'])]
 #[Hidden(['token'])]
 class AutomationSource extends Model
 {
-    protected $attributes = ['with_report' => true, 'is_active' => true];
+    public const PROVIDERS = ['github', 'gitlab'];
+
+    protected $attributes = ['provider' => 'github', 'with_report' => true, 'is_active' => true];
 
     protected function casts(): array
     {

@@ -51,7 +51,7 @@ class AuditTrail
         'test_case' => ['created', 'updated', 'deleted', 'restored', 'exported'],
         'work_item' => [
             'created', 'updated', 'deleted', 'restored', 'comment_added', 'comment_updated', 'comment_deleted',
-            'attachment_added', 'attachment_removed', 'link_added', 'link_removed', 'test_case_attached', 'test_case_detached',
+            'attachment_added', 'attachment_removed', 'link_added', 'link_removed', 'issue_pushed', 'issue_linked', 'issue_synced', 'issue_unlinked', 'test_case_attached', 'test_case_detached',
             'bug_confirmed', 'bug_retested', 'exported',
         ],
         'test_run' => [
@@ -60,6 +60,7 @@ class AuditTrail
         ],
         'automation_run' => ['created', 'updated', 'deleted', 'restored', 'report_added', 'report_removed'],
         'automation' => ['github_connected', 'github_updated', 'github_paused', 'github_resumed', 'github_disconnected', 'github_fetch_failed'],
+        'integration' => ['tracker_connected', 'tracker_updated', 'tracker_paused', 'tracker_resumed', 'tracker_disconnected', 'tracker_sync_failed'],
         'milestone' => ['created', 'updated', 'deleted', 'restored', 'criterion_waive', 'criterion_unwaive', 'criterion_met', 'criterion_not_met', 'criterion_pending', 'exported'],
         'test_suite' => ['created', 'updated', 'deleted', 'restored', 'suite_cases_changed'],
         'checklist' => ['created', 'updated', 'deleted', 'restored', 'checklist_started', 'checklist_finished', 'exported'],

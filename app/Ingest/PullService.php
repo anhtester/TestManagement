@@ -46,9 +46,16 @@ class PullService
         $items = [];
 
         foreach ($this->types($project, $user) as $type) {
-            foreach ($this->candidates($project, $type)->limit(self::MAX_ITEMS)->get() as $model) {
+            $found = 0;
+
+            // giới hạn tính trên mục phải kéo: ứng viên gồm cả mục chỉ đổi từ file, cắt sớm là bỏ sót bản sửa trên web
+            foreach ($this->candidates($project, $type)->lazyById(500) as $model) {
                 if (($item = $this->item($project, $type, $model)) !== null) {
                     $items[] = $item;
+
+                    if (++$found === self::MAX_ITEMS) {
+                        break;
+                    }
                 }
             }
         }

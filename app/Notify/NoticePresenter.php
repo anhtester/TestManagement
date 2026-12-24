@@ -111,7 +111,7 @@ final class NoticePresenter
                 'id' => $n->id, 'kind' => $n->data['kind'], 'actor' => $n->data['actor'], 'status' => $n->data['status'], 'status_name' => $n->data['status_name'] ?? null,
                 'key' => "{$code}-{$item->number}", 'title' => $item->title, 'read' => $n->read_at !== null,
                 'created_at' => $n->created_at?->toIso8601String(),
-                'url' => "/projects/{$code}/ticket/{$code}-{$item->number}".(isset($n->data['comment_id']) ? "#comment-{$n->data['comment_id']}" : ''),
+                'url' => "/projects/{$code}/ticket/{$code}-{$item->number}".(isset($n->data['comment_id']) ? "?comments=all#comment-{$n->data['comment_id']}" : ''),
             ];
         })->all());
     }

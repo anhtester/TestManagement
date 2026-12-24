@@ -11,12 +11,12 @@
     },
     "quyen": {
       "about": "Vai trò, thành viên, quyền vào dự án, quản lý người dùng",
-      "tests": ["KnownBugsTest", "RolePermissionTest", "MemberPermissionTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
+      "tests": ["KnownBugsTest", "ReviewBugsTest", "RolePermissionTest", "MemberPermissionTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
       "paths": ["app/Policies/", "app/Http/Controllers/Admin/", "app/Http/Middleware/", "app/Enums/ProjectRole.php"]
     },
     "nhap-xuat": {
       "about": "Nhập Markdown / Excel, đồng bộ file, kho Tài liệu, xuất file",
-      "tests": ["KnownBugsTest", "ImportTest", "ExecutionImportTest", "DocumentTest", "ExportTest", "PullApiTest", "PushApiTest", "IdAllocatorTest", "ItemKeyTest"],
+      "tests": ["KnownBugsTest", "ReviewBugsTest", "ImportTest", "ExecutionImportTest", "DocumentTest", "ExportTest", "PullApiTest", "PushApiTest", "IdAllocatorTest", "ItemKeyTest"],
       "paths": ["app/Ingest/", "app/Export/", "config/formats.php", "config/ingest.php", "resources/js/pages/projects/imports/", "resources/js/pages/projects/documents.tsx"]
     },
     "requirement": {
@@ -31,23 +31,28 @@
     },
     "ticket": {
       "about": "Ticket, Kanban, comment, đính kèm",
-      "tests": ["KnownBugsTest", "TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest", "SortTest"],
+      "tests": ["KnownBugsTest", "ReviewBugsTest", "TicketTest", "TicketStatusTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "BugSweepTest", "SortTest"],
       "paths": ["app/WorkItems/", "resources/js/pages/projects/tickets/", "resources/js/components/tickets/"]
     },
     "chay-test": {
       "about": "Lần chạy, chấm kết quả, evidence, bộ test, chọn test",
-      "tests": ["KnownBugsTest", "RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
+      "tests": ["KnownBugsTest", "ReviewBugsTest", "RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
       "paths": ["app/TestRuns/", "resources/js/pages/projects/runs/"]
     },
     "ke-hoach": {
       "about": "Mốc release, bộ test, checklist, báo cáo",
-      "tests": ["PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest", "BugSweepTest"],
+      "tests": ["ReviewBugsTest", "PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest", "BugSweepTest"],
       "paths": ["app/Planning/", "app/Reports/", "resources/js/pages/projects/plans/", "resources/js/pages/projects/reports/"]
     },
     "automation": {
       "about": "Kết quả CI, report Allure, test không ổn định",
-      "tests": ["AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "SortTest"],
+      "tests": ["AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "SortTest"],
       "paths": ["app/Automation/", "resources/js/pages/projects/automation/"]
+    },
+    "ket-noi": {
+      "about": "Đồng bộ issue với Jira, GitLab, GitHub; client GitLab",
+      "tests": ["IssueSyncTest", "JiraMarkupTest", "AutomationGitLabTest", "AiChatTest"],
+      "paths": ["app/Integrations/", "app/Http/Controllers/Projects/IntegrationController.php", "app/Http/Controllers/Projects/TicketIssueController.php", "resources/js/pages/projects/integrations.tsx", "resources/js/components/tickets/external-issues.tsx"]
     },
     "agent": {
       "about": "REST API, MCP, runner, Chat AI",
@@ -61,7 +66,7 @@
     },
     "quan-tri": {
       "about": "Sao lưu, dọn dẹp, dữ liệu mẫu, thùng rác, nhật ký, cài đặt lần đầu",
-      "tests": ["BackupTest", "RestoreTest", "UpgradeTest", "CleanupTest", "DemoDataTest", "BackgroundTest", "TrashTest", "TrashExtrasTest", "AuditLogTest", "AuditLogViewTest", "InstallerTest"],
+      "tests": ["ReviewBugsTest", "BackupTest", "RestoreTest", "UpgradeTest", "CleanupTest", "DemoDataTest", "BackgroundTest", "TrashTest", "TrashExtrasTest", "AuditLogTest", "AuditLogViewTest", "InstallerTest"],
       "paths": ["app/Backup/", "app/Cleanup/", "app/Demo/", "resources/templates/demo/", "app/Background/", "routes/console.php", "app/Console/", "app/Support/AuditTrail.php", "app/Support/Installer.php", "app/Http/Middleware/EnsureDatabaseReady.php", "app/Http/Controllers/UpgradeController.php", "resources/js/pages/auth/upgrade.tsx", "resources/js/pages/admin/", "resources/js/pages/audit/"]
     },
     "giao-dien": {

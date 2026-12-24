@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { FileInput, Plus, UserRound } from 'lucide-react';
+import { CircleDashed, FileInput, Plus, UserRound } from 'lucide-react';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import ExportMenu from '@/components/export-menu';
@@ -22,14 +22,14 @@ import type { TicketContext } from '@/types/ticket';
 import { useSearchBox } from '@/hooks/use-search-box';
 import { useSort } from '@/hooks/use-sort';
 
-/** Chờ người dùng ngừng gõ rồi mới tìm */
 /** 12 tháng gần đây, mới trước: 2026-12, 2026-11… */
 const recentMonths = (count: number) => {
     const now = new Date();
 
     return Array.from({ length: count }, (_, i) => {
         const day = new Date(
-            Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i),
+            // tháng theo giờ của người dùng, mốc UTC chỉ để khỏi lệch khi đổi thành chữ
+            Date.UTC(now.getFullYear(), now.getMonth() - i),
         );
 
         return day.toISOString().slice(0, 7);
@@ -118,6 +118,7 @@ export default function TicketToolbar({
 
     const kept = new URLSearchParams(query({ status: '' })).toString();
     const mine = filters.assignee === 'me';
+    const unfinished = filters.state === 'open';
 
     return (
         <section className="card grid gap-4">
@@ -218,15 +219,32 @@ export default function TicketToolbar({
                         : undefined
                 }
                 quick={
-                    <Button
-                        variant={mine ? 'soft' : 'neutral'}
-                        aria-pressed={mine}
-                        data-test="mine"
-                        onClick={() => apply({ assignee: mine ? '' : 'me' })}
-                    >
-                        <UserRound />
-                        {t('tickets.mine')}
-                    </Button>
+                    <>
+                        <Button
+                            variant={mine ? 'soft' : 'neutral'}
+                            aria-pressed={mine}
+                            data-test="mine"
+                            onClick={() =>
+                                apply({ assignee: mine ? '' : 'me' })
+                            }
+                        >
+                            <UserRound />
+                            {t('tickets.mine')}
+                        </Button>
+                        {showStatus && (
+                            <Button
+                                variant={unfinished ? 'soft' : 'neutral'}
+                                aria-pressed={unfinished}
+                                data-test="unfinished"
+                                onClick={() =>
+                                    apply({ state: unfinished ? '' : 'open' })
+                                }
+                            >
+                                <CircleDashed />
+                                {t('tickets.unfinished')}
+                            </Button>
+                        )}
+                    </>
                 }
                 end={
                     <>

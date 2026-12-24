@@ -169,6 +169,7 @@ return [
     'uuid' => 'Trường :attribute phải là UUID hợp lệ.',
 
     'custom' => [
+        'exclude' => ['regex' => 'Danh sách id cách nhau bằng dấu phẩy, ví dụ `12,15`.'],
         'google.client_id' => [
             'regex' => 'Client ID chỉ gồm chữ không dấu, số và các dấu `.` `_` `-`, VD `123456-abc.apps.googleusercontent.com` hoặc `Ov23liAbCd12`.',
         ],

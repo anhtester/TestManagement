@@ -730,6 +730,15 @@
             }
           },
           {
+            "name": "req_module",
+            "in": "query",
+            "description": "Test cases linked to a requirement of this module (prefix), even when the test case belongs to another module",
+            "schema": {
+              "type": "string",
+              "maxLength": 30
+            }
+          },
+          {
             "name": "suite",
             "in": "query",
             "description": "Test suite id",
@@ -2192,6 +2201,14 @@
                       "man-hinh-trang.png"
                     ],
                     "children": [],
+                    "external_issues": [
+                      {
+                        "provider": "jira",
+                        "key": "SHOP-45",
+                        "url": "https://example.atlassian.net/browse/SHOP-45",
+                        "status": "In Progress"
+                      }
+                    ],
                     "links": [
                       {
                         "type": "relates",
@@ -5335,6 +5352,7 @@
           "reporter",
           "attachments",
           "children",
+          "external_issues",
           "links",
           "comments"
         ],
@@ -5597,6 +5615,38 @@
                   ]
                 },
                 "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "external_issues": {
+            "type": "array",
+            "description": "Matching issues in Jira, GitLab or GitHub when the project is connected",
+            "items": {
+              "type": "object",
+              "required": [
+                "provider",
+                "key",
+                "url",
+                "status"
+              ],
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "jira",
+                    "gitlab",
+                    "github"
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "url": {
                   "type": "string"
                 },
                 "status": {

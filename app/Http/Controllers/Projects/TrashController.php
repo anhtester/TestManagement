@@ -21,6 +21,7 @@ use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -108,7 +109,7 @@ class TrashController extends Controller
             foreach ($items as $item) {
                 try {
                     $problem = $this->restoreOne($request->user(), $project, (string) $item['type'], (int) $item['id']);
-                } catch (HttpException) {
+                } catch (HttpException|ModelNotFoundException) {
                     $problem = self::text('trash.cannot_restore');
                 }
 

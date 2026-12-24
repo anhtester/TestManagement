@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Backup\SqlFile;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
@@ -64,6 +65,10 @@ class Package extends Command
             copy(base_path($path), "{$stage}/{$path}");
             $count++;
         }
+
+        // migration của gói này: giải nén gói cũ đè lên bản mới thì biết file nào là của bản mới (SqlFile::known)
+        $migrations = array_map(fn (string $f): string => basename($f, '.php'), glob("{$stage}/database/migrations/*.php") ?: []);
+        file_put_contents("{$stage}/database/".SqlFile::MANIFEST, json_encode($migrations, JSON_PRETTY_PRINT));
 
         // 2. giao diện đã build (không nằm trong git), .htaccess cho trường hợp giải nén thẳng vào public_html
         File::copyDirectory(public_path('build'), "{$stage}/public/build");

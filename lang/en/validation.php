@@ -181,6 +181,7 @@ return [
     */
 
     'custom' => [
+        'exclude' => ['regex' => 'A list of ids separated by commas, for example `12,15`.'],
         'google.client_id' => [
             'regex' => 'A Client ID may only contain letters, digits and `.` `_` `-`, e.g. `123456-abc.apps.googleusercontent.com` or `Ov23liAbCd12`.',
         ],

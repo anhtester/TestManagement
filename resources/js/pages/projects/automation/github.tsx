@@ -15,6 +15,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ProviderLogo } from '@/components/sso-buttons';
 import CodeText from '@/components/code-text';
 import ColumnMenu from '@/components/column-menu';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -41,18 +42,23 @@ import { Switch } from '@/components/ui/switch';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
+import { CI_TOKEN_LINK, useCiText } from '@/lib/ci';
+import type { CiProvider } from '@/lib/ci';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { automationPages } from '@/lib/project-tabs';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 type Source = {
+    provider: CiProvider;
+    /** GitLab tự dựng; null là gitlab.com */
+    base_url: string | null;
     repo: string;
     branch: string | null;
     workflow: string | null;
     artifact: string | null;
     with_report: boolean;
     is_active: boolean;
-    /** mã lỗi của lần hỏi gần nhất, chữ ở automation.github.error.* */
+    /** mã lỗi của lần hỏi gần nhất, chữ ở automation.<nơi chạy>.error.* */
     error: string | null;
     token_hint: string;
     login: string | null;
@@ -64,7 +70,7 @@ type Source = {
 
 type Status = 'imported' | 'exists' | 'skipped' | 'failed';
 
-/** Một lượt chạy trên GitHub đã xét */
+/** Một lượt chạy trên CI đã xét */
 type Fetch = {
     id: number;
     title: string;
@@ -88,8 +94,6 @@ const STATUS: Record<Status, [string, LucideIcon]> = {
     skipped: ['', CircleMinus],
     failed: ['pill-red', CircleX],
 };
-
-const NEW_TOKEN = 'https://github.com/settings/personal-access-tokens/new';
 
 export default function AutomationGitHub({
     project,
@@ -133,61 +137,89 @@ export default function AutomationGitHub({
                 {source ? (
                     <Connection base={base} source={source} can={can} />
                 ) : (
-                    <section
-                        className="card grid gap-5"
-                        data-tour="github-connect"
-                    >
-                        <header className="grid gap-2">
-                            <h2>{t('automation.github.title')}</h2>
-                            <p className="muted">
-                                <CodeText text={t('automation.github.lead')} />
-                            </p>
-                        </header>
-                        {can.update ? (
-                            <>
-                                <ol className="chat-steps">
-                                    {(
-                                        ['artifact', 'report', 'token'] as const
-                                    ).map((step) => (
-                                        <li key={step}>
-                                            <span>
-                                                <CodeText
-                                                    text={t(
-                                                        `automation.github.step.${step}`,
-                                                    )}
-                                                />{' '}
-                                                {step === 'token' && (
-                                                    <ExternalLink
-                                                        href={NEW_TOKEN}
-                                                    >
-                                                        {t('link.github_token')}
-                                                    </ExternalLink>
-                                                )}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ol>
-                                <SourceForm base={base} source={null} />
-                            </>
-                        ) : (
-                            <p className="callout callout-blue">
-                                <CircleAlert className="i" aria-hidden="true" />
-                                <span>
-                                    {t('automation.github.ask_manager')}
-                                </span>
-                            </p>
-                        )}
-                    </section>
+                    <Connect base={base} canUpdate={can.update} />
                 )}
                 {source && fetches && (
                     <Fetches
                         base={base}
                         code={project.code}
+                        provider={source.provider}
                         fetches={fetches}
                     />
                 )}
             </ProjectLayout>
         </>
+    );
+}
+
+/** Nối lần đầu: chọn nơi chạy CI, hướng dẫn từng bước rồi tới form */
+function Connect({ base, canUpdate }: { base: string; canUpdate: boolean }) {
+    const t = useT();
+    const [provider, setProvider] = useState<CiProvider>('github');
+    const ci = useCiText(provider);
+
+    return (
+        <section className="card grid gap-5" data-tour="github-connect">
+            {canUpdate && (
+                <div
+                    className="seg justify-self-start"
+                    role="group"
+                    aria-label={t('automation.source.pick')}
+                >
+                    {(['github', 'gitlab'] as const).map((p) => (
+                        <button
+                            key={p}
+                            type="button"
+                            aria-pressed={provider === p}
+                            data-test={`ci-${p}`}
+                            onClick={() => setProvider(p)}
+                        >
+                            <ProviderLogo provider={p} />
+                            {t(`automation.source.${p}`)}
+                        </button>
+                    ))}
+                </div>
+            )}
+            <header className="grid gap-2">
+                <h2>{ci('title')}</h2>
+                <p className="muted">
+                    <CodeText text={ci('lead')} />
+                </p>
+            </header>
+            {canUpdate ? (
+                <>
+                    <ol className="chat-steps">
+                        {(['artifact', 'report', 'token'] as const).map(
+                            (step) => (
+                                <li key={step}>
+                                    <span>
+                                        <CodeText text={ci(`step.${step}`)} />{' '}
+                                        {step === 'token' && (
+                                            <ExternalLink
+                                                href={CI_TOKEN_LINK[provider]}
+                                            >
+                                                {t(`link.${provider}_token`)}
+                                            </ExternalLink>
+                                        )}
+                                    </span>
+                                </li>
+                            ),
+                        )}
+                    </ol>
+                    <SourceForm
+                        key={provider}
+                        base={base}
+                        source={null}
+                        provider={provider}
+                    />
+                </>
+            ) : (
+                <p className="callout callout-blue">
+                    <CircleAlert className="i" aria-hidden="true" />
+                    <span>{t('automation.github.ask_manager')}</span>
+                </p>
+            )}
+        </section>
     );
 }
 
@@ -202,6 +234,7 @@ function Connection({
     can: ProjectAbilities;
 }) {
     const t = useT();
+    const ci = useCiText(source.provider);
     const locale = useLocale();
     const [editing, setEditing] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -216,7 +249,8 @@ function Connection({
         <section className="card grid gap-5" data-tour="github-status">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="grid gap-2">
-                    <h2 className="[overflow-wrap:anywhere]">
+                    <h2 className="flex items-center gap-2 [overflow-wrap:anywhere]">
+                        <ProviderLogo provider={source.provider} />
                         <ExternalLink href={source.url} test="github-repo">
                             {source.repo}
                         </ExternalLink>
@@ -230,19 +264,16 @@ function Connection({
                             {source.branch ??
                                 t('automation.github.all_branches')}
                         </span>
-                        <span>
-                            {source.workflow ??
-                                t('automation.github.all_workflows')}
-                        </span>
+                        <span>{source.workflow ?? ci('all_workflows')}</span>
                         <span>
                             {source.checked_at
-                                ? t('automation.github.checked', {
+                                ? ci('checked', {
                                       time: formatDateTime(
                                           source.checked_at,
                                           locale,
                                       ),
                                   })
-                                : t('automation.github.never')}
+                                : ci('never')}
                         </span>
                     </p>
                 </div>
@@ -264,9 +295,7 @@ function Connection({
                 >
                     <TriangleAlert className="i" aria-hidden="true" />
                     <span>
-                        <CodeText
-                            text={t(`automation.github.error.${source.error}`)}
-                        />
+                        <CodeText text={ci(`error.${source.error}`)} />
                     </span>
                 </p>
             )}
@@ -309,14 +338,17 @@ function Connection({
 function Fetches({
     base,
     code,
+    provider,
     fetches,
 }: {
     base: string;
     code: string;
+    provider: CiProvider;
     fetches: Paginated<Fetch>;
 }) {
     const t = useT();
     const locale = useLocale();
+    const ci = useCiText(provider);
     const columns = useColumns<Fetch>('automation-github', [
         {
             id: 'run',
@@ -380,10 +412,7 @@ function Fetches({
                         {f.reason && (
                             <span>
                                 <CodeText
-                                    text={t(
-                                        `automation.github.reason.${f.reason}`,
-                                        { code },
-                                    )}
+                                    text={ci(`reason.${f.reason}`, { code })}
                                 />
                             </span>
                         )}
@@ -443,16 +472,21 @@ function Fetches({
 function SourceForm({
     base,
     source,
+    provider,
     onDone,
     onCancel,
 }: {
     base: string;
     source: Source | null;
+    provider: CiProvider;
     onDone?: () => void;
     onCancel?: () => void;
 }) {
     const t = useT();
+    const ci = useCiText(provider);
     const form = useForm({
+        provider,
+        base_url: source?.base_url ?? '',
         repo: source?.repo ?? '',
         token: '',
         branch: source?.branch ?? '',
@@ -471,14 +505,12 @@ function SourceForm({
         });
     };
     const text = (
-        name: 'repo' | 'branch' | 'workflow' | 'artifact',
+        name: 'base_url' | 'repo' | 'branch' | 'workflow' | 'artifact',
         placeholder: string,
         className = '',
     ) => (
         <div className={`field ${className}`}>
-            <Label htmlFor={`github-${name}`}>
-                {t(`automation.github.${name}`)}
-            </Label>
+            <Label htmlFor={`github-${name}`}>{ci(name)}</Label>
             <Input
                 id={`github-${name}`}
                 value={form.data[name]}
@@ -488,7 +520,7 @@ function SourceForm({
                 autoComplete="off"
             />
             <p className="help">
-                <CodeText text={t(`automation.github.${name}_help`)} />
+                <CodeText text={ci(`${name}_help`)} />
             </p>
             <InputError message={form.errors[name]} />
         </div>
@@ -502,16 +534,22 @@ function SourceForm({
             data-test="github-form"
         >
             <div className="grid gap-5 md:grid-cols-2">
-                {text('repo', 'owner/repo', 'md:col-span-2')}
+                {provider === 'gitlab' &&
+                    text('base_url', 'https://gitlab.com', 'md:col-span-2')}
+                {text(
+                    'repo',
+                    provider === 'gitlab' ? 'group/project' : 'owner/repo',
+                    'md:col-span-2',
+                )}
                 <div className="field md:col-span-2">
-                    <Label htmlFor="github-token">
-                        {t('automation.github.token')}
-                    </Label>
+                    <Label htmlFor="github-token">{ci('token')}</Label>
                     <PasswordInput
                         id="github-token"
                         value={form.data.token}
                         onChange={(e) => form.setData('token', e.target.value)}
-                        placeholder="github_pat_…"
+                        placeholder={
+                            provider === 'gitlab' ? 'glpat-…' : 'github_pat_…'
+                        }
                         aria-invalid={form.errors.token ? true : undefined}
                         autoComplete="new-password"
                     />
@@ -522,14 +560,14 @@ function SourceForm({
                                     ? t('automation.github.token_keep', {
                                           hint: source.token_hint,
                                       })
-                                    : t('automation.github.token_help')
+                                    : ci('token_help')
                             }
                         />
                         {source && (
                             <>
                                 {'. '}
-                                <ExternalLink href={NEW_TOKEN}>
-                                    {t('link.github_token')}
+                                <ExternalLink href={CI_TOKEN_LINK[provider]}>
+                                    {t(`link.${provider}_token`)}
                                 </ExternalLink>
                             </>
                         )}
@@ -537,8 +575,11 @@ function SourceForm({
                     <InputError message={form.errors.token} />
                 </div>
                 {text('branch', 'main')}
-                {text('workflow', 'playwright.yml')}
-                {text('artifact', 'allure-results')}
+                {provider === 'github' && text('workflow', 'playwright.yml')}
+                {text(
+                    'artifact',
+                    provider === 'gitlab' ? 'e2e' : 'allure-results',
+                )}
                 <div className="field">
                     <Switch
                         checked={form.data.with_report}
@@ -584,6 +625,7 @@ function SettingsDialog({
     onClose: () => void;
 }) {
     const t = useT();
+    const ci = useCiText(source.provider);
     const locale = useLocale();
     const [removing, setRemoving] = useState(false);
 
@@ -597,11 +639,12 @@ function SettingsDialog({
                               name: source.editor,
                               time: formatDateTime(source.updated_at, locale),
                           })
-                        : t('automation.github.title')}
+                        : ci('title')}
                 </DialogDescription>
                 <SourceForm
                     base={base}
                     source={source}
+                    provider={source.provider}
                     onDone={onClose}
                     onCancel={onClose}
                 />

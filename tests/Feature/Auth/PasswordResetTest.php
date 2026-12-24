@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -77,6 +78,15 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_an_invited_person_who_resets_the_password_can_sign_in(): void
+    {
+        $user = User::factory()->unverified()->create(['invited_at' => now()]);
+        $this->post(route('password.update'), ['token' => Password::createToken($user), 'email' => $user->email, 'password' => 'Password-123', 'password_confirmation' => 'Password-123'])->assertSessionHasNoErrors();
+        $this->assertNotNull($user->refresh()->invitation_accepted_at);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'Password-123']);
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_password_cannot_be_reset_with_invalid_token(): void

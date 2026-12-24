@@ -128,6 +128,7 @@ const FILTER_KEYS = [
     'script',
     'linked',
     'req_id',
+    'req_module',
     'suite',
 ];
 
@@ -841,6 +842,17 @@ export default function TestCases({
                                     onChange={(req_id) => apply({ req_id })}
                                 />
                             )}
+                            <FilterSelect
+                                id="f-req-module"
+                                searchable
+                                label={t('assets.req_module')}
+                                value={filters.req_module}
+                                options={edit.modules.map((m) => ({
+                                    value: m.prefix,
+                                    label: `${m.prefix} · ${m.name}`,
+                                }))}
+                                onChange={(req_module) => apply({ req_module })}
+                            />
                             {scopes.suites.length > 0 && (
                                 <FilterSelect
                                     id="f-suite"

@@ -14,7 +14,7 @@ export function useFlashToast(): void {
                 return;
             }
 
-            const { undo } = data;
+            const { undo, link } = data;
             toast[data.type](
                 createElement(CodeText, { text: data.message }),
                 undo
@@ -31,7 +31,14 @@ export function useFlashToast(): void {
                                   ),
                           },
                       }
-                    : undefined,
+                    : link
+                      ? {
+                            action: {
+                                label: link.label,
+                                onClick: () => router.visit(link.url),
+                            },
+                        }
+                      : undefined,
             );
         });
     }, []);

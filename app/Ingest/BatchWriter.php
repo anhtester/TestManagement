@@ -106,7 +106,8 @@ abstract class BatchWriter
             throw ValidationException::withMessages(['row' => Message::get('unknown_field', ['fields' => mb_substr(implode(', ', $unknown), 0, 100)])]);
         }
 
-        return $row;
+        // như REST: ô để trống là null, không thì agent gửi "" cho trường chọn sẽ lỗi kiểu dữ liệu
+        return array_map(fn (mixed $value): mixed => $value === '' ? null : $value, $row);
     }
 
     /** @param  array<int|string, mixed>  $texts */

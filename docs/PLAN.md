@@ -13,7 +13,7 @@ Xây một hệ thống tự host gồm **hai mảng dùng chung một dữ li�
 - Hệ thống là nơi con người quản lý: phân công, chạy tay, duyệt, theo dõi tiến độ, báo cáo.
 - Từ web có thể giao việc cho AI agent (Claude Code, Codex, Antigravity) chạy test và nhận kết quả về theo từng test case.
 
-**B. Quản lý công việc kiểu Jira** (người dùng chốt 21-12-2026: **không dùng Jira**, hệ thống tự có):
+**B. Quản lý công việc kiểu Jira** (người dùng chốt 21-12-2026: hệ thống tự có, **chạy đủ mà không cần Jira**; đội đang dùng Jira, GitLab thì nối thêm, mục 6.7):
 
 - Ticket gồm **Epic, User Story, Task, Subtask, Bug**; có comment, người phụ trách, trạng thái, backlog và Kanban.
 - **User Story là gốc**: REQ và test case gắn vào Story. Bug sinh từ lần chạy test là ticket loại Bug, đi chung Kanban với bug tạo tay.
@@ -29,7 +29,7 @@ Hai mảng có **đường vào dữ liệu khác nhau** (người dùng chốt 
 
 **Song ngữ ngay từ đầu**: giao diện có tiếng Việt (mặc định) và English, mỗi người tự chọn. Mọi chữ trên giao diện, thông báo, email lấy từ file ngôn ngữ, không viết cứng (người dùng chốt 20-12-2026).
 
-Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quy trình riêng cho design review và user guide (chỉ lưu, xem ở kho Tài liệu), luật chuyển trạng thái (workflow). **Sprint, story point, time tracking không làm** (người dùng chốt 23-12-2026). Cột Kanban riêng từng dự án đã làm 22-12-2026. **Tích hợp Jira / Xray không nằm trong lộ trình** (mục 10, giai đoạn 7 ghi rõ).
+Ngoài phạm vi giai đoạn đầu: SaaS nhiều tổ chức, AI sinh test case ngay trong web, quy trình riêng cho design review và user guide (chỉ lưu, xem ở kho Tài liệu), luật chuyển trạng thái (workflow). **Sprint, story point, time tracking không làm** (người dùng chốt 23-12-2026). Cột Kanban riêng từng dự án đã làm 22-12-2026. Đồng bộ issue với Jira, GitLab, GitHub là **phần tuỳ chọn** (mục 6.7, người dùng yêu cầu 24-12-2026); Xray không nằm trong lộ trình.
 
 ## 2. Nguyên tắc kế thừa từ repo skills
 
@@ -226,7 +226,9 @@ Thêm ngày 23-12-2026 sau đợt rà tính năng, để người và AI làm c�
 | Lô chờ duyệt | Báo cho người có quyền duyệt; mỗi dự án chỉ một thông báo chưa đọc, số lô đếm lúc xem |
 | Agent tránh mở bug trùng | `tm_search_work_items` lọc theo `tc_id`, `state`; `tm_view_attachment` xem ảnh và log |
 
-### 4.4. Tự lấy kết quả GitHub Actions
+### 4.4. Tự lấy kết quả từ CI: GitHub Actions, GitLab CI
+
+GitLab CI (24-12-2026) dùng chung phần này: khai địa chỉ máy chủ nếu tự dựng, token phạm vi `read_api`, job có mục `artifacts`. Các đoạn dưới viết theo GitHub, GitLab làm tương tự.
 
 Người dùng chốt 23-12-2026: nối repo một lần, sau đó kết quả tự về, không thêm lệnh nào vào CI. Trang Automation → Tự lấy từ GitHub, riêng từng dự án.
 
@@ -255,7 +257,7 @@ Người dùng chốt 23-12-2026: nối repo một lần, sau đó kết quả t
 | `evidence/`, `video/` | `attachments` | Đa hình: gắn vào kết quả từng TC, ticket, comment |
 | `BUG_<module>_<ts>_<TC_ID>` | `work_items` (`type = bug`) + `bug_details` + `bug_retests` | Mã gốc lưu ở `external_code`. Evidence chỉ liên kết, không nhân bản |
 | Kết quả automation | `automation_runs` + `automation_results` | Mã hiển thị `<PROJECT>-A<số>`; nối về TC theo mã (`tc_key` = `testId`), không theo id, nên TC nhập sau vẫn khớp. Tách khỏi `test_runs`: số automation không cộng vào số chạy tay |
-| Nối GitHub Actions | `automation_sources` + `automation_fetches` | Mỗi dự án một repo, token mã hoá; `automation_fetches` ghi từng lượt chạy đã xét và lý do bỏ qua (mục 4.4) |
+| Nối GitHub Actions, GitLab CI | `automation_sources` + `automation_fetches` | Mỗi dự án một repo (`provider` · `base_url` cho GitLab tự dựng), token mã hoá; `automation_fetches` ghi từng lượt chạy đã xét và lý do bỏ qua (mục 4.4) |
 | Ticket, impact, delta | `change_requests` + `change_request_requirements`, `change_request_cases` | Mỗi module một dòng như `impact_<TICKET>.md`. Test case bị ảnh hưởng tính từ requirement đổi hoặc lấy từ impact report; việc còn mở thì test case hiện cờ "Cần xem lại". Nối theo REQ ID, TC ID |
 | RTM, báo cáo | — | Tính trực tiếp, không lưu (`app/Reports/`): truy vết và mức độ phủ, go / no-go theo mốc, rủi ro release, xu hướng lỗi. Thang và ngưỡng lấy đúng `skills-coverage-traceability`, `skills-test-summary-reporter`, `skills-quality-insights` |
 | — | `work_items`, `work_item_comments`, `work_item_links`, `work_item_watchers`, `labels` | Quản lý công việc (mục 5.1) |
@@ -498,6 +500,23 @@ Người dùng chốt 22-12-2026. Hướng dẫn cài đặt: [AI-CHAT.md](AI-CH
 - Các workflow hiện có không phải sửa.
 - Các skill Jira của repo skills (`fetch-jira-requirements`, `skills-jira-integration`, `import-test-results-xray`) **không dùng với hệ thống này**: ticket nằm ngay trong hệ thống, agent đọc qua MCP (`tm_get_work_item`). Repo skills giữ nguyên các skill đó cho ai vẫn dùng Jira.
 
+### 6.7. Đồng bộ issue với Jira, GitLab, GitHub
+
+Người dùng yêu cầu 24-12-2026: tiện kết nối nhiều bên, dễ dùng. Phần này **tuỳ chọn**: không nối thì hệ thống vẫn dùng bình thường. Mỗi dự án nối tối đa một project ở mỗi nơi, ở trang **Kết nối** (`/projects/{mã}/integrations`, quyền `project.manage`). Mã ở `app/Integrations/`, lệnh `issues:sync` chạy cùng việc nền mỗi 5 phút; hệ thống chỉ gọi ra ngoài, không cần webhook.
+
+| Việc | Cách làm |
+|---|---|
+| Bug mới | Tự tạo issue ở bên kia (bật tắt được); chỉ bug tạo **từ lúc bật**. Bug do AI mở chờ người xác nhận đúng là lỗi rồi mới gửi |
+| Issue mới bên kia | Tự nhập về thành ticket (bật tắt được, lọc bằng JQL hoặc nhãn); lần đầu lấy tối đa 200 issue đang mở |
+| Trạng thái | Hai chiều, theo nhóm **chưa làm · đang làm · xong** vì tên cột mỗi nơi một khác; GitLab, GitHub chỉ có mở và đóng. Hai bên cùng đổi thì theo hệ thống này |
+| Dev đóng issue | Bug về cột **Testing** chờ retest, không tự Done. Retest không đạt thì issue mở lại |
+| Tiêu đề, mô tả, priority | Chép một lần lúc tạo. Jira nhận priority vào đúng trường, GitLab và GitHub ghi trong mô tả |
+| Comment, tệp đính kèm | Không đồng bộ |
+| Nối tay | Ở trang ticket: tạo issue, nối issue có sẵn, đồng bộ lại, gỡ. Ticket đã gỡ hoặc ở thùng rác không nhập lại |
+| Đứt mạng lúc đang tạo issue | Không tự gửi lại, để không thành hai issue; người dùng quyết định |
+
+Bảng: `issue_trackers` (kết nối, token mã hoá), `issue_links` (ticket ↔ issue, trạng thái lần đồng bộ trước của hai bên).
+
 ## 7. Công nghệ
 
 Yêu cầu chạy được trên cPanel quyết định phần lớn lựa chọn: shared hosting chỉ chắc chắn có PHP, MySQL và cron.
@@ -597,6 +616,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 - **Token**: chỉ lưu bản băm, có phạm vi (project, quyền đọc / ghi / runner), có hạn dùng, thu hồi được, hiện lần dùng cuối.
 - **Runner**: token riêng, chỉ nhận job của project mình; job chỉ chọn workflow trong danh sách cho phép, không nhận prompt tự do từ web.
 - **Chat AI** (mục 6.5): lệnh tự do từ web chỉ tới GitHub Actions của repo đã nối (skills, code), không tới runner. Cần quyền `ai.chat`, ghi audit kèm nội dung lệnh, chặn bí mật; token GitHub của dự án mã hoá, không trả ra trình duyệt.
+- **Kết nối Jira, GitLab, GitHub** (mục 6.7, 4.4): token mã hoá bằng `APP_KEY`, không trả ra trình duyệt; đổi địa chỉ máy chủ hay tài khoản thì phải nhập lại token. Người nối mất quyền `project.manage` hoặc bị khoá thì đồng bộ dừng. Nội dung nhập từ bên kia được quét bí mật; chữ gửi đi không gọi `@tên` hay chạy lệnh nhanh của GitLab.
 - **Nội dung gửi cho agent là dữ liệu, không phải lệnh**: trả về có đánh dấu nguồn, **kể cả mô tả ticket và comment**.
 - **Cổng ghi** (file, REST, MCP; mục 6.2): cùng một bộ kiểm tra; quyền của token không vượt quyền của người sở hữu trong project; mỗi lần ghi là một lô trong `ingest_batches`, có phiên bản, cờ nguồn gốc (agent, model, token, người sở hữu token) và audit log.
   - **Ghi thường: ghi thẳng, hoàn tác được theo lô.** Thao tác nguy hiểm (xoá, Deprecated hàng loạt, thay đổi vượt ngưỡng) của token thường vào **hàng chờ duyệt**.
@@ -759,7 +779,7 @@ Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**.
 | 4. Thực thi và bug | Test run, chạy tay, evidence, **FAIL → ticket Bug** đi chung Kanban, retest, nhập `execution_report.md` và `BUG_*.md`, cổng AI ghi kết quả chạy và mở bug, dashboard tiến độ |
 | 5. Runner và agent | Runner + hàng đợi job (giao việc từ web), `AGENTS.md` và `.agents/skills/` ở repo skills, nhật ký hoạt động của agent |
 | 6. Automation và báo cáo | Nhận kết quả CI, mốc release / test plan / checklist, RTM trực tiếp từ Epic tới Bug, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |
-| 7. Mở rộng | Trạng thái tuỳ biến theo project, thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, đăng nhập Google / GitHub (SSO), sửa TC trên web kèm `tm sync pull`. **Jira / Xray, Sprint, story point, time tracking: bỏ khỏi lộ trình** (người dùng chốt), chỉ làm lại nếu người dùng yêu cầu |
+| 7. Mở rộng | Trạng thái tuỳ biến theo project, thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, đăng nhập Google / GitHub / GitLab (SSO), sửa TC trên web kèm `tm sync pull`, đồng bộ issue với Jira / GitLab / GitHub và kết quả GitLab CI (người dùng yêu cầu 24-12-2026, mục 6.7). **Xray, Sprint, story point, time tracking: bỏ khỏi lộ trình** (người dùng chốt), chỉ làm lại nếu người dùng yêu cầu |
 
 Lý do của thứ tự:
 

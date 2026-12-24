@@ -50,9 +50,10 @@ class ExitCriteria
      * duyệt không lạc sang tiêu chí khác).
      *
      * @param  list<array<string, mixed>>  $given
+     * @param  list<string>  $used  id đã từng có kết luận hay ngoại lệ: tiêu chí mới không được nhận lại
      * @return list<Criterion>
      */
-    public static function normalize(array $given): array
+    public static function normalize(array $given, array $used = []): array
     {
         $byId = array_column($given, null, 'id');
         $out = array_map(function (array $default) use ($byId): array {
@@ -62,7 +63,7 @@ class ExitCriteria
             return $own === null ? $default : [...$default, 'on' => (bool) $own['on'], 'threshold' => (float) min($limit, (float) ($own['threshold'] ?? $default['threshold']))];
         }, self::defaults());
         $custom = array_filter($given, fn (array $c) => ! isset(self::DEFAULTS[$c['id']]) && trim((string) ($c['text'] ?? '')) !== '');
-        $taken = array_map(fn (array $c) => (int) substr((string) $c['id'], 1), array_filter($custom, fn (array $c) => preg_match('/^c\d{1,6}$/', (string) $c['id']) === 1));
+        $taken = array_map(fn (string $id) => (int) substr($id, 1), preg_grep('/^c\d{1,6}$/', [...$used, ...array_map(fn (array $c) => (string) $c['id'], $custom)]) ?: []);
         $next = max([0, ...$taken]);
         $seen = [];
 

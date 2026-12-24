@@ -163,7 +163,7 @@ const PHASES=[
 {id:4,name:'Thực thi và bug',goal:'Test run, chạy tay, evidence, FAIL thành ticket Bug, retest, dashboard tiến độ.'},
 {id:5,name:'Runner và agent',goal:'Runner và hàng đợi job giao việc từ web, chuẩn bị repo skills, nhật ký agent.'},
 {id:6,name:'Automation và báo cáo',goal:'Kết quả CI, mốc release, test plan, checklist, RTM, báo cáo, flaky.'},
-{id:7,name:'Mở rộng',goal:'Thông báo email / Telegram / Slack, SSO, sửa test case trên web, S3 / Redis / tìm kiếm trên VPS. Jira, Sprint, story point, time tracking bỏ khỏi lộ trình.'}
+{id:7,name:'Mở rộng',goal:'Thông báo email / Telegram / Slack, SSO, sửa test case trên web, S3 / Redis / tìm kiếm trên VPS. Kết nối Jira, GitLab, GitHub (tuỳ chọn). Sprint, story point, time tracking bỏ khỏi lộ trình.'}
 ];
 
 const GROUPS=['Chuẩn bị','Nền tảng','Requirements','Test case','Import / Export','Kế hoạch','Thực thi','Bug','Runner và job','Automation','Truy vết và báo cáo','Cổng AI','Vận hành','Quản lý công việc'];
@@ -296,7 +296,7 @@ const ITEMS=[
 
 {p:7,g:12,s:'done',d:'22-12-2026',n:'php artisan tm:package ra file zip 13 MB kèm vendor/ không gói dev và giao diện đã build; trang /install kiểm máy chủ, nối MySQL, tạo Admin, email tuỳ chọn, rồi tự tắt và hiện dòng cron. Thử thật: giải nén ra thư mục riêng, cài vào database mới trên MySQL root của máy',t:'Gói cài đặt cho cPanel và trình cài đặt web',l:'https://github.com/anhtester/TestManagement/blob/main/docs/INSTALL.md'},
 {p:7,g:1,s:'done',d:'22-12-2026',n:'Theo atTour của LMS và ảnh mẫu người dùng gửi: tự bật lần đầu vào mỗi trang (cài đặt, cấu hình trước rồi mới tới dự án), nút (i) sau tiêu đề mở lại, mục Xem lại hướng dẫn ở menu tài khoản; 52 trang, đủ VI / EN; thử ở 1829px và 360px',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
-{p:7,g:7,s:'drop',n:'Bỏ khỏi lộ trình 21-12-2026: không dùng Jira, hệ thống tự quản lý ticket',t:'Đẩy bug sang Jira, Xray'},
+{p:7,g:7,s:'drop',n:'Bỏ 21-12-2026. Phần Jira làm lại theo yêu cầu 24-12-2026 ở việc Đồng bộ ticket hai chiều; Xray vẫn bỏ',t:'Đẩy bug sang Jira, Xray'},
 {p:7,g:6,s:'done',d:'22-12-2026',n:'Tham khảo TestRail, Xray, Squash TM',t:'Chạy test: khoá lần chạy đã xong, đo thời gian từng test case, chỉ chọn test case đã duyệt, cấu hình môi trường × thiết bị tạo nhiều lần chạy một lượt; trang một mục có địa chỉ theo mã, số ít: /ticket/CRM-29, /run/CRM-R4, /job/CRM-J5'},
 {p:7,g:3,s:'done',d:'22-12-2026',n:'Đợt 4 (kế hoạch 22-12-2026, tham khảo TestRail, Xray, Squash TM). Tích từng dòng hoặc cả trang; ghi thành một lô, thông báo có nút Hoàn tác cả lô; Deprecated và xoá hỏi lại trước',t:'Sửa hàng loạt test case: priority, tag, trạng thái duyệt, Deprecated, xoá'},
 {p:7,g:2,s:'done',d:'22-12-2026',n:'Đợt 4. Requirement: trạng thái, Story, xoá (trạng thái và xoá hoàn tác được cả lô). Ticket ở trang Danh sách: trạng thái, người phụ trách, priority, nhãn, xoá; ticket không đủ quyền bị bỏ qua, có báo lại',t:'Sửa hàng loạt requirement và ticket: trạng thái, Story, người phụ trách, nhãn'},
@@ -361,6 +361,11 @@ const ITEMS=[
 {p:7,g:13,s:'done',d:'24-12-2026',n:'Người dùng báo 24-12-2026: Kanban tìm tên Epic không ra, Danh sách thì ra. Gõ thử từng thanh tìm trong app; sửa Kanban, Backlog, kết quả automation, kho Tài liệu, chọn test case, nhật ký hoạt động',t:'Rà mọi thanh tìm kiếm: gõ không dấu, đảo thứ tự từ vẫn ra, không ẩn mục đang tìm',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'},
 {p:7,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Nút đóng của hộp thoại nổi nền và viền, nút x của ô tìm đậm lên và có bàn tay; áp dụng cho mọi hộp thoại, mọi ô tìm',t:'Tiêu đề hộp thoại to hơn, nút X có hiệu ứng khi rê chuột'},
 {p:7,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Viết tài liệu, mốc release, checklist, change request dùng chung trình soạn thảo; gõ thẳng Markdown cũng có nút chèn cú pháp. File sẽ bị viết lại khác đi thì mở sẵn ở chế độ Markdown',t:'Thanh công cụ Markdown ở mọi ô nội dung dài'},
+{p:7,g:13,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Tuỳ chọn, mỗi dự án tự nối ở trang Kết nối. Đã chạy thật hai chiều với Jira Cloud (project TMT) và gitlab.com (tm-test); issue GitHub mới thử với máy chủ giả',t:'Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub',l:'https://github.com/anhtester/TestManagement/blob/main/docs/PLAN.md'},
+{p:7,g:9,s:'doing',n:'Dùng chung trang Tự lấy từ CI với GitHub Actions. Pipeline thật đã có ở tm-test; chờ người dùng dán token để lấy lượt đầu tiên',t:'Tự lấy kết quả từ GitLab CI, kể cả GitLab tự dựng'},
+{p:7,g:1,s:'done',d:'24-12-2026',n:'Bật tắt riêng ở Quản trị → Đăng nhập SSO, nhận cả GitLab tự dựng. Chưa đăng nhập thử với GitLab thật',t:'Đăng nhập bằng GitLab'},
+{p:7,g:13,s:'done',d:'24-12-2026',n:'Học từ Jira: tạo nhanh ngay dưới cột Kanban, nút Nhận việc, thông báo tạo xong có link mở ticket',t:'Thao tác ticket nhanh hơn'},
+{p:7,g:12,s:'done',d:'24-12-2026',n:'L-27 tới L-49. Phần lớn có test giữ lại, mục ghi Đọc mã thì chưa',t:'Rà lại cả hệ thống lần hai, sửa 23 mục lỗi',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'}
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -477,6 +482,7 @@ const LOG=[
 {d:'24-12-2026',t:'Nâng toàn bộ thư viện lên bản mới nhất, gồm các bản lớn PHPUnit 13, TypeScript 7, lucide 1, vite-plus 1.11; chạy lại đủ test trên SQLite, MySQL và giao diện, đạt hết.'},
 {d:'24-12-2026',t:'Rà và gõ thử mọi thanh tìm kiếm, sửa 3 lỗi (L-24 đến L-26): Kanban và Backlog tìm được Epic, mọi thanh tìm nhận chữ không dấu và đảo thứ tự từ. Hộp thoại có tiêu đề to hơn, nút X có hiệu ứng; thêm thanh công cụ Markdown cho Viết tài liệu, mốc release, checklist, change request.'},
 {d:'24-12-2026',t:'Nâng cấp cơ sở dữ liệu và khôi phục bản sao lưu ngay trên web, không cần gõ lệnh hay phpMyAdmin; cả hai tự sao lưu trước và tự trả dữ liệu về khi lỗi. 503 test đạt trên SQLite và MySQL. Viết lại README cho khớp với các tính năng đang có.'},
+{d:'24-12-2026',t:'Nối dự án với Jira, GitLab, GitHub để đồng bộ ticket hai chiều; chạy thật với Jira Cloud và gitlab.com, sửa 3 lỗi gặp khi chạy thật. Thêm đăng nhập GitLab, lấy kết quả GitLab CI. Rà lại cả hệ thống, sửa 23 mục lỗi (L-27 tới L-49).'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

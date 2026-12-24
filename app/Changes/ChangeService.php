@@ -128,7 +128,7 @@ class ChangeService
         };
 
         if ($problem === null) {
-            foreach (SecretScanner::scan(implode("\n", array_filter([$c['description'], ...array_column($c['cases'], 'reason')]))) as $secret) {
+            foreach (SecretScanner::scan(implode("\n", array_filter([$c['title'], $c['description'], ...array_column($c['cases'], 'reason')]))) as $secret) {
                 if ($secret['certain'] || ! $acceptSuspects) {
                     $row['suspect'] = ! $secret['certain'];
                     $problem = Message::get('secret.'.$secret['kind'], ['hint' => $secret['hint']]);

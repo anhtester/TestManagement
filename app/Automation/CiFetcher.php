@@ -3,28 +3,32 @@
 namespace App\Automation;
 
 use App\AiChat\GitHub;
-use App\AiChat\GitHubError;
+use App\Integrations\BaseUrl;
+use App\Integrations\GitLab;
+use App\Integrations\ServiceError;
 use App\Models\AutomationFetch;
 use App\Models\AutomationRun;
 use App\Models\AutomationSource;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\FailureLog;
+use App\Support\GitHubRepo;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Tự lấy kết quả automation từ GitHub Actions (docs/PLAN.md mục 4.4). Hệ thống chỉ gọi ra ngoài: cron hỏi GitHub có lượt chạy
- * nào vừa xong, tải artifact, ghi qua AutomationService như khi CI gửi tới. Nhờ vậy dùng được cả khi máy chủ không có địa chỉ
+ * Tự lấy kết quả automation từ GitHub Actions hoặc GitLab CI (docs/PLAN.md mục 4.4). Hệ thống chỉ gọi ra ngoài: cron hỏi có
+ * lượt chạy nào vừa xong, tải artifact, ghi qua AutomationService như khi CI gửi tới. Nhờ vậy dùng được cả khi máy chủ không có địa chỉ
  * Internet, và lúc máy chủ tắt thì bật lên lấy bù. Mỗi lượt chạy (kể cả chạy lại) chỉ xét một lần, ghi ở automation_fetches.
  *
  * @phpstan-type Outcome array{status: string, reason?: string, message?: string|null, automation_run_id?: int|null, kept?: int, dropped?: int}
  */
-class GitHubFetcher
+class CiFetcher
 {
     /** Trang danh sách lượt chạy đọc mỗi lần hỏi, 100 lượt một trang */
     private const PAGES = 3;
@@ -45,37 +49,55 @@ class GitHubFetcher
     /**
      * Nối dự án với repo automation. Token để trống thì giữ token cũ. Kiểm thật với GitHub trước khi lưu.
      *
-     * @param  array{repo: string, branch: string|null, workflow: string|null, artifact: string|null, with_report: bool, token: string|null}  $data
+     * @param  array{provider: string, base_url: string|null, repo: string, branch: string|null, workflow: string|null, artifact: string|null, with_report: bool, token: string|null}  $data
      */
     public function configure(Project $project, User $user, array $data): AutomationSource
     {
         $current = AutomationSource::query()->where('project_id', $project->id)->first();
-        $token = $data['token'] ?? null;
-        $token = $token !== null && $token !== '' ? $token : ($current === null ? null : self::token($current));
+        $provider = $data['provider'];
+        $base = $provider === 'gitlab' && ($data['base_url'] ?? '') !== '' ? BaseUrl::clean((string) $data['base_url']) : null;
 
-        if ($token === null) {
-            throw ValidationException::withMessages(['token' => __('automation.github.error.token_required')]);
+        if ($provider === 'gitlab' && ($data['base_url'] ?? '') !== '' && $base === null) {
+            throw ValidationException::withMessages(['base_url' => __('integrations.error.base_url')]);
         }
 
-        $github = new GitHub($token);
+        $name = $provider === 'gitlab' ? GitLab::path($data['repo'], $base) : GitHubRepo::name($data['repo']);
+
+        if ($name === null) {
+            throw ValidationException::withMessages(['repo' => self::text($provider, 'error.repo_format')]);
+        }
+
+        // token cũ chỉ dùng lại cho đúng máy chủ đã cấp nó
+        $same = $current !== null && $current->provider === $provider && $current->base_url === $base;
+        $token = $data['token'] ?? null;
+        $token = $token !== null && $token !== '' ? $token : ($same ? self::token($current) : null);
+
+        if ($token === null) {
+            throw ValidationException::withMessages(['token' => self::text($provider, 'error.token_required')]);
+        }
+
+        $ci = self::client($provider, $token, $base);
 
         try {
-            $login = (string) ($github->user()['login'] ?? '');
-            $repo = (string) ($github->repo($data['repo'])['full_name'] ?? $data['repo']);
-            $workflow = $this->workflow($github, $repo, $data['workflow']);
-            $runs = $github->runs($repo, $workflow, $data['branch'], null, 5);
-            $this->checkDownload($github, $repo, $runs);
-        } catch (GitHubError $e) {
-            throw ValidationException::withMessages([$e->reason === 'not_found' ? 'repo' : 'token' => __('automation.github.error.'.self::reason($e))]);
+            $login = (string) ($ci->user()['login'] ?? '');
+            $repo = (string) ($ci->repo($name)['full_name'] ?? $name);
+            $workflow = $this->workflow($ci, $repo, $provider === 'github' ? $data['workflow'] : null);
+            $runs = $ci->runs($repo, $workflow, $data['branch'], null, 5);
+            $this->checkDownload($ci, $repo, $runs);
+        } catch (ServiceError $e) {
+            $field = match (true) {
+                $e->reason === 'not_found' => 'repo', $base !== null && in_array($e->reason, ['connection', 'not_api'], true) => 'base_url', default => 'token'
+            };
+            throw ValidationException::withMessages([$field => self::text($provider, 'error.'.self::reason($e))]);
         }
 
         $source = $current ?? new AutomationSource(['project_id' => $project->id]);
         $source->fill([
-            'repo' => $repo, 'branch' => $data['branch'], 'workflow' => $workflow, 'artifact' => $data['artifact'], 'with_report' => $data['with_report'],
+            'provider' => $provider, 'base_url' => $base, 'repo' => $repo, 'branch' => $data['branch'], 'workflow' => $workflow, 'artifact' => $data['artifact'], 'with_report' => $data['with_report'],
             'token' => $token, 'token_hint' => '…'.Str::substr($token, -4), 'github_login' => $login !== '' ? $login : null, 'updated_by' => $user->id, 'error' => null,
         ]);
 
-        if ($source->isDirty('repo')) {
+        if ($source->isDirty(['provider', 'base_url', 'repo'])) {
             // bắt đầu từ lượt chạy mới nhất: nối xong là thấy kết quả, không kéo về cả lịch sử
             $source->since = isset($runs[0]['created_at']) ? Carbon::parse($runs[0]['created_at']) : now();
             $current?->fetches()->delete();
@@ -103,7 +125,7 @@ class GitHubFetcher
     }
 
     /**
-     * Hỏi GitHub một lần và lấy các lượt chạy chưa xét, cũ trước.
+     * Hỏi nơi chạy CI một lần và lấy các lượt chạy chưa xét, cũ trước.
      *
      * @param  bool  $retry  người dùng bấm Lấy ngay: thử lại cả lượt đã lỗi
      * @return array{imported: int, skipped: int, failed: int, error: string|null, busy: bool}
@@ -126,10 +148,10 @@ class GitHubFetcher
                 return [...$done, 'error' => $this->failed($source, $token === null ? 'token_unreadable' : 'owner')];
             }
 
-            $github = new GitHub($token);
+            $ci = self::client($source->provider, $token, $source->base_url);
 
-            foreach (array_slice($this->pending($github, $source), 0, $limit) as $run) {
-                $outcome = $this->take($github, $source, $owner, $run);
+            foreach (array_slice($this->pending($ci, $source), 0, $limit) as $run) {
+                $outcome = $this->take($ci, $source, $owner, $run);
                 $this->record($source, $run, $outcome);
                 $done[match ($outcome['status']) {
                     'imported' => 'imported', 'failed' => 'failed', default => 'skipped'
@@ -139,7 +161,7 @@ class GitHubFetcher
             $this->mark($source, null);
 
             return $done;
-        } catch (GitHubError $e) {
+        } catch (ServiceError $e) {
             return [...$done, 'error' => $this->failed($source, self::reason($e))];
         } finally {
             $lock->release();
@@ -147,13 +169,13 @@ class GitHubFetcher
     }
 
     /** @return list<array<string, mixed>> lượt chạy chưa xét, cũ trước */
-    private function pending(GitHub $github, AutomationSource $source): array
+    private function pending(CiClient $ci, AutomationSource $source): array
     {
         $since = $source->since->max(now()->subDays(self::MAX_DAYS))->utc()->format('Y-m-d\TH:i:s\Z');
         $runs = [];
 
         for ($page = 1; $page <= self::PAGES; $page++) {
-            $batch = $github->runs($source->repo, $source->workflow, $source->branch, $since, 100, $page);
+            $batch = $ci->runs($source->repo, $source->workflow, $source->branch, $since, 100, $page);
             array_push($runs, ...$batch);
 
             if (count($batch) < 100) {
@@ -161,7 +183,20 @@ class GitHubFetcher
             }
         }
 
-        $seen = $source->fetches()->whereIn('run_id', array_column($runs, 'id'))->get()->map(fn (AutomationFetch $f): string => "{$f->run_id}-{$f->attempt}")->all();
+        $fetches = $source->fetches()->whereIn('run_id', array_column($runs, 'id'))->orderBy('attempt')->get();
+        $seen = $fetches->map(fn (AutomationFetch $f): string => "{$f->run_id}-{$f->attempt}")->all();
+
+        if ($source->provider === 'gitlab') {
+            // chạy lại job trong GitLab không tạo số lần chạy: pipeline cũ đổi giờ cập nhật là có lần chạy mới, và chỉ lấy
+            // artifact của job xong sau lần trước (chạy tiếp một job deploy thì không có gì mới để lấy)
+            $last = $fetches->keyBy('run_id');
+            $runs = array_map(function (array $r) use ($last): array {
+                $before = $last->get($r['id']);
+
+                return $before === null || ! Carbon::parse($r['settled_at'])->isAfter($before->ran_at) ? [...$r, 'run_attempt' => $before->attempt ?? 1]
+                    : [...$r, 'run_attempt' => $before->attempt + 1, 'run_started_at' => $before->ran_at->toIso8601String()];
+            }, $runs);
+        }
 
         return array_values(array_reverse(array_filter($runs, fn (array $r): bool => ! in_array(self::code($r), $seen, true))));
     }
@@ -170,7 +205,7 @@ class GitHubFetcher
      * @param  array<string, mixed>  $run
      * @return Outcome
      */
-    private function take(GitHub $github, AutomationSource $source, User $owner, array $run): array
+    private function take(CiClient $ci, AutomationSource $source, User $owner, array $run): array
     {
         if (! in_array($run['conclusion'] ?? null, self::FINISHED, true)) {
             return ['status' => 'skipped', 'reason' => 'not_finished'];
@@ -184,10 +219,10 @@ class GitHubFetcher
         }
 
         try {
-            return $this->import($github, $source, $owner, $run);
-        } catch (GitHubError $e) {
+            return $this->import($ci, $source, $owner, $run);
+        } catch (ServiceError $e) {
             // token, quyền, giới hạn tần suất thì lượt nào cũng hỏng: dừng, lần sau thử lại
-            if (in_array($e->reason, ['token_invalid', 'forbidden', 'rate_limited'], true) || ! $this->gaveUp($source, $run)) {
+            if (in_array($e->reason, ['token_invalid', 'forbidden', 'rate_limited', 'not_api'], true) || ! $this->gaveUp($source, $run)) {
                 throw $e;
             }
 
@@ -227,9 +262,9 @@ class GitHubFetcher
      * @param  array<string, mixed>  $run
      * @return Outcome
      */
-    private function import(GitHub $github, AutomationSource $source, User $owner, array $run): array
+    private function import(CiClient $ci, AutomationSource $source, User $owner, array $run): array
     {
-        [$artifacts, $reason] = $this->artifacts($github, $source, $run);
+        [$artifacts, $reason] = $this->artifacts($ci, $source, $run);
 
         if ($artifacts === []) {
             return ['status' => 'skipped', 'reason' => $reason];
@@ -242,8 +277,8 @@ class GitHubFetcher
             $path = $reader->tempFile();
 
             try {
-                $github->download($source->repo, (int) $artifact['id'], $path);
-            } catch (GitHubError $e) {
+                $ci->download($source->repo, (int) $artifact['id'], $path);
+            } catch (ServiceError $e) {
                 // hết hạn giữa lúc liệt kê và lúc tải
                 if (in_array($e->status, [404, 410], true)) {
                     $unread++;
@@ -275,7 +310,7 @@ class GitHubFetcher
         $stored = $this->service->store($project, $owner, $report, [
             'run_id' => self::code($run), 'name' => self::title($run), 'branch' => self::cut($run['head_branch'] ?? null, 255),
             'commit' => self::cut($run['head_sha'] ?? null, 64), 'ci_url' => self::cut($run['html_url'] ?? null, 500),
-        ], source: 'github');
+        ], source: $source->provider === 'gitlab' ? 'gitlab' : 'github');
 
         if ($stored['run'] === null) {
             return ['status' => 'failed', 'reason' => 'blocked', 'message' => $stored['batch']?->items()->value('message')];
@@ -294,11 +329,11 @@ class GitHubFetcher
      * @param  array<string, mixed>  $run
      * @return array{0: list<array<string, mixed>>, 1: string} danh sách, và lý do nếu trống
      */
-    private function artifacts(GitHub $github, AutomationSource $source, array $run): array
+    private function artifacts(CiClient $ci, AutomationSource $source, array $run): array
     {
         $started = Carbon::parse($run['run_started_at'] ?? $run['created_at']);
         $max = (int) config('ingest.github.artifact_max_mb') * 1024 * 1024;
-        $named = array_filter($github->artifacts($source->repo, (int) $run['id']), fn (array $a): bool => ($source->artifact === null ? $a['name'] !== 'github-pages' : Str::is($source->artifact, $a['name']))
+        $named = array_filter($ci->artifacts($source->repo, (int) $run['id']), fn (array $a): bool => ($source->artifact === null ? $a['name'] !== 'github-pages' : Str::is($source->artifact, $a['name']))
             && ! (isset($a['created_at']) && Carbon::parse($a['created_at'])->isBefore($started)));
         $alive = array_filter($named, fn (array $a): bool => ! ($a['expired'] ?? false));
         $fit = array_filter($alive, fn (array $a): bool => (int) ($a['size_in_bytes'] ?? 0) <= $max);
@@ -316,7 +351,7 @@ class GitHubFetcher
     {
         $source->fetches()->create([
             'run_id' => (int) $run['id'], 'attempt' => (int) ($run['run_attempt'] ?? 1), 'title' => self::title($run), 'branch' => self::cut($run['head_branch'] ?? null, 255),
-            'conclusion' => self::cut($run['conclusion'] ?? null, 30), 'url' => (string) self::cut($run['html_url'] ?? '', 500), 'ran_at' => Carbon::parse($run['run_started_at'] ?? $run['created_at']),
+            'conclusion' => self::cut($run['conclusion'] ?? null, 30), 'url' => (string) self::cut($run['html_url'] ?? '', 500), 'ran_at' => Carbon::parse($run['settled_at'] ?? $run['run_started_at'] ?? $run['created_at']),
             ...$outcome,
         ]);
     }
@@ -325,7 +360,7 @@ class GitHubFetcher
     private function failed(AutomationSource $source, string $reason): string
     {
         if ($source->error !== $reason) {
-            FailureLog::record('automation', 'github_fetch_failed', ['repo' => $source->repo, 'reason' => __('automation.github.error.'.$reason)], $source->project);
+            FailureLog::record('automation', 'github_fetch_failed', ['repo' => $source->repo, 'reason' => self::text($source->provider, 'error.'.$reason)], $source->project);
         }
 
         $this->mark($source, $reason);
@@ -348,7 +383,7 @@ class GitHubFetcher
     }
 
     /** Tên file (playwright.yml) hoặc tên hiển thị của workflow → tên file */
-    private function workflow(GitHub $github, string $repo, ?string $wanted): ?string
+    private function workflow(CiClient $ci, string $repo, ?string $wanted): ?string
     {
         if ($wanted === null) {
             return null;
@@ -356,7 +391,7 @@ class GitHubFetcher
 
         $files = [];
 
-        foreach ($github->workflows($repo) as $w) {
+        foreach ($ci->workflows($repo) as $w) {
             $file = basename((string) ($w['path'] ?? ''));
             $files[] = $file;
 
@@ -373,23 +408,36 @@ class GitHubFetcher
      *
      * @param  list<array<string, mixed>>  $runs
      */
-    private function checkDownload(GitHub $github, string $repo, array $runs): void
+    private function checkDownload(CiClient $ci, string $repo, array $runs): void
     {
         foreach ($runs as $run) {
-            foreach ($github->artifacts($repo, (int) $run['id']) as $artifact) {
+            foreach ($ci->artifacts($repo, (int) $run['id']) as $artifact) {
                 if ($artifact['expired'] ?? false) {
                     continue;
                 }
 
                 try {
-                    $github->checkDownload($repo, (int) $artifact['id']);
-                } catch (GitHubError $e) {
-                    throw in_array($e->status, [404, 410], true) ? new GitHubError('forbidden', $e->status) : $e;
+                    $ci->checkDownload($repo, (int) $artifact['id']);
+                } catch (ServiceError $e) {
+                    throw in_array($e->status, [404, 410], true) ? new ServiceError('forbidden', $e->status) : $e;
                 }
 
                 return;
             }
         }
+    }
+
+    private static function client(string $provider, string $token, ?string $base): CiClient
+    {
+        return $provider === 'gitlab' ? new GitLab($token, $base) : new GitHub($token);
+    }
+
+    /** Câu riêng của GitLab nếu có, không thì dùng chung với GitHub. Giao diện chọn cùng cách (lib/ci.ts) */
+    public static function text(string $provider, string $key): string
+    {
+        $own = "automation.{$provider}.{$key}";
+
+        return Lang::has($own) ? __($own) : __("automation.github.{$key}");
     }
 
     private static function token(AutomationSource $source): ?string
@@ -401,9 +449,9 @@ class GitHubFetcher
         }
     }
 
-    private static function reason(GitHubError $e): string
+    private static function reason(ServiceError $e): string
     {
-        return in_array($e->reason, ['token_invalid', 'forbidden', 'not_found', 'rate_limited', 'connection'], true) ? $e->reason : 'failed';
+        return in_array($e->reason, ['token_invalid', 'forbidden', 'not_found', 'rate_limited', 'connection', 'not_api'], true) ? $e->reason : 'failed';
     }
 
     /** @param  array<string, mixed>  $run  cùng dạng với mã CI và tm allure push gửi: <run id>-<attempt> */
@@ -415,7 +463,7 @@ class GitHubFetcher
     /** @param  array<string, mixed>  $run */
     private static function title(array $run): string
     {
-        return mb_substr(trim(($run['name'] ?? 'GitHub Actions').(isset($run['run_number']) ? " #{$run['run_number']}" : '')), 0, 255);
+        return mb_substr(trim(($run['name'] ?? 'CI').(isset($run['run_number']) ? " #{$run['run_number']}" : '')), 0, 255);
     }
 
     private static function cut(mixed $text, int $max): ?string
@@ -425,6 +473,6 @@ class GitHubFetcher
 
     private function log(Project $project, User $user, string $event, AutomationSource $source): void
     {
-        activity('automation')->causedBy($user)->performedOn($project)->event($event)->withProperties(['repo' => $source->repo])->log($event);
+        activity('automation')->causedBy($user)->performedOn($project)->event($event)->withProperties(['repo' => $source->repo, 'provider' => $source->provider])->log($event);
     }
 }

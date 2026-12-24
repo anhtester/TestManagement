@@ -18,6 +18,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useStatus } from '@/components/tickets/pills';
+import { ColumnCreate } from '@/components/tickets/quick-create';
 import { CardBody, SortableCard } from '@/components/tickets/ticket-card';
 import TicketToolbar from '@/components/tickets/toolbar';
 import { useTicketDrag } from '@/hooks/use-ticket-drag';
@@ -25,7 +26,12 @@ import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { CSSProperties } from 'react';
-import type { Card, TicketContext, TicketStatus } from '@/types/ticket';
+import type {
+    Card,
+    TicketContext,
+    TicketStatus,
+    TicketType,
+} from '@/types/ticket';
 
 type Column = { status: TicketStatus; total: number; cards: Card[] };
 type Order = Record<TicketStatus, number[]>;
@@ -41,12 +47,15 @@ function BoardColumn({
     cards,
     moreUrl,
     filtered,
+    types,
 }: {
     project: string;
     column: Column;
     cards: Card[];
     moreUrl: string;
     filtered: boolean;
+    /** loại ticket tạo được ngay trong cột này */
+    types: TicketType[];
 }) {
     const t = useT();
     const locale = useLocale();
@@ -103,6 +112,14 @@ function BoardColumn({
                         count: formatNumber(total - cards.length, locale),
                     })}
                 </Link>
+            )}
+            {types.length > 0 && (
+                <ColumnCreate
+                    project={project}
+                    id={`quick-${column.status}`}
+                    status={column.status}
+                    types={types}
+                />
             )}
         </section>
     );
@@ -209,7 +226,8 @@ export default function TicketBoard({
 
         if (
             target === card.status &&
-            before?.map((c) => c.id).join() === sorted.join()
+            // cột Xong xếp theo lúc xong: kéo trong cột không đổi gì
+            (closing || before?.map((c) => c.id).join() === sorted.join())
         ) {
             return;
         }
@@ -224,7 +242,8 @@ export default function TicketBoard({
 
         router.post(
             `/projects/${project.code}/ticket/${project.code}-${card.number}/move`,
-            { status: target, ...place },
+            // cùng cột thì chỉ đổi thứ tự: thẻ ở đây có thể còn trạng thái cũ
+            { ...(target === card.status ? {} : { status: target }), ...place },
             {
                 preserveScroll: true,
                 preserveState: true,
@@ -232,6 +251,7 @@ export default function TicketBoard({
                 // không ghi được: trả thẻ về chỗ cũ
                 onError: reset,
                 onHttpException: reset,
+                onNetworkError: reset,
             },
         );
     };
@@ -278,6 +298,15 @@ export default function TicketBoard({
                                     (id) => cards.get(id) ?? [],
                                 )}
                                 moreUrl={listUrl(column.status)}
+                                types={context.creatable.filter(
+                                    (type) =>
+                                        type !== 'subtask' &&
+                                        // tạo bug ở cột nhóm Xong là đóng bug
+                                        (type !== 'bug' ||
+                                            context.closeBug ||
+                                            status(column.status).category !==
+                                                'done'),
+                                )}
                                 filtered={filtered}
                             />
                         ))}

@@ -202,7 +202,7 @@ class AutomationGitHubTest extends TestCase
         $this->artisan('automation:fetch')->assertSuccessful();
         $this->assertSame('token_invalid', AutomationSource::sole()->error);
         $this->assertSame(1, AuditLog::query()->where('event', 'github_fetch_failed')->count());
-        $this->get('/projects/CRM/automation')->assertInertia(fn ($p) => $p->where('githubError', 'token_invalid'));
+        $this->get('/projects/CRM/automation')->assertInertia(fn ($p) => $p->where('githubError', fn (string $text) => str_contains($text, 'GitHub không nhận token')));
 
         $this->patch('/projects/CRM/automation/github', ['is_active' => false])->assertSessionHasNoErrors();
         $sent = count(Http::recorded());

@@ -15,6 +15,7 @@ import {
     TypePill,
     useStatus,
 } from '@/components/tickets/pills';
+import QuickCreate from '@/components/tickets/quick-create';
 import { BugMeta, ticketUrl } from '@/components/tickets/ticket-card';
 import TicketToolbar from '@/components/tickets/toolbar';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,7 +24,7 @@ import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
-import type { Card, TicketContext } from '@/types/ticket';
+import type { Card, TicketContext, TicketType } from '@/types/ticket';
 
 /**
  * Sửa hàng loạt ticket đã tích (đợt 4): trạng thái, người phụ trách, priority, nhãn, xoá.
@@ -152,6 +153,8 @@ export default function TicketList({
         });
     const pageNumbers = items.data.map((card) => card.number);
     const pagePicked = pageNumbers.filter((n) => picked.has(n)).length;
+
+    const quickTypes = context.creatable.filter((type) => type !== 'subtask');
 
     // điện thoại: chỉ còn cột Ticket, trạng thái nằm cạnh mã
     const side = 'hidden md:table-cell';
@@ -330,6 +333,16 @@ export default function TicketList({
                                     }
                                 },
                             })}
+                        />
+                    )}
+                    {quickTypes.length > 0 && (
+                        <QuickCreate
+                            // đổi bộ lọc loại thì chọn sẵn loại đó
+                            key={context.filters.type}
+                            project={project.code}
+                            id="quick-list"
+                            types={quickTypes}
+                            type={context.filters.type as TicketType}
                         />
                     )}
                     <Pager page={items} />

@@ -44,7 +44,7 @@ Phiên đăng nhập và cache nằm trên đĩa (`storage/`), hàng đợi nằ
 
 Hệ thống tự sao lưu cơ sở dữ liệu trước. Từ lúc chép gói mới tới lúc bấm xong, người khác, REST API, MCP và việc nền đều tạm dừng, nên làm lúc ít người dùng.
 
-Nâng cấp lỗi thì dữ liệu tự trở về như cũ và trang ghi rõ lý do. Muốn dùng tiếp ngay thì giải nén lại gói **cũ** đè lên.
+Nâng cấp lỗi thì dữ liệu tự trở về như cũ và trang ghi rõ lý do. Muốn dùng tiếp ngay thì xoá thư mục `database/migrations` rồi giải nén lại gói **cũ** đè lên: giải nén không tự xoá file của bản mới, còn file là hệ thống vẫn đòi nâng cấp.
 
 ## Khôi phục bản sao lưu
 

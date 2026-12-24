@@ -133,11 +133,12 @@ function TelegramConnect({ bot }: { bot: string | null }) {
                 return;
             }
 
+            // mất mạng một lúc thì hỏi lại lần sau, không dừng hẳn
             const res = await postJson<{
                 data: { linked: boolean; error?: string };
-            }>(`${URL}/telegram/check`, {});
+            }>(`${URL}/telegram/check`, {}).catch(() => null);
 
-            if (res.ok && res.data.data.linked) {
+            if (res?.ok && res.data.data.linked) {
                 setState({ step: 'idle' });
                 toast.success(t('notify.telegram.linked'));
                 router.reload({ only: ['channels'] });
@@ -145,7 +146,7 @@ function TelegramConnect({ bot }: { bot: string | null }) {
                 return;
             }
 
-            if (res.ok && res.data.data.error) {
+            if (res?.ok && res.data.data.error) {
                 setError(res.data.data.error);
             }
 

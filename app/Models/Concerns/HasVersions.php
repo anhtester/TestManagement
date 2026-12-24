@@ -81,7 +81,14 @@ trait HasVersions
     /** Phiên bản mới nhất là sửa trên web mà file chưa kéo về (tm sync pull ghi pulled_version) */
     public function hasUnpulledWebEdit(): bool
     {
-        $latest = $this->versions()->orderByDesc('version')->first(['version', 'change_source']);
+        $latest = $this->versions()->orderByDesc('version')->first(['version', 'change_source', 'snapshot']);
+
+        // hoàn tác đưa về một phiên bản cũ: phiên bản đó là bản sửa trên web chưa kéo thì vẫn phải giữ
+        if ($latest?->getAttribute('change_source') === 'revert') {
+            $now = (array) $latest->getAttribute('snapshot');
+            $latest = $this->versions()->where('change_source', '!=', 'revert')->orderByDesc('version')->get(['version', 'change_source', 'snapshot'])
+                ->first(fn ($v) => self::sameValue(array_intersect_key((array) $v->getAttribute('snapshot'), $now), array_intersect_key($now, (array) $v->getAttribute('snapshot'))));
+        }
 
         return $latest?->getAttribute('change_source') === 'web' && (int) $latest->getAttribute('version') > (int) $this->getAttribute('pulled_version');
     }

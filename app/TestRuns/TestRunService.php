@@ -182,6 +182,11 @@ class TestRunService
                 $result->fill(['failed_step' => null, 'actual' => null]);
             }
 
+            // đưa về chưa chạy: bước đã chấm cũng bỏ, trừ khi người chấm đang gửi kết quả từng bước
+            if ($result->result === null && ! isset($data['step_results'])) {
+                $result->step_results = null;
+            }
+
             $after = $this->snapshot($result);
             $changed = array_values(array_filter(self::RESULT_FIELDS, fn (string $f) => $after[$f] !== $before[$f]));
 
@@ -250,7 +255,7 @@ class TestRunService
         }
 
         return $this->create($run->project, $user, [
-            ...$run->only(['module_id', 'milestone_id', 'environment', 'device']), 'platform' => $run->platform, 'retest_of_id' => $run->id,
+            ...$run->only(['module_id', 'environment', 'device']), 'milestone_id' => self::liveMilestone($run), 'platform' => $run->platform, 'retest_of_id' => $run->id,
             'name' => mb_substr(__('runs.retest_name', ['name' => $run->name ?? $run->key()]), 0, 255),
         ], array_values($cases->map(fn ($id): int => (int) $id)->all()));
     }
@@ -269,7 +274,7 @@ class TestRunService
             }
 
             $copy = $this->create($run->project, $user, [
-                ...$run->only(['module_id', 'milestone_id', 'environment', 'device', 'build', 'note']), 'platform' => $run->platform,
+                ...$run->only(['module_id', 'environment', 'device', 'build', 'note']), 'milestone_id' => self::liveMilestone($run), 'platform' => $run->platform,
                 'name' => mb_substr(__('runs.copy_name', ['name' => $run->name ?? $run->key()]), 0, 255),
             ], array_values($assignees->keys()->map(fn ($id): int => (int) $id)->all()));
 
@@ -287,6 +292,12 @@ class TestRunService
 
             return $copy;
         });
+    }
+
+    /** Mốc release đang ở thùng rác thì lần chạy mới không gắn mốc */
+    private static function liveMilestone(TestRun $run): ?int
+    {
+        return Milestone::query()->whereKey($run->milestone_id)->exists() ? $run->milestone_id : null;
     }
 
     /**

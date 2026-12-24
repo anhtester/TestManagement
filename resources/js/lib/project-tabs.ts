@@ -26,6 +26,7 @@ import {
     MessagesSquare,
     Layers,
     MonitorCog,
+    Plug,
     ShieldAlert,
     SquareKanban,
     Trash2,
@@ -113,6 +114,7 @@ export function projectTabs(
         ...tab('/members', 'projects.tab.members', Users),
         ...tab('/imports', 'projects.tab.imports', FileInput),
         ...tab('/tokens', 'projects.tab.tokens', KeyRound, can.tokens),
+        ...tab('/integrations', 'projects.tab.integrations', Plug, can.update),
         ...tab('/audit', 'projects.tab.audit', History, can.viewAudit),
         ...tab('/trash', 'projects.tab.trash', Trash2),
     ];

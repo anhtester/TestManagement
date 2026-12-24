@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\WorkItem;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +30,8 @@ final class TicketExporter
     /** Quan hệ cần nạp để dựng một dòng hoặc một BUG_*.md */
     public const WITH = ['parent', 'module', 'milestone', 'assignee', 'reporter', 'labels', 'bug.testCase.module', 'bug.testResult.run', 'retests.testResult.run'];
 
-    public function __construct(private readonly Project $project) {}
+    /** @param  bool  $cases  người xuất xem được test case; không thì bỏ TC ID, kịch bản khỏi file */
+    public function __construct(private readonly Project $project, private readonly bool $cases = true) {}
 
     /**
      * @param  Builder<WorkItem>  $query  đã lọc theo quyền xem và bộ lọc
@@ -41,7 +43,7 @@ final class TicketExporter
         $with = self::WITH;
 
         if ($format === 'md') {
-            $bugs = (clone $query)->where('type', 'bug')->with($with)->orderBy('number')->get();
+            $bugs = $this->visible((clone $query)->where('type', 'bug')->with($with)->orderBy('number')->get());
             $this->log('md', $bugs->count(), $filters);
             $files = [MarkdownExport::branch($this->project, 'bugs').'README.md' => BugMarkdown::index($bugs)];
 
@@ -52,13 +54,22 @@ final class TicketExporter
             return $this->zip($files, "bugs_{$code}");
         }
 
-        $items = $query->with($with)->orderBy('number')->get();
+        $items = $this->visible($query->with($with)->orderBy('number')->get());
         $this->log($format, $items->count(), $filters);
         $rows = $items->map(fn (WorkItem $w) => self::row($w));
 
         return $format === 'csv'
             ? Csv::download("tickets_{$code}.csv", self::COLUMNS, $rows->map(fn (array $r) => ExcelFile::lines($r)))
             : response()->streamDownload(fn () => print (ExcelFile::content('Tickets', self::COLUMNS, $rows)), "tickets_{$code}.xlsx", ['Content-Type' => ExcelFile::MIME, 'Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * @param  Collection<int, WorkItem>  $items
+     * @return Collection<int, WorkItem>
+     */
+    private function visible(Collection $items): Collection
+    {
+        return $this->cases ? $items : $items->each(fn (WorkItem $w) => $w->bug?->setRelation('testCase', null)->setRelation('testResult', null));
     }
 
     /** @return list<string> */

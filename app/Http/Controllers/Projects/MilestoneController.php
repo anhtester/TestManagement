@@ -241,7 +241,10 @@ class MilestoneController extends PlanController
             throw ValidationException::withMessages(['scope' => __('tickets.error.module')]);
         }
 
-        $data['criteria'] = ExitCriteria::normalize($data['criteria']);
+        $had = array_column($milestone->criteria ?? [], 'id');
+        // màn hình đặt id tạm cho tiêu chí mới, có thể trùng id của tiêu chí vừa xoá: id không có trong bản đang lưu là tiêu chí mới
+        $data['criteria'] = ExitCriteria::normalize(array_values(array_map(fn (array $c) => isset(ExitCriteria::DEFAULTS[$c['id']]) || in_array($c['id'], $had, true) ? $c : [...$c, 'id' => 'new'], $data['criteria'])),
+            array_map(strval(...), [...$had, ...array_keys($milestone->verdicts ?? [])]));
 
         // đổi ngưỡng khi đã bắt đầu chạy là việc phải nêu trong báo cáo (skills-test-summary-reporter)
         if ($milestone->exists && $milestone->status !== 'planned' && $data['criteria'] != ($milestone->criteria ?? ExitCriteria::defaults())) {

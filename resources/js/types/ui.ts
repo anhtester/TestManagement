@@ -14,6 +14,8 @@ export type FlashToast = {
     message: string;
     /** Vừa xoá: nút Hoàn tác lấy mục ra khỏi thùng rác */
     undo?: { url: string; label: string };
+    /** nút mở trang của mục vừa tạo */
+    link?: { url: string; label: string };
 };
 
 export type AuthLayoutProps = {

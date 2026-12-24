@@ -6,6 +6,7 @@ use App\Enums\WorkItemType;
 use App\Models\BugRetest;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
+use App\Models\IssueLink;
 use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\ProjectDocument;
@@ -72,7 +73,7 @@ class Payload
         return [
             'batch' => null, 'status' => 'unchanged', 'stats' => $report['stats'], 'errors' => $report['errors'],
             'results' => array_map(fn ($row) => [
-                'type' => $row['type'], 'key' => $row['key'], 'row' => $row['line'], 'result' => $row['result'], 'version' => null, 'message' => $row['message'],
+                'type' => $row['type'], 'key' => $row['key'], 'row' => $row['line'], 'result' => $row['result'], 'version' => null, 'message' => $row['message'] ?? (implode(' ', $row['warnings'] ?? []) ?: null),
             ], $report['rows']),
         ];
     }
@@ -260,6 +261,10 @@ class Payload
             'reporter' => $w->reporter?->name,
             'attachments' => $w->attachments->pluck('original_name')->all(),
             'children' => $w->children->map(fn (WorkItem $c) => ['key' => $key($c), 'type' => $c->type->value, 'title' => $c->title, 'status' => $c->status])->all(),
+            // issue tương ứng ở Jira, GitLab, GitHub
+            'external_issues' => $w->issueLinks()->with('tracker')->get()->map(fn (IssueLink $l) => [
+                'provider' => $l->tracker->provider, 'key' => $l->external_key, 'url' => $l->url, 'status' => $l->remote_status,
+            ])->all(),
             'links' => $links->filter(fn (WorkItemLink $l) => $l->getRelation('source') !== null && $l->getRelation('target') !== null)
                 ->map(fn (WorkItemLink $l) => $l->source_id === $w->id
                     ? ['type' => $l->type, 'key' => $key($l->target)]
