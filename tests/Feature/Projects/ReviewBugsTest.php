@@ -309,4 +309,11 @@ class ReviewBugsTest extends TestCase
             File::deleteDirectory($dir);
         }
     }
+
+    /** L-50: WAMP đặt mặc định MyISAM, app phải tự ghi rõ InnoDB */
+    public function test_mysql_tables_always_use_innodb(): void
+    {
+        $this->assertSame('InnoDB', config('database.connections.mysql.engine'));
+        $this->assertSame('InnoDB', config('database.connections.mariadb.engine'));
+    }
 }
