@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Enums\Priority;
 use App\Enums\ProjectRole;
 use App\Export\ProjectExporter;
 use App\Http\Controllers\Controller;
@@ -10,6 +11,8 @@ use App\Models\Project;
 use App\Models\User;
 use App\Queries\ProgressQuery;
 use App\Services\MembershipService;
+use App\WorkItems\BugDefaults;
+use App\WorkItems\Mentions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -101,6 +104,7 @@ class ProjectController extends Controller
                     'description' => $m->description, 'requirements_count' => $m->requirements_count, 'test_cases_count' => $m->test_cases_count,
                 ]),
             'can' => $this->abilities($user, $project),
+            'bugDefaults' => fn () => $user->can('update', $project) ? $this->bugDefaults($project) : null,
             // vai trò không được xem test case, requirement thì không thấy số liệu của phần đó
             'progress' => fn () => $user->can('viewRuns', $project)
                 ? [...ProgressQuery::cases($project), 'runs' => ProgressQuery::recentRuns($project)] : null,
@@ -137,6 +141,45 @@ class ProjectController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.review_limits_saved')]);
 
         return back();
+    }
+
+    /** Bug mới giao cho ai theo module, priority ban đầu; dùng cho cả bug do AI mở */
+    public function saveBugDefaults(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('update', $project);
+        $members = Mentions::members($project)->pluck('id')->all();
+        $data = $request->validate([
+            'priority' => ['nullable', Rule::enum(Priority::class)],
+            'auto_assign' => ['required', 'boolean'],
+            'assignees' => ['present', 'array'],
+            'assignees.*' => ['nullable', 'integer', Rule::in($members)],
+        ]);
+
+        DB::transaction(function () use ($project, $data): void {
+            $project->update(['bug_priority' => $data['priority'] ?? null, 'bug_auto_assign' => $data['auto_assign']]);
+
+            foreach ($project->modules()->whereKey(array_keys($data['assignees']))->get() as $module) {
+                $module->update(['bug_assignee_id' => $data['assignees'][$module->id]]);
+            }
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.bug_defaults_saved')]);
+
+        return back();
+    }
+
+    /** @return array<string, mixed> */
+    private function bugDefaults(Project $project): array
+    {
+        $members = Mentions::options($project);
+        $ids = array_values($members->map(fn (array $m): int => $m['id'])->all());
+
+        return [
+            'priority' => $project->bug_priority, 'auto_assign' => (bool) $project->bug_auto_assign, 'members' => $members,
+            // người đã rời dự án không còn trong ô chọn: hiện là chưa đặt
+            'assignees' => (object) $project->modules()->reorder()->whereIn('bug_assignee_id', $ids)->pluck('bug_assignee_id', 'id')->all(),
+            'suggested' => (object) (new BugDefaults($project))->busiest($ids),
+        ];
     }
 
     /** @return array<string, mixed> */

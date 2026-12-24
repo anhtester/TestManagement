@@ -17,6 +17,7 @@ use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
 use App\Queries\AgentActivity;
 use App\Runners\JobService;
+use App\Support\Preferences;
 use App\Support\Sort;
 use App\TestRuns\TestRunService;
 use Illuminate\Http\JsonResponse;
@@ -29,8 +30,6 @@ use Inertia\Response;
 /** Job giao cho agent (docs/PLAN.md mục 6.4): danh sách, theo dõi trực tiếp, huỷ, chạy tiếp; nhật ký hoạt động của agent. */
 class JobController extends Controller
 {
-    private const PER_PAGE = 30;
-
     /** Số dòng nhật ký mỗi lần trình duyệt hỏi */
     private const FEED = 500;
 
@@ -51,7 +50,7 @@ class JobController extends Controller
         $page = Sort::apply(AgentJob::query(), $request, $sortable)->where('project_id', $project->id)->with(['runner', 'creator', 'testRun', 'workItem', 'module'])
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['agent'] ?? null, fn ($q, $agent) => $q->where('agent', $agent))
-            ->latest('id')->paginate(self::PER_PAGE)->withQueryString();
+            ->latest('id')->paginate(Preferences::perPage($request))->withQueryString();
         $stats = TestRunService::stats(array_values(array_filter(array_map(fn (AgentJob $j) => $j->test_run_id, $page->items()))));
 
         return Inertia::render('projects/agents/jobs', [
@@ -176,7 +175,7 @@ class JobController extends Controller
             'agents' => $activity->summary(),
             'batches' => Sort::apply($activity->batches($filters['agent'], $filters['job'] === '' ? null : (int) $filters['job']), $request, [
                 'time' => 'ingest_batches.id', 'agent' => Sort::blankLast('ingest_batches.agent'),
-            ])->paginate(self::PER_PAGE)->withQueryString()
+            ])->paginate(Preferences::perPage($request))->withQueryString()
                 ->through(fn (IngestBatch $b) => AgentActivity::present($b)),
         ]);
     }

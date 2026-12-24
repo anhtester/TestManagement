@@ -36,6 +36,7 @@ import {
     Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { TicketView } from '@/types/preferences';
 import type { ProjectAbilities } from '@/types/project';
 
 /** Các quyền quyết định người dùng mở được trang nào của dự án */
@@ -68,8 +69,16 @@ export function isPageActive(
     );
 }
 
+/** Trang ticket mở đầu: Kanban, Backlog hay Danh sách, theo lựa chọn ở Cài đặt giao diện */
+export const ticketStart = (code: string, view: TicketView) =>
+    `/projects/${code}/tickets${view === 'board' ? '' : `/${view}`}`;
+
 /** Các tab của một dự án mà người dùng mở được */
-export function projectTabs(code: string, can: PageAbilities): ProjectPage[] {
+export function projectTabs(
+    code: string,
+    can: PageAbilities,
+    ticketView: TicketView = 'board',
+): ProjectPage[] {
     const base = `/projects/${code}`;
     // trang một mục dùng số ít (/ticket/CRM-29, /run/CRM-R4, /job/CRM-J5)
     const single: Record<string, string> = {
@@ -91,7 +100,13 @@ export function projectTabs(code: string, can: PageAbilities): ProjectPage[] {
 
     return [
         ...tab('', 'projects.tab.overview', LayoutGrid),
-        ...tab('/tickets', 'projects.tab.tickets', SquareKanban),
+        ...tab('/tickets', 'projects.tab.tickets', SquareKanban).map(
+            (page) => ({
+                ...page,
+                href: ticketStart(code, ticketView),
+                also: [base + '/tickets', ...(page.also ?? [])],
+            }),
+        ),
         ...tab(
             '/requirements',
             'projects.tab.requirements',

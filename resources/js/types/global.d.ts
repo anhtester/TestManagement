@@ -11,6 +11,8 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            /** Logo Admin tải lên; null = logo mặc định */
+            logo: string | null;
             auth: Auth;
             sidebarOpen: boolean;
             preferences: Preferences;

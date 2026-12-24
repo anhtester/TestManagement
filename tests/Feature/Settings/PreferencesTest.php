@@ -56,6 +56,8 @@ class PreferencesTest extends TestCase
                 'density' => 'compact',
                 'text_size' => 18,
                 'text_weight' => 'light',
+                'per_page' => 100,
+                'ticket_view' => 'list',
             ])
             ->assertRedirect(route('appearance.edit'));
 
@@ -69,6 +71,8 @@ class PreferencesTest extends TestCase
             'density' => 'compact',
             'text_size' => 18,
             'text_weight' => 'light',
+            'per_page' => 100,
+            'ticket_view' => 'list',
         ], $user->fresh()->preferences);
 
         $this->actingAs($user->fresh())

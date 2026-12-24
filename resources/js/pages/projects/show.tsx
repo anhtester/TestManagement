@@ -4,6 +4,8 @@ import { tableWidth } from '@/lib/utils';
 import { Boxes, Pencil, Plus, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import BugDefaults from '@/components/bug-defaults';
+import type { BugDefaultsData } from '@/components/bug-defaults';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -212,6 +214,7 @@ export default function ProjectShow({
     progress,
     coverage,
     bugs,
+    bugDefaults,
 }: {
     project: ProjectSummary;
     modules: ModuleRow[];
@@ -219,6 +222,7 @@ export default function ProjectShow({
     progress: ProjectProgress | null;
     coverage: { total: number; covered: number } | null;
     bugs: OpenBugs;
+    bugDefaults: BugDefaultsData | null;
 }) {
     const t = useT();
     const packageFile = useRef<HTMLInputElement>(null);
@@ -497,6 +501,13 @@ export default function ProjectShow({
                         </div>
                     )}
                 </section>
+                {bugDefaults && (
+                    <BugDefaults
+                        project={project.code}
+                        modules={modules}
+                        defaults={bugDefaults}
+                    />
+                )}
             </ProjectLayout>
         </>
     );

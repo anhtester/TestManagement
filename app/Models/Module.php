@@ -18,8 +18,9 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $prefix
  * @property string $name
  * @property string|null $folder
+ * @property int|null $bug_assignee_id người nhận bug mới của module (BugDefaults)
  */
-#[Fillable(['prefix', 'name', 'folder', 'description'])]
+#[Fillable(['prefix', 'name', 'folder', 'description', 'bug_assignee_id'])]
 class Module extends Model
 {
     use LogsActivity, SoftDeletes;

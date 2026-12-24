@@ -204,6 +204,10 @@ return [
             'dimensions' => 'Ảnh đại diện phải có chiều rộng và chiều cao từ 64 đến 8.000 pixel.',
             'required' => 'Vui lòng chọn ảnh đại diện.',
         ],
+        'logo' => [
+            'dimensions' => 'Logo phải có chiều rộng và chiều cao từ 32 đến 8.000 pixel.',
+            'required' => 'Vui lòng chọn ảnh logo.',
+        ],
         'body' => [
             'required_without' => 'Vui lòng nhập nội dung hoặc đính kèm file.',
         ],
@@ -330,6 +334,11 @@ return [
         'density' => 'mật độ',
         'text_size' => 'cỡ chữ',
         'text_weight' => 'độ đậm chữ',
+        'logo' => 'logo',
+        'timezone' => 'múi giờ',
+        'upload_mb' => 'dung lượng tối đa mỗi tệp',
+        'per_page' => 'số dòng mỗi trang',
+        'ticket_view' => 'trang mở Ticket',
         'department' => 'đơn vị',
         'deprecated_rows' => 'số mục chuyển Deprecated',
         'description' => 'mô tả',

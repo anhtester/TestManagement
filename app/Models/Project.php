@@ -20,8 +20,10 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $namespace
  * @property string|null $description
  * @property array<string, int>|null $review_limits ngưỡng chờ duyệt riêng, null = mức chung (ReviewLimits)
+ * @property string|null $bug_priority priority của bug mới, null = theo test case (BugDefaults)
+ * @property bool $bug_auto_assign module chưa đặt người nhận bug thì hệ thống tự chọn
  */
-#[Fillable(['code', 'name', 'namespace', 'description', 'review_limits', 'created_by'])]
+#[Fillable(['code', 'name', 'namespace', 'description', 'review_limits', 'bug_priority', 'bug_auto_assign', 'created_by'])]
 class Project extends Model
 {
     use LogsActivity, SoftDeletes;
@@ -34,7 +36,7 @@ class Project extends Model
 
     protected function casts(): array
     {
-        return ['review_limits' => 'array'];
+        return ['review_limits' => 'array', 'bug_auto_assign' => 'boolean'];
     }
 
     public function getActivitylogOptions(): LogOptions

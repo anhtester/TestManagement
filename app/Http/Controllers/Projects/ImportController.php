@@ -14,6 +14,7 @@ use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\Preferences;
 use App\Support\Sort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -54,7 +55,7 @@ class ImportController extends Controller
             ->with(['user', 'token'])->latest('id');
         $batches = Sort::apply($batches, $request, [
             'time' => 'id', 'file' => Sort::blankLast('file_name'), 'status' => Sort::rank('status', self::STATUSES),
-        ])->paginate(30)->withQueryString();
+        ])->paginate(Preferences::perPage($request))->withQueryString();
 
         return Inertia::render('projects/imports/index', [
             'project' => ProjectController::projectProps($project),

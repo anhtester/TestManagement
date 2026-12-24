@@ -268,7 +268,7 @@ class ExecutionIngest
         $status = collect($states)->filter()->map(fn (string $state) => $statuses->resolve($state))->first(fn (?string $key) => $key !== null);
         $status ??= $last === RetestResult::Fixed->value ? $statuses->closed() : $statuses->initial();
         $ticket = $this->tickets->create($this->project, $this->user, [
-            ...$data, 'type' => 'bug', 'status' => $status, 'priority' => $data['priority'] ?? Priority::Medium->value,
+            ...$data, 'type' => 'bug', 'status' => $status, 'priority' => $data['priority'] ?? $this->project->bug_priority ?? Priority::Medium->value,
             'resolution' => $resolution ?? ($statuses->isClosed($status) ? 'fixed' : null),
         ], origin: ['source' => 'import', 'ingest_batch_id' => $this->batch?->id, 'external_code' => $code]);
         $this->addRetests($ticket, $retests);

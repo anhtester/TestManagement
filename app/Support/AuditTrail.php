@@ -77,6 +77,7 @@ class AuditTrail
         'ai_chat' => ['chat_connected', 'chat_settings_updated', 'chat_disconnected', 'chat_started', 'chat_message_sent', 'chat_closed', 'chat_failed', 'chat_web_sync', 'chat_web_sync_failed'],
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted', 'backup_failed', 'backup_restored', 'backup_restore_failed', 'database_upgraded', 'database_upgrade_failed'],
         'notify' => ['notify_settings_updated', 'notify_telegram_removed', 'notify_mail_removed', 'mail_failed', 'notify_failed', 'channel_linked', 'channel_unlinked'],
+        'general' => ['general_settings_updated'],
         'sso' => ['sso_settings_updated', 'sso_keys_removed'],
         'cleanup' => ['data_cleaned', 'cleanup_settings_updated', 'data_wiped', 'demo_removed'],
         'audit' => ['exported'],
@@ -242,8 +243,8 @@ class AuditTrail
         foreach ($logs as $log) {
             $changes[$log->id] = $log->attribute_changes === null ? null : collect($log->attribute_changes)->all();
 
-            foreach (in_array($log->subject_type, [WorkItem::class, AutomationRun::class, ModuleNote::class], true) ? ['attributes', 'old'] : [] as $side) {
-                foreach (['assignee_id', 'parent_id', 'module_id', 'milestone_id'] as $field) {
+            foreach (in_array($log->subject_type, [WorkItem::class, AutomationRun::class, ModuleNote::class, Module::class], true) ? ['attributes', 'old'] : [] as $side) {
+                foreach (['assignee_id', 'bug_assignee_id', 'parent_id', 'module_id', 'milestone_id'] as $field) {
                     if (is_int($value = $changes[$log->id][$side][$field] ?? null)) {
                         $places[$field][$value][] = [$log->id, $side];
                     }
@@ -254,7 +255,7 @@ class AuditTrail
         foreach ($places as $field => $byId) {
             $ids = array_keys($byId);
             $names = match ($field) {
-                'assignee_id' => User::query()->whereKey($ids)->pluck('name', 'id')->all(),
+                'assignee_id', 'bug_assignee_id' => User::query()->whereKey($ids)->pluck('name', 'id')->all(),
                 'module_id' => Module::withTrashed()->whereKey($ids)->pluck('prefix', 'id')->all(),
                 'milestone_id' => Milestone::withTrashed()->whereKey($ids)->pluck('name', 'id')->all(),
                 default => WorkItem::withTrashed()->with(['project' => fn ($q) => $q->withTrashed()])->whereKey($ids)->get()

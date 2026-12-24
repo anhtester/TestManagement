@@ -361,6 +361,11 @@ export default function AutomationShow({
                                                         priority:
                                                             r.case.priority ??
                                                             'medium',
+                                                        assignee_id: String(
+                                                            r.case
+                                                                .assignee_id ??
+                                                                '',
+                                                        ),
                                                         environment: [
                                                             run.environment,
                                                             r.variant,

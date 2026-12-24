@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyGeneralSettings;
 use App\Http\Middleware\AuthorizeApiToken;
 use App\Http\Middleware\CanonicalItemKey;
 use App\Http\Middleware\EnsureDatabaseReady;
@@ -34,6 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // đang khôi phục bản sao lưu, hoặc mã mới mà database chưa nâng cấp: giữ lại trước khi có ai đọc database
         $middleware->append(EnsureDatabaseReady::class);
+
+        // tên, múi giờ, dung lượng tệp… Admin nhập trên web đè lên .env, cho cả web, API và MCP
+        $middleware->append(ApplyGeneralSettings::class);
 
         $middleware->alias(['token' => AuthorizeApiToken::class]);
 

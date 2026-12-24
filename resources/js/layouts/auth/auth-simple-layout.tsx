@@ -1,6 +1,6 @@
-import { Link } from '@inertiajs/react';
-import AppLogoIcon from '@/components/app-logo-icon';
+import { Link, usePage } from '@inertiajs/react';
 import BackButton from '@/components/back-button';
+import BrandMark from '@/components/brand-mark';
 import LanguageSwitch from '@/components/language-switch';
 import ThemeToggle from '@/components/theme-toggle';
 import { home } from '@/routes';
@@ -24,10 +24,8 @@ export default function AuthSimpleLayout({
                     href={home()}
                     className="brand text-[var(--text)] no-underline"
                 >
-                    <span className="brand-mark" aria-hidden="true">
-                        <AppLogoIcon className="size-5" />
-                    </span>
-                    <span className="brand-name">TestManagement</span>
+                    <BrandMark />
+                    <span className="brand-name">{usePage().props.name}</span>
                 </Link>
                 <div className="flex items-center gap-2">
                     <LanguageSwitch />

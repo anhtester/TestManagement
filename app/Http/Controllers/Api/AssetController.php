@@ -20,6 +20,8 @@ use App\Queries\DocumentQuery;
 use App\Queries\NoteQuery;
 use App\Queries\RequirementQuery;
 use App\Queries\TestCaseQuery;
+use App\WorkItems\BugDefaults;
+use App\WorkItems\Mentions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -53,9 +55,14 @@ class AssetController extends Controller
 
     public function modules(Project $project): JsonResponse
     {
+        $members = Mentions::members($project);
+        $assignees = (new BugDefaults($project))->assignees();
+
         return response()->json(['data' => $project->modules()->withCount(['requirements', 'testCases'])->get()->map(fn (Module $m) => [
             'prefix' => $m->prefix, 'name' => $m->name, 'folder' => $m->folder,
             'requirements' => $m->requirements_count, 'test_cases' => $m->test_cases_count,
+            // bug mở không ghi assignee thì tự giao cho người này
+            'bug_assignee' => $members->firstWhere('id', $assignees[$m->id] ?? null)?->name,
             // mã kế tiếp, đã tính cả mục đã xoá: agent lấy số lớn hơn giữa danh mục README.md và số này
             'next' => IdAllocator::all($m->setRelation('project', $project)),
         ])]);

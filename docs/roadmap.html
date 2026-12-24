@@ -372,6 +372,9 @@ const ITEMS=[
  {p:7,g:13,s:'done',d:'25-12-2026',t:'Loại ticket dự án tự thêm: tên, icon, màu; tự khớp hoặc tự thêm khi đồng bộ',n:'Loại mới chạy như Task. Áp dụng cho API, MCP và nhập từ Jira.'},
  {p:7,g:8,s:'done',d:'25-12-2026',t:'Nhập dữ liệu Book và CRM từ hai repo bằng đường của hệ thống',n:'Lệnh tm allure push thêm --only để tách kết quả gộp nhiều hệ thống.'},
  {p:7,g:1,s:'done',d:'25-12-2026',t:'Chọn độ đậm chữ trong Cài đặt giao diện: Đậm, Vừa, Nhẹ',n:'Cạnh Cỡ chữ. Sửa kèm lỗi chọn cỡ 16 không có tác dụng (L-57).'},
+ {p:7,g:1,s:'done',d:'25-12-2026',t:'Trang Quản trị → Cài đặt chung: tên, logo, múi giờ, dung lượng tệp, giao diện cho người mới',n:'Lưu là áp dụng ngay cho web, API và việc chạy nền, không sửa .env.'},
+ {p:7,g:1,s:'done',d:'25-12-2026',t:'Thói quen xem danh sách: số dòng mỗi trang, Ticket mở ra Kanban, Backlog hay Danh sách',n:'Lưu theo tài khoản, ở Cài đặt giao diện.'},
+ {p:7,g:13,s:'done',d:'25-12-2026',t:'Bug mới tự có người nhận và priority, kể cả bug do AI mở',n:'Đặt ở Tổng quan dự án: người nhận theo module, hoặc để hệ thống tự chọn theo bug cũ.'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -494,7 +497,8 @@ const LOG=[
 {d:'25-12-2026',t:'Tự lấy kết quả GitHub Actions chạy thật với repo thử tm-test: đạt. Thử nốt phần issue GitHub (tạo tay, đồng bộ lại, lọc nhãn): đạt, sửa L-53. Link tạo token GitHub trong app mở trang đã điền sẵn tên và quyền.'},
 {d:'25-12-2026',t:'Tìm nhanh mở được mọi trang (de4f66e). Kanban: ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, cuộn trong cột, thu gọn và chuyển cột. Thanh thao tác nổi khi tích chọn, chọn tất cả mọi trang. Dropdown có icon, nút thấp hơn, vòng focus mảnh.'},
 {d:'25-12-2026',t:'Thẻ Kanban gọn kèm menu thao tác, dự án tự thêm loại ticket (icon, màu), thẻ số liệu nhỏ lại. Nhập dữ liệu Book và CRM.'},
-{d:'25-12-2026',t:'Thêm độ đậm chữ vào Cài đặt giao diện, sửa lỗi cỡ chữ 16 không có tác dụng (L-57).'}
+{d:'25-12-2026',t:'Thêm độ đậm chữ vào Cài đặt giao diện, sửa lỗi cỡ chữ 16 không có tác dụng (L-57).'},
+{d:'25-12-2026',t:'Thêm Cài đặt chung, thói quen xem danh sách, mặc định khi mở bug.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

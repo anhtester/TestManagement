@@ -674,7 +674,11 @@ export default function RunItemPanel({
                                 members={members}
                                 draft={{
                                     title: item.title ?? '',
-                                    priority: item.priority ?? 'medium',
+                                    priority:
+                                        item.bug_defaults.priority ?? 'medium',
+                                    assignee_id: String(
+                                        item.bug_defaults.assignee_id ?? '',
+                                    ),
                                     environment: [run.environment, run.device]
                                         .filter(Boolean)
                                         .join(' | '),

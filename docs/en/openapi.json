@@ -138,6 +138,7 @@
                       "folder": "login",
                       "requirements": 12,
                       "test_cases": 34,
+                      "bug_assignee": "Dev Demo",
                       "next": {
                         "requirement": "REQ-LOGIN-13",
                         "test_case": "CRM_LOGIN_TC_035",
@@ -4587,6 +4588,7 @@
           "folder",
           "requirements",
           "test_cases",
+          "bug_assignee",
           "next"
         ],
         "properties": {
@@ -4606,6 +4608,11 @@
           },
           "test_cases": {
             "type": "integer"
+          },
+          "bug_assignee": {
+            "type": "string",
+            "nullable": true,
+            "description": "Receives new bugs of the module when the bug has no assignee"
           },
           "next": {
             "type": "object",

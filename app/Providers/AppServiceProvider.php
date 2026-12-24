@@ -10,10 +10,12 @@ use App\Notifications\InvitationNotification;
 use App\Notify\Channels;
 use App\Notify\DeliverNotice;
 use App\Notify\MailServer;
+use App\Settings\GeneralSettings;
 use App\Support\FailureLog;
 use App\Support\ItemKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Notifications\Events\NotificationSent;
@@ -53,12 +55,29 @@ class AppServiceProvider extends ServiceProvider
         $this->configureApi();
         $this->configureNotifications();
         $this->configureMail();
+        $this->configureGeneralSettings();
         $this->callAfterResolving(SocialiteFactory::class, function (SocialiteManager $socialite): void {
             $socialite->extend('gitlab', function () use ($socialite) {
                 $login = $socialite->buildProvider(GitLabLogin::class, (array) config('services.gitlab'));
 
                 return $login instanceof GitLabLogin ? $login->setHost(config('services.gitlab.host')) : $login;
             });
+        });
+    }
+
+    /** Lệnh chạy nền và worker cũng theo Cài đặt chung của Admin; chưa có cơ sở dữ liệu thì dùng .env */
+    protected function configureGeneralSettings(): void
+    {
+        Event::listen(CommandStarting::class, function (CommandStarting $event): void {
+            if (preg_match('/^(tm|schedule|queue|automation|issues|chat|repo|jobs|telegram|trash):/', (string) $event->command) === 1) {
+                rescue(fn () => GeneralSettings::apply(), report: false);
+            }
+        });
+        Event::listen(JobProcessing::class, function (JobProcessing $event): void {
+            if ($event->connectionName !== 'sync') {
+                SystemSetting::forget();
+                GeneralSettings::apply();
+            }
         });
     }
 

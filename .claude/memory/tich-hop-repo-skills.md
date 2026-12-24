@@ -9,6 +9,8 @@ Người dùng nhấn mạnh ngày 22-12-2026: "Tinh thần của cả hệ th�
 
 Nhắc lại ngày 23-12-2026: tiêu chí của hệ thống là **làm việc cùng AI, đồng bộ liên tục, chạy liên tục**, "chứ không phải thao tác thủ công như Jira". Câu chuyện người dùng: app chạy trên cPanel, cầm điện thoại ra lệnh cho Claude / Codex làm việc (cả coding) trên repo GitHub, kết quả báo trong khung chat và tự về hệ thống. Thiết kế tính năng mới thì hỏi trước: bước nào còn phải bấm tay, AI hay việc chạy nền làm thay được không.
 
+Nhắc lại ngày 25-12-2026: "tiêu chí cả hệ thống vẫn là làm việc với AI > tự động integration chứ không thao tác tay nhiều"; "chỗ chức năng sync data, import, export rất quan trọng". Hình dung của người dùng: repo skills và repo code automation do AI làm rồi đẩy lên GitHub; hệ thống này là **nơi lưu và hiện lại kết quả**, tự đồng bộ, **không sai lệch số liệu**. Sửa gì chạm tới đồng bộ, nhập, xuất thì chạy test nhóm đó và đối chiếu số đếm với repo. Hệ thống sẽ được share cho học viên, mỗi người tuỳ biến repo skills theo cách riêng: đừng giả định file luôn đúng mẫu gốc.
+
 **Why:** TestManagement là tầng quản lý phía trên repo skills; giá trị nằm ở vòng khép kín repo ↔ web. Dữ liệu nhét thẳng vào database thì không chứng minh được vòng đó chạy.
 
 **How to apply:**

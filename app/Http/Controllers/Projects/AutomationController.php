@@ -18,8 +18,10 @@ use App\Models\TestCase;
 use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
 use App\Queries\AutomationQuery;
+use App\Support\Preferences;
 use App\Support\Search;
 use App\Support\Sort;
+use App\WorkItems\BugDefaults;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
 use App\WorkItems\WorkItemAccess;
@@ -32,14 +34,12 @@ use Inertia\Response;
 /** Automation (docs/PLAN.md mục 4, hạng mục 9): lần chạy trên CI, trạng thái automate từng test case, test không ổn định. */
 class AutomationController extends Controller
 {
-    private const PER_PAGE = 30;
-
     public function index(Request $request, Project $project): Response
     {
         $this->authorize('viewRuns', $project);
         $filters = $this->filters($request, AutomationQuery::runRules());
         $page = Sort::apply(AutomationQuery::runs($project, $filters), $request, AutomationQuery::runSortColumns())
-            ->with(['creator', 'milestone'])->paginate(self::PER_PAGE)->withQueryString();
+            ->with(['creator', 'milestone'])->paginate(Preferences::perPage($request))->withQueryString();
         $stats = AutomationStatus::stats(array_values(array_map(fn (AutomationRun $r) => $r->id, $page->items())));
 
         $broken = AutomationSource::query()->where('project_id', $project->id)->where('is_active', true)->whereNotNull('error')->first();
@@ -63,7 +63,7 @@ class AutomationController extends Controller
             ...$this->shared($request, $project), 'filters' => $filters, 'summary' => $found['summary'], 'window' => AutomationStatus::WINDOW,
             'modules' => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
             'cases' => AutomationQuery::paginate(
-                Sort::rows($found['rows'], $request, AutomationQuery::caseSortColumns()), $request->integer('page', 1), 50, $request->url(),
+                Sort::rows($found['rows'], $request, AutomationQuery::caseSortColumns()), $request->integer('page', 1), Preferences::perPage($request), $request->url(),
                 array_filter([...$filters, ...$request->only(['sort', 'dir'])]),
             ),
         ]);
@@ -83,23 +83,24 @@ class AutomationController extends Controller
             ->when($filters['show'] === 'unlinked', fn ($q) => $q->whereNull('tc_key'))
             ->tap(fn ($q) => Search::inDatabase($q, $filters['q'], 'title', 'tc_key', 'file'))
             ->orderByRaw("case result when 'fail' then 0 when 'pass' then 1 else 2 end")->orderByDesc('is_flaky')->orderBy('tc_key')->orderBy('id')
-            ->paginate(50)->withQueryString();
+            ->paginate(Preferences::perPage($request))->withQueryString();
         $keys = array_values(array_filter(array_map(fn (AutomationResult $r) => $r->tc_key, $page->items())));
         $cases = TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', $keys)->get()->keyBy('tc_id');
         $access = new WorkItemAccess($request->user(), $project);
         $bugs = $this->openBugs($project, array_values(array_map(intval(...), $cases->modelKeys())));
+        $defaults = new BugDefaults($project);
 
         return Inertia::render('projects/automation/show', [
             ...$this->shared($request, $project), 'filters' => $filters, 'run' => self::runProps($run), 'stats' => AutomationStatus::stats([$run->id])[$run->id],
             'milestones' => fn () => PlanController::openMilestones($project, $run->milestone_id), 'reportMaxMb' => intdiv((int) config('uploads.report_max_kb'), 1024),
             'members' => fn () => Mentions::options($project), 'createBug' => $access->create(WorkItemType::Bug), 'keep' => ReportStore::keep(),
-            'results' => $page->through(function (AutomationResult $r) use ($cases, $bugs): array {
+            'results' => $page->through(function (AutomationResult $r) use ($cases, $bugs, $defaults): array {
                 $case = $r->tc_key === null ? null : $cases->get($r->tc_key);
 
                 return [
                     ...$r->only(['id', 'title', 'file', 'variant', 'params', 'result', 'failure_type', 'retries', 'is_flaky', 'duration_ms', 'error', 'step', 'trace']), 'key' => $r->tc_key,
                     'known' => $case !== null, 'scenario' => $case?->scenario, 'deprecated' => $case !== null && $case->is_deprecated,
-                    'case' => $case === null || $r->result !== 'fail' ? null : ['id' => $case->id, 'priority' => $case->priority?->value, 'steps' => $case->steps, 'expected' => $case->expected_result],
+                    'case' => $case === null || $r->result !== 'fail' ? null : ['id' => $case->id, 'priority' => $defaults->priority($case->priority), 'assignee_id' => $defaults->assignee($case->module_id), 'steps' => $case->steps, 'expected' => $case->expected_result],
                     'bugs' => $case === null ? [] : $bugs[$case->id] ?? [],
                 ];
             }),

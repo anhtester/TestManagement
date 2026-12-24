@@ -16,6 +16,8 @@ export type Primary =
 export type Accent = 'blue' | 'green' | 'teal' | 'indigo' | 'violet';
 export type Density = 'compact' | 'default' | 'comfortable';
 export type TextWeight = 'default' | 'medium' | 'light';
+export type PerPage = 25 | 50 | 100;
+export type TicketView = 'board' | 'backlog' | 'list';
 
 /** Cài đặt giao diện của từng người (App\Support\Preferences). */
 export type Preferences = {
@@ -30,6 +32,10 @@ export type Preferences = {
     text_size: number;
     /** Độ đậm của nút, menu, nhãn, tiêu đề */
     text_weight: TextWeight;
+    /** Số dòng mỗi trang của danh sách */
+    per_page: PerPage;
+    /** Trang mở ra khi bấm mục Ticket của dự án */
+    ticket_view: TicketView;
 };
 
 /** Kết quả tính màu sidebar (window.TMPrefs.deriveSidebar, partials/preferences-boot.blade.php). */

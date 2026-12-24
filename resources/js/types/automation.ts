@@ -50,7 +50,9 @@ export type AutomationResult = {
     /** Để điền sẵn khi mở bug từ test hỏng */
     case: {
         id: number;
+        /** Priority và người nhận điền sẵn cho bug mở từ kết quả này */
         priority: string | null;
+        assignee_id: number | null;
         steps: string | null;
         expected: string | null;
     } | null;

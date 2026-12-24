@@ -2,11 +2,19 @@
 
 namespace Tests;
 
+use App\Models\SystemSetting;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // cài đặt hệ thống giữ trong biến static, không theo cơ sở dữ liệu vừa dựng lại
+        SystemSetting::forget();
+    }
+
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void
     {
         if (! Features::enabled($feature)) {

@@ -12,6 +12,7 @@ import {
     Palette,
     Settings,
     ShieldCheck,
+    SlidersHorizontal,
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
@@ -48,6 +49,11 @@ const baseGroups: NavGroup[] = [
 const adminGroup: NavGroup = {
     title: 'nav.group.admin',
     items: [
+        {
+            title: 'nav.general',
+            href: '/admin/general',
+            icon: SlidersHorizontal,
+        },
         { title: 'nav.users', href: '/admin/users', icon: Users },
         { title: 'nav.roles', href: '/admin/roles', icon: ShieldCheck },
         { title: 'nav.audit', href: '/admin/audit', icon: History },

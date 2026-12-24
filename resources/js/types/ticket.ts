@@ -222,7 +222,9 @@ export type TicketContext = {
     members: Member[];
     labels: (TicketLabel & { count: number })[];
     epics: EpicRef[];
-    modules: ModuleRef[];
+    modules: (ModuleRef & { bug_assignee_id: number | null })[];
+    /** Priority dự án đặt sẵn cho bug mới; null = theo test case */
+    bugPriority: string | null;
     milestones: (MilestoneRef & { done: boolean })[];
     /** Mã test case, requirement đang có bug */
     bugSources: { test_cases: string[]; requirements: string[] };

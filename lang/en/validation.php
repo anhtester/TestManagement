@@ -216,6 +216,10 @@ return [
             'dimensions' => 'The avatar must be between 64 and 8,000 pixels wide and high.',
             'required' => 'Please choose an avatar image.',
         ],
+        'logo' => [
+            'dimensions' => 'The logo must be 32 to 8,000 pixels wide and high.',
+            'required' => 'Please choose a logo image.',
+        ],
         'body' => [
             'required_without' => 'Enter some text or attach a file.',
         ],
@@ -353,6 +357,11 @@ return [
         'density' => 'density',
         'text_size' => 'text size',
         'text_weight' => 'text weight',
+        'logo' => 'logo',
+        'timezone' => 'time zone',
+        'upload_mb' => 'maximum size per file',
+        'per_page' => 'rows per page',
+        'ticket_view' => 'ticket start page',
         'department' => 'department',
         'deprecated_rows' => 'items moved to Deprecated',
         'description' => 'description',

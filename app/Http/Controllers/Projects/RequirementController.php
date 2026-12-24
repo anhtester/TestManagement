@@ -16,6 +16,7 @@ use App\Models\WorkItem;
 use App\Queries\RequirementQuery;
 use App\Support\BulkResult;
 use App\Support\ListPage;
+use App\Support\Preferences;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -209,7 +210,7 @@ class RequirementController extends Controller
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = ListPage::clamp($request, fn () => RequirementQuery::page($request, $project, $filters, sortable: true));
+        $page = ListPage::clamp($request, fn () => RequirementQuery::page($request, $project, $filters, Preferences::perPage($request), sortable: true));
         $rows = Requirement::query()->whereIn('id', $page->items())
             ->withCount(['testCases' => RequirementQuery::inUse(...)])->get()->keyBy('id');
 

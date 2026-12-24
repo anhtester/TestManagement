@@ -9,53 +9,16 @@ import ColorPicker from '@/components/ui/color-picker';
 import { applyPreferences, usePreferences } from '@/hooks/use-preferences';
 import { normHex } from '@/lib/color';
 import { useT } from '@/lib/i18n';
+import { ACCENTS, PRIMARIES, SIDEBAR_PRESETS, sidebarKey } from '@/lib/look';
 import { edit as editAppearance } from '@/routes/appearance';
 import type {
-    Accent,
     Density,
     Locale,
-    Primary,
+    PerPage,
     TextWeight,
     ThemeMode,
+    TicketView,
 } from '@/types/preferences';
-
-/** Màu nút chính (khớp Preferences::PRIMARIES và tokens.css [data-primary]). */
-const PRIMARIES: { id: Primary; swatch: string }[] = [
-    { id: 'blue', swatch: '#008AEE' },
-    { id: 'cyan', swatch: '#009FC2' },
-    { id: 'teal', swatch: '#009B86' },
-    { id: 'green', swatch: '#1AA53D' },
-    { id: 'amber', swatch: '#DA8A11' },
-    { id: 'orange', swatch: '#E36311' },
-    { id: 'red', swatch: '#E2362E' },
-    { id: 'pink', swatch: '#DC2A8F' },
-    { id: 'violet', swatch: '#7C38E1' },
-    { id: 'indigo', swatch: '#3C53DF' },
-    { id: 'emerald', swatch: '#009469' },
-];
-
-/** Màu đang chọn (khớp Preferences::ACCENTS và tokens.css [data-accent]). */
-const ACCENTS: { id: Accent; swatch: string }[] = [
-    { id: 'blue', swatch: '#1A6FC9' },
-    { id: 'green', swatch: '#42BC40' },
-    { id: 'teal', swatch: '#0E7C73' },
-    { id: 'indigo', swatch: '#4F46E5' },
-    { id: 'violet', swatch: '#7C3AED' },
-];
-
-/** Màu sidebar có sẵn, giống PRESETS trong design/ui-kit/theme.js. */
-const SIDEBAR_PRESETS = [
-    'default',
-    '#14532D',
-    '#134E4A',
-    '#1E3A8A',
-    '#312E81',
-    '#3B0764',
-    '#7C2D12',
-    '#1E293B',
-    '#EBF7EA',
-    '#CCFBF1',
-] as const;
 
 const THEMES: { id: ThemeMode; icon: LucideIcon }[] = [
     { id: 'light', icon: Sun },
@@ -70,6 +33,8 @@ const LOCALES: { id: Locale; label: string }[] = [
 
 const WEIGHTS: TextWeight[] = ['default', 'medium', 'light'];
 const DENSITIES: Density[] = ['compact', 'default', 'comfortable'];
+const PER_PAGES: PerPage[] = [25, 50, 100];
+const TICKET_VIEWS: TicketView[] = ['board', 'backlog', 'list'];
 
 export default function Appearance() {
     const t = useT();
@@ -306,11 +271,7 @@ export default function Appearance() {
                                                     : { background: id }
                                             }
                                         />
-                                        <span>
-                                            {t(
-                                                `preferences.sidebar.${id === 'default' ? 'default' : id.slice(1).toLowerCase()}`,
-                                            )}
-                                        </span>
+                                        <span>{t(sidebarKey(id))}</span>
                                     </button>
                                 ))}
                             </div>
@@ -417,6 +378,78 @@ export default function Appearance() {
                             </div>
                             <p className="note">
                                 {t('preferences.density_note')}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="card grid gap-6" data-tour="list-habits">
+                <Heading
+                    variant="small"
+                    title={t('settings.lists.title')}
+                    description={t('settings.lists.description')}
+                />
+
+                <div className="grid">
+                    <div className="set-row">
+                        <span className="label-col" id="lb-per-page">
+                            {t('preferences.per_page')}
+                        </span>
+                        <div className="grid flex-[1_1_300px] content-start justify-items-start gap-2">
+                            <div
+                                className="seg"
+                                role="group"
+                                aria-labelledby="lb-per-page"
+                            >
+                                {PER_PAGES.map((n) => (
+                                    <button
+                                        key={n}
+                                        type="button"
+                                        data-test={`per-page-${n}`}
+                                        aria-pressed={
+                                            preferences.per_page === n
+                                        }
+                                        onClick={() => update({ per_page: n })}
+                                    >
+                                        {n}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="note">
+                                {t('preferences.per_page_note')}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="set-row">
+                        <span className="label-col" id="lb-ticket-view">
+                            {t('preferences.ticket_view')}
+                        </span>
+                        <div className="grid flex-[1_1_300px] content-start justify-items-start gap-2">
+                            <div
+                                className="seg"
+                                role="group"
+                                aria-labelledby="lb-ticket-view"
+                            >
+                                {TICKET_VIEWS.map((view) => (
+                                    <button
+                                        key={view}
+                                        type="button"
+                                        data-test={`ticket-view-${view}`}
+                                        aria-pressed={
+                                            preferences.ticket_view === view
+                                        }
+                                        onClick={() =>
+                                            update({ ticket_view: view })
+                                        }
+                                    >
+                                        {t(`tickets.${view}`)}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="note">
+                                {t('preferences.ticket_view_note')}
                             </p>
                         </div>
                     </div>

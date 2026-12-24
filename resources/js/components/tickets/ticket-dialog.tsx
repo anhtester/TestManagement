@@ -75,12 +75,23 @@ function TicketForm({
     const [parentKey, setParentKey] = useState('');
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
+    // bug chưa chọn người nhận, priority thì hiện sẵn mặc định của dự án; không gửi để server tự điền (cả theo module của ticket cha)
+    const [picked, setPicked] = useState({ assignee: false, priority: false });
+    const isBug = data.type === 'bug';
+    const autoAssignee = isBug && !picked.assignee;
+    const autoPriority = isBug && !picked.priority;
+    const assignee = autoAssignee
+        ? (context.modules.find((m) => m.id === data.module_id)
+              ?.bug_assignee_id ?? null)
+        : data.assignee_id;
+    const priority = autoPriority ? (context.bugPriority ?? '') : data.priority;
 
     const submit = (accept = false) => {
         form.transform((draft) => ({
             ...draft,
             description: draft.description || null,
-            priority: draft.priority || null,
+            priority: autoPriority ? undefined : draft.priority || null,
+            assignee_id: autoAssignee ? undefined : draft.assignee_id,
             due_date: draft.due_date || null,
             stay: true,
             ...(accept ? { accept_secret: true } : {}),
@@ -230,14 +241,17 @@ function TicketForm({
                         <Combobox
                             id="t-assignee"
                             searchable
-                            value={String(data.assignee_id ?? '')}
+                            value={String(assignee ?? '')}
                             options={[
                                 { value: '', label: t('tickets.unassigned') },
                                 ...context.members.map((m) =>
                                     personOption(m, t),
                                 ),
                             ]}
-                            onChange={(id) => setData('assignee_id', toId(id))}
+                            onChange={(id) => {
+                                setPicked({ ...picked, assignee: true });
+                                setData('assignee_id', toId(id));
+                            }}
                         />
                         <InputError message={errors.assignee_id} />
                     </div>
@@ -247,7 +261,7 @@ function TicketForm({
                         </Label>
                         <Combobox
                             id="t-priority"
-                            value={data.priority}
+                            value={priority}
                             options={[
                                 { value: '', label: t('tickets.no_priority') },
                                 ...PRIORITIES.map((value) => ({
@@ -256,7 +270,10 @@ function TicketForm({
                                     icon: levelIcon(value),
                                 })),
                             ]}
-                            onChange={(value) => setData('priority', value)}
+                            onChange={(value) => {
+                                setPicked({ ...picked, priority: true });
+                                setData('priority', value);
+                            }}
                         />
                     </div>
                     <div className="field">

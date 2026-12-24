@@ -246,7 +246,7 @@ class McpPlanTest extends TestCase
         $this->assertSame(['major'], array_column($this->use('tm_get_report', ['kind' => 'bug_summary', 'by' => 'severity'], $token)['groups'], 'key'));
         $this->assertSame(1, $this->use('tm_get_report', ['kind' => 'defect_trends'], $token)['total']);
 
-        $this->use('tm_update_work_item', ['key' => 'CRM-1', 'priority' => 'high'], $token);
+        $this->use('tm_update_work_item', ['key' => 'CRM-1', 'priority' => 'low'], $token); // bug mới đã lấy high của test case
         $events = $this->use('tm_get_history', ['type' => 'work_item', 'key' => 'CRM-1'], $token)['events'];
         $this->assertSame('updated', $events[0]['event']);
         $this->assertSame(['mcp', $this->qa->name], [$events[0]['via'], $events[0]['by']]);

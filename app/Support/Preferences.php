@@ -30,6 +30,12 @@ class Preferences
     /** Độ đậm của nút, menu, nhãn, tiêu đề (tokens.css, [data-weight]). */
     public const TEXT_WEIGHTS = ['default', 'medium', 'light'];
 
+    /** Số dòng mỗi trang của danh sách */
+    public const PER_PAGES = [25, 50, 100];
+
+    /** Trang mở ra khi bấm mục Ticket của dự án */
+    public const TICKET_VIEWS = ['board', 'backlog', 'list'];
+
     /** Cỡ chữ gốc (px); tiêu đề, số lớn cộng thêm từ số này (tokens.css, --fs-base). */
     public const TEXT_SIZE = 15;
 
@@ -37,11 +43,12 @@ class Preferences
 
     public const TEXT_SIZE_MAX = 24;
 
-    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string} */
     public static function defaults(): array
     {
         return [
-            'lang' => in_array(config('app.locale'), self::LOCALES, true) ? config('app.locale') : 'vi',
+            // không đọc app.locale: HandlePreferences đã đổi nó theo ngôn ngữ của người đang xem
+            'lang' => in_array(config('app.default_locale'), self::LOCALES, true) ? config('app.default_locale') : 'vi',
             'theme' => 'system',
             'primary' => 'blue',
             'accent' => 'blue',
@@ -49,6 +56,10 @@ class Preferences
             'density' => 'default',
             'text_size' => self::TEXT_SIZE,
             'text_weight' => 'default',
+            'per_page' => 50,
+            'ticket_view' => 'board',
+            // Admin đặt sẵn cho người mới ở Cài đặt chung (GeneralSettings::apply)
+            ...self::sanitize((array) config('app.look', [])),
         ];
     }
 
@@ -68,6 +79,8 @@ class Preferences
             'density' => ['sometimes', 'string', 'in:'.implode(',', self::DENSITIES)],
             'text_size' => ['sometimes', 'integer', 'between:'.self::TEXT_SIZE_MIN.','.self::TEXT_SIZE_MAX],
             'text_weight' => ['sometimes', 'string', 'in:'.implode(',', self::TEXT_WEIGHTS)],
+            'per_page' => ['sometimes', 'integer', 'in:'.implode(',', self::PER_PAGES)],
+            'ticket_view' => ['sometimes', 'string', 'in:'.implode(',', self::TICKET_VIEWS)],
         ];
     }
 
@@ -75,7 +88,7 @@ class Preferences
      * Giữ lại các khoá hợp lệ, bỏ giá trị lạ (cookie bị sửa tay, dữ liệu cũ).
      *
      * @param  array<string, mixed>  $values
-     * @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string}
+     * @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string}
      */
     public static function sanitize(array $values): array
     {
@@ -87,6 +100,7 @@ class Preferences
             'accent' => self::ACCENTS,
             'density' => self::DENSITIES,
             'text_weight' => self::TEXT_WEIGHTS,
+            'ticket_view' => self::TICKET_VIEWS,
         ];
 
         foreach ($allowed as $key => $options) {
@@ -108,10 +122,14 @@ class Preferences
             $clean['text_size'] = $size;
         }
 
+        if (in_array((int) ($values['per_page'] ?? 0), self::PER_PAGES, true)) {
+            $clean['per_page'] = (int) $values['per_page'];
+        }
+
         return $clean;
     }
 
-    /** @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string} */
+    /** @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string} */
     public static function fromCookie(Request $request): array
     {
         $raw = $request->cookie(self::COOKIE);
@@ -120,7 +138,7 @@ class Preferences
         return is_array($decoded) ? self::sanitize($decoded) : [];
     }
 
-    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string} */
     public static function resolve(Request $request): array
     {
         /** @var User|null $user */
@@ -131,5 +149,11 @@ class Preferences
             self::fromCookie($request),
             $user ? self::sanitize($user->preferences ?? []) : [],
         );
+    }
+
+    /** Số dòng mỗi trang người đang xem đã chọn */
+    public static function perPage(Request $request): int
+    {
+        return ($request->attributes->get('preferences') ?? self::resolve($request))['per_page'];
     }
 }

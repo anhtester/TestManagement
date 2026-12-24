@@ -107,6 +107,8 @@ export type RunItem = {
     expected_result: string | null;
     requirements: string[];
     tags: string[];
+    /** Điền sẵn khi mở bug từ kết quả này: theo module và mặc định của dự án */
+    bug_defaults: { assignee_id: number | null; priority: string | null };
     changed_since: boolean;
     result: Outcome | null;
     failed_step: string | null;

@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Queries\DocumentQuery;
 use App\Support\ListPage;
+use App\Support\Preferences;
 use App\Support\Undo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -117,7 +118,7 @@ class DocumentController extends Controller
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = ListPage::clamp($request, fn () => DocumentQuery::page($request, $project, $filters, sortable: true));
+        $page = ListPage::clamp($request, fn () => DocumentQuery::page($request, $project, $filters, Preferences::perPage($request), sortable: true));
         $rows = ProjectDocument::query()->whereIn('id', $page->items())->with('module')->get(['id', 'path', 'title', 'module_id', 'updated_at'])->keyBy('id');
 
         return DocumentQuery::present($page, fn (int $id) => [

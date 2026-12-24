@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BackgroundController as AdminBackgroundController
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\CleanupController;
 use App\Http\Controllers\Admin\DataController;
+use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\NotificationChannelController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SsoSettingsController;
@@ -60,6 +61,9 @@ use App\Support\ItemKey;
 use Illuminate\Support\Facades\Route;
 
 // Ứng dụng nội bộ: trang gốc vào thẳng Tổng quan (chưa đăng nhập thì middleware auth đưa sang trang đăng nhập)
+// logo Admin tải lên, hiện cả ở trang đăng nhập
+Route::get('brand/{file}', [GeneralSettingsController::class, 'show'])->where('file', '[A-Za-z0-9]+\.webp')->name('brand.logo');
+
 Route::redirect('/', '/dashboard')->name('home');
 
 // Trình cài đặt web cho cPanel (docs/INSTALL.md): chỉ mở khi .env có APP_INSTALLER=true (RedirectToInstaller)
@@ -117,6 +121,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects/{project}/export.zip', [ProjectController::class, 'export'])->name('projects.export');
     Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
     Route::patch('projects/{project}/review-limits', [ProjectController::class, 'reviewLimits'])->name('projects.review-limits');
+    Route::patch('projects/{project}/bug-defaults', [ProjectController::class, 'saveBugDefaults'])->name('projects.bug-defaults');
 
     Route::post('projects/{project}/modules', [ModuleController::class, 'store'])->name('projects.modules.store');
     Route::patch('projects/{project}/modules/{module}', [ModuleController::class, 'update'])->name('projects.modules.update');
@@ -380,6 +385,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('data', [DataController::class, 'wipe'])->name('data.wipe');
         Route::get('background', [AdminBackgroundController::class, 'index'])->name('background.index');
         Route::post('background', [AdminBackgroundController::class, 'run'])->name('background.run');
+        Route::get('general', [GeneralSettingsController::class, 'index'])->name('general.index');
+        Route::patch('general', [GeneralSettingsController::class, 'update'])->name('general.update');
+        Route::post('general/logo', [GeneralSettingsController::class, 'logo'])->name('general.logo');
+        Route::delete('general/logo', [GeneralSettingsController::class, 'removeLogo'])->name('general.logo.remove');
         Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
         Route::put('sso', [SsoSettingsController::class, 'update'])->name('sso.update');
         Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', Sso::PROVIDERS)->name('sso.forget');

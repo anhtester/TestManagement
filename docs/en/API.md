@@ -327,6 +327,7 @@ Each list shows a single sample item with made-up values. Fields without a value
       "folder": "login",
       "requirements": 12,
       "test_cases": 34,
+      "bug_assignee": "Dev Demo",
       "next": {
         "requirement": "REQ-LOGIN-13",
         "test_case": "CRM_LOGIN_TC_035",

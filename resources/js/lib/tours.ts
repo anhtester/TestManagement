@@ -114,6 +114,11 @@ export function projectTour(): TourStep[] {
             text: 'tour.project.modules_text',
         },
         {
+            el: `${nav('bug-defaults')} header`,
+            title: 'tour.project.bug_defaults_title',
+            text: 'tour.project.bug_defaults_text',
+        },
+        {
             el: tab('members'),
             alt: MENU,
             title: 'tour.project.members_title',
@@ -177,6 +182,7 @@ export const PAGES = [
     'admin/users',
     'admin/roles',
     'admin/backups',
+    'admin/general',
     'admin/cleanup',
     'admin/background',
     'admin/notifications',
@@ -404,6 +410,22 @@ function pageTour(component: string): TourStep[] {
             el: '[data-tour="text-weight"]',
             title: 'tour.appearance.weight_title',
             text: 'tour.appearance.weight_text',
+        },
+        {
+            el: '[data-tour="list-habits"]',
+            title: 'tour.appearance.lists_title',
+            text: 'tour.appearance.lists_text',
+        },
+        // Quản trị → Cài đặt chung
+        {
+            el: '[data-tour="general-brand"]',
+            title: 'admin.general.brand',
+            text: 'tour.general.brand_text',
+        },
+        {
+            el: '[data-tour="general-look"]',
+            title: 'admin.general.look',
+            text: 'tour.general.look_text',
         },
         // Quản trị → Sao lưu dữ liệu
         {

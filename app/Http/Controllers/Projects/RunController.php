@@ -27,11 +27,13 @@ use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
 use App\Runners\JobService;
 use App\Support\ListPage;
+use App\Support\Preferences;
 use App\Support\Search;
 use App\Support\Sort;
 use App\Support\Undo;
 use App\TestRuns\TestRunService;
 use App\TestRuns\UploadService;
+use App\WorkItems\BugDefaults;
 use App\WorkItems\Mentions;
 use App\WorkItems\TicketText;
 use App\WorkItems\WorkItemAccess;
@@ -47,8 +49,6 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 /** Lần chạy test (docs/PLAN.md mục 4, hạng mục 6): danh sách, tạo, chạy tay từng bước, phân công, evidence, chạy lại. */
 class RunController extends Controller
 {
-    private const PER_PAGE = 30;
-
     public function __construct(private TestRunService $runs) {}
 
     public function index(Request $request, Project $project): Response
@@ -58,7 +58,7 @@ class RunController extends Controller
         $filters = array_map(strval(...), [...array_fill_keys(array_keys(TestRunQuery::rules()), ''), ...array_filter($filters, fn ($v) => $v !== null)]);
         unset($filters['page']);
         $page = ListPage::clamp($request, fn () => Sort::apply(TestRunQuery::filtered($project, $filters), $request, TestRunQuery::sortColumns())
-            ->with(['module', 'milestone', 'creator', 'batch'])->latest('id')->paginate(self::PER_PAGE)->withQueryString());
+            ->with(['module', 'milestone', 'creator', 'batch'])->latest('id')->paginate(Preferences::perPage($request))->withQueryString());
         $stats = TestRunService::stats(array_values(array_map(fn (TestRun $r) => $r->id, $page->items())));
 
         return Inertia::render('projects/runs/index', [
@@ -396,6 +396,8 @@ class RunController extends Controller
             'id' => $r->id, 'key' => $case->tc_id, 'title' => $case->scenario, 'priority' => $case->priority?->value, 'deprecated' => $case->is_deprecated,
             'pre_condition' => $case->pre_condition, 'steps' => $case->steps, 'test_data' => $case->test_data, 'expected_result' => $case->expected_result,
             'requirements' => $case->req_ids ?? [], 'tags' => $case->tags ?? [],
+            // điền sẵn khi mở bug từ kết quả này
+            'bug_defaults' => ['assignee_id' => ($defaults = new BugDefaults($project))->assignee($case->module_id), 'priority' => $defaults->priority($case->priority)],
             // nội dung test case đã đổi sau lúc chấm: kết quả có thể không còn đúng
             'changed_since' => $r->result !== null && $r->test_case_version !== null && $r->test_case_version !== $case->version,
             ...$this->runs->snapshot($r),

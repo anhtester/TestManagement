@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('tm_create_bug')]
-#[Description('Open a bug linked to the test case and run where it failed. Search open bugs of that test case first: if the same bug is already open, use tm_retest_bug instead. The bug goes on the board and is marked as waiting for a person to confirm it.')]
+#[Description('Open a bug linked to the test case and run where it failed. Search open bugs of that test case first: if the same bug is already open, use tm_retest_bug instead. Leave assignee and priority out unless you were told who or how urgent: the project then assigns the person in charge of the module and its default priority. The bug goes on the board and is marked as waiting for a person to confirm it.')]
 class CreateBug extends TmTicketTool
 {
     protected const PERMISSIONS = ['bug.create'];

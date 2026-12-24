@@ -63,10 +63,12 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { usePreferences } from '@/hooks/use-preferences';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
+import { ticketStart } from '@/lib/project-tabs';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { BugInfo, RunStats } from '@/types/run';
 import { PRIORITIES } from '@/types/ticket';
@@ -984,6 +986,7 @@ export default function TicketShow({
 }) {
     const t = useT();
     const [tab, setTab] = useState<'comments' | 'history'>('comments');
+    const { preferences } = usePreferences();
     const [deleting, setDeleting] = useState(false);
     const [copied, copy] = useClipboard();
     const isCopied = copied === ticket.key;
@@ -995,7 +998,7 @@ export default function TicketShow({
             <ProjectLayout
                 project={project}
                 can={can}
-                back={`/projects/${project.code}/tickets`}
+                back={ticketStart(project.code, preferences.ticket_view)}
             >
                 <div className="ticket">
                     <article className="grid content-start gap-5">

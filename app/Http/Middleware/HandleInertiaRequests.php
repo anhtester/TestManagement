@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Notify\NoticePresenter;
 use App\Services\RolePermissionService;
+use App\Settings\GeneralSettings;
 use App\Support\Preferences;
 use App\Support\Translations;
 use Illuminate\Http\Request;
@@ -42,6 +43,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // trang Cài đặt, Nâng cấp vẫn mở được khi chưa đọc được cơ sở dữ liệu
+            'logo' => rescue(fn () => GeneralSettings::logoUrl(), report: false),
             'auth' => [
                 'user' => $request->user(),
             ],

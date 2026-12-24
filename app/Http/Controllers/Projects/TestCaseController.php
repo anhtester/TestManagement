@@ -22,6 +22,7 @@ use App\Queries\ResultScopes;
 use App\Queries\TestCaseQuery;
 use App\Support\BulkResult;
 use App\Support\ListPage;
+use App\Support\Preferences;
 use App\Support\Undo;
 use App\WorkItems\TicketText;
 use Illuminate\Http\RedirectResponse;
@@ -330,7 +331,7 @@ class TestCaseController extends Controller
      */
     private function items(Request $request, Project $project, array $filters): array
     {
-        $page = ListPage::clamp($request, fn () => TestCaseQuery::page($request, $project, $filters, sortable: true));
+        $page = ListPage::clamp($request, fn () => TestCaseQuery::page($request, $project, $filters, Preferences::perPage($request), sortable: true));
         $rows = TestCase::query()->whereIn('id', $page->items())
             ->get(['id', 'tc_id', 'scenario', 'platform', 'priority', 'automation', 'tags', 'review_status', 'is_deprecated'])->keyBy('id');
 

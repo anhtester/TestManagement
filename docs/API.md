@@ -327,6 +327,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
       "folder": "login",
       "requirements": 12,
       "test_cases": 34,
+      "bug_assignee": "Dev Demo",
       "next": {
         "requirement": "REQ-LOGIN-13",
         "test_case": "CRM_LOGIN_TC_035",

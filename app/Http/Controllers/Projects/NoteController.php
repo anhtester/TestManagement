@@ -17,6 +17,7 @@ use App\Notify\NoticePresenter;
 use App\Queries\ChangeQuery;
 use App\Queries\NoteQuery;
 use App\Support\ListPage;
+use App\Support\Preferences;
 use App\WorkItems\Mentions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,7 +81,7 @@ class NoteController extends Controller
     {
         $this->authorize('viewRequirements', $project);
         $filters = $this->filters($request, []);
-        $page = ListPage::clamp($request, fn () => ChangeQuery::page($request, $project, $filters));
+        $page = ListPage::clamp($request, fn () => ChangeQuery::page($request, $project, $filters, Preferences::perPage($request)));
 
         return Inertia::render('projects/changes', [
             'project' => ProjectController::projectProps($project),
@@ -146,7 +147,7 @@ class NoteController extends Controller
      */
     private function items(Request $request, Project $project, string $kind, array $filters): array
     {
-        $page = ListPage::clamp($request, fn () => NoteQuery::page($request, $project, $kind, $filters, sortable: true));
+        $page = ListPage::clamp($request, fn () => NoteQuery::page($request, $project, $kind, $filters, Preferences::perPage($request), sortable: true));
         $rows = ModuleNote::query()->whereIn('id', $page->items())->with('assignee')->get()->keyBy('id');
 
         return NoteQuery::present($page, fn (int $id) => [

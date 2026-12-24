@@ -61,8 +61,8 @@ class WorkItemService
             $parent = $this->checkParent($project, $type, $data['parent_id'] ?? null);
             $this->checkReferences($project, $data);
             $bug = $type === WorkItemType::Bug ? $this->bugData($project, $data) : null;
-            $moduleId = $data['module_id'] ?? $parent->module_id
-                ?? (isset($bug['test_case_id']) ? TestCase::query()->whereKey($bug['test_case_id'])->value('module_id') : null);
+            $case = isset($bug['test_case_id']) ? TestCase::query()->whereKey($bug['test_case_id'])->first(['module_id', 'priority']) : null;
+            $moduleId = $data['module_id'] ?? $parent->module_id ?? $case?->module_id;
 
             // bug tìm thấy trong lần chạy của một mốc release thì thuộc luôn mốc đó
             if (isset($bug['test_result_id']) && ! array_key_exists('milestone_id', $data)) {
@@ -72,6 +72,14 @@ class WorkItemService
             $number = self::nextNumber($project->id);
             $statuses = Statuses::for($project);
             $status = isset($data['status']) ? $this->status($statuses, (string) $data['status']) : $statuses->initial();
+
+            // người mở không ghi (AI, tạo nhanh, đồng bộ issue) thì theo mặc định của dự án; ghi rõ là để trống thì giữ trống
+            if ($bug !== null) {
+                $defaults = new BugDefaults($project);
+                $data += ['priority' => $defaults->priority($case?->priority)];
+                $data += $statuses->isClosed($status) ? [] : ['assignee_id' => $defaults->assignee($moduleId)];
+            }
+
             $item = new WorkItem([
                 ...array_intersect_key($data, array_flip(['title', 'description', 'priority', 'assignee_id', 'due_date', 'milestone_id'])),
                 ...$origin,

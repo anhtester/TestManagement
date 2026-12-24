@@ -55,6 +55,10 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
   display: grid; place-items: center;
   background: var(--sb-brand-bg); color: var(--sb-brand-ink);
 }
+/* logo Admin tải lên thay cho ô dấu tick: cao bằng ô, ngang tối đa gấp bốn; thu gọn sidebar thì vừa đúng ô */
+.brand-logo { flex: none; height: 34px; width: auto; max-width: 136px; object-fit: contain; }
+[data-collapsible="icon"] .brand-logo { max-width: 34px; }
+.color-dot { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: var(--radius-full); border: 1px solid var(--border-strong); }
 .brand-name { font: var(--fw-heavy) var(--fs-lead)/var(--lh-lead) var(--font-sans); letter-spacing: -.01em; }
 .project-switch {
   display: flex; align-items: center; gap: var(--space-2);

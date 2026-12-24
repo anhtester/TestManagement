@@ -33,9 +33,11 @@ use App\Queries\LatestResults;
 use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
 use App\Support\ListPage;
+use App\Support\Preferences;
 use App\Support\Search;
 use App\Support\Sort;
 use App\Support\Undo;
+use App\WorkItems\BugDefaults;
 use App\WorkItems\InlineImages;
 use App\WorkItems\Mentions;
 use App\WorkItems\Statuses;
@@ -61,8 +63,6 @@ class TicketController extends Controller
     private const COLUMN_LIMIT = 100;
 
     private const BACKLOG_LIMIT = 500;
-
-    private const PER_PAGE = 50;
 
     /** Trường chữ tự do: quét mật khẩu, token trước khi lưu */
     private const TEXTS = ['title' => 1, 'description' => 1, 'environment' => 1, 'build' => 1, 'steps' => 1, 'expected' => 1, 'actual' => 1];
@@ -109,7 +109,7 @@ class TicketController extends Controller
             'allKeys' => Inertia::optional(fn () => WorkItemQuery::filtered($project, $access->user, $filters)->orderByDesc('number')->limit(self::BULK_MAX)->pluck('number')),
             'items' => function () use ($request, $access, $filters): array {
                 $page = ListPage::clamp($request, fn () => Sort::apply(WorkItemQuery::filtered($access->project, $access->user, $filters), $request, WorkItemQuery::sortColumns($access->project))
-                    ->orderByDesc('number')->paginate(self::PER_PAGE, ['id'])->appends($request->except('page')));
+                    ->orderByDesc('number')->paginate(Preferences::perPage($request), ['id'])->appends($request->except('page')));
                 $cards = collect($this->cards(WorkItem::query()->whereKey(collect($page->items())->pluck('id')), $access))->keyBy('id');
 
                 return [...$page->toArray(), 'data' => collect($page->items())->map(fn (WorkItem $i) => $cards[$i->id])->all()];
@@ -542,7 +542,12 @@ class TicketController extends Controller
 
                 return ['test_cases' => $cases->pluck('tc_id')->all(), 'requirements' => ! $access->has('requirement.view') ? [] : $cases->flatMap(fn (TestCase $c) => $c->requirements->pluck('req_id'))->unique()->sort(SORT_NATURAL)->values()->all()];
             },
-            'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+            'modules' => function () use ($project) {
+                $defaults = new BugDefaults($project);
+
+                return $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name, 'bug_assignee_id' => $defaults->assignee($m->id)]);
+            },
+            'bugPriority' => $project->bug_priority,
         ];
     }
 

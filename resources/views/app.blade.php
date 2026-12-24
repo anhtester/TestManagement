@@ -23,7 +23,12 @@
             html[data-theme="dark"] { background-color: #0F131B; }
         </style>
 
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <meta name="app-name" content="{{ config('app.name', 'TestManagement') }}">
+        @if ($logo = $page['props']['logo'] ?? null)
+            <link rel="icon" href="{{ $logo }}" type="image/webp">
+        @else
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        @endif
 
         @fonts
 
