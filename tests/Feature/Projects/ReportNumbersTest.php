@@ -190,6 +190,23 @@ class ReportNumbersTest extends TestCase
             $this->same($count, 'tickets/list', ['type' => 'bug', 'state' => 'open', 'severity' => $severity]);
         }
 
+        foreach ($p['modules'] as $module) {
+            foreach (['pass', 'fail', 'blocked', 'skipped', 'untested'] as $result) {
+                $this->same($module['counts'][$result], 'test-cases', ['module' => $module['prefix'], 'result' => $result]);
+            }
+        }
+
+        $this->assertNotSame([], $p['tickets']['type']);
+        $this->assertSame($bugs['total'], collect($p['tickets']['type'])->firstWhere('key', 'bug')['count']);
+
+        foreach ($p['tickets']['type'] as $type) {
+            $this->same($type['count'], 'tickets/list', ['type' => $type['key'], 'state' => 'open']);
+        }
+
+        foreach ($p['tickets']['priority'] as $priority => $count) {
+            $this->same($count, 'tickets/list', ['priority' => $priority, 'state' => 'open']);
+        }
+
         // đủ 6 tháng kể cả tháng trống; cùng số với trang Xu hướng lỗi
         $this->assertSame(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'], array_column($p['months'], 'month'));
 

@@ -72,7 +72,7 @@
     "giao-dien": {
       "about": "Song ngữ, hướng dẫn, tour, tìm nhanh, trang lỗi, cài đặt giao diện",
       "tests": ["ValidationMessageTest", "GuideTest", "OpenApiTest", "OnboardingTest", "SearchTest", "PreferencesTest", "DashboardTest", "ErrorPageTest", "ExampleTest"],
-      "paths": ["lang/", "docs/API.md", "docs/MCP.md", "docs/RUNNER.md", "docs/en/", "app/Support/", "resources/js/lib/tours.ts", "app/Http/Controllers/SearchController.php"]
+      "paths": ["lang/", "docs/API.md", "docs/MCP.md", "docs/RUNNER.md", "docs/en/", "app/Support/", "resources/js/lib/tours.ts", "resources/js/lib/dashboard-layout.ts", "resources/js/components/dashboard/", "resources/js/pages/dashboard.tsx", "app/Queries/OverviewQuery.php", "app/Http/Controllers/DashboardWidgetController.php", "app/Http/Controllers/SearchController.php"]
     }
   }
 }

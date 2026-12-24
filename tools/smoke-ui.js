@@ -156,18 +156,25 @@ async (page) => {
     await page.waitForURL('**/projects/CRM/test-cases');
   });
 
-  await step('Tuỳ chỉnh trang Tổng quan: ẩn, thêm widget, tải lại vẫn giữ', async () => {
+  await step('Tuỳ chỉnh trang Tổng quan: ẩn, thêm hàng 4 cột, tải lại vẫn giữ', async () => {
     await go('/dashboard');
     await test('customize').click();
     await test('hide-my-work').click();
-    await test('add-results').click();
-    await test('to-left').click();
-    await test('zone-left').locator('[data-test=widget-results]').waitFor();
+    await test('hide-calendar').click();
+    // hàng mới nằm cuối, đặt lịch vào cột 2 của nó
+    const rows = await page.locator('[data-row]').count() + 1;
+    await test('add-row-four').click();
+    await test(`fill-${rows}-2`).click();
+    await test('pick-calendar').click();
+    await test(`cell-${rows}-2`).locator('[data-test=widget-calendar]').waitFor();
+    await test('move-calendar').click();
+    await test('to-1-1').click();
+    await test('cell-1-1').locator('[data-test=widget-calendar]').waitFor();
     await test('layout-save').click();
-    await test('results').waitFor();
+    await test('calendar').waitFor();
     await page.waitForLoadState('networkidle');
     await go('/dashboard');
-    await test('results').waitFor();
+    await test('dash-row-1').locator('[data-test=calendar] .agenda__day').first().waitFor();
     if (await test('my-work').count()) throw new Error('widget đã ẩn vẫn hiện');
     await test('customize').click();
     await test('layout-reset').click();

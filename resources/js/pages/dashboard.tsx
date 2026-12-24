@@ -3,8 +3,11 @@ import {
     Bot,
     Bug,
     CalendarClock,
+    CalendarDays,
+    ChartBarStacked,
     ChartColumn,
-    ChartPie,
+    ChartColumnStacked,
+    ChartLine,
     CircleDashed,
     CircleHelp,
     CircleX,
@@ -21,13 +24,18 @@ import {
     ListTodo,
     Percent,
     Play,
+    Shapes,
+    SignalHigh,
     TrendingUp,
     TriangleAlert,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Fragment, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import LayoutEditor from '@/components/dashboard/layout-editor';
+import DashboardCalendar from '@/components/dashboard/calendar';
+import { PassTrend, RunResults } from '@/components/dashboard/charts';
+import LayoutEditor, { gridOf } from '@/components/dashboard/layout-editor';
+import { BarRow, Section, Shares } from '@/components/dashboard/section';
 import type {
     StatInfo,
     WidgetInfo,
@@ -52,12 +60,15 @@ import {
     DueDate,
     TicketStatusPill,
     TypePill,
+    useTicketType,
 } from '@/components/tickets/pills';
+import { PriorityIcon } from '@/components/asset-pills';
 import { ticketUrl } from '@/components/tickets/ticket-card';
 import { Button } from '@/components/ui/button';
 import { usePreferences } from '@/hooks/use-preferences';
 import { useStored } from '@/hooks/use-stored';
 import {
+    COLUMNS,
     DEFAULT_LAYOUT,
     readLayout,
     sameLayout,
@@ -68,10 +79,12 @@ import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import { listUrl } from '@/lib/list-url';
 import { percent } from '@/lib/percent';
 import { dashboard } from '@/routes';
+import type { Level } from '@/types/asset';
 import type { Milestone, MilestoneSummary } from '@/types/plan';
 import type { TrendReport } from '@/types/report';
 import { OUTCOMES, SEVERITIES } from '@/types/run';
 import type { RunStats } from '@/types/run';
+import { PRIORITIES } from '@/types/ticket';
 import type {
     StatusInfo,
     TicketStatus,
@@ -85,6 +98,12 @@ type ProjectRow = {
     name: string;
     cases: RunStats | null;
     automated: number | null;
+    modules: { prefix: string; name: string; counts: RunStats }[];
+    /** Ticket chưa xong */
+    tickets: {
+        type: { key: TicketType; info: TypeInfo | null; count: number }[];
+        priority: Partial<Record<Level, number>>;
+    };
     coverage: { total: number; covered: number } | null;
     open_runs: number | null;
     done_runs: number | null;
@@ -136,36 +155,19 @@ const passRate = (s: RunStats): number | null => {
     return counted === 0 ? null : percent(s.pass, counted);
 };
 
-function Section({
-    title,
-    help,
-    end,
-    test,
-    tour,
-    children,
-}: {
-    title: string;
-    help?: string;
-    end?: ReactNode;
-    test: string;
-    tour?: string;
-    children: ReactNode;
-}) {
+/** Icon và tên loại ticket, không nền: đứng trong cột nhãn hẹp của biểu đồ thanh */
+function TypeName({ type, info }: { type: TicketType; info: TypeInfo | null }) {
+    const { name, ink, Icon } = useTicketType()(type, info);
+
     return (
-        <section
-            className="card grid min-w-0 content-start gap-5"
-            data-test={test}
-            data-tour={tour}
-        >
-            <header className="grid gap-1">
-                <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3>{title}</h3>
-                    {end}
-                </span>
-                {help && <p className="muted">{help}</p>}
-            </header>
-            {children}
-        </section>
+        <span className="flex items-center gap-2">
+            <Icon
+                className="size-4 shrink-0"
+                style={{ color: ink }}
+                aria-hidden="true"
+            />
+            <span className="min-w-0">{name}</span>
+        </span>
     );
 }
 
@@ -474,92 +476,6 @@ function Milestones({ milestones }: { milestones: Release[] }) {
     );
 }
 
-/** Một dòng có thanh: dùng cho các widget so sánh vài con số cùng loại */
-function BarRow({
-    label,
-    share,
-    children,
-}: {
-    label: ReactNode;
-    /** Độ dài thanh, phần trăm */
-    share: number;
-    children: ReactNode;
-}) {
-    return (
-        <li>
-            <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
-            <span aria-hidden="true">
-                {share > 0 && (
-                    <span
-                        className="num-rows__bar block"
-                        style={{ width: `${share}%` }}
-                    />
-                )}
-            </span>
-            {children}
-        </li>
-    );
-}
-
-/** Tỉ lệ của từng dự án: phần đã có trên tổng, bấm mở danh sách phần đã có */
-function Shares({
-    title,
-    help,
-    test,
-    empty,
-    rows,
-}: {
-    title: string;
-    help: string;
-    test: string;
-    empty: string;
-    rows: {
-        code: string;
-        name: string;
-        part: number;
-        total: number;
-        href: string;
-    }[];
-}) {
-    const t = useT();
-    const locale = useLocale();
-
-    return (
-        <Section title={title} help={help} test={test}>
-            {rows.length === 0 ? (
-                <div className="empty">{empty}</div>
-            ) : (
-                <ul className="num-rows is-bars">
-                    {rows.map((r) => (
-                        <BarRow
-                            key={r.code}
-                            label={
-                                <span className="code-chip code-chip--wrap">
-                                    {r.code}
-                                </span>
-                            }
-                            share={percent(r.part, r.total)}
-                        >
-                            <NumberLink
-                                href={r.part > 0 ? r.href : null}
-                                className="num-rows__value"
-                                test={`${test}-${r.code}`}
-                            >
-                                <span className="sr-only">{r.name}: </span>
-                                {t('dashboard.share', {
-                                    part: formatNumber(r.part, locale),
-                                    total: formatNumber(r.total, locale),
-                                    percent: percent(r.part, r.total),
-                                })}
-                            </NumberLink>
-                        </BarRow>
-                    ))}
-                </ul>
-            )}
-        </Section>
-    );
-}
-
 /** Tổng quan: số liệu các dự án tôi vào được, và việc đang chờ tôi. Số nào cũng bấm được, mở đúng danh sách tạo ra nó. */
 export default function Dashboard({
     projects,
@@ -694,6 +610,46 @@ export default function Dashboard({
         ),
     }));
     const widest = Math.max(1, ...severities.map((s) => sum(s.parts)));
+
+    /** Module có test case đang Fail hoặc Blocked, nhiều nhất trước */
+    const weakest = projects
+        .flatMap((p) => p.modules.map((m) => ({ ...m, project: p.code })))
+        .filter((m) => m.counts.fail + m.counts.blocked > 0)
+        .sort(
+            (a, b) =>
+                b.counts.fail - a.counts.fail ||
+                b.counts.blocked - a.counts.blocked,
+        )
+        .slice(0, 6);
+
+    // loại dự án tự thêm có thể trùng khoá giữa hai dự án mà khác tên: gộp theo khoá và tên
+    const ticketTypes = [
+        ...new Map(
+            projects
+                .flatMap((p) => p.tickets.type)
+                .map((x) => [`${x.key}|${x.info?.name ?? ''}`, x]),
+        ).values(),
+    ]
+        .map(({ key, info }) => ({
+            key,
+            info,
+            parts: split(
+                (p) =>
+                    p.tickets.type.find(
+                        (x) => x.key === key && x.info?.name === info?.name,
+                    )?.count,
+                'tickets/list',
+                { type: key, state: 'open' },
+            ),
+        }))
+        .sort((a, b) => sum(b.parts) - sum(a.parts));
+    const priorities = PRIORITIES.map((level) => ({
+        level,
+        parts: split((p) => p.tickets.priority[level], 'tickets/list', {
+            priority: level,
+            state: 'open',
+        }),
+    }));
 
     // mọi dự án cùng một dãy tháng, nên cộng theo vị trí
     const months = (projects[0]?.months ?? []).map(({ month }, i) => ({
@@ -847,6 +803,18 @@ export default function Dashboard({
         attention: { icon: TriangleAlert, title: t('dashboard.attention') },
         'by-project': { icon: TrendingUp, title: t('dashboard.by_project') },
         'bug-months': { icon: ChartColumn, title: t('dashboard.bug_months') },
+        calendar: {
+            icon: CalendarDays,
+            title: t('dashboard.calendar'),
+        },
+        'ticket-types': {
+            icon: Shapes,
+            title: t('dashboard.ticket_types'),
+        },
+        'ticket-priority': {
+            icon: SignalHigh,
+            title: t('dashboard.ticket_priority'),
+        },
         'bug-severity': {
             icon: Bug,
             title: t('dashboard.bug_severity'),
@@ -859,7 +827,13 @@ export default function Dashboard({
                 title: t('dashboard.milestones'),
                 note: milestones.length > 0 ? undefined : noData,
             },
-            results: { icon: ChartPie, title: t('dashboard.results') },
+            results: { icon: ListChecks, title: t('dashboard.results') },
+            'run-results': {
+                icon: ChartColumnStacked,
+                title: t('dashboard.run_results'),
+            },
+            'pass-trend': { icon: ChartLine, title: t('dashboard.pass_trend') },
+            modules: { icon: ChartBarStacked, title: t('dashboard.modules') },
             automation: { icon: Bot, title: t('dashboard.automation') },
         }),
         ...(sees.requirements && {
@@ -1006,6 +980,132 @@ export default function Dashboard({
             ),
         milestones: () =>
             milestones.length > 0 && <Milestones milestones={milestones} />,
+        calendar: () => <DashboardCalendar />,
+        'run-results': () => <RunResults />,
+        'pass-trend': () => <PassTrend />,
+        modules: () => (
+            <Section
+                title={t('dashboard.modules')}
+                help={t('dashboard.modules_help')}
+                test="modules"
+            >
+                {weakest.length === 0 ? (
+                    <div className="empty">{t('dashboard.modules_none')}</div>
+                ) : (
+                    <ul className="grid gap-5">
+                        {weakest.map((m) => (
+                            <li
+                                key={`${m.project}.${m.prefix}`}
+                                className="grid gap-2"
+                            >
+                                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <span className="code-chip">
+                                        {m.project}
+                                    </span>
+                                    <Link
+                                        className="text-link"
+                                        href={listUrl(
+                                            `/projects/${m.project}/test-cases`,
+                                            { module: m.prefix },
+                                        )}
+                                    >
+                                        {m.name}
+                                    </Link>
+                                </span>
+                                <ResultBar stats={m.counts} />
+                                <OutcomeLegend
+                                    stats={m.counts}
+                                    href={(outcome) =>
+                                        listUrl(
+                                            `/projects/${m.project}/test-cases`,
+                                            {
+                                                module: m.prefix,
+                                                result: outcome,
+                                            },
+                                        )
+                                    }
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </Section>
+        ),
+        'ticket-types': () => (
+            <Section title={t('dashboard.ticket_types')} test="ticket-types">
+                {ticketTypes.length === 0 ? (
+                    <div className="empty">{t('dashboard.no_tickets')}</div>
+                ) : (
+                    <ul className="num-rows is-bars">
+                        {ticketTypes.map(({ key, info, parts }) => (
+                            <BarRow
+                                key={key}
+                                share={
+                                    (sum(parts) /
+                                        Math.max(
+                                            ...ticketTypes.map((x) =>
+                                                sum(x.parts),
+                                            ),
+                                        )) *
+                                    100
+                                }
+                                label={<TypeName type={key} info={info} />}
+                            >
+                                <SplitLink
+                                    parts={parts}
+                                    className="num-rows__value"
+                                    test={`ticket-type-${key}`}
+                                >
+                                    {n(sum(parts))}
+                                </SplitLink>
+                            </BarRow>
+                        ))}
+                    </ul>
+                )}
+            </Section>
+        ),
+        'ticket-priority': () => (
+            <Section
+                title={t('dashboard.ticket_priority')}
+                test="ticket-priority"
+            >
+                {priorities.every((x) => sum(x.parts) === 0) ? (
+                    <div className="empty">{t('dashboard.no_tickets')}</div>
+                ) : (
+                    <ul className="num-rows is-bars">
+                        {priorities.map(({ level, parts }) => (
+                            <BarRow
+                                key={level}
+                                share={
+                                    (sum(parts) /
+                                        Math.max(
+                                            1,
+                                            ...priorities.map((x) =>
+                                                sum(x.parts),
+                                            ),
+                                        )) *
+                                    100
+                                }
+                                label={
+                                    <span className="flex items-center gap-2">
+                                        <PriorityIcon level={level} />
+                                        {t(`assets.level.${level}`)}
+                                    </span>
+                                }
+                            >
+                                <SplitLink
+                                    parts={parts}
+                                    className="num-rows__value"
+                                    test={`ticket-priority-${level}`}
+                                >
+                                    {n(sum(parts))}
+                                </SplitLink>
+                            </BarRow>
+                        ))}
+                    </ul>
+                )}
+            </Section>
+        ),
         results: () => (
             <Section
                 title={t('dashboard.results')}
@@ -1091,14 +1191,21 @@ export default function Dashboard({
             />
         ),
     };
-    const shown = (list: 'top' | 'left' | 'right') =>
-        layout[list].flatMap((id) => {
-            const node = widgetInfo[id] && widgets[id]();
+    /** Hàng và ô trống thì bỏ; các ô còn lại của hàng tự giãn ra */
+    const rows = layout.rows.flatMap((r) => {
+        const cells = r.cells
+            .map((ids, i) => ({
+                weight: COLUMNS[r.columns][i],
+                items: ids.flatMap((id) => {
+                    const node = widgetInfo[id] && widgets[id]();
 
-            return node ? [{ id, node }] : [];
-        });
-    const [top, left, right] = [shown('top'), shown('left'), shown('right')];
-    const columns = left.length > 0 && right.length > 0;
+                    return node ? [{ id, node }] : [];
+                }),
+            }))
+            .filter((c) => c.items.length > 0);
+
+        return cells.length > 0 ? [cells] : [];
+    });
 
     const finish = (next?: DashboardLayout) => {
         if (next && !sameLayout(next, layout)) {
@@ -1200,32 +1307,24 @@ export default function Dashboard({
                             </>
                         ) : (
                             <>
-                                {top.map(({ id, node }) => (
-                                    <div key={id} className="min-w-0">
-                                        {node}
-                                    </div>
-                                ))}
-                                {left.length + right.length > 0 && (
-                                    <div
-                                        className={
-                                            columns
-                                                ? 'grid items-start gap-6 xl:grid-cols-2'
-                                                : 'grid gap-6'
-                                        }
-                                    >
-                                        {(
-                                            [
-                                                ['left', left],
-                                                ['right', right],
-                                            ] as const
-                                        ).map(
-                                            ([side, list]) =>
-                                                list.length > 0 && (
+                                <div className="dash">
+                                    <div className="dash__rows">
+                                        {rows.map((cells, r) => (
+                                            <div
+                                                key={r}
+                                                className="dash-grid"
+                                                data-n={cells.length}
+                                                style={gridOf(
+                                                    cells.map((c) => c.weight),
+                                                )}
+                                                data-test={`dash-row-${r + 1}`}
+                                            >
+                                                {cells.map((cell, c) => (
                                                     <div
-                                                        key={side}
-                                                        className="contents xl:grid xl:min-w-0 xl:gap-6"
+                                                        key={c}
+                                                        className="dash-col"
                                                     >
-                                                        {list.map(
+                                                        {cell.items.map(
                                                             (
                                                                 { id, node },
                                                                 i,
@@ -1235,8 +1334,9 @@ export default function Dashboard({
                                                                     className="min-w-0"
                                                                     style={{
                                                                         order: stackOrder(
-                                                                            side,
+                                                                            c,
                                                                             i,
+                                                                            cells.length,
                                                                         ),
                                                                     }}
                                                                 >
@@ -1245,12 +1345,12 @@ export default function Dashboard({
                                                             ),
                                                         )}
                                                     </div>
-                                                ),
-                                        )}
+                                                ))}
+                                            </div>
+                                        ))}
                                     </div>
-                                )}
-                                {top.length + left.length + right.length ===
-                                    0 && (
+                                </div>
+                                {rows.length === 0 && (
                                     <section className="card">
                                         <div className="empty">
                                             {t('dashboard.layout.all_hidden')}

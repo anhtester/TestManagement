@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { useScrollEnd } from '@/hooks/use-scroll-end';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { TrendReport } from '@/types/report';
@@ -26,14 +26,8 @@ export default function MonthChart({
     const locale = useLocale();
     const top = Math.max(1, ...months.flatMap((m) => [m.found, m.closed]));
 
-    const frame = useRef<HTMLDivElement>(null);
-
     // màn hẹp phải cuộn ngang thì hiện tháng mới nhất trước
-    useLayoutEffect(() => {
-        if (frame.current) {
-            frame.current.scrollLeft = frame.current.scrollWidth;
-        }
-    }, [months.length]);
+    const frame = useScrollEnd<HTMLDivElement>(months.length);
 
     return (
         <figure className="m-0 grid min-w-0 gap-4">

@@ -95,13 +95,14 @@ export function dashboardTour(isAdmin: boolean): TourStep[] {
         },
         // đang ở màn sắp xếp bố cục
         {
-            el: [
-                nav('dashboard-zone-top'),
-                nav('dashboard-zone-left'),
-                nav('dashboard-zone-right'),
-            ],
-            title: 'tour.dashboard.zones_title',
-            text: 'tour.dashboard.zones_text',
+            el: nav('dashboard-first-row'),
+            title: 'tour.dashboard.rows_title',
+            text: 'tour.dashboard.rows_text',
+        },
+        {
+            el: nav('dashboard-add-row'),
+            title: 'tour.dashboard.add_row_title',
+            text: 'tour.dashboard.add_row_text',
         },
         {
             el: nav('dashboard-zone-hidden'),

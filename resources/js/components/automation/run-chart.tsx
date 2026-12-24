@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChartPie } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
 import NumberLink from '@/components/number-link';
+import { useScrollEnd } from '@/hooks/use-scroll-end';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { AutomationStats } from '@/types/automation';
@@ -35,14 +35,8 @@ export default function RunChart({
     const n = (value: number) => formatNumber(value, locale);
     const top = Math.max(1, ...runs.map((r) => r.stats.total));
     const reports = runs.some((r) => r.has_report);
-    const frame = useRef<HTMLDivElement>(null);
-
     // phải cuộn ngang thì hiện lần chạy mới nhất trước
-    useLayoutEffect(() => {
-        if (frame.current) {
-            frame.current.scrollLeft = frame.current.scrollWidth;
-        }
-    }, [runs]);
+    const frame = useScrollEnd<HTMLDivElement>(runs.length);
 
     return (
         <figure className="m-0 grid min-w-0 gap-4">

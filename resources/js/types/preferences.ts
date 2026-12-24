@@ -1,3 +1,5 @@
+import type { DashboardLayout } from '@/lib/dashboard-layout';
+
 export type Locale = 'vi' | 'en';
 export type ThemeMode = 'light' | 'dark' | 'system';
 /** Màu nút chính (tokens.css, [data-primary]) */
@@ -37,7 +39,7 @@ export type Preferences = {
     /** Trang mở ra khi bấm mục Ticket của dự án */
     ticket_view: TicketView;
     /** Bố cục trang Tổng quan (lib/dashboard-layout.ts); null = mặc định */
-    dashboard: Partial<Record<string, string[]>> | null;
+    dashboard: DashboardLayout | null;
 };
 
 /** Kết quả tính màu sidebar (window.TMPrefs.deriveSidebar, partials/preferences-boot.blade.php). */

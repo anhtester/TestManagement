@@ -49,7 +49,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/Backup/` | Sao lưu cơ sở dữ liệu ra `.sql` bằng PHP thuần, khôi phục (trang Quản trị → Sao lưu dữ liệu) và nâng cấp trên web (`/upgrade`); `EnsureDatabaseReady` giữ mọi yêu cầu lại khi đang khôi phục hoặc còn migration chưa chạy |
 | `app/Export/` | Xuất Markdown, Excel, CSV; file xuất ra phải nhập lại được mà không đổi gì |
 | `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API |
-| `resources/js/lib/dashboard-layout.ts` | Bố cục trang Tổng quan của từng người: danh sách widget, vùng, thẻ số liệu. Thêm widget: khai ở đây, dựng ở `pages/dashboard.tsx`, thêm chữ `dashboard.about.<mã>`; màn sắp xếp ở `components/dashboard/layout-editor.tsx` |
+| `resources/js/lib/dashboard-layout.ts` | Bố cục trang Tổng quan của từng người: các hàng 1 đến 4 cột, danh sách widget, bố cục mặc định. Thêm widget: khai ở đây, dựng ở `pages/dashboard.tsx`, thêm chữ `dashboard.about.<mã>`. Màn sắp xếp ở `components/dashboard/layout-editor.tsx`, chỗ thả tính ở `drop-hint.ts`; số liệu tải riêng (lịch, lần chạy) ở `DashboardWidgetController` |
 | `resources/js/` | Frontend React 19 + TypeScript; component dùng class của UI Kit, chữ qua `useT()` |
 | `lang/` | Ngôn ngữ: `vi.json` / `en.json` cho giao diện React, `vi/*.php` / `en/*.php` cho validate, email |
 | `design/ui-kit/` | UI Kit cùng hệ AT UI kit của LMS: `tokens.css`, `components.css`, `theme.js`, `kit.js`, trang `index.html`; chuẩn cho mọi màn hình |

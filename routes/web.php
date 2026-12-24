@@ -14,6 +14,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BackgroundController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DashboardWidgetController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvitationController;
@@ -97,6 +98,9 @@ Route::delete('settings/sso/{provider}', [SsoController::class, 'unlink'])->midd
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('trace-viewer/{file}', TraceViewerController::class)->whereIn('file', ['index.html', 'snapshot.html', 'sw.bundle.js'])->name('trace-viewer');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    // widget chỉ tải số liệu khi người dùng bật nó lên
+    Route::get('dashboard/runs', [DashboardWidgetController::class, 'runs'])->name('dashboard.runs');
+    Route::get('dashboard/calendar', [DashboardWidgetController::class, 'calendar'])->name('dashboard.calendar');
 
     // tour hướng dẫn: đã xem / xem lại từ đầu
     Route::post('onboarding', [OnboardingController::class, 'update'])->name('onboarding.update');

@@ -77,11 +77,14 @@ class ProgressQuery
         ];
     }
 
-    /** @return list<array<string, mixed>> */
-    public static function recentRuns(Project $project, int $limit = 5): array
+    /**
+     * @param  bool  $openFirst  lần chạy đang mở đứng trước; false: chỉ theo ngày, cho biểu đồ
+     * @return list<array<string, mixed>>
+     */
+    public static function recentRuns(Project $project, int $limit = 5, bool $openFirst = true): array
     {
         $runs = TestRun::query()->where('project_id', $project->id)->with('module')
-            ->orderByRaw("case when status = 'open' then 0 else 1 end")->orderByDesc('started_at')->orderByDesc('id')->limit($limit)->get();
+            ->when($openFirst, fn ($q) => $q->orderByRaw("case when status = 'open' then 0 else 1 end"))->orderByDesc('started_at')->orderByDesc('id')->limit($limit)->get();
         $stats = TestRunService::stats(array_values(array_map(intval(...), $runs->modelKeys())));
 
         return array_values($runs->map(fn (TestRun $r) => [

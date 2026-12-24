@@ -37,11 +37,13 @@ class Preferences
     /** Trang mở ra khi bấm mục Ticket của dự án */
     public const TICKET_VIEWS = ['board', 'backlog', 'list'];
 
-    /**
-     * Bố cục trang Tổng quan: mỗi vùng là danh sách mã widget theo thứ tự hiện; stats là các thẻ số liệu.
-     * Danh sách widget khai ở resources/js/lib/dashboard-layout.ts, nơi bỏ mã không còn và thêm widget mới vào bản lưu cũ.
-     */
-    public const DASHBOARD_LISTS = ['top', 'left', 'right', 'hidden', 'stats', 'stats_hidden'];
+    /** Kiểu chia cột của một hàng ở trang Tổng quan (resources/js/lib/dashboard-layout.ts, COLUMNS) */
+    public const DASHBOARD_COLUMNS = ['one', 'half', 'wide-left', 'wide-right', 'center', 'three', 'four'];
+
+    /** Danh sách mã nằm ngoài các hàng: widget đang ẩn, thứ tự thẻ số liệu, thẻ đang ẩn */
+    private const DASHBOARD_LISTS = ['hidden', 'stats', 'stats_hidden'];
+
+    private const DASHBOARD_ROWS = 20;
 
     /** Chặn phình cột preferences nếu bị gọi bừa */
     private const DASHBOARD_MAX = 40;
@@ -55,7 +57,7 @@ class Preferences
 
     public const TEXT_SIZE_MAX = 24;
 
-    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string, dashboard: array<string, list<string>>|null} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string, dashboard: array<string, mixed>|null} */
     public static function defaults(): array
     {
         return [
@@ -95,9 +97,16 @@ class Preferences
             'text_weight' => ['sometimes', 'string', 'in:'.implode(',', self::TEXT_WEIGHTS)],
             'per_page' => ['sometimes', 'integer', 'in:'.implode(',', self::PER_PAGES)],
             'ticket_view' => ['sometimes', 'string', 'in:'.implode(',', self::TICKET_VIEWS)],
-            'dashboard' => ['sometimes', 'nullable', 'array:'.implode(',', self::DASHBOARD_LISTS)],
-            'dashboard.*' => ['array', 'list', 'max:'.self::DASHBOARD_MAX],
-            'dashboard.*.*' => ['string', 'regex:'.self::DASHBOARD_ID],
+            // bố cục Tổng quan: nhiều hàng, mỗi hàng 1 đến 4 ô, mỗi ô một danh sách mã widget
+            'dashboard' => ['sometimes', 'nullable', 'array:rows,'.implode(',', self::DASHBOARD_LISTS)],
+            'dashboard.rows' => ['array', 'list', 'max:'.self::DASHBOARD_ROWS],
+            'dashboard.rows.*' => ['array:columns,cells'],
+            'dashboard.rows.*.columns' => ['required', 'string', 'in:'.implode(',', self::DASHBOARD_COLUMNS)],
+            'dashboard.rows.*.cells' => ['required', 'array', 'list', 'max:4'],
+            'dashboard.rows.*.cells.*' => ['array', 'list', 'max:'.self::DASHBOARD_MAX],
+            'dashboard.rows.*.cells.*.*' => $widget = ['string', 'regex:'.self::DASHBOARD_ID],
+            ...array_fill_keys(array_map(fn (string $list): string => "dashboard.{$list}", self::DASHBOARD_LISTS), ['array', 'list', 'max:'.self::DASHBOARD_MAX]),
+            ...array_fill_keys(array_map(fn (string $list): string => "dashboard.{$list}.*", self::DASHBOARD_LISTS), $widget),
         ];
     }
 
@@ -105,7 +114,7 @@ class Preferences
      * Giữ lại các khoá hợp lệ, bỏ giá trị lạ (cookie bị sửa tay, dữ liệu cũ).
      *
      * @param  array<string, mixed>  $values
-     * @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string, dashboard?: array<string, list<string>>|null}
+     * @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string, dashboard?: array<string, mixed>|null}
      */
     public static function sanitize(array $values): array
     {
@@ -151,19 +160,27 @@ class Preferences
     }
 
     /**
-     * @param  array<mixed>  $lists
-     * @return array<string, list<string>>
+     * @param  array<mixed>  $layout
+     * @return array<string, mixed>
      */
-    private static function dashboard(array $lists): array
+    private static function dashboard(array $layout): array
     {
-        $clean = [];
+        $ids = fn (mixed $list): array => array_slice(array_values(array_unique(
+            array_filter(is_array($list) ? $list : [], fn ($id) => is_string($id) && preg_match(self::DASHBOARD_ID, $id) === 1),
+        )), 0, self::DASHBOARD_MAX);
 
-        foreach (self::DASHBOARD_LISTS as $list) {
-            $ids = array_filter((array) ($lists[$list] ?? []), fn ($id) => is_string($id) && preg_match(self::DASHBOARD_ID, $id) === 1);
-            $clean[$list] = array_slice(array_values(array_unique($ids)), 0, self::DASHBOARD_MAX);
+        // bản lưu trước khi có nhiều hàng (25-12-2026): giữ ba vùng cũ, trình duyệt đổi sang hàng
+        if (! isset($layout['rows'])) {
+            return array_map($ids, array_intersect_key($layout, array_flip(['top', 'left', 'right', ...self::DASHBOARD_LISTS])));
         }
 
-        return $clean;
+        $rows = array_filter(is_array($layout['rows']) ? $layout['rows'] : [], fn ($row) => is_array($row)
+            && in_array($row['columns'] ?? null, self::DASHBOARD_COLUMNS, true) && is_array($row['cells'] ?? null));
+
+        return [
+            'rows' => array_map(fn (array $row): array => ['columns' => $row['columns'], 'cells' => array_map($ids, array_slice(array_values($row['cells']), 0, 4))], array_slice(array_values($rows), 0, self::DASHBOARD_ROWS)),
+            ...array_map($ids, array_intersect_key($layout, array_flip(self::DASHBOARD_LISTS))),
+        ];
     }
 
     /**
@@ -177,7 +194,7 @@ class Preferences
         return (string) json_encode(Arr::except($values, 'dashboard'));
     }
 
-    /** @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string, dashboard?: array<string, list<string>>|null} */
+    /** @return array{lang?: string, theme?: string, primary?: string, accent?: string, sidebar?: string, density?: string, text_size?: int, text_weight?: string, per_page?: int, ticket_view?: string, dashboard?: array<string, mixed>|null} */
     public static function fromCookie(Request $request): array
     {
         $raw = $request->cookie(self::COOKIE);
@@ -186,7 +203,7 @@ class Preferences
         return is_array($decoded) ? self::sanitize(Arr::except($decoded, 'dashboard')) : [];
     }
 
-    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string, dashboard: array<string, list<string>>|null} */
+    /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string, dashboard: array<string, mixed>|null} */
     public static function resolve(Request $request): array
     {
         /** @var User|null $user */

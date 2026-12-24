@@ -136,12 +136,16 @@ class PreferencesTest extends TestCase
     {
         $user = User::factory()->create();
         $layout = [
-            'top' => ['stats'], 'left' => ['my-work', 'my-work'], 'right' => [], 'hidden' => ['attention'],
-            'stats' => ['open_bugs', 'projects'], 'stats_hidden' => ['runs'],
+            'rows' => [
+                ['columns' => 'one', 'cells' => [['stats']]],
+                ['columns' => 'four', 'cells' => [['my-work', 'my-work'], [], ['calendar'], ['modules']]],
+            ],
+            'hidden' => ['attention'], 'stats' => ['open_bugs', 'projects'], 'stats_hidden' => ['runs'],
         ];
 
         $response = $this->actingAs($user)->patch(route('preferences.update'), ['dashboard' => $layout])->assertSessionHasNoErrors();
-        $this->assertEquals([...$layout, 'left' => ['my-work']], $user->fresh()->preferences['dashboard']);
+        $layout['rows'][1]['cells'][0] = ['my-work'];
+        $this->assertEquals($layout, $user->fresh()->preferences['dashboard']);
         // cookie dùng chung cho cả máy: người đăng nhập sau không được nhận bố cục của người trước
         $this->assertArrayNotHasKey('dashboard', json_decode($response->getCookie(Preferences::COOKIE)->getValue() ?? '{}', true));
 
@@ -154,11 +158,24 @@ class PreferencesTest extends TestCase
         $this->assertNull($user->fresh()->preferences['dashboard']);
     }
 
+    public function test_a_layout_saved_before_rows_existed_still_loads()
+    {
+        $user = User::factory()->create(['preferences' => ['dashboard' => ['top' => ['stats'], 'left' => ['my-work', '<b>'], 'right' => [], 'hidden' => ['attention'], 'gone' => ['x']]]]);
+
+        $this->actingAs($user)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->where('preferences.dashboard', ['top' => ['stats'], 'left' => ['my-work'], 'right' => [], 'hidden' => ['attention']]));
+    }
+
     public function test_a_malformed_dashboard_layout_is_rejected()
     {
         $user = User::factory()->create();
 
-        foreach (['x', ['gone' => []], ['top' => 'stats'], ['top' => ['<script>']], ['top' => array_fill(0, 41, 'stats')], ['top' => [['a']]]] as $bad) {
+        $row = fn (mixed $cells, string $columns = 'half'): array => ['rows' => [['columns' => $columns, 'cells' => $cells]]];
+
+        foreach ([
+            'x', ['gone' => []], ['rows' => 'stats'], ['rows' => [['cells' => [['stats']]]]], $row([['stats']], 'five'), $row([['<script>']]), $row([array_fill(0, 41, 'stats')]),
+            $row([[], [], [], [], []]), $row([[['a']]]), ['hidden' => ['<script>']], ['rows' => array_fill(0, 21, ['columns' => 'one', 'cells' => [['stats']]])],
+        ] as $bad) {
             $this->actingAs($user)->patch(route('preferences.update'), ['dashboard' => $bad])->assertSessionHasErrors();
         }
 
