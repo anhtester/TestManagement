@@ -11,6 +11,10 @@ Nhắc lại ngày 23-12-2026: tiêu chí của hệ thống là **làm việc c
 
 Nhắc lại ngày 25-12-2026: "tiêu chí cả hệ thống vẫn là làm việc với AI > tự động integration chứ không thao tác tay nhiều"; "chỗ chức năng sync data, import, export rất quan trọng". Hình dung của người dùng: repo skills và repo code automation do AI làm rồi đẩy lên GitHub; hệ thống này là **nơi lưu và hiện lại kết quả**, tự đồng bộ, **không sai lệch số liệu**. Sửa gì chạm tới đồng bộ, nhập, xuất thì chạy test nhóm đó và đối chiếu số đếm với repo. Hệ thống sẽ được share cho học viên, mỗi người tuỳ biến repo skills theo cách riêng: đừng giả định file luôn đúng mẫu gốc.
 
+**Đối chiếu số liệu 25-12-2026** bằng bộ đếm viết riêng (không dùng mã của app): CRM 180 TC, 232 REQ, 5 lần chạy, 6 bug; BK 561 TC, 415 REQ, 2 lần chạy, 4 bug; khớp hết, kể cả nội dung test case và kết quả từng test case của từng lần chạy.
+
+**Repo skills tuỳ biến, đã thử 25-12-2026** với 14 file mẫu. Nhận được: đổi tên cột sang chữ phổ biến VI / EN, bỏ cột phụ, thêm cột riêng, module mới. Chưa nhận: mã không theo dạng `<DỰ_ÁN>_<MODULE>_TC_nnn` / `REQ-<MODULE>-nn`, test case viết theo đề mục thay vì bảng, nền tảng ngoài web / mobile / api, priority `P1`. Tên cột mới phải sửa `config/formats.php` trên máy chủ. Đã đề xuất làm màn khai định dạng riêng từng dự án, chờ người dùng chọn.
+
 **Why:** TestManagement là tầng quản lý phía trên repo skills; giá trị nằm ở vòng khép kín repo ↔ web. Dữ liệu nhét thẳng vào database thì không chứng minh được vòng đó chạy.
 
 **How to apply:**

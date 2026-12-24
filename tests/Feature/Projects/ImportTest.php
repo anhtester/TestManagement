@@ -389,6 +389,17 @@ class ImportTest extends TestCase
         }
     }
 
+    public function test_common_english_column_names_of_a_customised_repo_import()
+    {
+        [, $pm] = $this->setUpProject();
+
+        foreach (['ID | Title | Steps | Expected', 'Test ID | Test Name | Step | Expected Outcome', 'Case ID | Name | Test Steps | Expected Result'] as $i => $head) {
+            $id = 'CRM_LOGIN_TC_00'.($i + 1);
+            [$file] = $this->preview($pm, ['test_cases_login_web.md' => "# Test Cases — `LOGIN` · Web\n\n| {$head} |\n|---|---|---|---|\n| {$id} | Mở trang | 1. Mở | Thấy biểu mẫu |\n"]);
+            $this->assertSame([[], 1, $id], [$file['errors'], $file['stats']['created'], $file['rows'][0]['key']], $head);
+        }
+    }
+
     public function test_tables_that_look_like_data_but_are_not_recognised_are_reported()
     {
         [, $pm] = $this->setUpProject();
