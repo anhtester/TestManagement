@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
+use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\ChangeRequest;
 use App\Models\Checklist;
@@ -228,6 +229,8 @@ class TrashController extends Controller
         return match ($a->attachable_type) {
             TestResult::class => ($r = TestResult::query()->with(['run' => fn ($q) => $q->withTrashed(), 'testCase' => fn ($q) => $q->withTrashed()])->find($a->attachable_id)) === null ? null
                 : self::text('trash.owner_result', ['run' => $project->code.'-R'.$r->run?->number, 'case' => $r->testCase?->tc_id]),
+            AutomationResult::class => ($r = AutomationResult::query()->with(['run' => fn ($q) => $q->withTrashed()])->find($a->attachable_id)) === null ? null
+                : self::text('trash.owner_result', ['run' => $project->code.'-A'.$r->run?->number, 'case' => $r->tc_key ?? $r->title]),
             WorkItemComment::class => ($c = WorkItemComment::withTrashed()->with(['workItem' => fn ($q) => $q->withTrashed()])->find($a->attachable_id)) === null ? null
                 : self::text('trash.owner_comment', ['key' => $project->code.'-'.$c->workItem?->number]),
             default => ($w = WorkItem::withTrashed()->find($a->attachable_id)) === null ? null : self::text('trash.owner_ticket', ['key' => $w->key()]),

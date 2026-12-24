@@ -78,6 +78,7 @@ class ReportStore
                 ->orderByDesc('started_at')->orderByDesc('id')->skip($keep)->take(10000)->get();
             $old->each(fn (AutomationRun $run) => $this->remove($run, null));
             $total += $old->count();
+            EvidenceStore::prune((int) $id, $keep);
         }
 
         return $total;

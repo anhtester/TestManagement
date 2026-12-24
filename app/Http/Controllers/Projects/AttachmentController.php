@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Projects;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
+use App\Models\AutomationResult;
 use App\Models\Project;
 use App\Models\TestResult;
 use App\Models\WorkItem;
@@ -66,7 +67,7 @@ class AttachmentController extends Controller
 
         if ($result = $this->result($attachment)) {
             abort_unless($attachment->uploaded_by === $request->user()->id || $request->user()->can('manageRuns', $project), 403);
-            $this->uploads->delete($attachment, $result, $request->user());
+            $result instanceof AutomationResult ? $this->uploads->trash($attachment, $request->user()) : $this->uploads->delete($attachment, $result, $request->user());
             Undo::flash(__('trash.deleted_file', ['name' => $attachment->original_name]), $project, 'attachment', $attachment->id);
 
             return back();
@@ -82,10 +83,13 @@ class AttachmentController extends Controller
     }
 
     /** Evidence của một kết quả chạy; null nếu là đính kèm của ticket, comment */
-    private function result(Attachment $attachment): ?TestResult
+    private function result(Attachment $attachment): TestResult|AutomationResult|null
     {
-        return $attachment->attachable_type === TestResult::class
-            ? TestResult::query()->whereHas('run')->with('run')->findOrFail($attachment->attachable_id) : null;
+        return match ($attachment->attachable_type) {
+            TestResult::class => TestResult::query()->whereHas('run')->with('run')->findOrFail($attachment->attachable_id),
+            AutomationResult::class => AutomationResult::query()->whereHas('run')->findOrFail($attachment->attachable_id),
+            default => null,
+        };
     }
 
     private function item(Attachment $attachment): WorkItem

@@ -16,6 +16,8 @@ class ArtifactReader
     /** Tổng dung lượng kết quả sau khi giải nén: chặn file nén độc hại; bằng mức của ReportFile */
     private const MAX_RESULTS = 100 * 1024 * 1024;
 
+    private const MAX_EVIDENCE = 200 * 1024 * 1024;
+
     /** Số file HTML mở ra xem có phải report Allure không */
     private const MAX_HTML = 5;
 
@@ -23,6 +25,11 @@ class ArtifactReader
     private array $found = ['allure' => [], 'playwright' => [], 'junit' => []];
 
     private int $size = 0;
+
+    /** @var array<string, string> evidence của test hỏng: tên file => file tạm */
+    private array $evidence = [];
+
+    private int $evidenceSize = 0;
 
     /** Report Allure một file HTML, null nếu không có */
     public ?string $report = null;
@@ -59,6 +66,7 @@ class ArtifactReader
             }
 
             $html = [];
+            $before = $this->found['allure'];
 
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $entry = $zip->statIndex($i);
@@ -71,11 +79,12 @@ class ArtifactReader
 
                 if (str_ends_with($name, '.html')) {
                     $html[] = ['index' => $i, 'size' => (int) $entry['size'], 'allure' => stripos($name, 'allure') !== false];
-                } elseif (preg_match('/\.(json|xml)$/i', $name) && ! preg_match('~(^|/)(allure-report[^/]*|node_modules)/~i', $name) && ! $this->result($zip, $i, $name, (int) $entry['size'])) {
+                } elseif (preg_match('/\.(json|xml)$/i', $name) && ! str_contains($name, '-attachment.') && ! preg_match('~(^|/)(allure-report[^/]*|node_modules)/~i', $name) && ! $this->result($zip, $i, $name, (int) $entry['size'])) {
                     return false;
                 }
             }
 
+            $this->takeEvidence($zip, array_diff_key($this->found['allure'], $before));
             $this->withReport && $this->report === null && $this->findReport($zip, $html);
 
             return true;
@@ -102,9 +111,32 @@ class ArtifactReader
             $zip->addFromString("{$i}.{$ext}", $content);
         }
 
+        foreach ($files === $this->found['allure'] ? $this->evidence : [] as $name => $file) {
+            $zip->addFile($file, $name);
+            $zip->setCompressionName($name, ZipArchive::CM_STORE);
+        }
+
         $zip->close();
 
         return $path;
+    }
+
+    /** @param  array<string, string>  $results  nội dung các *-result.json vừa đọc từ chính file .zip này */
+    private function takeEvidence(ZipArchive $zip, array $results): void
+    {
+        foreach ($results as $content) {
+            foreach (ReportFile::evidence((array) json_decode($content, true)) as ['source' => $source]) {
+                $index = isset($this->evidence[$source]) ? false : $zip->locateName($source, ZipArchive::FL_NODIR);
+                $size = $index === false ? 0 : (int) ($zip->statIndex($index)['size'] ?? 0);
+
+                if ($index === false || $size > (int) config('uploads.max_kb') * 1024 || $this->evidenceSize + $size > self::MAX_EVIDENCE) {
+                    continue;
+                }
+
+                $this->evidenceSize += $size;
+                file_put_contents($this->evidence[$source] = $this->tempFile(), (string) $zip->getFromIndex($index));
+            }
+        }
     }
 
     private function result(ZipArchive $zip, int $index, string $name, int $size): bool

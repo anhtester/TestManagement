@@ -5,6 +5,7 @@ namespace App\Cleanup;
 use App\Automation\ReportStore;
 use App\Enums\WorkItemType;
 use App\Models\Attachment;
+use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\PendingUpload;
 use App\Models\TestResult;
@@ -119,9 +120,11 @@ class DataCleaner
             ->whereNotNull('bug_details.test_result_id')->select('bug_details.test_result_id');
         Statuses::whereClosed($open, false);
 
-        return $query->where('attachable_type', TestResult::class)->whereNotIn('attachable_id', $open)
-            ->when($scope['keep_milestones'], fn ($q) => $q->whereNotIn('attachable_id', TestResult::query()->select('test_results.id')
-                ->whereHas('run', fn ($r) => $r->whereNotNull('milestone_id'))))
+        $kept = fn (string $model) => fn ($q) => $q->whereNotIn('attachable_id', $model::query()->select('id')->whereHas('run', fn ($r) => $r->whereNotNull('milestone_id')));
+
+        return $query->where(fn ($q) => $q
+            ->where(fn ($w) => $w->where('attachable_type', TestResult::class)->whereNotIn('attachable_id', $open)->when($scope['keep_milestones'], $kept(TestResult::class)))
+            ->orWhere(fn ($w) => $w->where('attachable_type', AutomationResult::class)->when($scope['keep_milestones'], $kept(AutomationResult::class))))
             ->when($group === 'run_images', fn ($q) => $q->where('mime', 'like', 'image/%'))
             ->when($group === 'run_videos', fn ($q) => $q->where('mime', 'like', 'video/%'))
             ->when($group === 'run_files', fn ($q) => $q->where('mime', 'not like', 'image/%')->where('mime', 'not like', 'video/%'));

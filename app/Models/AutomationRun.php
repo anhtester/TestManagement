@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Automation\EvidenceStore;
 use App\Enums\Platform;
 use App\Models\Concerns\HasTrash;
 use App\Support\SecureUpload;
@@ -125,6 +126,7 @@ class AutomationRun extends Model
     {
         SecureUpload::delete($this->report_path);
         DB::transaction(function (): void {
+            EvidenceStore::deleteOf(fn ($q) => $q->whereKey($this->id));
             $this->results()->delete();
             $this->purgeRun();
         });

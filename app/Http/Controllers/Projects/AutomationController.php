@@ -10,6 +10,7 @@ use App\Automation\ReportStore;
 use App\Automation\RunHistory;
 use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\AutomationSource;
@@ -106,7 +107,8 @@ class AutomationController extends Controller
         $filters = $this->filters($request, [
             'show' => ['nullable', Rule::in(['fail', 'flaky', 'unlinked', 'skipped', 'pass'])], 'q' => ['nullable', 'string', 'max:100'],
         ]);
-        $page = AutomationResult::query()->where('automation_run_id', $run->id)
+        $manage = $request->user()->can('manageRuns', $project);
+        $page = AutomationResult::query()->with('attachments')->where('automation_run_id', $run->id)
             ->when(in_array($filters['show'], ['fail', 'pass', 'skipped'], true), fn ($q) => $q->where('result', $filters['show']))
             ->when($filters['show'] === 'flaky', fn ($q) => $q->where('is_flaky', true))
             ->when($filters['show'] === 'unlinked', fn ($q) => $q->whereNull('tc_key'))
@@ -123,7 +125,7 @@ class AutomationController extends Controller
             ...$this->shared($request, $project), 'filters' => $filters, 'run' => self::runProps($run), 'stats' => AutomationStatus::stats([$run->id])[$run->id],
             'milestones' => fn () => PlanController::openMilestones($project, $run->milestone_id), 'reportMaxMb' => intdiv((int) config('uploads.report_max_kb'), 1024),
             'members' => fn () => Mentions::options($project), 'createBug' => $access->create(WorkItemType::Bug), 'keep' => ReportStore::keep(),
-            'results' => $page->through(function (AutomationResult $r) use ($cases, $bugs, $defaults): array {
+            'results' => $page->through(function (AutomationResult $r) use ($cases, $bugs, $defaults, $project, $request, $manage): array {
                 $case = $r->tc_key === null ? null : $cases->get($r->tc_key);
 
                 return [
@@ -131,6 +133,7 @@ class AutomationController extends Controller
                     'known' => $case !== null, 'scenario' => $case?->scenario, 'deprecated' => $case !== null && $case->is_deprecated,
                     'case' => $case === null || $r->result !== 'fail' ? null : ['id' => $case->id, 'priority' => $defaults->priority($case->priority), 'assignee_id' => $defaults->assignee($case->module_id), 'steps' => $case->steps, 'expected' => $case->expected_result],
                     'bugs' => $case === null ? [] : $bugs[$case->id] ?? [],
+                    'evidence' => $r->attachments->map(fn (Attachment $a) => $a->present($project, $request->user(), $manage))->all(),
                 ];
             }),
         ]);

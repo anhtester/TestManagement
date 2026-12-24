@@ -15,6 +15,7 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import FilterBar from '@/components/filter-bar';
 import { HistoryDialog } from '@/components/history-list';
 import { BugDialog } from '@/components/runs/bug-forms';
+import { AttachmentList } from '@/components/tickets/attachments';
 import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import {
@@ -331,6 +332,22 @@ export default function AutomationShow({
                                             </div>
                                         </details>
                                     )}
+                                    {r.evidence.length > 0 && (
+                                        <div
+                                            className="grid gap-2"
+                                            data-test="evidence"
+                                        >
+                                            <span className="font-semibold text-[var(--muted)]">
+                                                {t('runs.evidence', {
+                                                    count: r.evidence.length,
+                                                })}
+                                            </span>
+                                            <AttachmentList
+                                                project={project.code}
+                                                items={r.evidence}
+                                            />
+                                        </div>
+                                    )}
                                     {(r.bugs.length > 0 ||
                                         (r.case && createBug)) && (
                                         <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -390,6 +407,8 @@ export default function AutomationShow({
                                                         ),
                                                         platform: run.platform,
                                                         test_case_id: r.case.id,
+                                                        automation_result_id:
+                                                            r.id,
                                                     }}
                                                     trigger={
                                                         <Button

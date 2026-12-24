@@ -7,6 +7,7 @@ use App\Ingest\BatchWriter;
 use App\Ingest\Message;
 use App\Ingest\SecretScanner;
 use App\Models\ApiToken;
+use App\Models\Attachment;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\IngestBatch;
@@ -28,6 +29,8 @@ use Illuminate\Validation\Rule;
  */
 class AutomationService extends BatchWriter
 {
+    public function __construct(private EvidenceStore $evidence) {}
+
     public const FIELDS = ['name', 'platform', 'branch', 'commit', 'build', 'environment', 'ci_url', 'report_url'];
 
     /** Cột của một kết quả được thay khi có file sau, và trả lại khi hoàn tác */
@@ -64,6 +67,11 @@ class AutomationService extends BatchWriter
         $run = AutomationRun::query()->whereKey($done['batch']?->items()->value('entity_id') ?? 0)->first();
 
         $run?->setRelation('project', $project);
+
+        // sau khi kết quả đã ghi xong: evidence hỏng không làm mất kết quả
+        if ($run !== null && ! $done['replayed']) {
+            $this->evidence->save($run, $done['batch'], $report, $user);
+        }
 
         // người tải file lên bằng tay đang nhìn kết quả rồi; máy gửi thì báo khi có test fail
         if ($run !== null && $source !== 'web' && ! $done['replayed']) {
@@ -133,8 +141,7 @@ class AutomationService extends BatchWriter
         $rows = [];
 
         foreach ($tests as $test) {
-            // mỗi bộ dữ liệu một dòng: gộp lại thì lần Pass sau che mất lần Fail trước
-            $hash = sha1(implode('|', [$test['file'], $test['title'], $test['variant'], $test['tc_key'], ...($test['dataset'] === null ? [] : [$test['dataset']])]));
+            $hash = self::hash($test);
             $row = [
                 'automation_run_id' => $run->id, 'ingest_batch_id' => $batch->id, 'test_hash' => $hash,
                 ...array_intersect_key($test, array_flip(['tc_key', 'title', 'file', 'variant', 'result', 'retries', 'is_flaky', 'failure_type'])),
@@ -158,6 +165,16 @@ class AutomationService extends BatchWriter
         }
 
         return $replaced;
+    }
+
+    /**
+     * Mỗi bộ dữ liệu một dòng: gộp lại thì lần Pass sau che mất lần Fail trước
+     *
+     * @param  Test  $test
+     */
+    public static function hash(array $test): string
+    {
+        return sha1(implode('|', [$test['file'], $test['title'], $test['variant'], $test['tc_key'], ...($test['dataset'] === null ? [] : [$test['dataset']])]));
     }
 
     /**
@@ -208,6 +225,9 @@ class AutomationService extends BatchWriter
 
         $replaced = (array) ($item->before['replaced'] ?? []);
         $own = AutomationResult::query()->where('automation_run_id', $run->id)->where('ingest_batch_id', $item->ingest_batch_id);
+        // evidence đến cùng lô này; kết quả bị thay thì trả lại kết quả cũ, bỏ phần evidence mới thêm
+        EvidenceStore::delete(Attachment::withTrashed()->where('attachable_type', AutomationResult::class)->whereIn('attachable_id', (clone $own)->select('id'))
+            ->where(fn ($q) => $q->whereNotIn('attachable_id', array_keys($replaced))->orWhere('created_at', '>=', $item->batch->created_at ?? now())));
         (clone $own)->whereNotIn('id', array_keys($replaced))->delete();
 
         foreach ((clone $own)->get() as $result) {

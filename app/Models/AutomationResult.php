@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * Kết quả một test của script automation. tc_key là testId = TC ID; trống là test không gắn test case nào.
@@ -41,5 +42,11 @@ class AutomationResult extends Model
     public function run(): BelongsTo
     {
         return $this->belongsTo(AutomationRun::class, 'automation_run_id');
+    }
+
+    /** @return MorphMany<Attachment, $this> */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable')->orderBy('id');
     }
 }

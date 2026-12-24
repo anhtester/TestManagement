@@ -3,14 +3,18 @@
 namespace Tests\Feature\Projects;
 
 use App\Automation\AutomationStatus;
+use App\Automation\EvidenceStore;
+use App\Models\Attachment;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\IngestBatch;
 use App\Models\Project;
 use App\Models\TestCase as TestCaseModel;
 use App\Models\User;
+use App\Models\WorkItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
@@ -120,6 +124,78 @@ class AutomationTest extends TestCase
         unlink($path);
         $result = AutomationResult::sole();
         $this->assertSame(['pass', 1, true], [$result->result, $result->retries, $result->is_flaky]);
+    }
+
+    /** @param  array<string, string>  $files */
+    private function allureZip(array $files): string
+    {
+        $zip = new ZipArchive;
+        $zip->open($path = (string) tempnam(sys_get_temp_dir(), 'tm'), ZipArchive::OVERWRITE);
+
+        foreach ($files as $name => $content) {
+            $zip->addFromString($name, $content);
+        }
+
+        $zip->close();
+        $data = (string) file_get_contents($path);
+        unlink($path);
+
+        return $data;
+    }
+
+    public function test_evidence_of_failed_allure_tests_is_kept_with_the_result_and_copied_to_the_bug()
+    {
+        Storage::fake('local');
+        ob_start();
+        imagepng(imagecreatetruecolor(4, 3));
+        $png = (string) ob_get_clean();
+        $file = fn (string $name, string $source) => ['name' => $name, 'source' => $source, 'type' => 'x'];
+        $row = fn (string $id, string $status, array $files, array $steps = []) => (string) json_encode(['uuid' => $id, 'name' => $id, 'status' => $status, 'start' => 1766192400000, 'stop' => 1766192400050,
+            'labels' => [['name' => 'testId', 'value' => $id]], 'attachments' => $files, 'steps' => $steps]);
+        $zip = $this->allureZip([
+            'a-result.json' => $row('CRM_LOGIN_TC_001', 'failed', [$file('Ảnh cuối', '1-attachment.png'), $file('trace', '3-attachment.zip'), $file('mã độc', '4-attachment.html'), $file('thiếu', '9-attachment.png'), $file('leo thư mục', '../b-result.json')],
+                [['name' => 'Bước 1', 'status' => 'failed', 'attachments' => [$file('console log', '2-attachment.txt')]]]),
+            'b-result.json' => $row('CRM_LOGIN_TC_002', 'passed', [$file('Ảnh cuối', '5-attachment.png')]),
+            '1-attachment.png' => $png, '2-attachment.txt' => 'login password: Zx9!kLm27q', '3-attachment.zip' => "PK\x05\x06".str_repeat("\0", 18),
+            '4-attachment.html' => '<!doctype html><html><script>1</script></html>', '5-attachment.png' => $png, '6-attachment.json' => '{"uuid":"x","status":"failed"}',
+        ]);
+        $this->send('allure.zip', $zip, ['run_id' => 'r1'])->assertSessionHasNoErrors();
+
+        $this->assertSame(2, AutomationResult::count());
+        $failed = AutomationResult::where('result', 'fail')->sole();
+        $this->assertSame(['Ảnh cuối.png', 'console log.txt'], $failed->attachments->pluck('original_name')->all());
+        $this->assertSame(2, Attachment::count());
+        $this->assertStringNotContainsString('Zx9!kLm27q', (string) Storage::disk('local')->get($failed->attachments[1]->path));
+
+        // gửi lại cùng kết quả: không nhân đôi file
+        $this->send('allure.zip', $zip, ['run_id' => 'r1']);
+        $this->assertSame(2, Attachment::count());
+
+        $evidence = $this->get('/projects/CRM/automation/CRM-A1?show=fail')->inertiaProps('results.data.0.evidence');
+        $this->assertSame([true, false], array_column($evidence, 'image'));
+        $this->get($evidence[0]['url'])->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->actingAs(User::factory()->create())->get($evidence[0]['url'])->assertForbidden();
+
+        $this->actingAs($this->qa)->post('/projects/CRM/tickets', ['type' => 'bug', 'title' => 'Không đăng nhập được', 'severity' => 'major', 'automation_result_id' => $failed->id])->assertSessionHasNoErrors();
+        $bug = WorkItem::sole();
+        $this->assertSame(['Ảnh cuối.png', 'console log.txt'], $bug->attachments->pluck('original_name')->all());
+        $this->assertNotSame($failed->attachments[0]->path, $bug->attachments[0]->path);
+
+        // vượt số lần giữ thì bỏ evidence của lần cũ, bản chép trong bug còn nguyên
+        $this->send('new.xml', $this->junit(['CRM_LOGIN_TC_001' => 'pass'], '2026-12-21T01:00:00'));
+        EvidenceStore::prune($bug->project_id, 1);
+        $this->assertSame([0, 2], [$failed->attachments()->count(), $bug->attachments()->count()]);
+        $this->assertCount(2, Storage::disk('local')->allFiles('attachments'));
+    }
+
+    public function test_undoing_a_file_removes_its_evidence()
+    {
+        Storage::fake('local');
+        $zip = $this->allureZip(['a-result.json' => (string) json_encode(['uuid' => 'a', 'name' => 'CRM_LOGIN_TC_001', 'status' => 'broken', 'attachments' => [['name' => 'log', 'source' => '1-attachment.txt']]]), '1-attachment.txt' => 'hết giờ']);
+        $this->send('allure.zip', $zip);
+        $this->assertSame(1, Attachment::count());
+        $this->post('/projects/CRM/imports/'.IngestBatch::sole()->code.'/revert');
+        $this->assertSame([0, []], [Attachment::withTrashed()->count(), Storage::disk('local')->allFiles('attachments')]);
     }
 
     public function test_shards_of_one_run_are_merged_and_each_file_can_be_undone()

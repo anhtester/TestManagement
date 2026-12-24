@@ -96,6 +96,18 @@ class UploadService
         }
     }
 
+    /** Evidence của kết quả automation: vào thùng rác, ghi nhật ký ở lần chạy */
+    public function trash(Attachment $attachment, User $user): void
+    {
+        DB::transaction(function () use ($attachment, $user): void {
+            $attachment->forceFill(['deleted_by' => $user->id])->save();
+            $attachment->delete();
+            $run = AutomationRun::query()->whereHas('results', fn ($q) => $q->whereKey($attachment->attachable_id))->first();
+            $run !== null && activity('automation_run')->causedBy($user)->performedOn($run)->event('evidence_removed')
+                ->withChanges(['old' => ['file' => $attachment->original_name]])->log('evidence_removed');
+        });
+    }
+
     public function delete(Attachment $attachment, TestResult $result, User $user): void
     {
         // vào thùng rác: file giữ 30 ngày để phục hồi được, trash:purge mới xoá hẳn

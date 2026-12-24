@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Projects;
 
+use App\Automation\EvidenceStore;
 use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\Resolution;
@@ -11,6 +12,7 @@ use App\Enums\WorkItemType;
 use App\Export\TicketExporter;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
+use App\Models\AutomationResult;
 use App\Models\BugDetail;
 use App\Models\BugRetest;
 use App\Models\IssueLink;
@@ -179,12 +181,18 @@ class TicketController extends Controller
         $data = $request->validate([
             'type' => ['required', 'string', Rule::in([...WorkItemType::values(), ...TicketTypes::for($project)->keys()])],
             'title' => ['required', 'string', 'max:500'],
+            // bug mở từ kết quả automation: chép evidence của kết quả đó sang ticket
+            'automation_result_id' => ['nullable', 'integer'],
             ...$this->rules(),
         ]);
+        $source = isset($data['automation_result_id']) && $request->user()->can('viewRuns', $project)
+            ? AutomationResult::query()->whereHas('run', fn ($q) => $q->where('project_id', $project->id))->whereKey((int) $data['automation_result_id'])->first() : null;
+        unset($data['automation_result_id']);
         abort_unless($access->create(TicketTypes::for($project)->base($data['type']) ?? WorkItemType::Task, $data['status'] ?? null), 403);
         TicketText::check($request, array_intersect_key($data, self::TEXTS));
 
         $item = $this->tickets->create($project, $request->user(), $data, $this->mentions($request));
+        $source !== null && app(EvidenceStore::class)->copyTo($source, $item, $request->user());
         $url = "/projects/{$project->code}/ticket/{$item->key()}";
         $stay = $request->boolean('stay');
         // ở lại trang cũ: kèm nút mở, vì ticket mới có thể không khớp bộ lọc đang bật

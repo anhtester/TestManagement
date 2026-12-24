@@ -10,7 +10,7 @@ use ZipArchive;
  * Đọc file kết quả của CI thành danh sách test: JUnit XML, Playwright JSON (--reporter=json), Allure (thư mục allure-results
  * nén .zip hoặc từng file *-result.json). Nhận theo nội dung, không theo tên file.
  *
- * @phpstan-type Test array{tc_key: string|null, title: string, file: string|null, variant: string|null, result: string, retries: int, is_flaky: bool, duration_ms: int, error: string|null, at: int|null, params: string|null, dataset: string|null, failure_type: string|null, step: string|null, trace: string|null}
+ * @phpstan-type Test array{tc_key: string|null, title: string, file: string|null, variant: string|null, result: string, retries: int, is_flaky: bool, duration_ms: int, error: string|null, at: int|null, params: string|null, dataset: string|null, failure_type: string|null, step: string|null, trace: string|null, evidence: list<array{name: string, source: string}>}
  */
 class ReportFile
 {
@@ -25,7 +25,7 @@ class ReportFile
     private const TRACE_LINES = 15;
 
     /** Giá trị mặc định của các cột chỉ vài định dạng có */
-    private const EXTRA = ['params' => null, 'dataset' => null, 'failure_type' => null, 'step' => null, 'trace' => null];
+    private const EXTRA = ['params' => null, 'dataset' => null, 'failure_type' => null, 'step' => null, 'trace' => null, 'evidence' => []];
 
     /** @var list<Test> */
     public array $tests = [];
@@ -36,6 +36,9 @@ class ReportFile
     public ?int $startedAt = null;
 
     public int $durationMs = 0;
+
+    /** File .zip gốc, để EvidenceStore lấy ảnh, video, log của test hỏng; null nếu gửi một file lẻ */
+    public ?string $zip = null;
 
     /** Bên trong một test, mã TC viết đúng dạng của project: CRM_LOGIN_TC_001 */
     private string $pattern;
@@ -105,6 +108,8 @@ class ReportFile
             $this->fail('automation.error.bad_zip');
         }
 
+        $this->zip = $path;
+
         try {
             $names = [];
             $size = 0;
@@ -112,7 +117,7 @@ class ReportFile
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $entry = $zip->statIndex($i);
 
-                if ($entry !== false && preg_match('/\.(xml|json)$/i', $entry['name'])) {
+                if ($entry !== false && preg_match('/\.(xml|json)$/i', $entry['name']) && ! str_contains($entry['name'], '-attachment.')) {
                     $names[] = $i;
                     $size += (int) $entry['size'];
                 }
@@ -295,9 +300,42 @@ class ReportFile
                 'error' => $status === 'passed' ? null : ((string) ($r['statusDetails']['message'] ?? '') ?: null),
                 'at' => isset($r['start']) ? (int) $r['start'] : null, 'params' => $params, 'dataset' => $dataset, 'failure_type' => $bad ? $status : null,
                 'step' => $bad ? self::failedStep((array) ($r['steps'] ?? []), 'name', fn (array $s): bool => in_array($s['status'] ?? '', ['failed', 'broken'], true)) : null,
-                'trace' => $bad ? (string) ($r['statusDetails']['trace'] ?? '') : null,
+                'trace' => $bad ? (string) ($r['statusDetails']['trace'] ?? '') : null, 'evidence' => self::evidence($r),
             ], [implode(' ', $labels['testId'] ?? []), implode(' ', $labels['tag'] ?? []), (string) ($r['name'] ?? ''), (string) ($r['fullName'] ?? '')]);
         }
+    }
+
+    /**
+     * File script đính vào test hỏng, kể cả ở từng bước. Hook (fixture) của Allure nằm ở file khác nên không tính.
+     *
+     * @param  array<string, mixed>  $result  nội dung một *-result.json
+     * @return list<array{name: string, source: string}>
+     */
+    public static function evidence(array $result): array
+    {
+        if (! in_array($result['status'] ?? '', ['failed', 'broken'], true)) {
+            return [];
+        }
+
+        $files = [];
+        $walk = function (array $node) use (&$walk, &$files): void {
+            foreach ((array) ($node['attachments'] ?? []) as $a) {
+                $source = is_array($a) && is_string($a['source'] ?? null) ? $a['source'] : '';
+
+                // tên file do script ghi: chỉ nhận tên trần, không đường dẫn
+                if (preg_match('/^[\w.-]+\.(\w{1,8})$/', $source, $m) === 1) {
+                    $name = trim((string) preg_replace('~[\x00-\x1F/\\\\]+~u', ' ', is_string($a['name'] ?? null) ? $a['name'] : '')) ?: 'evidence';
+                    $files[$source] = ['name' => str_ends_with(strtolower($name), strtolower(".{$m[1]}")) ? mb_substr($name, -200) : mb_substr($name, 0, 200).".{$m[1]}", 'source' => $source];
+                }
+            }
+
+            foreach ((array) ($node['steps'] ?? []) as $step) {
+                is_array($step) && $walk($step);
+            }
+        };
+        $walk($result);
+
+        return array_values($files);
     }
 
     /**

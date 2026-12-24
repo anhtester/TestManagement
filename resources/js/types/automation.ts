@@ -1,5 +1,6 @@
 import type { AutomationValue, Level, Platform } from '@/types/asset';
 import type { RunStats } from '@/types/run';
+import type { TicketAttachment } from '@/types/ticket';
 
 export type AutomationOutcome = 'pass' | 'fail' | 'skipped';
 export type AutomationKind = 'automated' | 'planned' | 'manual';
@@ -58,6 +59,8 @@ export type AutomationResult = {
     } | null;
     /** Bug đang mở của test case này */
     bugs: { number: number; key: string; title: string }[];
+    /** Ảnh, video, log script đính vào lần hỏng */
+    evidence: TicketAttachment[];
     known: boolean;
     scenario: string | null;
     deprecated: boolean;

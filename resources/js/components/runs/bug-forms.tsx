@@ -40,6 +40,8 @@ export type BugDraft = {
     test_result_id: number | null;
     /** Bug từ kết quả automation: không có kết quả chạy tay, chỉ nối về test case */
     test_case_id?: number | null;
+    /** Chép ảnh, video của kết quả automation này sang bug */
+    automation_result_id?: number;
     platform?: string | null;
 };
 
