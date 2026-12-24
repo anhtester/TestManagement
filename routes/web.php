@@ -41,6 +41,7 @@ use App\Http\Controllers\Projects\RequirementEditController;
 use App\Http\Controllers\Projects\RunController;
 use App\Http\Controllers\Projects\RunEnvironmentController;
 use App\Http\Controllers\Projects\RunnerController;
+use App\Http\Controllers\Projects\SavedFilterController;
 use App\Http\Controllers\Projects\SuiteController;
 use App\Http\Controllers\Projects\TestCaseController;
 use App\Http\Controllers\Projects\TicketCommentController;
@@ -272,6 +273,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('jobs/runners/{runner}/token', [RunnerController::class, 'token'])->withoutScopedBindings()->name('runners.token');
         Route::delete('jobs/runners/{runner}', [RunnerController::class, 'destroy'])->withoutScopedBindings()->name('runners.destroy');
 
+        Route::post('saved-filters', [SavedFilterController::class, 'store'])->name('saved-filters.store');
+        Route::delete('saved-filters/{filter}', [SavedFilterController::class, 'destroy'])->whereNumber('filter')->name('saved-filters.destroy');
         Route::post('labels', [LabelController::class, 'store'])->name('labels.store');
         Route::patch('labels/{label}', [LabelController::class, 'update'])->withoutScopedBindings()->name('labels.update');
         Route::delete('labels/{label}', [LabelController::class, 'destroy'])->withoutScopedBindings()->name('labels.destroy');
