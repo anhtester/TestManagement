@@ -1,18 +1,17 @@
 import { Link } from '@inertiajs/react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
 import {
     Sidebar,
     SidebarContent,
-    SidebarFooter,
     SidebarHeader,
 } from '@/components/ui/sidebar';
-import { useNavGroups } from '@/hooks/use-nav-groups';
+import { ACCOUNT_GROUP, useNavGroups } from '@/hooks/use-nav-groups';
 import { dashboard } from '@/routes';
 
 export function AppSidebar() {
-    const navGroups = useNavGroups();
+    // cài đặt tài khoản nằm trong menu ảnh đại diện ở góc phải; Ctrl+K vẫn tìm được
+    const navGroups = useNavGroups().filter((g) => g.title !== ACCOUNT_GROUP);
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">
@@ -29,10 +28,6 @@ export function AppSidebar() {
             <SidebarContent className="px-1">
                 <NavMain groups={navGroups} />
             </SidebarContent>
-
-            <SidebarFooter className="border-t border-[var(--sb-border)] px-3 py-2">
-                <NavUser />
-            </SidebarFooter>
         </Sidebar>
     );
 }

@@ -69,8 +69,10 @@ const adminGroup: NavGroup = {
     ],
 };
 
+export const ACCOUNT_GROUP = 'nav.group.account';
+
 const accountGroup: NavGroup = {
-    title: 'nav.group.account',
+    title: ACCOUNT_GROUP,
     items: [
         {
             title: 'nav.settings',
@@ -82,7 +84,7 @@ const accountGroup: NavGroup = {
     ],
 };
 
-/** Các mục menu người dùng thấy: dùng cho sidebar và Ctrl+K */
+/** Các mục người dùng mở được: Ctrl+K dùng cả, sidebar bỏ nhóm tài khoản */
 export function useNavGroups(): NavGroup[] {
     const { auth } = usePage().props;
 

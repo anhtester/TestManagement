@@ -103,6 +103,12 @@ svg.size-5 {
     height: var(--icon-md);
 }
 
+/* Icon trong menu thả xuống to theo cỡ chữ gốc như icon ở nơi khác */
+[data-slot^='dropdown-menu'] svg:not([class*='size-']) {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+}
+
 /* Thông báo (Sonner): icon theo màu trạng thái, như .callout-green / -red / -amber / -blue của UI Kit */
 [data-sonner-toast][data-type='success'] [data-icon] {
     color: var(--pass);

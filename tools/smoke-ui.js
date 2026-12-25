@@ -370,7 +370,7 @@ async (page) => {
   });
   await step('Đăng xuất', async () => {
     await go('/dashboard');
-    await test('sidebar-menu-button').click();
+    await test('user-menu').click();
     await test('logout-button').click();
     await page.waitForURL(/\/(login)?$/);
     await page.goto(`${BASE}/dashboard`);

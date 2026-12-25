@@ -94,7 +94,7 @@ async (page) => {
           if (Object.keys(b1).length) results.push({ tag: `${theme}/${lang}/${w}`, url: 'delete-dialog', bad: b1 });
           await p.keyboard.press('Escape');
           if (w >= 768) {
-            await p.click('[data-test=sidebar-menu-button]'); await p.waitForTimeout(200);
+            await p.click('[data-test=user-menu]'); await p.waitForTimeout(200);
             const r2 = await p.evaluate(() => window.__scan());
             const b2 = Object.fromEntries(Object.entries(r2).filter(([k, v]) => Array.isArray(v) ? v.length : v));
             if (Object.keys(b2).length) results.push({ tag: `${theme}/${lang}/${w}`, url: 'user-menu', bad: b2 });

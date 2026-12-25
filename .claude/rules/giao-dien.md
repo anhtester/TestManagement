@@ -75,6 +75,8 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - Nhãn luôn sát ô của nó: khối lưới chứa nhãn – ô – gợi ý đặt `align-content: start`, vì thẻ cùng hàng bị kéo cao bằng nhau sẽ làm lưới chia khoảng trống thừa vào giữa (đã gặp 20-12-2026). Nút / icon trong ô (mắt, kính lúp, mũi tên, lịch) nằm giữa chiều cao ô.
 - Popover có bề rộng riêng (lịch) thì không kéo theo bề rộng ô; canh mép trái ô.
 - Tên class không trùng giữa CSS của trang và `components.css` (đã gặp: `.page` của phân trang trùng `<main class="page">`). Thêm class mới thì kiểm trùng.
+- **Tài khoản ở góc phải thanh trên cùng** (`components/user-menu.tsx`, kiểu Jira, người dùng yêu cầu 26-12-2026): hồ sơ, bảo mật, thông báo, giao diện, đăng xuất. Menu trái không có phần chân hay nhóm Tài khoản. Dưới 480px thì VI / EN và sáng tối nằm trong menu này.
+- **Hộp thoại**: `DialogFooter` tự ghim đáy khi nội dung dài; hỏi lại trước khi xoá dùng `ConfirmDialog` (tự thêm dấu "?").
 - Thanh trên cùng cao khoảng 48px, nút theo `--control-topbar` (người dùng yêu cầu thấp lại 25-12-2026). Khung dính dưới thanh tính từ `--topbar-h`, không viết `80px`.
 - Thanh trên cùng (`.topbar`) đứng yên khi cuộn; không có vạch gradient đầu trang (người dùng bỏ 21-12-2026).
 - **Form báo lỗi ngay lúc nhập, không đợi bấm nút** (người dùng yêu cầu 25-12-2026): `components/live-validation.tsx` đặt ở layout, tự

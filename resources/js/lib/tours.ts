@@ -29,8 +29,7 @@ export function dashboardTour(isAdmin: boolean): TourStep[] {
             text: 'tour.dashboard.welcome_text',
         },
         {
-            el: nav('nav.group.account'),
-            alt: MENU,
+            el: nav('account'),
             title: 'tour.dashboard.settings_title',
             text: 'tour.dashboard.settings_text',
         },
@@ -115,8 +114,7 @@ export function dashboardTour(isAdmin: boolean): TourStep[] {
             text: 'tour.dashboard.cards_text',
         },
         {
-            el: '[data-test="sidebar-menu-button"]',
-            alt: MENU,
+            el: nav('account'),
             title: 'tour.dashboard.replay_title',
             text: 'tour.dashboard.replay_text',
         },

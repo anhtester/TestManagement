@@ -1,18 +1,37 @@
 import { Link, router } from '@inertiajs/react';
-import { CircleHelp, LogOut, Palette, Settings } from 'lucide-react';
+import {
+    Bell,
+    CircleHelp,
+    LogOut,
+    Palette,
+    ShieldCheck,
+    UserRound,
+} from 'lucide-react';
+import LanguageSwitch from '@/components/language-switch';
+import ThemeToggle from '@/components/theme-toggle';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { UserInfo } from '@/components/user-info';
+import { UserAvatar } from '@/components/user-avatar';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { useT } from '@/lib/i18n';
 import { logout } from '@/routes';
 import { edit as editAppearance } from '@/routes/appearance';
-import { edit } from '@/routes/profile';
+import { edit as editNotifications } from '@/routes/notification-settings';
+import { edit as editProfile } from '@/routes/profile';
+import { edit as editSecurity } from '@/routes/security';
 import type { User } from '@/types';
+
+/** Các trang cài đặt của tài khoản, cùng thứ tự với menu của trang Cài đặt */
+const LINKS = [
+    ['settings.nav.profile', editProfile, UserRound],
+    ['settings.nav.security', editSecurity, ShieldCheck],
+    ['settings.nav.notifications', editNotifications, Bell],
+    ['settings.nav.appearance', editAppearance, Palette],
+] as const;
 
 type Props = {
     user: User;
@@ -29,35 +48,38 @@ export function UserMenuContent({ user }: Props) {
 
     return (
         <>
-            <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-3 px-2 py-2">
-                    <UserInfo user={user} showEmail={true} />
-                </div>
+            <DropdownMenuLabel className="user-card">
+                <UserAvatar user={user} className="size-12" />
+                <span className="grid min-w-0">
+                    <strong className="break-words">{user.name}</strong>
+                    <span className="[overflow-wrap:anywhere] text-[var(--muted)]">
+                        {user.email}
+                    </span>
+                </span>
             </DropdownMenuLabel>
+            <DropdownMenuGroup>
+                {LINKS.map(([label, href, Icon]) => (
+                    <DropdownMenuItem key={label} asChild>
+                        <Link
+                            className="w-full cursor-pointer"
+                            href={href()}
+                            // trang Bảo mật đòi xác nhận mật khẩu trước: tải sẵn là nhận trang hỏi mật khẩu
+                            prefetch={href !== editSecurity}
+                            onClick={cleanup}
+                        >
+                            <Icon />
+                            {t(label)}
+                        </Link>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuGroup>
+            {/* điện thoại: thanh trên cùng hẹp nên hai nút này nằm ở đây */}
+            <div className="flex items-center gap-2 px-2 py-2 min-[480px]:hidden">
+                <LanguageSwitch />
+                <ThemeToggle />
+            </div>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-                <DropdownMenuItem asChild>
-                    <Link
-                        className="w-full cursor-pointer"
-                        href={edit()}
-                        prefetch
-                        onClick={cleanup}
-                    >
-                        <Settings />
-                        {t('nav.settings')}
-                    </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                    <Link
-                        className="w-full cursor-pointer"
-                        href={editAppearance()}
-                        prefetch
-                        onClick={cleanup}
-                    >
-                        <Palette />
-                        {t('nav.appearance')}
-                    </Link>
-                </DropdownMenuItem>
                 {/* xoá trạng thái đã xem: tour hiện lại từ đầu ở từng trang */}
                 <DropdownMenuItem
                     className="cursor-pointer"

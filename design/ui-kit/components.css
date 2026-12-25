@@ -113,6 +113,11 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .topbar .seg { padding: 3px; border-radius: 10px; }
 .topbar .seg :is(button, a) { min-height: calc(var(--control-md) - 6px); padding: 0 12px; border-radius: 7px; }
 .topbar .kbd { min-height: 22px; }
+/* Tài khoản ở góc phải thanh trên cùng (kiểu Jira, người dùng yêu cầu 26-12-2026): nút ảnh tròn; đầu menu là ảnh lớn, tên, email */
+.user-btn { flex: none; width: var(--control-md); height: var(--control-md); display: grid; padding: 0; border: 0; border-radius: 50%; background: none; cursor: var(--cur-pointer); }
+.user-btn:is(:hover, [data-state="open"]) { box-shadow: 0 0 0 3px var(--accent-line); }
+.user-btn:focus-visible { outline: none; box-shadow: var(--ring); }
+.user-card { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-1); padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3); border-radius: var(--radius-md); background: var(--sunken); }
 
 @media (max-width: 900px) {
   .app { flex-direction: column; }
@@ -420,7 +425,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .stat--link .stat__note a:focus-visible { box-shadow: var(--ring); }
 .stat__more { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: var(--fw-semibold); text-decoration: none; }
 /* Cụm số liệu nhỏ trong thẻ (thẻ dự án): icon màu riêng, số lớn, nhãn; nằm sát đáy thẻ để các thẻ cùng hàng ngang nhau */
-.tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-1); }
+.tally { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(165px + var(--fs-grow) * 6)), 1fr)); gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-1); }
 .tally__item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); padding: 10px 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
 .tally .stat__icon { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 10px; }
 .tally .stat__icon svg { width: var(--icon-md); height: var(--icon-md); }
@@ -677,7 +682,8 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .modal__title { font: var(--fw-bold) var(--fs-h3)/var(--lh-h3) var(--font-sans); }
 .modal__text { color: var(--muted); }
 /* Tiêu đề và nút đóng của mọi hộp thoại, khung trượt trong app (người dùng yêu cầu 24-12-2026): rê chuột thì nút nổi nền và viền */
-.dialog-title { font: var(--fw-bold) var(--fs-h2)/var(--lh-h2) var(--font-sans); overflow-wrap: anywhere; }
+.dialog-title { padding-right: var(--control-sm); font: var(--fw-bold) var(--fs-h2)/var(--lh-h2) var(--font-sans); overflow-wrap: anywhere; }   /* chừa nút X */
+[data-slot="dialog-header"] .dialog-title { padding-right: 0; }
 [data-slot="dialog-header"] { padding-inline: var(--control-sm); }
 @media (min-width: 640px) { [data-slot="dialog-header"] { padding-left: 0; } }
 .dialog-close {
@@ -891,7 +897,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 /* Mã ngắn: xuống dòng cả cụm; chỉ gãy bên trong khi dài hơn cả dòng (khung hẹp, chữ 24px) */
-.code-inline--keep { display: inline-block; max-width: 100%; }
+.code-inline--keep { display: inline-block; max-width: 100%; white-space: normal; }
 /* Khung mã: thanh trên có tên ngôn ngữ và nút Sao chép; giá trị một dòng (token) thì nút nằm cuối dòng */
 .codebox { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--sunken); overflow: clip; }
 .codebox__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; padding: 4px 4px 4px var(--space-4); border-bottom: 1px solid var(--border); background: var(--sunken); color: var(--muted); font: var(--fw-semibold) var(--fs-body)/var(--lh-body) var(--font-sans); }
@@ -1457,6 +1463,11 @@ button.dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px;
   .form-split__side { padding-left: var(--space-6); border-left: 1px solid var(--border); }
 }
 .dialog-foot { position: sticky; bottom: -24px; z-index: 5; margin: 0 -24px -24px; padding: var(--space-4) 24px; border-top: 1px solid var(--border); background: var(--surface); }
+/* Hộp thoại thường: hàng nút cũng ghim đáy khi nội dung dài hơn màn hình, lúc nào cũng thấy nút Lưu; nội dung ngắn thì nhìn như cũ.
+   Hộp thoại có hai hàng nút (hàng sau có .border-t) thì để nguyên */
+@media (min-height: 500px) {
+  [data-slot="dialog-content"]:not(:has([data-slot="dialog-footer"].border-t)) [data-slot="dialog-footer"]:not(.dialog-foot) { position: sticky; bottom: -24px; z-index: 5; margin: -12px -24px -24px; padding: 12px 24px 24px; background: var(--surface); }
+}
 
 /* ---------- Báo cáo: mức độ phủ requirement, điểm rủi ro, cột theo tháng ---------- */
 .progress .cov-none      { background: var(--chart-fail); }

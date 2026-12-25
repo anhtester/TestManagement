@@ -6,10 +6,11 @@ import LanguageSwitch from '@/components/language-switch';
 import ThemeToggle from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { UserMenu } from '@/components/user-menu';
 import { useT } from '@/lib/i18n';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
-/** Thanh trên cùng theo UI Kit (.topbar): đứng yên khi cuộn; nút thu gọn sidebar, đường dẫn, tìm nhanh, đổi ngôn ngữ + sáng tối. */
+/** Thanh trên cùng theo UI Kit (.topbar): đứng yên khi cuộn; nút thu gọn sidebar, đường dẫn, tìm nhanh, đổi ngôn ngữ + sáng tối, tài khoản. */
 export function AppSidebarHeader({
     breadcrumbs = [],
     onFullscreen,
@@ -33,7 +34,10 @@ export function AppSidebarHeader({
                 <div data-tour="notifications" className="flex">
                     <NotificationBell />
                 </div>
-                <div data-tour="prefs" className="flex items-center gap-2">
+                <div
+                    data-tour="prefs"
+                    className="flex items-center gap-2 max-[479px]:hidden"
+                >
                     <LanguageSwitch />
                     <ThemeToggle />
                 </div>
@@ -51,6 +55,7 @@ export function AppSidebarHeader({
                         <Maximize2 />
                     </Button>
                 )}
+                <UserMenu />
             </div>
         </header>
     );
