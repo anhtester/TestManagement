@@ -8,7 +8,7 @@ Cách cài cho **macOS**, dùng được cả trên Windows và Linux. Máy ch�
 
    Windows: chọn **All-users installation** và **WSL 2**, rồi khởi động lại máy khi được yêu cầu. Kiểu *Per-user* báo thiếu *Virtual Machine Platform* nếu máy chưa bật WSL 2; muốn dùng kiểu đó thì [cài WSL](https://learn.microsoft.com/windows/wsl/install) trước.
 
-2. Lấy mã nguồn về. Máy chưa có Git thì cài ở [trang của Git](https://git-scm.com/downloads):
+2. Lấy mã nguồn về bằng [Git](https://git-scm.com/downloads). Không muốn cài Git thì trên GitHub bấm `Code` → `Download ZIP`, giải nén rồi mở cửa sổ lệnh ở thư mục đó:
 
    ```bash
    git clone https://github.com/anhtester/TestManagement.git
@@ -33,7 +33,7 @@ Chạy các lệnh này ở thư mục `TestManagement`:
 |---|---|
 | Tắt | `docker compose stop` |
 | Bật lại | `docker compose start` |
-| Cập nhật bản mới, dữ liệu giữ nguyên | `git pull`, rồi `docker compose up -d --build` |
+| Cập nhật bản mới, dữ liệu giữ nguyên | `git pull` (hoặc tải zip mới, giải nén ra thư mục nào cũng được), rồi `docker compose up -d --build` |
 | Xem lỗi | `docker compose logs --tail 100` |
 | Đổi cổng, khi cổng 8000 đã có phần mềm khác dùng | `TM_PORT=8080 docker compose up -d` |
 

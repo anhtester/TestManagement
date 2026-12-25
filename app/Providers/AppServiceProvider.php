@@ -11,11 +11,13 @@ use App\Notify\Channels;
 use App\Notify\DeliverNotice;
 use App\Notify\MailServer;
 use App\Settings\GeneralSettings;
+use App\Support\Database\MergedBlueprint;
 use App\Support\FailureLog;
 use App\Support\ItemKey;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
 use Illuminate\Notifications\Events\NotificationSent;
@@ -42,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // máy chủ mail nhập trên web: đọc lúc cần gửi, không đụng database khi khởi động; chưa có bảng thì dùng .env
         $this->app->resolving('mail.manager', fn () => rescue(fn () => MailServer::apply(), report: false));
+        $this->app->bind(Blueprint::class, MergedBlueprint::class);
     }
 
     /**

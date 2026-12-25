@@ -10,7 +10,7 @@ Dùng trên máy cá nhân: clone repo về, chạy một file. Không cần cà
    git clone https://github.com/anhtester/TestManagement.git D:\TestManagement
    ```
 
-   Máy không có Git: cài ở [trang của Git](https://git-scm.com/downloads), hoặc trên GitHub bấm `Code` → `Download ZIP` rồi giải nén.
+   Máy không có Git: cài ở [trang của Git](https://git-scm.com/downloads), hoặc trên GitHub bấm `Code` → `Download ZIP`, bấm chuột phải vào file zip chọn **Extract All** rồi mới làm bước 2. Bấm `install.bat` khi còn nằm trong file zip thì không chạy được.
 
 2. Bấm đúp **`install.bat`**. Lần đầu mất khoảng 5 phút hoặc lâu hơn tuỳ tốc độ mạng, cần có mạng.
 3. Trình duyệt tự mở trang cài đặt: nhập họ tên, email, mật khẩu của **Admin** rồi bấm **Cài đặt**. Tích **Cài kèm dữ liệu mẫu** nếu muốn có sẵn một dự án để xem thử.
@@ -21,7 +21,7 @@ Dùng trên máy cá nhân: clone repo về, chạy một file. Không cần cà
 |---|---|
 | `start.bat` | Bật TestManagement và mở trình duyệt. Chạy lại sau mỗi lần khởi động máy |
 | `stop.bat` | Tắt. Dữ liệu giữ nguyên |
-| `install.bat` | Cài lần đầu; chạy lại để **cập nhật** sau khi `git pull`, dữ liệu giữ nguyên |
+| `install.bat` | Cài lần đầu; chạy lại để **cập nhật** sau khi `git pull`, hoặc sau khi chép đè bản zip mới lên thư mục cũ. Dữ liệu giữ nguyên |
 
 `start.bat` bật hai tiến trình PHP chạy ẩn: web và **việc chạy nền** (gửi thông báo, lấy kết quả GitHub, dọn thùng rác); `stop.bat` tắt cả hai. Trang **Quản trị → Chạy nền** cho biết việc nền có đang chạy không.
 

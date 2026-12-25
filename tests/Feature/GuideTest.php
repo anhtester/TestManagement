@@ -6,6 +6,7 @@ use App\Console\Commands\Package;
 use App\Models\User;
 use App\Support\Guide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -59,6 +60,23 @@ class GuideTest extends TestCase
     {
         foreach (Guide::FILES as $file) {
             $this->assertContains("docs/{$file}", Package::INCLUDE);
+        }
+    }
+
+    /** Thư mục mà mã đọc lúc chạy (resource_path) phải có trong gói, thiếu thì trang đó lỗi 500 trên hosting */
+    public function test_the_hosting_package_ships_every_resource_read_at_runtime()
+    {
+        $found = [];
+
+        foreach (File::allFiles(app_path()) as $file) {
+            preg_match_all('~resource_path\(["\']([a-z-]+)/~', $file->getContents(), $m);
+            $found = [...$found, ...($file->getFilename() === 'Package.php' ? [] : $m[1])];
+        }
+
+        $this->assertContains('trace-viewer', $found);
+
+        foreach (array_unique($found) as $dir) {
+            $this->assertContains("resources/{$dir}/", Package::INCLUDE);
         }
     }
 

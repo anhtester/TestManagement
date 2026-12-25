@@ -10,10 +10,6 @@
 *.md diff=markdown
 *.php diff=php
 
-CHANGELOG.md export-ignore
-README.md export-ignore
-.github/workflows/browser-tests.yml export-ignore
-
 # Mã của Playwright, giữ đúng từng byte
 public/trace-viewer/** -text linguist-vendored
 resources/trace-viewer/** -text linguist-vendored
