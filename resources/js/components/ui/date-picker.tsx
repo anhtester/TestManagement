@@ -6,7 +6,7 @@ import {
     ChevronRight,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { returnFocusForKeyboard } from '@/lib/focus';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
@@ -70,11 +70,16 @@ export function DatePicker({
     value,
     onChange,
     className,
+    trigger,
+    label,
 }: {
     id?: string;
     value: string;
     onChange: (value: string) => void;
     className?: string;
+    /** Nút bấm riêng thay cho ô ngày: className là toàn bộ kiểu của nút, label là tên đọc lên (như Combobox) */
+    trigger?: ReactNode;
+    label?: string;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -229,7 +234,9 @@ export function DatePicker({
         >
             <PopoverPrimitive.Trigger
                 id={id}
-                className={cn(
+                aria-label={label}
+                data-tip={trigger ? label : undefined}
+                className={trigger ? className : cn(
                     'select date-trigger w-full data-[state=open]:border-[var(--accent)] data-[state=open]:shadow-[0_0_0_3px_var(--focus)]',
                     className,
                 )}
@@ -240,6 +247,7 @@ export function DatePicker({
                     }
                 }}
             >
+                {trigger ?? (<>
                 <span
                     className={cn('dropdown__value', !value && 'is-placeholder')}
                 >
@@ -251,6 +259,7 @@ export function DatePicker({
                     className="size-5 shrink-0 text-[var(--muted)]"
                     aria-hidden="true"
                 />
+                </>)}
             </PopoverPrimitive.Trigger>
             <PopoverPrimitive.Portal>
                 <PopoverPrimitive.Content

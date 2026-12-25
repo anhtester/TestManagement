@@ -144,6 +144,27 @@ async (page) => {
     await see('Việc smoke');
   });
 
+  await step('Thêm nhanh ticket trong cột Kanban, chọn sẵn loại, Priority, hạn, người', async () => {
+    await page.locator('[data-test^=quick-][data-test$=-open]').first().click();
+    const box = page.locator('.quick');
+    const pick = async (part, option) => { await box.locator(`[id$=-${part}]`).click(); await page.getByRole('option', { name: option }).first().click(); };
+    await pick('type', 'Bug');
+    await pick('priority', 'High');
+    await pick('assignee', 'QA');
+    await box.locator('[id$=-due]').click();
+    await page.locator('.calendar .calendar__foot button').last().click();
+    await box.locator('textarea').fill('Bug thêm nhanh');
+    await page.keyboard.press('Enter');
+    const card = page.locator('.kcard', { hasText: 'Bug thêm nhanh' });
+    await card.waitFor();
+    await card.locator('[data-test=type-bug]').waitFor();
+    for (const text of ['Priority: High', 'QA']) if (!await card.locator(`[data-tip*="${text}"]`).count()) throw new Error(`thẻ thiếu ${text}`);
+    if (!await card.locator('.lucide-calendar-clock').count()) throw new Error('thẻ thiếu hạn');
+    if (await box.locator('textarea').inputValue() !== '') throw new Error('ô tiêu đề chưa về trống');
+    await page.locator('h1').first().click();
+    if (await box.count()) throw new Error('bấm ra ngoài mà ô chưa đóng');
+  });
+
   await step('Rê chuột vào mã ticket thì sao chép được', async () => {
     await page.goto(await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => a.href));
     await page.waitForLoadState('networkidle');

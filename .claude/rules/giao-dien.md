@@ -34,6 +34,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Nút, ô nhập cao 38px ở cỡ chữ 15** (`--control-md`; người dùng chê bản 42px cao, 25-12-2026); màn cảm ứng giữ mức cũ để dễ bấm. Dòng của dropdown, menu dùng cùng chiều cao này.
 - **Thanh lọc gọn** (người dùng yêu cầu 25-12-2026): ô tìm rộng tối đa 260px, nút lề trái phải 12px (nhỏ 10, lớn 18).
 - **Mã ở đầu trang chi tiết dùng `components/copy-key.tsx`** (người dùng yêu cầu 25-12-2026, theo Jira): rê chuột vào mã mới hiện nút sao chép, bấm thì thành dấu tick kèm tooltip "Đã sao chép"; không đặt nút Sao chép có chữ cạnh mã.
+- **Thêm nhanh ticket** (người dùng yêu cầu 25-12-2026, theo Jira): khung `.quick`, ô tiêu đề nhiều dòng, hàng icon chọn loại, Priority, hạn, người; `Combobox` và `DatePicker` nhận `trigger` để làm nút icon.
 - **Danh sách tích chọn được thì thao tác nằm ở thanh nổi đáy màn hình** (`components/bulk-bar.tsx`, `bulk-actions.tsx`; người dùng yêu cầu 25-12-2026 theo Jira): thao tác hay dùng có nút riêng (`direct`), còn lại trong Sửa trường; Chọn tất cả lấy mã mọi trang từ prop `allKeys` (`Inertia::optional`).
 - **Kanban cuộn trong từng cột** (25-12-2026), không để cột dài kéo cả trang.
 - **Nút tải, xuất file phải có trạng thái đang tải** (người dùng báo 25-12-2026 ở nút Xuất cả dự án): dùng `components/download-button.tsx`, menu thì dùng `hooks/use-download.ts`; không đặt link tải thẳng. Ngoại lệ: file sao lưu `.sql`, vì file lớn mà server gửi ngay, trình duyệt tự hiện tiến độ.

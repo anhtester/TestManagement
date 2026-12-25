@@ -429,6 +429,11 @@ function pageTour(component: string): TourStep[] {
             text: 'tour.ticket.card_text',
         },
         {
+            el: '[data-tour="ticket-quick"]',
+            title: 'tour.ticket.quick_title',
+            text: 'tour.ticket.quick_text',
+        },
+        {
             el: '[data-tour="ticket-types"]',
             title: 'tour.ticket.types_title',
             text: 'tour.ticket.types_text',

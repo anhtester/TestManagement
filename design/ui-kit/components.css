@@ -1076,6 +1076,24 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .kanban__list { position: relative; list-style: none; margin: -4px; padding: 4px; display: grid; gap: var(--space-3); align-content: start; min-height: 104px; border-radius: var(--radius-md); }
 .kanban__list[data-over] { outline: 2px dashed var(--accent-line); }
 .kanban__empty { padding: var(--space-4); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md); color: var(--muted); text-align: center; }
+/* Thêm nhanh ticket (kiểu Jira, người dùng yêu cầu 25-12-2026): khung như một thẻ, ô tiêu đề nhiều dòng, dưới là hàng icon chọn loại, Priority, hạn, người */
+.quick { position: relative; display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.quick:focus-within { border-color: var(--accent); box-shadow: var(--ring-field); }
+.quick .quick__title { min-height: 0; padding: 4px; border: 0; background: none; box-shadow: none; }
+.quick:has(.quick__close) .quick__title { padding-right: 30px; }
+.quick__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.quick__btn { flex: none; min-width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font: var(--fw-medium) var(--fs-body)/1 var(--font-sans); font-variant-numeric: tabular-nums; cursor: pointer; }
+.quick__btn:has([data-slot="avatar"]) { padding: 0 2px; }
+.quick__btn:is(:hover, [data-state="open"]) { background: var(--sunken); color: var(--text); }
+.quick__btn:focus-visible { outline: none; box-shadow: var(--ring); }
+.quick__btn svg { flex: none; width: var(--icon-sm); height: var(--icon-sm); }
+.quick__close { position: absolute; top: 6px; right: 6px; min-width: 28px; height: 28px; padding: 0; }
+.quick__send { margin-left: auto; }
+/* Ngoài cột Kanban (Backlog, Danh sách): tiêu đề và hàng icon chung một hàng, hẹp thì xuống dòng */
+.quick--row { display: flex; flex-wrap: wrap; align-items: center; }
+.quick--row .quick__title { flex: 1 1 260px; width: auto; }
+.quick--row .quick__bar { margin-left: auto; }
+
 .kcard { position: relative; display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .kcard.is-movable { cursor: grab; }
 .kcard:hover { border-color: var(--accent-line); }
