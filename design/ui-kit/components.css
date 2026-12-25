@@ -1106,6 +1106,17 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .kcard__extra { gap: var(--space-1) var(--space-3); }
 .kcard__marks { margin-left: auto; }
 .kcard__fact { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.kcard__key { color: var(--muted); font-family: var(--font-mono); text-decoration: none; white-space: nowrap; }
+.kcard__key:hover { color: var(--accent); }
+/* Icon loại ở chân thẻ: rê chuột (hoặc Tab tới) thành icon link, bấm để sao chép link; chép xong thành dấu tick */
+.kcard__link { flex: none; width: 24px; height: 24px; display: grid; place-items: center; margin: 0 -4px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--accent); cursor: pointer; }
+.kcard__link > * { grid-area: 1 / 1; }
+.kcard__link > svg { width: var(--icon-sm); height: var(--icon-sm); opacity: 0; }
+.kcard__link:is(:hover, :focus-visible) { background: var(--accent-bg); }
+.kcard__link:focus-visible { outline: none; box-shadow: var(--ring); }
+.kcard__link:is(:hover, :focus-visible, [data-done]) > svg { opacity: 1; }
+.kcard__link:is(:hover, :focus-visible, [data-done]) > span { opacity: 0; }
+.kcard__link[data-done] { color: var(--pass); }
 .kcard__who { display: inline-flex; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .kcard__who:is(:hover, [data-state="open"]) { box-shadow: 0 0 0 2px var(--accent-line); }
 /* Nút của từng ticket: hiện khi rê chuột hoặc đi bằng phím Tab; màn cảm ứng luôn hiện */

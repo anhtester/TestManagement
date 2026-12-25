@@ -56,9 +56,13 @@ function Row({
             )}
             <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <TypePill type={card.type} />
-                <span className="font-mono text-[var(--muted)]">
+                <Link
+                    href={ticketUrl(project, card.number)}
+                    className="kcard__key"
+                    draggable={false}
+                >
                     {card.key}
-                </span>
+                </Link>
                 {renaming ? (
                     <span className="min-w-0 flex-1 basis-[240px]">
                         <RenameField

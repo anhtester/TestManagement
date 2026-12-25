@@ -1,5 +1,5 @@
 // Credit: https://usehooks-ts.com/
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export type CopiedValue = string | null;
 export type CopyFn = (text: string) => Promise<boolean>;
@@ -29,4 +29,33 @@ export function useClipboard(): UseClipboardReturn {
     };
 
     return [copiedText, copy];
+}
+
+/** Dấu tick và "Đã sao chép" hiện bao lâu rồi trở lại nút sao chép */
+const DONE_MS = 2000;
+
+/** Cho nút sao chép chỉ có icon: done bật lên một lúc sau khi chép xong rồi tự tắt */
+export function useCopyOnce(value: string): [boolean, () => Promise<void>] {
+    const [, copy] = useClipboard();
+    const [copied, setCopied] = useState<{ value: string } | null>(null);
+
+    // mỗi lần bấm là một đối tượng mới nên bấm lại thì đếm lại từ đầu
+    useEffect(() => {
+        if (!copied) {
+            return;
+        }
+
+        const timer = window.setTimeout(() => setCopied(null), DONE_MS);
+
+        return () => window.clearTimeout(timer);
+    }, [copied]);
+
+    return [
+        copied?.value === value,
+        async () => {
+            if (await copy(value)) {
+                setCopied({ value });
+            }
+        },
+    ];
 }

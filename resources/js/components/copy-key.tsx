@@ -1,11 +1,7 @@
 import { Check, Copy } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useClipboard } from '@/hooks/use-clipboard';
+import { useCopyOnce } from '@/hooks/use-clipboard';
 import { useT } from '@/lib/i18n';
-
-/** Dấu tick và "Đã sao chép" hiện bao lâu rồi trở lại nút sao chép */
-const DONE_MS = 2000;
 
 /**
  * Mã (TC ID, REQ ID, ticket, lần chạy…) ở đầu trang chi tiết: rê chuột vào mới hiện nút sao chép, bấm thì thành dấu tick
@@ -20,20 +16,7 @@ export default function CopyKey({
     children?: ReactNode;
 }) {
     const t = useT();
-    const [, copy] = useClipboard();
-    const [copied, setCopied] = useState<{ value: string } | null>(null);
-    const done = copied?.value === value;
-
-    // mỗi lần bấm là một đối tượng mới nên bấm lại thì đếm lại từ đầu
-    useEffect(() => {
-        if (!copied) {
-            return;
-        }
-
-        const timer = window.setTimeout(() => setCopied(null), DONE_MS);
-
-        return () => window.clearTimeout(timer);
-    }, [copied]);
+    const [done, copy] = useCopyOnce(value);
 
     return (
         <span className="copy-key">
@@ -48,11 +31,7 @@ export default function CopyKey({
                 data-tip-live=""
                 data-test="copy-key"
                 aria-label={`${t('common.copy')} ${value}`}
-                onClick={async () => {
-                    if (await copy(value)) {
-                        setCopied({ value });
-                    }
-                }}
+                onClick={() => void copy()}
             >
                 {done ? (
                     <Check aria-hidden="true" />

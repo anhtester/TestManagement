@@ -2,7 +2,14 @@ import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Link } from '@inertiajs/react';
-import { Bot, GripVertical, ListTree, MessageSquare } from 'lucide-react';
+import {
+    Bot,
+    Check,
+    GripVertical,
+    Link2,
+    ListTree,
+    MessageSquare,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { LevelDot, PriorityIcon } from '@/components/asset-pills';
@@ -19,6 +26,7 @@ import {
     TypePill,
     useTicketType,
 } from '@/components/tickets/pills';
+import { useCopyOnce } from '@/hooks/use-clipboard';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Card } from '@/types/ticket';
@@ -79,7 +87,7 @@ export function CardMeta({ card }: { card: Card }) {
 }
 
 /** Thông tin phụ: chỉ hiện thứ nào có, mỗi thứ một icon kèm số; tên đầy đủ ở tooltip */
-function CardExtra({ card }: { card: Card }) {
+function CardExtra({ project, card }: { project: string; card: Card }) {
     const t = useT();
     const [done, total] = card.subtasks;
 
@@ -100,7 +108,13 @@ function CardExtra({ card }: { card: Card }) {
                     data-tip={`${card.parent.key} · ${card.parent.title ?? ''}`}
                 >
                     <TypeIcon type={card.parent.type} />
-                    <span>{card.parent.key}</span>
+                    <Link
+                        href={ticketUrl(project, card.parent.number)}
+                        className="kcard__key"
+                        draggable={false}
+                    >
+                        {card.parent.key}
+                    </Link>
                 </span>
             )}
             <DueDate card={card} />
@@ -130,6 +144,35 @@ function CardExtra({ card }: { card: Card }) {
     );
 }
 
+/** Icon loại ticket: rê chuột vào thành icon link, bấm để sao chép link của ticket (người dùng yêu cầu 25-12-2026) */
+function CopyLink({ project, card }: { project: string; card: Card }) {
+    const t = useT();
+    const type = useTicketType()(card.type);
+    const [done, copy] = useCopyOnce(
+        `${window.location.origin}${ticketUrl(project, card.number)}`,
+    );
+
+    return (
+        <button
+            type="button"
+            className="kcard__link"
+            data-done={done || undefined}
+            data-tip={
+                done
+                    ? t('common.copied')
+                    : `${type.name} · ${t('tickets.card.copy_link')}`
+            }
+            data-tip-live=""
+            data-test="copy-link"
+            aria-label={`${type.name} ${card.key} · ${t('tickets.card.copy_link')}`}
+            onClick={() => void copy()}
+        >
+            <TypeIcon type={card.type} />
+            {done ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+        </button>
+    );
+}
+
 /** Icon có tooltip và lời đọc: Priority, mức ảnh hưởng ở chân thẻ */
 function Mark({ label, children }: { label: string; children: ReactNode }) {
     return (
@@ -156,8 +199,6 @@ export function CardBody({
     tools?: ReactNode;
 }) {
     const t = useT();
-    const type = useTicketType()(card.type);
-
     return (
         <>
             {tools}
@@ -170,17 +211,17 @@ export function CardBody({
                     {card.title}
                 </Link>
             )}
-            <CardExtra card={card} />
+            <CardExtra project={project} card={card} />
             <span className="kcard__foot">
-                <span
-                    className="kcard__fact"
-                    data-tip={type.name}
-                    data-test={`type-${card.type}`}
-                >
-                    <TypeIcon type={card.type} />
-                    <span className="font-mono whitespace-nowrap">
+                <span className="kcard__fact" data-test={`type-${card.type}`}>
+                    <CopyLink project={project} card={card} />
+                    <Link
+                        href={ticketUrl(project, card.number)}
+                        className="kcard__key"
+                        draggable={false}
+                    >
                         {card.key}
-                    </span>
+                    </Link>
                 </span>
                 <span className="kcard__marks">
                     {card.severity && (

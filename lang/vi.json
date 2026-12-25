@@ -3064,7 +3064,7 @@
     "tour.ticket.saved_title": "Lưu bộ lọc",
     "tour.ticket.saved_text": "Đặt tên cho bộ lọc đang bật để lần sau chọn lại một lần bấm.",
     "tour.ticket.card_title": "Thao tác ngay trên thẻ",
-    "tour.ticket.card_text": "Rê chuột vào thẻ để hiện bút chì (đổi tên) và nút ba chấm: đổi trạng thái, loại, Priority, Epic, nhãn, sao chép link, xoá. Bấm vào ảnh người để giao việc.",
+    "tour.ticket.card_text": "Rê chuột vào thẻ để hiện bút chì (đổi tên) và nút ba chấm: đổi trạng thái, loại, Priority, Epic, nhãn, xoá. Bấm vào icon loại để sao chép link, vào ảnh người để giao việc.",
     "tour.ticket.quick_title": "Thêm nhanh ticket",
     "tour.ticket.quick_text": "Gõ tiêu đề rồi `Enter`. Hàng icon bên dưới chọn loại, Priority, hạn, người phụ trách trước khi tạo.",
     "tour.ticket.types_title": "Loại ticket riêng",

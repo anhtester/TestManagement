@@ -165,6 +165,19 @@ async (page) => {
     if (await box.count()) throw new Error('bấm ra ngoài mà ô chưa đóng');
   });
 
+  await step('Thẻ Kanban: icon sao chép link, bấm mã thì mở ticket', async () => {
+    const card = page.locator('.kcard').first();
+    const key = await card.getAttribute('data-key');
+    await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.__copied = text; }; });
+    await card.locator('[data-test=copy-link]').click();
+    await page.locator('.tip-layer', { hasText: 'Đã sao chép' }).waitFor();
+    const copied = await page.evaluate(() => window.__copied);
+    if (copied !== `${BASE}${P}/ticket/${key}`) throw new Error(`link chép ra: ${copied}`);
+    await card.locator('.kcard__foot .kcard__key').click();
+    await page.waitForURL(`**/ticket/${key}`);
+    await go(`${P}/tickets`);
+  });
+
   await step('Rê chuột vào mã ticket thì sao chép được', async () => {
     await page.goto(await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => a.href));
     await page.waitForLoadState('networkidle');
