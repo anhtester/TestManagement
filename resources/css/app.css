@@ -125,3 +125,11 @@ svg.size-5 {
 .field[data-live] > .error-text {
     display: none;
 }
+
+/* Class con trỏ của Tailwind dùng con trỏ riêng của UI Kit (tokens.css, --cur-*); nằm ngoài layer để thắng class gốc */
+.cursor-pointer {
+    cursor: var(--cur-pointer);
+}
+.cursor-default {
+    cursor: var(--cur-default);
+}
