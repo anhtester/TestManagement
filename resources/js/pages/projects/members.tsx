@@ -452,7 +452,7 @@ function RemoveMemberDialog({
                 </DialogTrigger>
             </IconAction>
             <DialogContent>
-                <DialogTitle>{t('projects.member_remove')}</DialogTitle>
+                <DialogTitle>{`${t('projects.member_remove')}?`}</DialogTitle>
                 <DialogDescription>
                     {t('projects.member_remove_text', {
                         name: member.name,

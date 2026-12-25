@@ -141,6 +141,7 @@ window.__scan = function () {
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i].r, b = boxes[j].r;
     const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left), overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (layer(boxes[i].el) !== layer(boxes[j].el)) continue;
     const gapY = Math.max(b.top - a.bottom, a.top - b.bottom), gapX = Math.max(b.left - a.right, a.left - b.right);
     if ((overlapX > 8 && gapY >= -1 && gapY < 3) || (overlapY > 8 && gapX >= -1 && gapX < 3)) {
       const name = el => (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.tagName).trim().slice(0, 30);
@@ -154,6 +155,7 @@ window.__scan = function () {
   out.row = [];
   for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
     const a = controls[i].r, b = controls[j].r, gap = Math.max(b.left - a.right, a.left - b.right);
+    if (layer(controls[i].el) !== layer(controls[j].el)) continue; // nút trong hộp thoại với nút ở trang nằm dưới
     if (gap < 0 || gap > 40 || Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 12) continue;
     const dh = Math.abs(a.height - b.height), dc = Math.abs((a.top + a.bottom - b.top - b.bottom) / 2);
     if ((dh > 1.5 && dh < 14) || (dc > 1.5 && dc < 14)) out.row.push('"' + label(controls[i].el) + '" ' + Math.round(a.height) + ' | "' + label(controls[j].el) + '" ' + Math.round(b.height) + ' lệch tâm ' + dc.toFixed(1));

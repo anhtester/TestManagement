@@ -1003,7 +1003,7 @@ export default function TicketShow({
                                 <TypePill type={ticket.type} />
                                 <CopyKey value={ticket.key} />
                                 {ticket.external_code && (
-                                    <span className="font-mono text-[var(--muted)]">
+                                    <span className="min-w-0 font-mono [overflow-wrap:anywhere] text-[var(--muted)]">
                                         {ticket.external_code}
                                     </span>
                                 )}

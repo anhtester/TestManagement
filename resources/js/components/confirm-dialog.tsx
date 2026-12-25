@@ -32,11 +32,13 @@ export default function ConfirmDialog({
     onClose: () => void;
 }) {
     const t = useT();
+    // tiêu đề nào cũng là câu hỏi, dù chữ lấy chung với nhãn của nút (Xoá nhãn backend → Xoá nhãn backend?)
+    const question = /[?!.…]$/.test(title) ? title : `${title}?`;
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent>
-                <DialogTitle>{title}</DialogTitle>
+                <DialogTitle>{question}</DialogTitle>
                 <DialogDescription>
                     <CodeText text={description} />
                 </DialogDescription>

@@ -1,7 +1,6 @@
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import { Combobox } from '@/components/ui/combobox';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/lib/i18n';
@@ -40,14 +39,30 @@ export default function RunFields({
             <div className="grid gap-5 sm:grid-cols-2">
                 <div className="field">
                     <Label htmlFor="run-name">{t('runs.name')}</Label>
-                    <Input
+                    <Textarea
                         id="run-name"
+                        rows={1}
+                        autosize
                         required
                         maxLength={255}
                         value={values.name}
                         placeholder={t('runs.name_placeholder')}
                         aria-invalid={errors.name ? true : undefined}
-                        onChange={(e) => onChange({ name: e.target.value })}
+                        onChange={(e) =>
+                            // tên là một dòng: dán nhiều dòng thì nối lại
+                            onChange({
+                                name: e.target.value.replace(/\n+/g, ' '),
+                            })
+                        }
+                        onKeyDown={(e) => {
+                            if (
+                                e.key === 'Enter' &&
+                                !e.nativeEvent.isComposing
+                            ) {
+                                e.preventDefault();
+                                e.currentTarget.form?.requestSubmit();
+                            }
+                        }}
                     />
                     <InputError message={errors.name} />
                 </div>

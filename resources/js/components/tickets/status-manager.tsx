@@ -260,7 +260,7 @@ export function RemoveDialog({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent>
                 <DialogTitle>
-                    {t('tickets.status_delete', { name })}
+                    {`${t('tickets.status_delete', { name })}?`}
                 </DialogTitle>
                 <DialogDescription>
                     {count > 0
@@ -316,7 +316,6 @@ export function RemoveDialog({
                             )
                         }
                     >
-                        <Trash2 />
                         {t('common.delete')}
                     </Button>
                 </DialogFooter>

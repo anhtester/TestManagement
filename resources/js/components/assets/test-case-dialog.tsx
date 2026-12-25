@@ -321,12 +321,17 @@ function CaseForm({
                                     form.setData('group_code', e.target.value)
                                 }
                             />
-                            <Input
+                            <Textarea
                                 id="c-group_name"
+                                rows={1}
+                                autosize
                                 maxLength={255}
                                 value={data.group_name}
                                 onChange={(e) =>
-                                    form.setData('group_name', e.target.value)
+                                    form.setData(
+                                        'group_name',
+                                        e.target.value.replace(/\n+/g, ' '),
+                                    )
                                 }
                             />
                         </div>

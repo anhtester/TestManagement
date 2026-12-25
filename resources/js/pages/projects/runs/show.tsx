@@ -657,7 +657,7 @@ export default function RunShow({
                         <RunStatusPill status={run.status} />
                         <PlatformLabel platform={run.platform} />
                         {run.external_code && (
-                            <span className="font-mono text-[var(--muted)]">
+                            <span className="min-w-0 font-mono [overflow-wrap:anywhere] text-[var(--muted)]">
                                 {run.external_code}
                             </span>
                         )}
