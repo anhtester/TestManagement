@@ -39,6 +39,7 @@ Chạy các lệnh này ở thư mục `TestManagement`:
 
 - Không tắt thì hệ thống tự chạy lại mỗi khi mở Docker Desktop.
 - Dùng cổng khác 8000 thì lần nào chạy `docker compose up` cũng phải ghi `TM_PORT`. PowerShell gõ `$env:TM_PORT=8080; docker compose up -d`.
+- Đồng hồ trong Docker chạy giờ Việt Nam (GMT+7). Ở múi giờ khác thì đặt thêm `TM_TZ`, ví dụ `TM_TZ=Asia/Tokyo docker compose up -d`. Giờ hiện trong app chỉnh ở **Quản trị → Cài đặt chung**, không phụ thuộc biến này.
 - Hệ thống chỉ mở cho chính máy này. Cả nhóm dùng chung thì cài trên [hosting cPanel](INSTALL.md) hoặc VPS.
 
 ## Dữ liệu nằm ở đâu

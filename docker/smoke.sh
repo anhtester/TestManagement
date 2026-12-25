@@ -36,6 +36,11 @@ login() { : > "$JAR"; post /login /login --data-urlencode 'email=admin@example.c
 login
 docker compose exec -T worker php artisan schedule:list >/dev/null || fail 'worker khong chay'
 
+say 'Dong ho gio Viet Nam, moc gio trong app khong lech'
+for s in web worker db; do [ "$(docker compose exec -T "$s" date +%z)" = +0700 ] || fail "$s khong chay gio Viet Nam"; done
+# moc gio vua ghi, doc lai phai trong vong 10 phut; ghi roi lay theo gio cua MariaDB phai hon 7 tieng
+docker compose exec -T -e HOME=/tmp web php artisan tinker --execute='$at = App\Models\User::query()->max("created_at"); echo abs(now()->diffInMinutes($at)) < 10 && str_contains(DB::selectOne("select @@session.time_zone z")->z, "+00:00") ? "GIO DUNG" : "GIO SAI $at";' </dev/null | grep -q 'GIO DUNG' || fail 'moc gio bi lech'
+
 say 'Tat han roi bat lai: du lieu con nguyen'
 docker compose down; docker compose up -d --build; wait_for /login 200; login
 docker compose ps -a

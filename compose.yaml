@@ -1,5 +1,6 @@
 # Chạy TestManagement bằng Docker trên macOS, Windows, Linux (docs/INSTALL-DOCKER.md):
 #   docker compose up -d --build        rồi mở http://localhost:8000
+# Đồng hồ trong container theo giờ Việt Nam; nơi khác: TM_TZ=Asia/Tokyo docker compose up -d
 # Đổi cổng: TM_PORT=8080 docker compose up -d
 name: testmanagement
 
@@ -11,6 +12,7 @@ services:
         command: setup
         environment:
             TM_PORT: ${TM_PORT:-8000}
+            TZ: &tz ${TM_TZ:-Asia/Ho_Chi_Minh}
         volumes:
             - config:/config
             - secrets:/secrets
@@ -27,6 +29,7 @@ services:
             MARIADB_USER: testmanagement
             MARIADB_PASSWORD_FILE: /secrets/db_password
             MARIADB_RANDOM_ROOT_PASSWORD: '1'
+            TZ: *tz
         volumes:
             - database:/var/lib/mysql
             - secrets:/secrets:ro
@@ -45,6 +48,8 @@ services:
         depends_on:
             db:
                 condition: service_healthy
+        environment:
+            TZ: *tz
         # chỉ mở cho chính máy này
         ports:
             - '127.0.0.1:${TM_PORT:-8000}:80'
@@ -58,6 +63,8 @@ services:
         pull_policy: never
         command: worker
         restart: unless-stopped
+        environment:
+            TZ: *tz
         depends_on:
             - web
         volumes: *data

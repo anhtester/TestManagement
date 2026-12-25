@@ -21,6 +21,7 @@ Người dùng yêu cầu bộ cài macOS ngày 25-12-2026, rồi chọn Docker 
 - MySQL của WAMP (`testmanagement`) là bản cũ lúc chuyển, giữ để phòng hờ và để thử mã trước khi push; không phải dữ liệu đang dùng.
 - Chuyển dữ liệu từ MySQL trên máy sang Docker: giữ `APP_KEY` cũ (token mã hoá), để web tạo khung `storage` trước rồi mới chép file, và dùng bản sao lưu tạo từ 26-12-2026 (bản cũ hơn lệch giờ, docs/BUGS.md L-67).
 - Cài từ đầu kèm dữ liệu mẫu mất khoảng 58 giây ở bước Cài đặt (26-12-2026), dễ vượt giới hạn thời gian của hosting: chưa xem.
+- **Đồng hồ Docker chạy giờ Việt Nam** (người dùng yêu cầu 26-12-2026), biến `TM_TZ`. App vẫn ghi giờ UTC; `.env` trong volume có `DB_TIMEZONE=+00:00` để kết nối không theo giờ của MariaDB. Đừng bỏ biến đó: thiếu là mọi mốc giờ nhảy 7 tiếng.
 - Chưa thử: máy Mac thật.
 
 Liên quan: [[cai-dat-windows]].

@@ -46,6 +46,9 @@ return [
 
         'mysql' => [
             'driver' => 'mysql',
+            // Bỏ trống: theo giờ của máy chủ MySQL. App luôn ghi giờ UTC, nên đổi biến này (hay đổi giờ của MySQL) trên dữ liệu có sẵn
+            // là mọi mốc giờ lệch theo. Chỉ bản Docker đặt sẵn (docker/setup.php), để đồng hồ của MariaDB chạy giờ địa phương được
+            'timezone' => env('DB_TIMEZONE'),
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),

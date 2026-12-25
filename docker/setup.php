@@ -25,6 +25,13 @@ if (! is_file($env)) {
 
 $text = (string) file_get_contents($env);
 
+// Trước 26-12-2026 MariaDB chạy giờ UTC và app theo giờ đó. Nay container chạy giờ địa phương (TZ trong compose.yaml): ghim kết nối
+// của app ở UTC, trước khi db khởi động lại, để mốc giờ đã lưu không nhảy theo
+if (! preg_match('/^DB_TIMEZONE=/m', $text)) {
+    EnvFile::set($env, ['DB_TIMEZONE' => '+00:00']);
+    $text = (string) file_get_contents($env);
+}
+
 // đổi TM_PORT thì địa chỉ đổi theo; tên miền do người dùng tự đặt thì để nguyên
 if (preg_match('~^APP_URL=(http://localhost:\d+)$~m', $text, $m) && $m[1] !== $url) {
     EnvFile::set($env, ['APP_URL' => $url]);
