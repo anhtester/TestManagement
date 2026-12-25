@@ -7,6 +7,7 @@ metadata:
 
 App dựng ngày 20/21-12-2026 ở gốc repo (Laravel 13.48, PHP 8.4, Inertia 3, React 19, Vite+ `vp`).
 
+- **Cổng 8000 là bản Docker (từ 26-12-2026)**, không phải `php artisan serve`: xem [[cai-docker]]. Thử mã trước khi push thì chạy server riêng ở cổng khác (ví dụ 8010) trên MySQL của WAMP, đừng chiếm 8000. Các ghi chú "app 8000" bên dưới viết trước ngày này.
 - **Chạy test bằng `node tools/test.cjs`** (tự tìm PHP, chia tiến trình), xem skill `chay-test`.
 - **PATH PHP của máy hỏng**: trỏ vào `php8.4.22` đã gỡ. Mọi lệnh `php`, `composer`, `npm run build` (Wayfinder gọi PHP) chạy kèm `export PATH="/c/wamp64/bin/php/php8.4.27.1:$PATH"`. Composer: `php /c/composer/composer.phar`. Đã đề xuất người dùng sửa PATH, chưa sửa.
 - **MySQL 8.4 của WAMP** là CSDL người dùng chọn (`.env`: `testmanagement`, root, không mật khẩu). Ngày 21-12-2026 đã tạo database `testmanagement` (utf8mb4_unicode_ci), migrate và seed 3 tài khoản test. Cách bật MySQL khi không có quyền admin: [[tu-bat-moi-truong]].
