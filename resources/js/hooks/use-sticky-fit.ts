@@ -21,14 +21,6 @@ export function useStickyFit(): void {
                     el.style.setProperty('--fit-top', top);
                 }
             });
-            // Kanban không dính: cần chỗ đứng tính từ đầu trang, không đổi khi cuộn
-            document.querySelectorAll<HTMLElement>('.kanban').forEach((el) => {
-                const top = `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`;
-
-                if (el.style.getPropertyValue('--page-top') !== top) {
-                    el.style.setProperty('--page-top', top);
-                }
-            });
         };
         const schedule = () => {
             if (frame === 0) {
