@@ -19,17 +19,17 @@
   var DEFAULTS = { theme: 'system', primary: 'blue', accent: 'blue', sidebar: 'default', density: 'default', textSize: 15, textWeight: 'default', lang: 'vi' };
   /* Màu nút chính (tokens.css, [data-primary]) */
   var PRIMARIES = [
-    { id: 'blue', name: 'Xanh da trời', swatch: '#008AEE' },
-    { id: 'cyan', name: 'Xanh lơ', swatch: '#009FC2' },
-    { id: 'teal', name: 'Teal', swatch: '#009B86' },
-    { id: 'green', name: 'Xanh lá', swatch: '#1AA53D' },
-    { id: 'amber', name: 'Vàng cam', swatch: '#DA8A11' },
-    { id: 'orange', name: 'Cam', swatch: '#E36311' },
-    { id: 'red', name: 'Đỏ', swatch: '#E2362E' },
-    { id: 'pink', name: 'Hồng', swatch: '#DC2A8F' },
+    { id: 'blue', name: 'Xanh da trời', swatch: '#0078CF' },
+    { id: 'cyan', name: 'Xanh lơ', swatch: '#00809D' },
+    { id: 'teal', name: 'Teal', swatch: '#008573' },
+    { id: 'green', name: 'Xanh lá', swatch: '#158832' },
+    { id: 'amber', name: 'Vàng cam', swatch: '#A5680D' },
+    { id: 'orange', name: 'Cam', swatch: '#C2550F' },
+    { id: 'red', name: 'Đỏ', swatch: '#E12D25' },
+    { id: 'pink', name: 'Hồng', swatch: '#DA248B' },
     { id: 'violet', name: 'Tím', swatch: '#7C38E1' },
     { id: 'indigo', name: 'Chàm', swatch: '#3C53DF' },
-    { id: 'emerald', name: 'Xanh ngọc', swatch: '#009469' }
+    { id: 'emerald', name: 'Xanh ngọc', swatch: '#00865F' }
   ];
   /* Màu "đang chọn" (tab, chip, mục menu, nút phụ) */
   var ACCENTS = [

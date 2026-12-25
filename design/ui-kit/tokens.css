@@ -60,8 +60,8 @@
   --cell-px: 12px;
 
   /* Nút có chữ. Xanh dương, đỏ đạt 4.5:1 với chữ trắng. */
-  --primary-1: #008AEE; --primary-2: #008AEE;   /* nút chính: xanh da trời, phẳng (người dùng chọn 21-12-2026); đổi được qua data-primary */
-  --primary-hover-1: #0072C6; --primary-hover-2: #0072C6;   /* rê chuột: đậm lại */
+  --primary-1: #0078CF; --primary-2: #0078CF;   /* nút chính: xanh da trời, phẳng (người dùng chọn 21-12-2026, đậm lại 26-12-2026); đổi được qua data-primary */
+  --primary-hover-1: #0064AC; --primary-hover-2: #0064AC;   /* rê chuột: đậm lại */
   --primary-text-shadow: none;
   --info-1: #1A6FC9;    --info-2: #1557A8;      /* xanh dương: thông tin */
   --danger-1: #E0222C;  --danger-2: #E0222C;    /* đỏ: xoá, gỡ, khoá */
@@ -212,18 +212,19 @@
 
 /*
   ---------- Màu nút chính do người dùng đổi (data-primary trên <html>) ----------
-  Không có data-primary = Xanh da trời. Giống nhau ở sáng và tối. 11 màu phẳng theo phần mềm người dùng đang xài.
+  Không có data-primary = Xanh da trời. Giống nhau ở sáng và tối. 11 màu phẳng theo phần mềm người dùng đang xài,
+  9 màu làm đậm lại 26-12-2026 (người dùng duyệt) để chữ trắng đạt 4.5:1; PreferencesTest giữ mức này.
 */
-[data-primary="cyan"]     { --primary-1: #009FC2; --primary-2: #009FC2; --primary-hover-1: #0084A1; --primary-hover-2: #0084A1; }
-[data-primary="teal"]     { --primary-1: #009B86; --primary-2: #009B86; --primary-hover-1: #00816F; --primary-hover-2: #00816F; }
-[data-primary="green"]    { --primary-1: #1AA53D; --primary-2: #1AA53D; --primary-hover-1: #168933; --primary-hover-2: #168933; }
-[data-primary="amber"]    { --primary-1: #DA8A11; --primary-2: #DA8A11; --primary-hover-1: #B5730E; --primary-hover-2: #B5730E; --primary-text-shadow: 0 1px 1px rgba(90, 50, 0, .4); }
-[data-primary="orange"]   { --primary-1: #E36311; --primary-2: #E36311; --primary-hover-1: #BC520E; --primary-hover-2: #BC520E; }
-[data-primary="red"]      { --primary-1: #E2362E; --primary-2: #E2362E; --primary-hover-1: #BC2D26; --primary-hover-2: #BC2D26; }
-[data-primary="pink"]     { --primary-1: #DC2A8F; --primary-2: #DC2A8F; --primary-hover-1: #B72377; --primary-hover-2: #B72377; }
+[data-primary="cyan"]     { --primary-1: #00809D; --primary-2: #00809D; --primary-hover-1: #006A82; --primary-hover-2: #006A82; }
+[data-primary="teal"]     { --primary-1: #008573; --primary-2: #008573; --primary-hover-1: #006E5F; --primary-hover-2: #006E5F; }
+[data-primary="green"]    { --primary-1: #158832; --primary-2: #158832; --primary-hover-1: #11712A; --primary-hover-2: #11712A; }
+[data-primary="amber"]    { --primary-1: #A5680D; --primary-2: #A5680D; --primary-hover-1: #89560B; --primary-hover-2: #89560B; }
+[data-primary="orange"]   { --primary-1: #C2550F; --primary-2: #C2550F; --primary-hover-1: #A1470C; --primary-hover-2: #A1470C; }
+[data-primary="red"]      { --primary-1: #E12D25; --primary-2: #E12D25; --primary-hover-1: #BB251F; --primary-hover-2: #BB251F; }
+[data-primary="pink"]     { --primary-1: #DA248B; --primary-2: #DA248B; --primary-hover-1: #B51E73; --primary-hover-2: #B51E73; }
 [data-primary="violet"]   { --primary-1: #7C38E1; --primary-2: #7C38E1; --primary-hover-1: #672EBB; --primary-hover-2: #672EBB; }
 [data-primary="indigo"]   { --primary-1: #3C53DF; --primary-2: #3C53DF; --primary-hover-1: #3245B9; --primary-hover-2: #3245B9; }
-[data-primary="emerald"]  { --primary-1: #009469; --primary-2: #009469; --primary-hover-1: #007B57; --primary-hover-2: #007B57; }
+[data-primary="emerald"]  { --primary-1: #00865F; --primary-2: #00865F; --primary-hover-1: #006F4F; --primary-hover-2: #006F4F; }
 
 /*
   ---------- Màu đang chọn do người dùng đổi (data-accent trên <html>) ----------

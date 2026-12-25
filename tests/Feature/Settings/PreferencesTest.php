@@ -229,6 +229,28 @@ class PreferencesTest extends TestCase
         $this->assertContains(AddLinkHeadersForPreloadedAssets::using(15), app(Kernel::class)->getMiddlewareGroups()['web']);
     }
 
+    /** Chữ trắng trên nút chính phải dễ đọc ở mọi màu người dùng chọn được; ô mẫu ở trang Giao diện đúng màu thật */
+    public function test_every_primary_color_is_readable_with_white_text()
+    {
+        $css = file_get_contents(base_path('design/ui-kit/tokens.css'));
+        $swatches = strstr(file_get_contents(resource_path('js/lib/look.ts')), 'ACCENTS', true);
+        $luminance = fn (string $hex): float => array_sum(array_map(function (string $part, float $weight): float {
+            $v = hexdec($part) / 255;
+
+            return $weight * ($v <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4);
+        }, str_split($hex, 2), [0.2126, 0.7152, 0.0722]));
+
+        foreach (Preferences::PRIMARIES as $name) {
+            $rule = $name === 'blue' ? $css : (string) strstr($css, "[data-primary=\"{$name}\"]");
+            $this->assertSame(1, preg_match('/--primary-1: #(\w{6}); --primary-2: #(\w{6});\s.*?--primary-hover-1: #(\w{6})/s', $rule, $colors), $name);
+            $this->assertStringContainsString("{ id: '{$name}', swatch: '#{$colors[1]}' }", $swatches);
+
+            foreach (array_slice($colors, 1) as $hex) {
+                $this->assertGreaterThanOrEqual(4.5, 1.05 / ($luminance($hex) + 0.05), "{$name} #{$hex}");
+            }
+        }
+    }
+
     public function test_validation_messages_follow_the_language()
     {
         $this->post(route('login.store'), ['email' => '', 'password' => ''])

@@ -26,6 +26,8 @@ Ngày 20-12-2026, theo thứ tự:
 
 **Đổi màu nút chính (21-12-2026):** gửi ảnh nút Đăng nhập xanh da trời: "Cho màu nút chính màu xanh này đi. Và cho chọn màu button chính trong Giao diện luôn" → mặc định `#008AEE` phẳng (chữ trắng khoảng 3,6:1, chấp nhận như nút cam trước đây), chọn được 11 màu lấy từ mục "Màu chủ đạo" của Vancor (ảnh người dùng gửi). Cũng yêu cầu thao tác nguy hiểm trong Audit log phải có màu riêng và dropdown dài phải có ô tìm.
 
+**Làm đậm màu nút chính (26-12-2026):** người dùng duyệt "Làm đậm cả 9 màu", lên mức tương phản 4,5 với chữ trắng; Tím và Chàm đã đạt nên giữ nguyên. Mặc định từ `#008AEE` thành `#0078CF`. Màu mới phải đạt 4,5 (`PreferencesTest` giữ).
+
 **Màu nút theo ý nghĩa (21-12-2026):** "Save màu xanh dương thì Approve xanh lá chẳng hạn"; kèm ảnh phần mềm Vancor họ đang dùng làm bảng màu (nút phẳng, bo góc, xanh `#008AEE`, xanh lá `#009766`, đỏ `#FB2C36`). Quy ước ở rule `giao-dien`.
 
 **Bóng nút (21-12-2026):** gửi ảnh Vancor: "Các button có đổ bóng nhẹ" → nút màu có bóng nhạt cùng màu, đổ xuống dưới; thay quy định cũ "chỉ bóng xám mảnh".

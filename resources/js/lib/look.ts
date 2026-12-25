@@ -2,17 +2,17 @@ import type { Accent, Primary } from '@/types/preferences';
 
 /** Màu nút chính (khớp Preferences::PRIMARIES và tokens.css [data-primary]). */
 export const PRIMARIES: { id: Primary; swatch: string }[] = [
-    { id: 'blue', swatch: '#008AEE' },
-    { id: 'cyan', swatch: '#009FC2' },
-    { id: 'teal', swatch: '#009B86' },
-    { id: 'green', swatch: '#1AA53D' },
-    { id: 'amber', swatch: '#DA8A11' },
-    { id: 'orange', swatch: '#E36311' },
-    { id: 'red', swatch: '#E2362E' },
-    { id: 'pink', swatch: '#DC2A8F' },
+    { id: 'blue', swatch: '#0078CF' },
+    { id: 'cyan', swatch: '#00809D' },
+    { id: 'teal', swatch: '#008573' },
+    { id: 'green', swatch: '#158832' },
+    { id: 'amber', swatch: '#A5680D' },
+    { id: 'orange', swatch: '#C2550F' },
+    { id: 'red', swatch: '#E12D25' },
+    { id: 'pink', swatch: '#DA248B' },
     { id: 'violet', swatch: '#7C38E1' },
     { id: 'indigo', swatch: '#3C53DF' },
-    { id: 'emerald', swatch: '#009469' },
+    { id: 'emerald', swatch: '#00865F' },
 ];
 
 /** Màu đang chọn (khớp Preferences::ACCENTS và tokens.css [data-accent]). */

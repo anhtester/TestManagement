@@ -6,7 +6,7 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Ngữ cảnh đi theo repo](ngu-canh-di-theo-repo.md) — memory, rule, skill ghi trong repo, không ghi vào thư mục người dùng; xong việc là tự commit và push, không hỏi
 - [Sửa hết chỗ tương tự](sua-het-cho-tuong-tu.md) — người dùng nêu một lỗi thì rà và sửa cả app, không đợi nhắc
 - [Trang lộ trình](lo-trinh-html.md) — docs/roadmap.html (không cập nhật bản claude.ai nữa); làm đến đâu cập nhật đến đó
-- [Hướng giao diện](huong-giao-dien.md) — diễn biến 20-12-2026: theo AT UI kit của LMS, xanh dương là màu đang chọn, nút chính xanh da trời `#008AEE` (đổi được), không control thuần, song ngữ; UI Kit chờ duyệt
+- [Hướng giao diện](huong-giao-dien.md) — diễn biến 20-12-2026: theo AT UI kit của LMS, xanh dương là màu đang chọn, nút chính xanh da trời `#0078CF` (đổi được), không control thuần, song ngữ; UI Kit chờ duyệt
 - [Kiểm tra giao diện](kiem-tra-giao-dien.md) — thử giao diện luôn bằng Playwright MCP, cửa sổ hiện ra, maximize ngay; bộ dò tools/ui-scan.js, các lỗi đã bắt được
 - [Cỡ chữ](co-chu-trang-html.md) — phần mềm mặc định 15px (đổi từ 16px ngày 22-12-2026), ô nhập cảm ứng từ 16px; trang đọc nội dung chính 18px
 - [Canvas mockup](mockup-canvas.md) — link, riêng tư, dựng từ type, cần đăng nhập để xem
