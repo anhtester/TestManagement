@@ -14,7 +14,7 @@ Người dùng yêu cầu bộ cài macOS ngày 25-12-2026, rồi chọn Docker 
 - `.dockerignore` không được loại `design/ui-kit` (CSS của app lấy từ đó) và `docs/` (trang Hướng dẫn đọc từ đó).
 - `/var/www/html` của image php để quyền 1777, `.env` lại là lối tắt sang volume: Linux chặn Apache đi theo, `file_exists` sai nên `public/index.php` ghi đè `.env` mỗi lần mở trang (lỗi 419 ở trang cài đặt, 25-12-2026). `Dockerfile` đổi quyền thư mục về 755; đừng bỏ dòng đó.
 - Đã chạy thật ngày 25-12-2026 trên Windows 11 với Docker Desktop (cài kiểu All-users, WSL 2, phải khởi động lại máy): dựng lần đầu khoảng 2 phút rưỡi, `docker/smoke.sh` đạt. Chạy bài thử trên Windows cần có lệnh `python3`.
-- Người dùng xem app cả ở bản Docker cổng 8080 (dự án DEMO), không chỉ cổng 8000. Mã nằm sẵn trong image nên push hay `npm run build` không đổi bản này (25-12-2026 người dùng hỏi "Code bên Docker sao chưa thấy cập nhật"). Sửa xong thì vào thư mục nguồn của nó (`docker compose ls -a` in ra), `git pull --ff-only` rồi `TM_PORT=8080 docker compose up -d --build`; thiếu `TM_PORT` là nhảy về cổng 8000, trùng app đang chạy.
+- Người dùng xem app cả ở bản Docker cổng 8080 (dự án DEMO), không chỉ cổng 8000. Mã nằm sẵn trong image nên push hay `npm run build` không đổi bản này (25-12-2026 người dùng hỏi "Code bên Docker sao chưa thấy cập nhật"). Nguồn của nó ở `D:\ANHTESTER\tm-docker` (người dùng đồng ý chuyển tới đây 25-12-2026): vào đó chạy `git pull --ff-only` rồi `docker compose up -d --build`. Cổng 8080 ghi trong `.env` của thư mục này (`TM_PORT=8080`, chỉ Docker Compose đọc); mất file đó là nhảy về cổng 8000, trùng app đang chạy.
 - Chưa thử: máy Mac thật.
 
 Liên quan: [[cai-dat-windows]].
