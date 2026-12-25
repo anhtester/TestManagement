@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Background\BackgroundTasks;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,6 +42,11 @@ class PruneOrphanAvatarsTest extends TestCase
             ->filter(fn ($e) => str_contains($e->command ?? '', 'avatars:prune'));
 
         $this->assertCount(1, $events);
-        $this->assertSame('0 3 * * *', $events->first()->expression);
+
+        // cron xét 5 phút một lần, nhưng vừa chạy xong thì đủ một ngày mới chạy lại (BackgroundTasks::TASKS)
+        BackgroundTasks::record('avatars', true);
+        $this->assertFalse($events->first()->filtersPass($this->app));
+        $this->travel(25)->hours();
+        $this->assertTrue($events->first()->filtersPass($this->app));
     }
 }
