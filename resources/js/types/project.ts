@@ -26,4 +26,6 @@ export type ProjectAbilities = {
     import: boolean;
     tokens: boolean;
     manageTrash: boolean;
+    /** Xoá vĩnh viễn, dọn sạch thùng rác: Project Manager, Admin */
+    purgeTrash: boolean;
 };

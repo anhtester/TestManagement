@@ -212,6 +212,7 @@ class ProjectController extends Controller
             'import' => $user->can('import', $project),
             'tokens' => $user->can('createToken', $project) || $user->can('trustToken', $project),
             'manageTrash' => $user->can('manageTrash', $project),
+            'purgeTrash' => $user->can('purgeTrash', $project),
         ];
     }
 

@@ -1,23 +1,24 @@
-import { Head, router } from '@inertiajs/react';
-import { ArchiveRestore, SearchX, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import CodeText from '@/components/code-text';
-import ColumnMenu from '@/components/column-menu';
-import DataTable from '@/components/data-table';
-import FilterBar from '@/components/filter-bar';
-import FilterSelect from '@/components/filter-select';
-import { HistoryDialog } from '@/components/history-list';
-import type { HistoryType } from '@/components/history-list';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { useColumns } from '@/hooks/use-columns';
-import ProjectLayout from '@/layouts/project-layout';
-import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
-import { matches } from '@/lib/search';
-import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import { Head, router } from "@inertiajs/react";
+import { ArchiveRestore, SearchX, Trash2 } from "lucide-react";
+import { useState } from "react";
+import CodeText from "@/components/code-text";
+import ColumnMenu from "@/components/column-menu";
+import ConfirmDialog from "@/components/confirm-dialog";
+import DataTable from "@/components/data-table";
+import FilterBar from "@/components/filter-bar";
+import FilterSelect from "@/components/filter-select";
+import { HistoryDialog } from "@/components/history-list";
+import type { HistoryType } from "@/components/history-list";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useColumns } from "@/hooks/use-columns";
+import ProjectLayout from "@/layouts/project-layout";
+import { formatDate, formatNumber, useLocale, useT } from "@/lib/i18n";
+import { matches } from "@/lib/search";
+import type { ProjectAbilities, ProjectSummary } from "@/types/project";
 
 /** Mục không có lịch sử riêng: comment, file, nhãn */
-type ExtraType = 'comment' | 'attachment' | 'label';
+type ExtraType = "comment" | "attachment" | "label";
 
 type TrashItem = {
     type: HistoryType | ExtraType;
@@ -31,9 +32,9 @@ type TrashItem = {
 };
 
 /** id: khoá dòng (loại + số), vì comment và file có thể trùng số */
-type Row = Omit<TrashItem, 'id'> & { id: string; itemId: number };
+type Row = Omit<TrashItem, "id"> & { id: string; itemId: number };
 
-const EXTRA: string[] = ['comment', 'attachment', 'label'];
+const EXTRA: string[] = ["comment", "attachment", "label"];
 const DAY = 86_400_000;
 
 const restoreUrl = (project: string, item: Row) =>
@@ -53,11 +54,13 @@ export default function ProjectTrash({
 }) {
     const t = useT();
     const locale = useLocale();
-    const [q, setQ] = useState('');
-    const [type, setType] = useState('');
-    const [by, setBy] = useState('');
+    const [q, setQ] = useState("");
+    const [type, setType] = useState("");
+    const [by, setBy] = useState("");
     const [picked, setPicked] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
+    /** Đang hỏi lại trước khi xoá vĩnh viễn: các mục, hoặc cả thùng rác */
+    const [purging, setPurging] = useState<Row[] | "all" | null>(null);
     const rows: Row[] = items.map((i) => ({
         ...i,
         id: `${i.type}-${i.id}`,
@@ -65,15 +68,17 @@ export default function ProjectTrash({
     }));
     const shown = rows.filter(
         (r) =>
-            (type === '' || r.type === type) &&
-            (by === '' || r.deleted_by === by) &&
-            (q.trim() === '' ||
-                matches(q, `${r.key} ${r.title ?? ''} ${r.deleted_by ?? ''}`)),
+            (type === "" || r.type === type) &&
+            (by === "" || r.deleted_by === by) &&
+            (q.trim() === "" ||
+                matches(q, `${r.key} ${r.title ?? ""} ${r.deleted_by ?? ""}`)),
     );
-    const restorable = shown.filter((r) => r.can_restore);
+    // PM, Admin xoá vĩnh viễn được mọi mục nên chọn được cả mục không phục hồi được
+    const selectable = shown.filter((r) => r.can_restore || can.purgeTrash);
     const chosen = rows.filter((r) => picked.includes(r.id));
+    const canRestore = chosen.filter((r) => r.can_restore);
     const allPicked =
-        restorable.length > 0 && restorable.every((r) => picked.includes(r.id));
+        selectable.length > 0 && selectable.every((r) => picked.includes(r.id));
     const toggle = (key: string, on: boolean) =>
         setPicked(on ? [...picked, key] : picked.filter((x) => x !== key));
     const left = (item: Row) =>
@@ -84,14 +89,36 @@ export default function ProjectTrash({
               )
             : null;
 
+    const payload = (list: Row[]) =>
+        list.map(({ type: kind, itemId }) => ({ type: kind, id: itemId }));
+
+    const purge = () => {
+        const options = {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+            onSuccess: () => {
+                setPicked([]);
+                setPurging(null);
+            },
+        };
+
+        if (purging === "all") {
+            router.delete(`/projects/${project.code}/trash`, options);
+        } else if (purging) {
+            router.post(
+                `/projects/${project.code}/trash/purge`,
+                { items: payload(purging) },
+                options,
+            );
+        }
+    };
+
     const restoreMany = () =>
         router.post(
             `/projects/${project.code}/trash/restore`,
             {
-                items: chosen.map(({ type: kind, itemId }) => ({
-                    type: kind,
-                    id: itemId,
-                })),
+                items: payload(canRestore),
             },
             {
                 preserveScroll: true,
@@ -101,18 +128,18 @@ export default function ProjectTrash({
             },
         );
 
-    const columns = useColumns<Row>('trash', [
+    const columns = useColumns<Row>("trash", [
         {
-            id: 'item',
+            id: "item",
             sort: (item) => item.key,
-            label: t('trash.item'),
+            label: t("trash.item"),
             cell: (item) => (
                 <div className="flex items-start gap-3">
-                    {item.can_restore ? (
+                    {item.can_restore || can.purgeTrash ? (
                         <Checkbox
                             className="mt-0.5"
                             checked={picked.includes(item.id)}
-                            aria-label={t('trash.select_one', {
+                            aria-label={t("trash.select_one", {
                                 key: item.key,
                             })}
                             onCheckedChange={(on) =>
@@ -139,15 +166,15 @@ export default function ProjectTrash({
             ),
         },
         {
-            id: 'deleted',
+            id: "deleted",
             sort: (item) => item.deleted_at,
-            sortFirst: 'desc',
-            label: t('trash.deleted'),
+            sortFirst: "desc",
+            label: t("trash.deleted"),
             cell: (item) => (
                 <>
                     {item.deleted_at
                         ? formatDate(item.deleted_at, locale)
-                        : '—'}
+                        : "—"}
                     {item.deleted_by && (
                         <span className="block text-[var(--muted)]">
                             {item.deleted_by}
@@ -157,17 +184,17 @@ export default function ProjectTrash({
             ),
         },
         {
-            id: 'purge',
+            id: "purge",
             sort: (item) => item.purge_at,
-            label: t('trash.purge_at'),
+            label: t("trash.purge_at"),
             cell: (item) => (
                 <>
-                    {item.purge_at ? formatDate(item.purge_at, locale) : '—'}
+                    {item.purge_at ? formatDate(item.purge_at, locale) : "—"}
                     {left(item) !== null && (
                         <span
-                            className={`block ${left(item)! <= 3 ? 'font-semibold text-[var(--fail)]' : 'text-[var(--muted)]'}`}
+                            className={`block ${left(item)! <= 3 ? "font-semibold text-[var(--fail)]" : "text-[var(--muted)]"}`}
                         >
-                            {t('trash.days_left', {
+                            {t("trash.days_left", {
                                 count: formatNumber(left(item)!, locale),
                             })}
                         </span>
@@ -176,9 +203,9 @@ export default function ProjectTrash({
             ),
         },
         {
-            id: 'actions',
-            label: t('common.actions'),
-            headClass: 'text-right',
+            id: "actions",
+            label: t("common.actions"),
+            headClass: "text-right",
             cell: (item) => (
                 <div className="flex flex-wrap justify-end gap-2">
                     {!EXTRA.includes(item.type) && (
@@ -202,7 +229,18 @@ export default function ProjectTrash({
                             }
                         >
                             <ArchiveRestore />
-                            {t('trash.restore')}
+                            {t("trash.restore")}
+                        </Button>
+                    )}
+                    {can.purgeTrash && (
+                        <Button
+                            variant="ghost-danger"
+                            size="sm"
+                            data-test="purge-one"
+                            onClick={() => setPurging([item])}
+                        >
+                            <Trash2 />
+                            {t("trash.purge")}
                         </Button>
                     )}
                 </div>
@@ -217,14 +255,14 @@ export default function ProjectTrash({
 
     return (
         <>
-            <Head title={`${t('projects.tab.trash')} · ${project.code}`} />
+            <Head title={`${t("projects.tab.trash")} · ${project.code}`} />
             <ProjectLayout project={project} can={can}>
                 <section className="card grid gap-4">
                     <p className="muted">
                         {t(
                             can.manageTrash
-                                ? 'trash.help_all'
-                                : 'trash.help_own',
+                                ? "trash.help_all"
+                                : "trash.help_own",
                             { days },
                         )}
                     </p>
@@ -237,7 +275,7 @@ export default function ProjectTrash({
                                 <Trash2 />
                             </span>
                             <strong className="text-[var(--text)]">
-                                {t('trash.empty')}
+                                {t("trash.empty")}
                             </strong>
                         </div>
                     ) : (
@@ -245,25 +283,25 @@ export default function ProjectTrash({
                             <FilterBar
                                 id="trash"
                                 search={{
-                                    id: 'trash-q',
+                                    id: "trash-q",
                                     value: q,
-                                    placeholder: t('trash.search'),
+                                    placeholder: t("trash.search"),
                                     onChange: setQ,
                                 }}
                                 active={[type, by].filter(Boolean).length}
                                 onClear={
                                     q || type || by
                                         ? () => {
-                                              setQ('');
-                                              setType('');
-                                              setBy('');
+                                              setQ("");
+                                              setType("");
+                                              setBy("");
                                           }
                                         : undefined
                                 }
                                 end={
                                     <>
                                         <ColumnMenu columns={columns} />
-                                        {chosen.length > 0 && (
+                                        {canRestore.length > 0 && (
                                             <Button
                                                 variant="success"
                                                 disabled={busy}
@@ -271,12 +309,43 @@ export default function ProjectTrash({
                                                 data-test="restore-selected"
                                             >
                                                 <ArchiveRestore />
-                                                {t('trash.restore_selected', {
+                                                {t("trash.restore_selected", {
                                                     count: formatNumber(
-                                                        chosen.length,
+                                                        canRestore.length,
                                                         locale,
                                                     ),
                                                 })}
+                                            </Button>
+                                        )}
+                                        {can.purgeTrash && (
+                                            <Button
+                                                variant="ghost-danger"
+                                                disabled={busy}
+                                                onClick={() =>
+                                                    setPurging(
+                                                        chosen.length > 0
+                                                            ? chosen
+                                                            : "all",
+                                                    )
+                                                }
+                                                data-test={
+                                                    chosen.length > 0
+                                                        ? "purge-selected"
+                                                        : "trash-clear"
+                                                }
+                                            >
+                                                <Trash2 />
+                                                {chosen.length > 0
+                                                    ? t(
+                                                          "trash.purge_selected",
+                                                          {
+                                                              count: formatNumber(
+                                                                  chosen.length,
+                                                                  locale,
+                                                              ),
+                                                          },
+                                                      )
+                                                    : t("trash.clear")}
                                             </Button>
                                         )}
                                     </>
@@ -284,7 +353,7 @@ export default function ProjectTrash({
                             >
                                 <FilterSelect
                                     id="trash-type"
-                                    label={t('trash.filter_type')}
+                                    label={t("trash.filter_type")}
                                     value={type}
                                     options={types.map((value) => ({
                                         value,
@@ -296,7 +365,7 @@ export default function ProjectTrash({
                                     <FilterSelect
                                         id="trash-by"
                                         searchable
-                                        label={t('trash.filter_by')}
+                                        label={t("trash.filter_by")}
                                         value={by}
                                         options={people.map((value) => ({
                                             value,
@@ -306,7 +375,7 @@ export default function ProjectTrash({
                                     />
                                 )}
                             </FilterBar>
-                            {restorable.length > 0 && (
+                            {selectable.length > 0 && (
                                 <label className="check justify-self-start">
                                     <Checkbox
                                         checked={allPicked}
@@ -317,14 +386,14 @@ export default function ProjectTrash({
                                                     ? [
                                                           ...new Set([
                                                               ...picked,
-                                                              ...restorable.map(
+                                                              ...selectable.map(
                                                                   (r) => r.id,
                                                               ),
                                                           ]),
                                                       ]
                                                     : picked.filter(
                                                           (key) =>
-                                                              !restorable.some(
+                                                              !selectable.some(
                                                                   (r) =>
                                                                       r.id ===
                                                                       key,
@@ -333,7 +402,7 @@ export default function ProjectTrash({
                                             )
                                         }
                                     />
-                                    <span>{t('trash.select_all')}</span>
+                                    <span>{t("trash.select_all")}</span>
                                 </label>
                             )}
                             {shown.length === 0 ? (
@@ -344,7 +413,7 @@ export default function ProjectTrash({
                                     >
                                         <SearchX />
                                     </span>
-                                    <span>{t('trash.none_match')}</span>
+                                    <span>{t("trash.none_match")}</span>
                                 </div>
                             ) : (
                                 <DataTable
@@ -357,11 +426,36 @@ export default function ProjectTrash({
                         </>
                     )}
                 </section>
+                {purging && (
+                    <ConfirmDialog
+                        title={
+                            purging === "all"
+                                ? t("trash.clear")
+                                : t("trash.purge_title", {
+                                      count: formatNumber(
+                                          purging.length,
+                                          locale,
+                                      ),
+                                  })
+                        }
+                        description={t(
+                            purging === "all"
+                                ? "trash.clear_text"
+                                : "trash.purge_text",
+                        )}
+                        confirm={t(
+                            purging === "all" ? "trash.clear" : "trash.purge",
+                        )}
+                        disabled={busy}
+                        onConfirm={purge}
+                        onClose={() => setPurging(null)}
+                    />
+                )}
             </ProjectLayout>
         </>
     );
 }
 
 ProjectTrash.layout = {
-    breadcrumbs: [{ title: 'nav.projects', href: '/projects' }],
+    breadcrumbs: [{ title: "nav.projects", href: "/projects" }],
 };

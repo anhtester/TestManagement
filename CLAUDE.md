@@ -40,6 +40,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/Automation/` | Kết quả automation từ CI: đọc JUnit / Playwright (JSON, HTML report) / Allure, trạng thái automate, test không ổn định; `ReportStore` giữ report HTML, mở trong khung cách ly; `EvidenceStore` giữ ảnh, video, log, trace của test fail (trình xem trace ở `public/trace-viewer/`, đọc README ở đó); `FailurePoint` tách file, dòng và đoạn mã làm test hỏng từ thông báo lỗi; `RunHistory` đặt nhiều lần chạy cạnh nhau; `CiFetcher` tự lấy kết quả từ GitHub Actions, GitLab CI (cron `automation:fetch`) |
 | `app/Integrations/` | Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub (`IssueSync`, cron `issues:sync`, trang Kết nối); mỗi nơi một lớp trong `Trackers/`; `GitLab` là client dùng chung với phần lấy kết quả CI |
 | `app/Settings/` | Cài đặt chung của hệ thống (trang Quản trị → Cài đặt chung): `GeneralSettings` đè cấu hình `.env` ở mỗi yêu cầu, lệnh nền và job |
+| `app/Trash/` | Xoá vĩnh viễn mục trong thùng rác: `TrashPurger` dùng chung cho lệnh `trash:purge` hằng ngày và trang Thùng rác |
 | `app/Cleanup/` | Trang Quản trị → Dọn dẹp dữ liệu: `DataCleaner` chỉ xoá file; `DataWiper` xoá sạch dữ liệu mọi dự án |
 | `app/Demo/` | Dự án mẫu: tạo, tìm, xoá; nội dung ở `resources/templates/demo/`. Nhận ra bằng id trong cài đặt hệ thống, không bằng mã `DEMO` |
 | `app/Planning/` | Tiêu chí exit của mốc release, checklist `CL-…` (tạo, rà, nhập) |

@@ -370,6 +370,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('projects/{project}/trash', [TrashController::class, 'index'])->name('projects.trash.index');
     Route::post('projects/{project}/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->whereNumber('id')->name('projects.trash.restore');
     Route::post('projects/{project}/trash/restore', [TrashController::class, 'restoreMany'])->name('projects.trash.restore-many');
+    Route::post('projects/{project}/trash/purge', [TrashController::class, 'purge'])->name('projects.trash.purge');
+    Route::delete('projects/{project}/trash', [TrashController::class, 'clear'])->name('projects.trash.clear');
 
     // Quản trị hệ thống: chỉ Admin (UserPolicy, RoleController, AuditLogController::index)
     Route::prefix('admin')->name('admin.')->group(function () {

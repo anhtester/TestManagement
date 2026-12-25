@@ -183,4 +183,10 @@ class ProjectPolicy
     {
         return $user->canInProject($project, 'trash.restore_any');
     }
+
+    /** Xoá vĩnh viễn trước hạn 30 ngày, dọn sạch thùng rác: chỉ Project Manager (và Admin), không bật được cho vai trò khác */
+    public function purgeTrash(User $user, Project $project): bool
+    {
+        return $user->canInProject($project, 'project.manage');
+    }
 }

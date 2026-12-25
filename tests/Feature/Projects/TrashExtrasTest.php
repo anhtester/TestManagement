@@ -118,4 +118,59 @@ class TrashExtrasTest extends TestCase
             ->assertSessionHas('inertia.flash_data.toast.type', 'warning');
         $this->assertSame([false, true], [$mine->refresh()->trashed(), $theirs->refresh()->trashed()]);
     }
+
+    private function trashedCase(string $id): TestCaseModel
+    {
+        $module = $this->project->modules()->firstOrCreate(['prefix' => 'LOGIN'], ['name' => 'Đăng nhập']);
+        $case = TestCaseModel::create(['project_id' => $this->project->id, 'module_id' => $module->id, 'tc_id' => $id, 'platform' => 'web', 'scenario' => 'Nội dung']);
+        $case->moveToTrash($this->qa);
+
+        return $case;
+    }
+
+    public function test_manager_deletes_selected_items_for_good_but_keeps_their_ids()
+    {
+        [$gone, $kept] = [$this->trashedCase('CRM_LOGIN_TC_001'), $this->trashedCase('CRM_LOGIN_TC_002')];
+        $file = $this->upload();
+        $this->delete("/projects/CRM/attachments/{$file->id}");
+        $items = ['items' => [['type' => 'test_case', 'id' => $gone->id], ['type' => 'attachment', 'id' => $file->id]]];
+
+        // người đã xoá phục hồi được, nhưng không xoá vĩnh viễn được
+        $this->actingAs($this->qa)->post('/projects/CRM/trash/purge', $items)->assertForbidden();
+        $this->actingAs($this->qa)->delete('/projects/CRM/trash')->assertForbidden();
+        $this->assertFalse($gone->refresh()->isPurged());
+
+        $this->actingAs($this->pm)->post('/projects/CRM/trash/purge', $items)->assertSessionHas('inertia.flash_data.toast.type', 'success');
+        $gone = TestCaseModel::withTrashed()->findOrFail($gone->id);
+        $this->assertSame([true, null, 'CRM_LOGIN_TC_001'], [$gone->isPurged(), $gone->scenario, $gone->tc_id]);
+        $this->assertFalse(TestCaseModel::withTrashed()->findOrFail($kept->id)->isPurged());
+        Storage::disk('local')->assertMissing($file->path);
+        $this->assertSame(['CRM_LOGIN_TC_002'], array_column($this->trash($this->pm), 'key'));
+
+        // mục đã phục hồi không bị xoá theo yêu cầu gửi từ trang cũ
+        $kept->restoreFromTrash();
+        $this->post('/projects/CRM/trash/purge', ['items' => [['type' => 'test_case', 'id' => $kept->id]]])->assertSessionHas('inertia.flash_data.toast.type', 'warning');
+        $this->assertSame('Nội dung', $kept->refresh()->scenario);
+    }
+
+    public function test_emptying_the_trash_leaves_live_items_and_other_projects_alone()
+    {
+        $case = $this->trashedCase('CRM_LOGIN_TC_001');
+        $sub = app(WorkItemService::class)->create($this->project, $this->qa, ['type' => 'subtask', 'title' => 'Con', 'parent_id' => $this->ticket->id]);
+        $live = app(WorkItemService::class)->create($this->project, $this->qa, ['type' => 'task', 'title' => 'Còn dùng']);
+        $this->ticket->trashWithSubtasks($this->qa);
+        $other = $this->project('BK');
+        $theirs = app(WorkItemService::class)->create($other, $this->member($other, ['qa']), ['type' => 'task', 'title' => 'Dự án khác']);
+        $theirs->trashWithSubtasks($this->qa);
+
+        $this->actingAs($this->pm)->delete('/projects/CRM/trash')->assertSessionHas('inertia.flash_data.toast.type', 'success');
+        $this->assertSame([], $this->trash($this->pm));
+
+        foreach ([$case, $this->ticket, $sub] as $item) {
+            $this->assertTrue($item::withTrashed()->findOrFail($item->id)->isPurged());
+        }
+        $this->assertSame(['Còn dùng', 'Dự án khác'], [$live->refresh()->title, WorkItem::withTrashed()->findOrFail($theirs->id)->title]);
+        $this->assertDatabaseHas('activity_log', ['event' => 'trash_emptied', 'causer_id' => $this->pm->id]);
+        $this->actingAs($this->pm)->delete('/projects/BK/trash')->assertForbidden();
+    }
 }

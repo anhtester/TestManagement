@@ -22,17 +22,19 @@ use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
+use App\Trash\TrashPurger;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Thùng rác của project (docs/PLAN.md mục 9.3): mỗi người thấy mục mình xoá; PM và Admin thấy cả project.
- * Phục hồi trong 30 ngày; quá hạn thì lệnh trash:purge xoá vĩnh viễn (chỉ giữ ID).
+ * Phục hồi trong 30 ngày; quá hạn thì lệnh trash:purge xoá vĩnh viễn (chỉ giữ ID). PM và Admin xoá vĩnh viễn trước hạn được.
  */
 class TrashController extends Controller
 {
@@ -127,6 +129,39 @@ class TrashController extends Controller
         Inertia::flash('toast', $problems === []
             ? ['type' => 'success', 'message' => self::text('trash.restored_many', ['count' => $done])]
             : ['type' => 'warning', 'message' => self::text('trash.restored_some', ['count' => $done, 'skipped' => count($problems)]).' '.implode(' ', array_unique($problems))]);
+
+        return back();
+    }
+
+    /** Xoá vĩnh viễn các mục đã chọn, không chờ 30 ngày. Mục vừa được phục hồi hay đã xoá thì bỏ qua */
+    public function purge(Request $request, Project $project, TrashPurger $trash): RedirectResponse
+    {
+        $this->authorize('purgeTrash', $project);
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:500'],
+            'items.*.type' => ['required', 'string', Rule::in([...array_keys(TrashPurger::MODELS), ...TrashPurger::EXTRA])],
+            'items.*.id' => ['required', 'integer'],
+        ]);
+        set_time_limit(300);
+        $done = 0;
+
+        foreach ($data['items'] as $item) {
+            $done += (int) $trash->one($project, (string) $item['type'], (int) $item['id'], $request->user());
+        }
+
+        Inertia::flash('toast', ['type' => $done > 0 ? 'success' : 'warning', 'message' => self::text($done > 0 ? 'trash.purged' : 'trash.purged_none', ['count' => $done])]);
+
+        return back();
+    }
+
+    /** Dọn sạch thùng rác của dự án */
+    public function clear(Request $request, Project $project, TrashPurger $trash): RedirectResponse
+    {
+        $this->authorize('purgeTrash', $project);
+        set_time_limit(300);
+        $done = $trash->project($project, $request->user());
+        activity('trash')->causedBy($request->user())->performedOn($project)->event('trash_emptied')->withProperties(['count' => $done])->log('trash_emptied');
+        Inertia::flash('toast', ['type' => 'success', 'message' => self::text('trash.purged', ['count' => $done])]);
 
         return back();
     }

@@ -705,14 +705,14 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Audit log | Xem toàn hệ thống; **sửa, xoá: không ai** | — (chỉ Admin xem) | — | — | — |
 | Thùng rác | Phục hồi mục mình xoá, hoặc do token của mình xoá | ✔ | ✔ | ✔ | ✔ |
 | Thùng rác | Xem cả thùng rác của project, phục hồi mọi mục | ✔ | — | — | — |
-| Thùng rác | Xoá vĩnh viễn trước hạn 30 ngày | — | — | — | — |
+| Thùng rác | Xoá vĩnh viễn trước hạn 30 ngày, dọn sạch thùng rác (chỉ trên web) | ✔ | — | — | — |
 
 - **Admin** là cờ trên `users` (hiện là `is_super_admin`, đổi tên thành `is_admin`), vượt mọi kiểm tra quyền (`Gate::before`). Cấp và gỡ cờ chỉ bằng lệnh console hoặc bởi Admin khác, có ghi audit log. Hệ thống luôn còn ít nhất một Admin.
 - **Vai trò và quyền chỉnh được trên web** (người dùng chốt 21-12-2026): ma trận trên là **mặc định**. Admin vào Quản trị → Vai trò và quyền để đổi quyền của từng vai trò và **tạo thêm vai trò** (Reviewer, Người duyệt, Chỉ xem…), tạo trống hoặc nhân bản; áp dụng cho mọi project. Bốn vai trò có sẵn không đổi tên, không xoá; vai trò tự tạo chỉ xoá được khi không còn ai giữ. Mọi thay đổi vào audit log.
 - **Quyền cố định**, không bật / tắt theo vai trò: thành viên nào cũng xem được project; quản lý project và thành viên chỉ thuộc Project Manager. Quyền xem requirement, test case tắt được theo vai trò; vai trò có quyền thao tác trên phần nào thì tự kèm quyền xem phần đó.
 - **Đổi trạng thái ticket** là một quyền chung cho mọi loại (`work_item.transition_any`, "Đổi trạng thái mọi ticket, kéo Kanban"): vai trò có quyền này (PM, QA, BA) chuyển được cả Task và Bug; ai cũng chuyển được ticket mình tạo hoặc được giao. Riêng **đóng Bug** cần `bug.close`. Chỗ này nới hơn ma trận ở hai ô: QA / BA với Task, BA với Bug.
 - Người không thuộc project thì không thấy project đó. Không còn vai trò chỉ xem (Viewer cũ): xem mục 11.
-- Xoá vĩnh viễn trước hạn: không ai làm trên giao diện, kể cả Admin; chỉ lệnh `trash:purge` theo hạn 30 ngày.
+- **Xoá vĩnh viễn trước hạn**: Project Manager và Admin, chỉ trên web, từng mục hoặc dọn sạch thùng rác (người dùng yêu cầu 26-12-2026, trước đó không ai làm được). Quyền cố định theo Project Manager, không bật cho vai trò khác. ID vẫn giữ, không cấp lại.
 - Token mang quyền của vai trò người sở hữu tại thời điểm gọi: người bị gỡ khỏi project thì token hết tác dụng với project đó.
 - Tên quyền trong mã: `project.manage`, `module.manage`, `member.manage`, `epic_story.edit|delete`, `task.create|edit_any|delete_any`, `bug.create|edit|close|delete`, `work_item.transition_any`, `comment.create|moderate`, `requirement.view|edit|import|delete`, `test_case.view|edit|import|delete|review`, `test_run.manage`, `runner.manage`, `ai.chat`, `token.create|trust`, `batch.review|revert_any`, `audit.view`, `trash.restore_any`. Các quyền ◐ không cần tên riêng: policy so `created_by`, `assignee_id`, `deleted_by`, chủ token.
 
@@ -770,6 +770,7 @@ Mỗi người thấy trong thùng rác đúng những mục mình phục hồi 
 
 - **Deprecated không phải xoá**: TC gắn `@Deprecated`, REQ trạng thái 🔴 vẫn là "Đang dùng", hiện mờ và lọc được. Đây là cách gỡ TC đúng hợp đồng repo skills.
 - Xoá Epic / Story không xoá ticket con, REQ, TC; chỉ gỡ liên kết. Xoá ticket cha có Subtask: hỏi lại, Subtask vào thùng rác cùng lúc và phục hồi cùng lúc.
+- Project Manager và Admin xoá vĩnh viễn từng mục, nhiều mục đã chọn, hoặc **dọn sạch thùng rác** của dự án mà không chờ 30 ngày; luôn hỏi lại trước. Ticket xoá thì Subtask đã vào thùng rác cùng nó bị xoá theo.
 - Xoá, phục hồi, xoá vĩnh viễn đều ghi audit log. Audit log không bị xoá theo.
 - **API / MCP không bao giờ xoá vĩnh viễn**: chỉ đưa được vào thùng rác (token thường: chờ duyệt). Phục hồi làm trên web.
 - **TC đã có lần chạy hoặc bug thì không xoá được**, chỉ chuyển Deprecated (mục 11.1, câu 1).
