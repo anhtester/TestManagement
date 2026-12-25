@@ -16,7 +16,7 @@ export function AppSidebar() {
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">
-            <SidebarHeader className="px-3 pt-4">
+            <SidebarHeader className="h-[var(--topbar-h)] flex-none justify-center px-3 py-0">
                 <Link
                     href={dashboard()}
                     prefetch

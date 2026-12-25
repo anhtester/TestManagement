@@ -59,6 +59,10 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .brand-logo { flex: none; height: 34px; width: auto; max-width: 136px; object-fit: contain; }
 .brand-logo.is-alone { flex: 0 1 auto; min-width: 0; height: 46px; max-width: min(100%, 220px); object-position: left center; }
 .brand-logo.is-square { width: 34px; }
+/* Vùng logo trên menu trái cao bằng thanh trên cùng (người dùng yêu cầu thấp lại 25-12-2026): logo thu theo cho vừa */
+[data-sidebar="header"] .brand { padding-block: 0; }
+[data-sidebar="header"] .brand-logo.is-alone { height: calc(var(--topbar-h) - 9px); }
+[data-sidebar="header"] :is(.brand-mark, .brand-logo.is-square) { width: 32px; height: 32px; }
 .color-dot { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: var(--radius-full); border: 1px solid var(--border-strong); }
 .brand-name { font: var(--fw-heavy) var(--fs-lead)/var(--lh-lead) var(--font-sans); letter-spacing: -.01em; }
 .project-switch {
