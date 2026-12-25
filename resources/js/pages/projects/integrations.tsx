@@ -130,7 +130,7 @@ export default function Integrations({
                     data-tour="integrations-trackers"
                 >
                     <header className="grid gap-2">
-                        <h2>{t('integrations.title')}</h2>
+                        <h2 className="text-xl">{t('integrations.title')}</h2>
                         <p className="muted">{t('integrations.lead')}</p>
                     </header>
                     <div className="notify-channels">
@@ -203,7 +203,7 @@ function TrackerCard({
         <div className="notify-channel" data-test={`tracker-${name}`}>
             <div className="notify-channel__head">
                 <TrackerLogo name={name} />
-                <h3 className="font-semibold">
+                <h3>
                     {name === 'jira'
                         ? label
                         : t('integrations.issues_of', { name: label })}
@@ -583,7 +583,7 @@ function OthersCard({ base, others }: { base: string; others: Others }) {
 
     return (
         <section className="card grid gap-5" data-tour="integrations-others">
-            <h2>{t('integrations.others')}</h2>
+            <h2 className="text-xl">{t('integrations.others')}</h2>
             <div className="notify-channels">
                 {items.map(([key, path, Icon, state, ok]) => (
                     <Link

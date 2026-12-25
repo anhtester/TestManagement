@@ -107,7 +107,7 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .crumbs [aria-current] { color: var(--text); font-weight: var(--fw-semibold); }
 .topbar .spacer { flex: 1; }
 .topbar .seg { padding: 3px; border-radius: 10px; }
-.topbar .seg :is(button, a) { padding: 0 12px; border-radius: 7px; }
+.topbar .seg :is(button, a) { min-height: calc(var(--control-md) - 6px); padding: 0 12px; border-radius: 7px; }
 .topbar .kbd { min-height: 22px; }
 
 @media (max-width: 900px) {
@@ -176,7 +176,7 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .btn-icon.btn-sm { width: var(--control-sm); }
 /* Màn hẹp (chữ to tới 24px trên 320px): chữ trong nút xuống dòng thay vì tràn khỏi thẻ; nút chỉ có icon giữ nguyên */
 @media (max-width: 480px) {
-  .btn:not(.btn-icon) { max-width: 100%; height: auto; min-height: var(--control-md); padding-block: var(--space-2); white-space: normal; line-height: var(--lh-body); text-align: center; }
+  .btn:not(.btn-icon) { max-width: 100%; height: auto; min-height: var(--control-md); padding-block: calc((var(--control-md) - var(--lh-body)) / 2); white-space: normal; line-height: var(--lh-body); text-align: center; }
   .btn-sm:not(.btn-icon) { min-height: var(--control-sm); padding-block: 4px; }
   .btn-lg:not(.btn-icon) { min-height: var(--control-lg); }
 }
@@ -318,7 +318,8 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 .prio-low::before { background: var(--muted); }
 
 /* Tag: xám nhạt cho khỏi loè mắt khi một dòng có nhiều tag (người dùng chốt 22-12-2026) */
-.tag { display: inline-flex; vertical-align: top; padding: 0 10px; border-radius: var(--radius-full); background: var(--sunken); color: var(--muted); font-weight: var(--fw-medium); white-space: nowrap; }
+.tag { display: inline-flex; vertical-align: top; padding: 0 10px; border-radius: var(--radius-full); background: var(--sunken); color: var(--muted); font: var(--fw-medium) var(--fs-body)/var(--lh-body) var(--font-sans); letter-spacing: normal; white-space: nowrap; }
+:is(.pill, .badge, .tag) > svg:not([class*="size-"]) { flex: none; width: var(--icon-sm); height: var(--icon-sm); }
 
 .chip {
   display: inline-flex; align-items: center; gap: var(--space-2);
@@ -366,7 +367,7 @@ a.tab { display: inline-flex; align-items: center; gap: var(--space-2); text-dec
 .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 4px; padding: 4px; border-radius: 12px; background: var(--sunken); }
 .seg :is(button, a) {
   max-width: 100%; display: inline-flex; align-items: center; gap: var(--space-2);
-  min-height: var(--control-sm); padding: 0 14px;
+  min-height: calc(var(--control-md) - 8px); padding: 0 14px;   /* cả nhóm cao bằng nút, ô nhập đứng cạnh */
   border: 0; border-radius: 9px; background: transparent;
   color: var(--muted); font: var(--fw-semibold) var(--fs-body)/1 var(--font-sans); cursor: var(--cur-pointer); white-space: nowrap; text-decoration: none;
   transition: background-color var(--ease), color var(--ease), box-shadow var(--ease);

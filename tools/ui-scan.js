@@ -8,7 +8,9 @@
   contrast (< 4.5:1; bỏ qua chữ trên nền gradient — đo riêng), cut (bị cắt / ellipsis, placeholder dài hơn ô), tight (dòng chữ chồng nhau), overflowX (trang rộng hơn màn hình),
   spacing (nhãn – ô – gợi ý cách nhau > 16px), offCenter (nút mắt, icon tìm, mũi tên, icon lịch lệch tâm ô > 2px),
   font (chữ cái không có trong font web đã khai: trình duyệt lấy font hệ điều hành thay, nhìn lẫn hai kiểu chữ),
-  touch (hai nút / ô có viền cách nhau < 3px).
+  touch (hai nút / ô có viền cách nhau < 3px),
+  row (nút, ô nhập, nhóm tab đứng cạnh nhau mà cao thấp khác nhau hoặc lệch tâm; ảnh người .people nhỏ hơn nút là cố ý),
+  key (mã dịch lộ ra màn hình, vd activity.type.checklist: thiếu chữ trong lang/*.json).
   Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
 */
 window.__scan = function () {
@@ -79,7 +81,7 @@ window.__scan = function () {
   });
   document.querySelectorAll('body *').forEach(el => {
     if (!vis(el) || el.matches('.sr-only') || srOnly(el)) return; const cs = getComputedStyle(el);
-    if (/(hidden|clip)/.test(cs.overflowX + cs.overflowY) && !el.matches('.table,.section-card,.progress,.chart-plot,.dropdown__list,.toc,.table-wrap,.nav,.calendar__grid') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) out.cut.push(el.tagName + '.' + el.className);
+    if (/(hidden|clip)/.test(cs.overflowX + cs.overflowY) && !el.matches('.table,.section-card,.progress,.chart-plot,.dropdown__list,.toc,.table-wrap,.nav,.calendar__grid,.hscroll__rail') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) out.cut.push(el.tagName + '.' + el.className);
     if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) out.cut.push('ellipsis ' + el.tagName + '.' + el.className);
   });
   /* Chữ gợi ý (placeholder) dài hơn ô: người dùng không đọc được phần cuối */
@@ -145,5 +147,21 @@ window.__scan = function () {
       out.touch.push('"' + name(boxes[i].el) + '" | "' + name(boxes[j].el) + '" gap ' + Math.max(gapX, gapY).toFixed(1));
     }
   }
+  /* Chưa đồng bộ: control đứng cạnh nhau (cách ≤ 40px) mà chiều cao lệch 2–13px, hoặc tâm lệch */
+  const CONTROL = '.btn:not(.btn-link), .input, .select, .seg, .search';
+  const controls = [...document.querySelectorAll(CONTROL)].filter(el => vis(el) && !el.parentElement.closest(CONTROL) && !el.closest('table, .calendar, [data-sidebar=sidebar]')).map(el => ({ el, r: el.getBoundingClientRect() }));
+  const label = el => (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 26);
+  out.row = [];
+  for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
+    const a = controls[i].r, b = controls[j].r, gap = Math.max(b.left - a.right, a.left - b.right);
+    if (gap < 0 || gap > 40 || Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 12) continue;
+    const dh = Math.abs(a.height - b.height), dc = Math.abs((a.top + a.bottom - b.top - b.bottom) / 2);
+    if ((dh > 1.5 && dh < 14) || (dc > 1.5 && dc < 14)) out.row.push('"' + label(controls[i].el) + '" ' + Math.round(a.height) + ' | "' + label(controls[j].el) + '" ' + Math.round(b.height) + ' lệch tâm ' + dc.toFixed(1));
+  }
+  /* Mã dịch lộ ra: chữ có dạng khoá của lang/*.json, trừ trong mã và nội dung người dùng viết */
+  const raw = document.querySelector('script[data-page]');
+  const groups = raw ? [...new Set(Object.keys(JSON.parse(raw.textContent).props.translations ?? {}).map(k => k.split('.')[0]))] : [];
+  const leaked = groups.length ? new RegExp('(^|[^\\w./-])(' + groups.join('|') + ')\\.[a-z][a-z_]*(\\.[a-z_]+)*(?![\\w/(])') : null;
+  out.key = leaked ? texts.filter(t => !t.el.closest('code, pre, .code-chip, .font-mono, .md, .doc')).map(t => t.el.textContent.match(leaked)?.[0].trim()).filter(Boolean) : [];
   return out;
 };

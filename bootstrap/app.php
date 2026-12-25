@@ -51,7 +51,8 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureUserIsActive::class,
             HandlePreferences::class,
             HandleInertiaRequests::class,
-            AddLinkHeadersForPreloadedAssets::class,
+            // vài trang nạp hàng trăm file JS: header Link dài quá 16KB, nginx đứng trước trả lỗi 502; phần còn lại đã có trong <head>
+            AddLinkHeadersForPreloadedAssets::using(15),
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

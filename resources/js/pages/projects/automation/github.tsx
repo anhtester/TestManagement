@@ -181,7 +181,7 @@ function Connect({ base, canUpdate }: { base: string; canUpdate: boolean }) {
                 </div>
             )}
             <header className="grid gap-2">
-                <h2>{ci('title')}</h2>
+                <h2 className="text-xl">{ci('title')}</h2>
                 <p className="muted">
                     <CodeText text={ci('lead')} />
                 </p>
@@ -249,7 +249,7 @@ function Connection({
         <section className="card grid gap-5" data-tour="github-status">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="grid gap-2">
-                    <h2 className="flex items-center gap-2 [overflow-wrap:anywhere]">
+                    <h2 className="flex items-center gap-2 text-xl [overflow-wrap:anywhere]">
                         <ProviderLogo provider={source.provider} />
                         <ExternalLink href={source.url} test="github-repo">
                             {source.repo}
@@ -450,7 +450,7 @@ function Fetches({
     return (
         <section className="card grid gap-4" data-tour="github-history">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2>{t('automation.github.history')}</h2>
+                <h2 className="text-xl">{t('automation.github.history')}</h2>
                 <ColumnMenu columns={columns} />
             </div>
             {fetches.data.length === 0 ? (

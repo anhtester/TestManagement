@@ -360,9 +360,7 @@ function Connect({
     return (
         <section className="card grid gap-5" data-tour="chat-connect">
             <div className="grid gap-2">
-                <h2 className="text-xl font-semibold">
-                    {t('ai_chat.connect_title')}
-                </h2>
+                <h2 className="text-xl">{t('ai_chat.connect_title')}</h2>
                 <p className="text-[var(--muted)]">
                     <CodeText text={t('ai_chat.connect_lead')} />
                 </p>
@@ -737,9 +735,7 @@ function NewChat({
     return (
         <section className="chat-main chat-main--new" data-tour="chat-composer">
             <div className="grid gap-2">
-                <h2 className="text-xl font-semibold">
-                    {t('ai_chat.new_title')}
-                </h2>
+                <h2 className="text-xl">{t('ai_chat.new_title')}</h2>
                 <p className="text-[var(--muted)]">
                     <CodeText
                         text={t(
@@ -857,7 +853,7 @@ function ThreadView({
         <section className="chat-main" aria-labelledby="chat-title">
             <header className="chat-head">
                 <div className="chat-head__title">
-                    <h2 id="chat-title" className="text-xl font-semibold">
+                    <h2 id="chat-title" className="text-xl">
                         {thread.title}
                     </h2>
                     <span aria-live="polite">

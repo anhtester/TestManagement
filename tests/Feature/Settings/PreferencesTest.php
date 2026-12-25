@@ -5,7 +5,9 @@ namespace Tests\Feature\Settings;
 use App\Models\User;
 use App\Support\Preferences;
 use App\Support\Translations;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -206,6 +208,25 @@ class PreferencesTest extends TestCase
         foreach (Translations::for('en') as $key => $value) {
             $this->assertNotSame('', trim($value), "Bản dịch rỗng: {$key}");
         }
+    }
+
+    /** Hai trang cùng hiện loại của mục trong lô ghi: thiếu một tên là người dùng thấy mã dịch (activity.type.checklist) */
+    public function test_every_batch_item_type_is_named_on_both_pages()
+    {
+        $keys = array_keys(json_decode(file_get_contents(lang_path('vi.json')), true));
+        $types = function (string $prefix) use ($keys): array {
+            $found = array_map(fn (string $k) => substr($k, strlen($prefix)), array_filter($keys, fn (string $k) => str_starts_with($k, $prefix)));
+            sort($found);
+
+            return array_values(array_diff($found, ['unknown'])); // file không nhận ra thì không ghi gì
+        };
+
+        $this->assertSame($types('imports.type.'), $types('activity.type.'));
+    }
+
+    public function test_preload_headers_stay_small_enough_for_a_proxy()
+    {
+        $this->assertContains(AddLinkHeadersForPreloadedAssets::using(15), app(Kernel::class)->getMiddlewareGroups()['web']);
     }
 
     public function test_validation_messages_follow_the_language()

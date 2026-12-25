@@ -326,7 +326,6 @@ export default function Appearance() {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="sm"
                                     disabled={!hexValid}
                                     onClick={applyHex}
                                 >

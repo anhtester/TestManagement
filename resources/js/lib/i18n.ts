@@ -4,9 +4,12 @@ import type { Locale } from '@/types/preferences';
 
 /** Danh từ đếm được trong lang/en.json, kèm chữ được phép đứng giữa số và danh từ; tiếng Việt không có các từ này */
 const COUNTED =
-    /:(\w+) ((?:(?:open|more|custom|live|changed|checklist|flaky|updated|test|Critical|Deprecated|P1) )*)(items|bugs|cases|runs|jobs|tickets|backups|months|days|hours|rows|files|requirements|permissions|points|subtasks|turns|writes|characters|results|scripts|batches|times)\b/g;
+    /:(\w+) ((?:(?:open|more|custom|live|changed|checklist|flaky|updated|test|Critical|Deprecated|P1) )*)(items|bugs|cases|runs|jobs|tickets|backups|months|days|hours|rows|files|requirements|permissions|points|subtasks|turns|writes|characters|results|scripts|batches|times|people)\b/g;
 
-/** "1 items" → "1 item" */
+/** Danh từ mà số ít không chỉ là bỏ chữ s cuối */
+const ONE: Record<string, string> = { batches: 'batch', people: 'person' };
+
+/** "1 items" → "1 item", "1 people" → "1 person" */
 function singular(
     text: string,
     params: Record<string, string | number>,
@@ -15,7 +18,7 @@ function singular(
         COUNTED,
         (all, name: string, middle: string, noun: string) =>
             String(params[name]) === '1'
-                ? `:${name} ${middle}${noun === 'batches' ? 'batch' : noun.slice(0, -1)}`
+                ? `:${name} ${middle}${ONE[noun] ?? noun.slice(0, -1)}`
                 : all,
     );
 }

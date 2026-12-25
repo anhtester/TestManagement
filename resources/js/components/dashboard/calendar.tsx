@@ -290,7 +290,6 @@ export default function DashboardCalendar() {
                 <span className="ml-auto flex flex-wrap items-center gap-2">
                     <Button
                         variant="ghost"
-                        size="sm"
                         onClick={() => go(new Date())}
                         data-test="calendar-today"
                     >

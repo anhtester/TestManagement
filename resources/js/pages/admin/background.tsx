@@ -185,7 +185,7 @@ export default function Background({
                         className="card grid gap-4"
                         data-tour="background-tasks"
                     >
-                        <h2 className="flex items-center gap-2">
+                        <h2 className="flex items-center gap-2 text-xl">
                             <Clock className="i" aria-hidden="true" />
                             {t('admin.background.tasks')}
                         </h2>
@@ -199,7 +199,7 @@ export default function Background({
                             data-tour="background-cron"
                         >
                             <header className="grid gap-2">
-                                <h2 className="flex items-center gap-2">
+                                <h2 className="flex items-center gap-2 text-xl">
                                     <Server className="i" aria-hidden="true" />
                                     {t('admin.background.cron_title')}
                                 </h2>

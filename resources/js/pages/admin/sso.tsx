@@ -116,7 +116,7 @@ export default function SsoSettings({ providers, domains }: Props) {
                             >
                                 <div className="notify-channel__head">
                                     <ProviderLogo provider={p} />
-                                    <h2 className="font-semibold">{name}</h2>
+                                    <h2 className="text-xl">{name}</h2>
                                     {cfg.on && (
                                         <span className="pill pill-green">
                                             {t('sso.admin.active')}

@@ -40,7 +40,7 @@ export function DemoCard({
     return (
         <section className="card grid gap-4" data-tour="cleanup-demo">
             <div className="grid gap-1">
-                <h2>{t('admin.demo.title')}</h2>
+                <h2 className="text-xl">{t('admin.demo.title')}</h2>
                 <p className="muted">
                     <CodeText
                         text={
@@ -129,7 +129,7 @@ export function WipeCard({ counts }: { counts: DataCounts }) {
             data-tour="cleanup-wipe"
         >
             <div className="grid gap-1">
-                <h2>{t('admin.wipe.title')}</h2>
+                <h2 className="text-xl">{t('admin.wipe.title')}</h2>
                 <p className="muted">
                     {t(
                         counts.projects === 0

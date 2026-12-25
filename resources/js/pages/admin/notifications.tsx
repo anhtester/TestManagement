@@ -146,7 +146,7 @@ export default function NotificationChannels(props: Props) {
                     >
                         <div className="notify-channel__head">
                             <Mail className="i" aria-hidden="true" />
-                            <h2 className="font-semibold">
+                            <h2 className="text-xl">
                                 {t('notify.channel.email')}
                             </h2>
                         </div>
@@ -160,9 +160,7 @@ export default function NotificationChannels(props: Props) {
                             className="grid max-w-4xl gap-4"
                             data-tour="notify-mail"
                         >
-                            <h3 className="font-semibold">
-                                {t('notify.admin.server_title')}
-                            </h3>
+                            <h3>{t('notify.admin.server_title')}</h3>
                             {!email.sends && (
                                 <div className="callout callout-amber">
                                     <TriangleAlert
@@ -349,7 +347,7 @@ export default function NotificationChannels(props: Props) {
                     >
                         <div className="notify-channel__head">
                             <Send className="i" aria-hidden="true" />
-                            <h2 className="font-semibold">
+                            <h2 className="text-xl">
                                 {t('notify.channel.telegram')}
                             </h2>
                             {telegram.bot && (
@@ -427,7 +425,7 @@ export default function NotificationChannels(props: Props) {
                     >
                         <div className="notify-channel__head">
                             <Hash className="i" aria-hidden="true" />
-                            <h2 className="font-semibold">
+                            <h2 className="text-xl">
                                 {t('notify.channel.slack')}
                             </h2>
                         </div>
