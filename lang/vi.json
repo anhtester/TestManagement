@@ -3747,6 +3747,7 @@
     "admin.background.run": "Chạy ngay",
     "admin.background.running": "Đang chạy…",
     "admin.background.done": "Đã chạy xong các việc nền.",
+    "admin.background.some_failed": "Đã chạy, nhưng còn việc chưa xong (:count). Xem cột Kết quả.",
     "admin.background.not_done": "Chưa chạy được. Đợi một phút rồi bấm lại.",
     "admin.background.mode.cron": "Đang tự chạy cả ngày",
     "admin.background.mode.cron_help": "Máy chủ có cron nên việc nền chạy cả khi không ai mở hệ thống.",

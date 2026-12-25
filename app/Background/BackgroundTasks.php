@@ -18,12 +18,15 @@ use Throwable;
  */
 class BackgroundTasks
 {
-    /** Tên việc => lệnh, giờ chạy của cron, số phút giữa hai lần khi chạy bằng trình duyệt */
+    /**
+     * Tên việc => lệnh, giờ cron xét tới việc đó, số phút giữa hai lần chạy. Việc mỗi ngày không hẹn một giờ cố định: máy tắt đúng
+     * giờ đó (Docker trên máy cá nhân) thì ngày nào cũng lỡ. Cron xét 5 phút một lần, đủ một ngày từ lần trước mới chạy.
+     */
     public const TASKS = [
         // ảnh đại diện mồ côi
-        'avatars' => ['command' => 'avatars:prune', 'cron' => '0 3 * * *', 'minutes' => 1440],
+        'avatars' => ['command' => 'avatars:prune', 'cron' => '*/5 * * * *', 'minutes' => 1440],
         // xoá vĩnh viễn mục trong thùng rác quá 30 ngày (chỉ giữ ID)
-        'trash' => ['command' => 'trash:purge', 'cron' => '15 3 * * *', 'minutes' => 1440],
+        'trash' => ['command' => 'trash:purge', 'cron' => '*/5 * * * *', 'minutes' => 1440],
         // kết thúc job của agent đã mất kết nối hoặc quá hạn, xoá nhật ký chạy cũ
         'jobs' => ['command' => 'jobs:sweep', 'cron' => '*/5 * * * *', 'minutes' => 5],
         // bản sửa trên web → repo skills: có mục đang chờ thì gọi workflow của repo kéo về
@@ -63,13 +66,15 @@ class BackgroundTasks
         $held = fn (): bool => DatabaseUpgrade::pending() !== [];
 
         foreach (self::TASKS as $name => $task) {
+            $ready = fn (): bool => $task['minutes'] < 1440 || self::due($name);
+
             if (! $spawn) {
-                $schedule->call(fn () => self::attempt($name))->cron($task['cron'])->name("background:{$name}")->withoutOverlapping(30)->skip($held);
+                $schedule->call(fn () => self::attempt($name))->cron($task['cron'])->name("background:{$name}")->withoutOverlapping(30)->skip($held)->when($ready);
 
                 continue;
             }
 
-            $schedule->command($task['command'])->cron($task['cron'])->withoutOverlapping(30)->skip($held)
+            $schedule->command($task['command'])->cron($task['cron'])->withoutOverlapping(30)->skip($held)->when($ready)
                 ->onSuccess(fn () => self::record($name, true))
                 ->onFailure(fn () => self::record($name, false));
         }

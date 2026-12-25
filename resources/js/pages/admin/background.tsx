@@ -119,14 +119,23 @@ export default function Background({
         setBusy(true);
         const asked = await postJson(URL, {}).catch(() => null);
         const done = asked?.ok === true && (await runBackground());
+        let failed = 0;
         router.reload({
+            onSuccess: (page) => {
+                const after = page.props.tasks as Task[];
+                failed = after.filter((task) => task.ok === false).length;
+            },
             onFinish: () => {
                 setBusy(false);
 
-                if (done) {
-                    toast.success(t('admin.background.done'));
-                } else {
+                if (!done) {
                     toast.error(t('admin.background.not_done'));
+                } else if (failed > 0) {
+                    toast.error(
+                        t('admin.background.some_failed', { count: failed }),
+                    );
+                } else {
+                    toast.success(t('admin.background.done'));
                 }
             },
         });

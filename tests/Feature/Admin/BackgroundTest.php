@@ -130,6 +130,32 @@ class BackgroundTest extends TestCase
         }
     }
 
+    /** Máy cá nhân có khi tắt đúng giờ hẹn: việc mỗi ngày phải chạy bù khi máy mở lại, không đợi tới giờ đó hôm sau */
+    public function test_cron_catches_up_daily_tasks_missed_while_the_machine_was_off()
+    {
+        $picked = function (bool $spawn): array {
+            $schedule = new Schedule;
+            BackgroundTasks::schedule($schedule, $spawn);
+            $names = array_keys(BackgroundTasks::TASKS);
+
+            return array_values(array_filter($names, fn (string $name, int $i) => $schedule->events()[$i]->isDue($this->app) && $schedule->events()[$i]->filtersPass($this->app), ARRAY_FILTER_USE_BOTH));
+        };
+
+        foreach ([true, false] as $spawn) {
+            $this->travelTo('2026-12-23 14:20:00');
+            BackgroundTasks::record('trash', true);
+            BackgroundTasks::record('avatars', true);
+            $this->assertNotContains('trash', $picked($spawn)); // vừa chạy xong
+            $this->travelTo('2026-12-24 03:15:00');
+            $this->assertNotContains('trash', $picked($spawn)); // chưa đủ một ngày
+            $this->assertContains('jobs', $picked($spawn));
+
+            $this->travelTo('2026-12-26 08:35:00'); // máy tắt hai ngày, mở lại lúc bất kỳ
+            $this->assertContains('trash', $picked($spawn));
+            $this->assertContains('avatars', $picked($spawn));
+        }
+    }
+
     public function test_cron_runs_the_tasks_itself_when_the_host_forbids_new_processes()
     {
         Artisan::command('jobs:sweep', fn () => throw new \RuntimeException('hỏng'));

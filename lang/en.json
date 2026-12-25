@@ -3747,6 +3747,7 @@
     "admin.background.run": "Run now",
     "admin.background.running": "Running…",
     "admin.background.done": "Background tasks finished.",
+    "admin.background.some_failed": "Finished, but some tasks did not complete (:count). See the Result column.",
     "admin.background.not_done": "Could not run. Wait a minute and try again.",
     "admin.background.mode.cron": "Running around the clock",
     "admin.background.mode.cron_help": "The server has cron, so tasks run even when nobody has the app open.",
