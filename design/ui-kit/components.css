@@ -960,7 +960,10 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .stepper__value span { color: var(--muted); }
 /* iPhone tự phóng to trang khi bấm vào ô nhập có chữ dưới 16px */
 @media (pointer: coarse) { :root { --control-sm: calc(36px + var(--fs-delta)); --control-md: calc(42px + var(--fs-delta)); --control-lg: calc(48px + var(--fs-delta)); } }
-@media (pointer: coarse) { :is(.input, .textarea, .select, .stepper__value input, .palette__input, .editor__content) { font-size: max(16px, var(--fs-body)); } }
+/* Chặn iPhone, iPad tự phóng to trang khi bấm vào ô nhập: Safari phóng khi chữ trong ô dưới 16px, mà người dùng chọn cỡ chữ được từ 12px.
+   Áp cho mọi ô nhập, kể cả ô của thư viện ngoài (!important), không kê từng class. Điều kiện thứ hai là iPad đang nối chuột, bàn phím rời. */
+@media (pointer: coarse) { :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="button"], [type="submit"], [data-input-otp]), textarea, select, [contenteditable="true"], .input, .textarea, .select) { font-size: max(16px, var(--fs-body)) !important; } }
+@supports (-webkit-touch-callout: none) { :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="button"], [type="submit"], [data-input-otp]), textarea, select, [contenteditable="true"], .input, .textarea, .select) { font-size: max(16px, var(--fs-body)) !important; } }
 .note { color: var(--muted); }
 .note strong { color: var(--text); font-weight: var(--fw-semibold); }
 @media (max-width: 600px) { .label-col { width: 100%; } }

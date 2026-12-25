@@ -208,6 +208,24 @@ async (page) => {
     await go(`${P}/tickets`);
   });
 
+  await step('Điện thoại, cỡ chữ 12px: ô nhập vẫn từ 16px nên trang không bị phóng to', async () => {
+    const ctx = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, bypassCSP: true, storageState: await page.context().storageState() });
+    try {
+      const small = await Promise.all([`${P}/tickets/list`, `${P}/runs/new`, '/settings/profile', '/guides/reference'].map(async (path) => {
+        const phone = await ctx.newPage();
+        await phone.goto(BASE + path);
+        await phone.locator('input:not([type=hidden], [type=file], [type=checkbox], [type=radio])').first().waitFor({ state: 'attached' });
+        return phone.evaluate((path) => {
+          document.documentElement.style.setProperty('--fs-base', '12px', 'important');
+          return [...document.querySelectorAll('input:not([type=hidden], [type=file], [type=checkbox], [type=radio]), textarea, select, [contenteditable=true]')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => `${path} ${e.tagName}#${e.id}`);
+        }, path);
+      }));
+      if (small.flat().length) throw new Error(`ô nhập dưới 16px: ${small.flat().join(', ')}`);
+    } finally {
+      await ctx.close();
+    }
+  });
+
   await step('Rê chuột vào mã ticket thì sao chép được', async () => {
     await page.goto(await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => a.href));
     await page.waitForLoadState('networkidle');
