@@ -7,6 +7,7 @@ import {
     RotateCcw,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import CopyKey from '@/components/copy-key';
 import { agentName, JobStatusPill, targetUrl } from '@/components/agents/pills';
 import { Fact } from '@/components/asset-browser';
 import CodeText from '@/components/code-text';
@@ -254,7 +255,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                         className="flex flex-wrap items-center gap-x-3 gap-y-2"
                         data-test="job-head"
                     >
-                        <span className="code-chip">{job.key}</span>
+                        <CopyKey value={job.key} />
                         <span aria-live="polite">
                             <JobStatusPill
                                 status={job.status}

@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import CopyKey from '@/components/copy-key';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
@@ -71,7 +72,7 @@ export default function AutomationReport({
                     <header className="flex flex-wrap items-end justify-between gap-4">
                         <div className="grid min-w-0 gap-1">
                             <span className="flex flex-wrap items-center gap-3">
-                                <span className="code-chip">{run.key}</span>
+                                <CopyKey value={run.key} />
                                 <span className="muted">
                                     {formatDateTime(run.started_at, locale)}
                                 </span>

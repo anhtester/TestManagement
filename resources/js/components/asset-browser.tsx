@@ -1,7 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
-    Check,
-    Copy,
     FileInput,
     PanelLeftClose,
     PanelLeftOpen,
@@ -10,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import CopyKey from '@/components/copy-key';
 import BulkBar from '@/components/bulk-bar';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
@@ -26,7 +25,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import VersionCompare from '@/components/version-compare';
 import TemplateLinks from '@/components/template-links';
 import type { TemplateKind } from '@/components/template-links';
-import { useClipboard } from '@/hooks/use-clipboard';
 import { useColumns } from '@/hooks/use-columns';
 import { useSearchBox } from '@/hooks/use-search-box';
 import { useStored } from '@/hooks/use-stored';
@@ -570,7 +568,6 @@ export function AssetDetail({
 }) {
     const t = useT();
     const [tab, setTab] = useState<Tab>('content');
-    const [copied, copy] = useClipboard();
     const root = useRef<HTMLElement>(null);
 
     // màn hẹp: chi tiết thay chỗ danh sách, đưa mắt về đầu mục
@@ -580,7 +577,6 @@ export function AssetDetail({
         }
     }, []);
 
-    const isCopied = copied === item.key;
     const listPage = new URLSearchParams(usePage().url.split('?')[1]).get(
         'page',
     );
@@ -609,18 +605,8 @@ export function AssetDetail({
         >
             <header className="grid gap-3">
                 <div className="flex items-start justify-between gap-3">
-                    <span className="flex flex-wrap items-center gap-2">
-                        <span className="code-chip code-chip--wrap">
-                            {item.key}
-                        </span>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void copy(item.key)}
-                        >
-                            {isCopied ? <Check /> : <Copy />}
-                            {t(isCopied ? 'common.copied' : 'common.copy')}
-                        </Button>
+                    <span className="flex min-h-[var(--control-sm)] flex-wrap items-center gap-2">
+                        <CopyKey value={item.key} />
                     </span>
                     <Button
                         variant="neutral"

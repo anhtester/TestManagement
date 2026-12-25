@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Bug, ChevronDown, ExternalLink, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import CopyKey from '@/components/copy-key';
 import { Fact } from '@/components/asset-browser';
 import { DeprecatedPill, PlatformLabel } from '@/components/asset-pills';
 import {
@@ -134,7 +135,7 @@ export default function AutomationShow({
                     <header className="flex flex-wrap items-start justify-between gap-4">
                         <div className="grid min-w-0 gap-2">
                             <span className="flex flex-wrap items-center gap-3">
-                                <span className="code-chip">{run.key}</span>
+                                <CopyKey value={run.key} />
                                 <span className="tag">
                                     {t(`automation.format.${run.format}`)}
                                 </span>

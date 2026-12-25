@@ -10,6 +10,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import CopyKey from '@/components/copy-key';
 import { assetUrl } from '@/components/asset-browser';
 import { DeprecatedPill, LevelDot } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
@@ -331,14 +332,16 @@ export default function RunItemPanel({
             <header className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <Link
-                            className="code-chip text-link"
-                            href={assetUrl(project, 'test-cases', {
-                                open: item.key,
-                            })}
-                        >
-                            {item.key}
-                        </Link>
+                        <CopyKey value={item.key}>
+                            <Link
+                                className="code-chip text-link"
+                                href={assetUrl(project, 'test-cases', {
+                                    open: item.key,
+                                })}
+                            >
+                                {item.key}
+                            </Link>
+                        </CopyKey>
                         <OutcomeBadge result={item.result} />
                         <LevelDot level={item.priority} />
                         {item.deprecated && <DeprecatedPill />}

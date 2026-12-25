@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import CopyKey from '@/components/copy-key';
 import { JobStatusPill } from '@/components/agents/pills';
 import StartJob from '@/components/agents/start-job';
 import { Fact } from '@/components/asset-browser';
@@ -652,7 +653,7 @@ export default function RunShow({
             <ProjectLayout project={project} can={can} back={base}>
                 <section className="card grid gap-5">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <span className="code-chip">{run.key}</span>
+                        <CopyKey value={run.key} />
                         <RunStatusPill status={run.status} />
                         <PlatformLabel platform={run.platform} />
                         {run.external_code && (

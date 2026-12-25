@@ -3,8 +3,6 @@ import {
     Bell,
     BellOff,
     Bot,
-    Check,
-    Copy,
     Link2,
     Pencil,
     Plus,
@@ -14,6 +12,7 @@ import {
     UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
+import CopyKey from '@/components/copy-key';
 import { assetUrl, Fact } from '@/components/asset-browser';
 import {
     DeprecatedPill,
@@ -62,7 +61,6 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { useClipboard } from '@/hooks/use-clipboard';
 import { usePreferences } from '@/hooks/use-preferences';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
@@ -988,8 +986,6 @@ export default function TicketShow({
     const [tab, setTab] = useState<'comments' | 'history'>('comments');
     const { preferences } = usePreferences();
     const [deleting, setDeleting] = useState(false);
-    const [copied, copy] = useClipboard();
-    const isCopied = copied === ticket.key;
     const subtasks = ticket.type === 'epic' ? 0 : ticket.children.length;
 
     return (
@@ -1005,7 +1001,7 @@ export default function TicketShow({
                         <div className="card grid gap-6">
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                                 <TypePill type={ticket.type} />
-                                <span className="code-chip">{ticket.key}</span>
+                                <CopyKey value={ticket.key} />
                                 {ticket.external_code && (
                                     <span className="font-mono text-[var(--muted)]">
                                         {ticket.external_code}
@@ -1024,18 +1020,6 @@ export default function TicketShow({
                                     </span>
                                 )}
                                 <span className="ml-auto flex flex-wrap gap-1">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => void copy(ticket.key)}
-                                    >
-                                        {isCopied ? <Check /> : <Copy />}
-                                        {t(
-                                            isCopied
-                                                ? 'common.copied'
-                                                : 'common.copy',
-                                        )}
-                                    </Button>
                                     {ticket.can.delete && (
                                         <Button
                                             variant="ghost-danger"

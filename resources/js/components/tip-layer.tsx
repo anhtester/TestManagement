@@ -42,6 +42,25 @@ export default function TipLayer() {
         };
         const clear = () => setTip(null);
 
+        // chữ đổi ngay lúc đang trỏ vào (Sao chép → Đã sao chép): bấm chuột đã xoá tooltip nên phải hiện lại
+        const live = new MutationObserver((changes) => {
+            for (const { target } of changes) {
+                const el = target as Element;
+                const text = el.getAttribute('data-tip');
+
+                if (
+                    text &&
+                    el.matches('[data-tip-live]:is(:hover, :focus-visible)')
+                ) {
+                    setTip({ text, target: el });
+                }
+            }
+        });
+
+        live.observe(document.body, {
+            subtree: true,
+            attributeFilter: ['data-tip'],
+        });
         document.addEventListener('pointerover', show);
         document.addEventListener('pointerout', hide);
         document.addEventListener('focusin', show);
@@ -53,6 +72,7 @@ export default function TipLayer() {
 
         return () => {
             document.documentElement.removeAttribute('data-tip-layer');
+            live.disconnect();
             document.removeEventListener('pointerover', show);
             document.removeEventListener('pointerout', hide);
             document.removeEventListener('focusin', show);

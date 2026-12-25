@@ -144,6 +144,15 @@ async (page) => {
     await see('Việc smoke');
   });
 
+  await step('Rê chuột vào mã ticket thì sao chép được', async () => {
+    await page.goto(await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => a.href));
+    await page.waitForLoadState('networkidle');
+    for (let i = 0; i < 3 && await page.locator('[data-test=tour]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+    await page.locator('.copy-key .code-chip').first().hover();
+    await test('copy-key').first().click();
+    await page.locator('.tip-layer', { hasText: 'Đã sao chép' }).waitFor();
+  });
+
   await step('Tạo lần chạy và chấm kết quả', async () => {
     await go(`${P}/runs/new`);
     await page.fill('#run-name', 'Smoke run');
