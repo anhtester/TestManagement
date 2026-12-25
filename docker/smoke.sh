@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export TM_PORT="${TM_PORT:-8000}"
+# Windows: python3 có khi chỉ là lối tắt mở Microsoft Store
+PY=python3; "$PY" -c '' 2>/dev/null || PY=python
 URL="http://localhost:$TM_PORT"; JAR="$(mktemp)"; PASS="Thu-$(openssl rand -hex 8)-Aa1"
 
 say() { echo "==> $*"; }
@@ -14,7 +16,7 @@ wait_for() { # <đường dẫn> <mã mong đợi>
     done
     fail "$1 khong tra ve $2"
 }
-xsrf() { curl -s -o /dev/null -b "$JAR" -c "$JAR" "$URL$1"; local v; v="$(awk '$6 == "XSRF-TOKEN" {print $7}' "$JAR")"; python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1]), end="")' "$v"; }
+xsrf() { curl -s -o /dev/null -b "$JAR" -c "$JAR" "$URL$1"; local v; v="$(awk '$6 == "XSRF-TOKEN" {print $7}' "$JAR")"; "$PY" -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1]), end="")' "$v"; }
 post() { local path=$1 page=$2 token; shift 2; token="$(xsrf "$page")"; curl -s -o /tmp/out.html -w '%{http_code} %{redirect_url}' -b "$JAR" -c "$JAR" -H "X-XSRF-TOKEN: $token" -H "Referer: $URL$page" "$@" "$URL$path"; }
 
 say 'Dung va bat'; docker compose up -d --build
