@@ -36,6 +36,7 @@ Open a test run → **Run with an agent** → choose the runner, agent, model, a
 | Someone presses **Stop job** | The agent and the browser it opened are closed within seconds |
 | The machine is off or offline for more than 5 minutes | The job is marked as failed; press **Run the rest** to assign it again |
 | The agent is out of quota or not signed in | The job is marked as failed, with what to do next |
+| The agent finishes a retest without recording it | The job is marked as failed and the bug is unchanged; the agent's summary is still there |
 | The agent finishes with test cases left | The job page shows how many are left, with a button to continue |
 
 A runner does one job at a time, and a test run has at most one active job.
@@ -48,7 +49,7 @@ A runner does one job at a time, and a test run has at most one active job.
 | `/retest-fixed-bugs` | Bug page → **Retest with agent** | Repeats the steps of the bug, sends evidence, and records one retest. A fixed bug is closed; otherwise it is reopened | `web`, `mobile` |
 | `/review-testcases` | Test cases → choose a module → **Agent review** | Checks quality and looks for unclear, duplicate, and missing cases. It **does not edit or approve** test cases; if something needs fixing it creates one task, when allowed | all three |
 
-A bug needs a platform (or a linked test case) before it can be assigned for retest. The last two workflows need `tm-runner` 1.1.0 or later: pull the skills repo and restart the runner.
+A bug needs a platform (or a linked test case) before it can be assigned for retest. The last two workflows need `tm-runner` 1.1.1 or later (1.1.0 can finish a retest without recording it): pull the skills repo and restart the runner.
 
 ## Who can use which runner
 

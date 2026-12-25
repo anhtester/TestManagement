@@ -6,6 +6,8 @@ use App\Ingest\SecretScanner;
 use App\Models\AgentJob;
 use App\Models\AgentJobEvent;
 use App\Models\ApiToken;
+use App\Models\BugRetest;
+use App\Models\IngestBatch;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\Runner;
@@ -219,7 +221,21 @@ class JobService
         ]);
         // người dùng đã bấm huỷ thì agent dừng kiểu gì cũng là huỷ, trừ khi nó kịp làm xong
         $status = $job->cancel_requested_at !== null && $data['status'] !== 'done' ? 'cancelled' : $data['status'];
-        $this->close($job, $status, $status === 'failed' ? ($data['error'] ?? 'agent_error') : null, $job->runner->owner);
+        $error = $status === 'failed' ? ($data['error'] ?? 'agent_error') : null;
+
+        // agent nói đã xong nhưng quên hoặc không ghi được kết quả: bug vẫn như cũ, báo "xong" là người giao tưởng đã retest (25-12-2026)
+        if ($status === 'done' && $job->workflow === 'retest-fixed-bugs' && ! $this->retested($job)) {
+            [$status, $error] = ['failed', 'no_result'];
+        }
+
+        $this->close($job, $status, $error, $job->runner->owner);
+    }
+
+    /** Job này đã ghi kết quả retest cho bug của nó chưa: nhận ra bằng token riêng của job */
+    private function retested(AgentJob $job): bool
+    {
+        return BugRetest::query()->where('work_item_id', $job->work_item_id)
+            ->whereIn('ingest_batch_id', IngestBatch::query()->where('token_id', $job->token_id)->select('id'))->exists();
     }
 
     /** Huỷ: job đang chờ dừng ngay; job đang chạy thì runner dừng agent ở lần báo tiến độ kế tiếp. */

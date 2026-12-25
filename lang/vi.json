@@ -3416,6 +3416,7 @@
     "mcp.file_kind": "Chỉ xem được ảnh và file chữ; file này là :mime. Mở trên web để xem.",
     "mcp.other_bug": "Job này chỉ ghi được vào bug :key.",
     "jobs.error.target_gone": "Bug hoặc module của job này không còn.",
+    "jobs.error.no_result": "Agent chạy xong nhưng chưa ghi kết quả retest, bug vẫn như cũ. Xem lời kết của agent rồi giao lại hoặc tự ghi kết quả.",
     "jobs.fail.bug_platform": "Chọn nền tảng cho bug này trước (web hoặc mobile).",
     "jobs.fail.no_cases": "Module này chưa có test case ở nền tảng đã chọn.",
     "jobs.platform": "Nền tảng",

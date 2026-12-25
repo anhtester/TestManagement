@@ -15,7 +15,7 @@ Người dùng hỏi tính năng đã đủ so với kế hoạch gốc chưa ("
 - Bản định dạng: repo skills khai `scripts/test-management/format.json`; `tm sync push` tự so với `GET /me` và nhắc, không chặn. Test `sync.test.mjs` hỏng khi mẫu của skill có cột chưa khai.
 - Không làm: luật chuyển trạng thái, trường tuỳ biến kiểu Jira, S3 / Redis.
 
-**Chưa chạy thật:** hai workflow runner mới (retest bug, review test case) với agent thật; Codex, Antigravity; lệnh gửi Allure trên một CI thật.
+**Chưa chạy thật:** Codex, Antigravity; lệnh gửi Allure trên một CI thật.
 
 **Chờ người dùng (repo `playwright-typescript-framework-ai`):**
 - Test CRM hỏng từ 19-12-2026 vì CRM demo lên Perfex 3.4.2: đã sửa 23-12-2026 theo giao diện mới (người dùng chọn), nằm ở checkout D:/AI_Testing_Automation_Course/playwright-typescript-framework-ai, đã commit, push 23-12-2026. Tài khoản khách hàng người dùng đã tạo lại cùng ngày, TC_019, TC_020 đạt. Không còn việc chờ ở repo này.

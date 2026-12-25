@@ -36,6 +36,7 @@ Mở lần chạy test → **Giao cho agent** → chọn runner, agent, model, c
 | Bấm **Dừng job** | Agent và trình duyệt nó mở bị tắt trong vài giây |
 | Máy tắt, mất mạng quá 5 phút | Job báo hỏng, bấm **Chạy tiếp phần còn lại** để giao lại |
 | Agent hết hạn mức, chưa đăng nhập | Job báo hỏng kèm việc cần làm |
+| Agent retest xong mà chưa ghi kết quả | Job báo hỏng, bug giữ nguyên; lời kết của agent vẫn xem được |
 | Agent xong mà còn test case chưa chạy | Trang job báo số còn lại, có nút chạy tiếp |
 
 Mỗi runner làm một job một lúc, mỗi lần chạy có tối đa một job đang làm.
@@ -48,7 +49,7 @@ Mỗi runner làm một job một lúc, mỗi lần chạy có tối đa một j
 | `/retest-fixed-bugs` | Trang bug → **Giao agent retest** | Chạy lại các bước của bug, gửi evidence, ghi một kết quả retest. Đã sửa thì bug đóng, còn lỗi thì mở lại | `web`, `mobile` |
 | `/review-testcases` | Test case → chọn module → **Agent review** | Chấm chất lượng, tìm chỗ mơ hồ, trùng, thiếu. **Không sửa, không duyệt** test case; có chỗ cần sửa thì tạo một task nếu người giao cho phép | cả ba |
 
-Bug phải có nền tảng (hoặc gắn test case) thì mới giao retest được. Hai workflow sau cần `tm-runner` từ bản 1.1.0: kéo repo skills về rồi mở lại runner.
+Bug phải có nền tảng (hoặc gắn test case) thì mới giao retest được. Hai workflow sau cần `tm-runner` từ bản 1.1.1 (bản 1.1.0 có thể retest xong mà không ghi được kết quả): kéo repo skills về rồi mở lại runner.
 
 ## Ai dùng được runner nào
 

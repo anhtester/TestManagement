@@ -137,8 +137,9 @@ class JobController extends Controller
         abort_if($old->isActive() || $target === null, 409);
         $job = $this->jobs->create($project, $request->user(), $target->setRelation('project', $project), [
             ...$old->only(['runner_id', 'platform', 'workflow', 'agent', 'options', 'timeout_minutes']),
-            // runner báo về tên model đầy đủ; chỉ giữ khi là lựa chọn trong danh sách
-            'model' => in_array($old->model, (array) config("runner.agents.{$old->agent}"), true) ? $old->model : null,
+            // runner báo về tên đầy đủ (claude-haiku-5-5): đổi lại thành lựa chọn trong danh sách (haiku). Bỏ trống là chạy bằng
+            // model mặc định của máy, có thể đắt hơn hẳn model đã chọn (gặp khi chạy thật 25-12-2026)
+            'model' => collect((array) config("runner.agents.{$old->agent}"))->first(fn (string $name): bool => in_array($name, explode('-', (string) $old->model), true)),
         ]);
 
         return $this->to($project, $job);

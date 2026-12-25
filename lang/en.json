@@ -3416,6 +3416,7 @@
     "mcp.file_kind": "Only images and text files can be shown; this file is :mime. Open it on the web.",
     "mcp.other_bug": "This job can only write to bug :key.",
     "jobs.error.target_gone": "The bug or module of this job no longer exists.",
+    "jobs.error.no_result": "The agent finished without recording a retest, so the bug is unchanged. Read its summary, then run the job again or record the result yourself.",
     "jobs.fail.bug_platform": "Set the platform of this bug first (web or mobile).",
     "jobs.fail.no_cases": "This module has no test cases for the selected platform.",
     "jobs.platform": "Platform",

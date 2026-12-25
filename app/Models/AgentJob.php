@@ -56,7 +56,7 @@ class AgentJob extends Model
     public const RUNNER_ERRORS = ['agent_missing', 'not_logged_in', 'usage_limit', 'timeout', 'agent_error', 'refused', 'mcp_failed', 'runner_stopped'];
 
     /** Mọi lý do hỏng; thêm lý do mới thì thêm chữ jobs.error.* */
-    public const ERRORS = [...self::RUNNER_ERRORS, 'runner_lost', 'runner_restarted', 'runner_removed', 'queue_expired', 'no_permission', 'run_closed', 'target_gone'];
+    public const ERRORS = [...self::RUNNER_ERRORS, 'runner_lost', 'runner_restarted', 'runner_removed', 'queue_expired', 'no_permission', 'run_closed', 'target_gone', 'no_result'];
 
     protected $attributes = ['status' => 'queued', 'event_count' => 0];
 

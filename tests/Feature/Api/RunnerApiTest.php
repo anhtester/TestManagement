@@ -133,7 +133,10 @@ class RunnerApiTest extends TestCase
         $this->get('/projects/CRM/jobs/activity')->assertInertia(fn ($p) => $p->where('agents.0.agent', 'claude-code')->where('agents.0.written.test_result', 1)->where('batches.data.0.job', 1));
         $this->getJson('/notifications')->assertJsonPath('data.items.0.url', '/projects/CRM/job/CRM-J1');
         $this->post('/projects/CRM/job/CRM-J1/again')->assertRedirect('/projects/CRM/job/CRM-J2');
-        $this->assertNull(AgentJob::where('number', 2)->sole()->model); // tên model runner báo về không nằm trong danh sách
+        $this->assertSame('haiku', AgentJob::where('number', 2)->sole()->model); // runner báo claude-haiku-4-5, chạy lại vẫn đúng model đã chọn
+        AgentJob::where('number', 2)->update(['status' => 'done', 'model' => 'model-la']);
+        $this->post('/projects/CRM/job/CRM-J2/again')->assertRedirect('/projects/CRM/job/CRM-J3');
+        $this->assertNull(AgentJob::where('number', 3)->sole()->model); // model lạ thì theo cài đặt của máy
     }
 
     public function test_job_token_only_writes_what_the_workflow_needs()
@@ -197,6 +200,32 @@ class RunnerApiTest extends TestCase
         $this->runner('jobs/1/finish', ['status' => 'done']);
         $this->actingAs($this->qa)->get('/projects/CRM/job/CRM-J1')->assertInertia(fn ($p) => $p->where('job.target.type', 'bug')->where('job.target.key', 'CRM-1')->where('stats', null)->where('job.can.again', true));
         $this->get('/projects/CRM/jobs')->assertInertia(fn ($p) => $p->where('jobs.data.0.target.name', 'Trang trắng'));
+    }
+
+    public function test_a_retest_job_without_a_recorded_result_is_not_done()
+    {
+        $this->hello();
+        Runner::sole()->update(['workflows' => ['retest-fixed-bugs']]);
+        $bug = app(WorkItemService::class)->create($this->project, $this->qa, ['type' => 'bug', 'title' => 'Trang trắng', 'platform' => 'web', 'status' => 'testing']);
+        $retest = ['run' => null, 'bug' => 1, 'workflow' => 'retest-fixed-bugs'];
+        $record = fn (string $token, string $result) => $this->mcp($token, 'tools/call', ['name' => 'tm_retest_bug', 'arguments' => ['key' => 'CRM-1', 'result' => $result]])['result']['isError'];
+
+        $this->give($retest)->assertSessionHasNoErrors();
+        $this->runner('jobs/next')->assertOk();
+        $this->runner('jobs/1/finish', ['status' => 'done', 'summary' => 'Đã sửa, nhưng chưa ghi được'])->assertJsonPath('data.status', 'failed');
+        $job = AgentJob::sole();
+        $this->assertSame(['no_result', 'Đã sửa, nhưng chưa ghi được', 'testing'], [$job->error, $job->summary, $bug->refresh()->status]);
+        $this->assertSame('job_failed', $this->qa->notifications()->sole()->data['kind']);
+
+        // không kiểm được cũng là một kết quả đã ghi
+        $this->give($retest)->assertSessionHasNoErrors();
+        $this->assertFalse($record($this->runner('jobs/next')->json('data.mcp.token'), 'cannot_verify'));
+        $this->runner('jobs/2/finish', ['status' => 'done'])->assertJsonPath('data.status', 'done');
+
+        // kết quả của job trước không tính cho job sau
+        $this->give($retest)->assertSessionHasNoErrors();
+        $this->runner('jobs/next')->assertOk();
+        $this->runner('jobs/3/finish', ['status' => 'done'])->assertJsonPath('data.status', 'failed');
     }
 
     public function test_agent_reviews_the_test_cases_of_a_module()
