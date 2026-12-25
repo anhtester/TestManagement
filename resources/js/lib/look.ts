@@ -18,7 +18,7 @@ export const PRIMARIES: { id: Primary; swatch: string }[] = [
 /** Màu đang chọn (khớp Preferences::ACCENTS và tokens.css [data-accent]). */
 export const ACCENTS: { id: Accent; swatch: string }[] = [
     { id: 'blue', swatch: '#1A6FC9' },
-    { id: 'green', swatch: '#42BC40' },
+    { id: 'green', swatch: '#24851F' },
     { id: 'teal', swatch: '#0E7C73' },
     { id: 'indigo', swatch: '#4F46E5' },
     { id: 'violet', swatch: '#7C3AED' },

@@ -249,6 +249,33 @@ async (page) => {
     await go(`${P}/tickets`);
   });
 
+  await step('Tour chuyển bước trượt êm: khung và hộp không đổi chiều giữa chừng', async () => {
+    const back = page.url();
+    await go('/admin/notifications');
+    await test('tour-help').first().click();
+    await test('tour-next').waitFor();
+    await page.waitForTimeout(600);
+    const watch = page.evaluate(() => new Promise((done) => {
+      const rows = [], t0 = performance.now();
+      const tick = () => {
+        const spot = document.querySelector('[data-test=tour-spot]')?.getBoundingClientRect(), pop = document.querySelector('[data-test=tour]');
+        rows.push([spot?.top ?? null, spot?.height ?? null, pop.getBoundingClientRect().top, pop.dataset.side]);
+        if (performance.now() - t0 < 900) requestAnimationFrame(tick); else done(rows);
+      };
+      tick();
+    }));
+    await test('tour-next').click();
+    const rows = await watch;
+    ['khung', 'chiều cao khung', 'hộp'].forEach((name, i) => {
+      let turns = 0, dir = 0;
+      for (let k = 1; k < rows.length; k++) { const d = rows[k][i] - rows[k - 1][i]; if (rows[k][i] === null || Math.abs(d) <= 1) continue; if (dir && Math.sign(d) !== dir) turns++; dir = Math.sign(d); }
+      if (turns) throw new Error(`${name} đổi chiều ${turns} lần`);
+    });
+    if (rows.at(-1)[3] === undefined || rows.at(-1)[0] === null) throw new Error('bước sau không hiện khung');
+    await page.keyboard.press('Escape');
+    await go(back.replace(BASE, ''));
+  });
+
   await step('Rê chuột vào mã ticket thì sao chép được', async () => {
     await page.goto(await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => a.href));
     await page.waitForLoadState('networkidle');

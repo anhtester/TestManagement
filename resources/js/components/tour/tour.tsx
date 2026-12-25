@@ -8,7 +8,7 @@ import {
     useRef,
     useState,
 } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import CodeText from '@/components/code-text';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
@@ -21,11 +21,15 @@ import type { TourKey, TourStep } from '@/lib/tours';
  * cuộn phần tử lên sát thanh trên cùng rồi thử lại. Phần tử cao hơn cả màn hình mới khoanh phần đầu, và chỉ dừng ở chỗ
  * trống giữa hai hàng, không cắt ngang thẻ hay dòng chữ (người dùng báo 25-12-2026: khung cắt ngang hàng thẻ thứ hai).
  * Bước không có phần tử tự bỏ qua; el là mảng thì khoanh hợp các khung.
+ * Chuyển bước: tính sẵn chỗ cuộn, khung và hộp một lần rồi cho cả ba trượt cùng nhịp; không đặt lại theo từng nấc cuộn (người
+ * dùng báo 26-12-2026: hộp nhảy trên xuống dưới, khung rung trong lúc trang đang cuộn).
  * Esc đóng, ← / → lui tới. Đã xem lưu theo tài khoản (POST /onboarding) ngay khi tour hiện.
  */
 
 type Box = { top: number; left: number; width: number; height: number };
 type Pop = { top: number; left: number; side: string; arrow: number };
+/** done = false: chưa khoanh được trọn phần tử hoặc hộp phải đè lên nó */
+type Place = { box: Box | null; pop: Pop; done: boolean };
 
 const PAD = 6;
 const GAP = 14;
@@ -33,6 +37,10 @@ const EDGE = 12;
 const RADIUS = 12;
 /** Phần đầu tối thiểu còn khoanh khi phần tử quá cao */
 const MIN_HEAD = 20;
+/** Thời gian trượt sang bước khác */
+const GLIDE_MS = 320;
+/** Người dùng ngừng cuộn bấy lâu thì hộp mới chọn lại chỗ đứng */
+const QUIET_MS = 140;
 
 function shown(el: Element): boolean {
     const r = el.getBoundingClientRect();
@@ -199,28 +207,39 @@ function topInset(): number {
     );
 }
 
-async function settle(els: Element[]): Promise<void> {
-    let last = '';
-    let still = 0;
+/** Các khung cuộn chứa phần tử (cột menu, cả trang), kèm chỗ đang cuộn tới */
+function scrollers(
+    els: Element[],
+): { el: Element; top: number; left: number }[] {
+    const found = new Set<Element>();
 
-    for (let i = 0; i < 90 && still < 3; i++) {
-        await new Promise((done) => requestAnimationFrame(done));
-        const now = JSON.stringify(measure(els));
-        still = now === last ? still + 1 : 0;
-        last = now;
+    for (const el of els) {
+        for (let p = el.parentElement; p; p = p.parentElement) {
+            if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) {
+                found.add(p);
+            }
+        }
     }
+
+    found.add(document.scrollingElement ?? document.documentElement);
+
+    return [...found].map((el) => ({
+        el,
+        top: el.scrollTop,
+        left: el.scrollLeft,
+    }));
 }
 
-/** Cuộn phần tử vào màn hình: vừa thì để giữa, cao quá nửa màn hình thì đưa mép trên xuống sát thanh trên cùng */
-async function reveal(els: Element[], forceTop = false): Promise<void> {
+/**
+ * Cuộn thẳng phần tử vào màn hình: vừa thì để giữa, cao quá nửa màn hình thì đưa mép trên xuống sát thanh trên cùng. Chạy
+ * trọn trong một khung hình để đo điểm đến, phần trượt do glide() lo.
+ */
+function reveal(els: Element[], forceTop = false): void {
     const box = measure(els);
     const seen = visible(els);
     const whole =
         seen !== null && seen.top - box.top < 1 && box.bottom - seen.bottom < 1;
     const tall = box.bottom - box.top > window.innerHeight * 0.5;
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth';
 
     if (whole && els.every(pinned)) {
         return; // thanh trên cùng, cột menu: đang thấy đủ thì cuộn trang cũng không đổi gì
@@ -234,7 +253,7 @@ async function reveal(els: Element[], forceTop = false): Promise<void> {
             const html = els[0] as HTMLElement;
             const margin = html.style.scrollMarginTop;
             html.style.scrollMarginTop = `${start}px`;
-            html.scrollIntoView({ block: 'start', behavior });
+            html.scrollIntoView({ block: 'start', behavior: 'instant' });
             html.style.scrollMarginTop = margin;
         }
     } else if (
@@ -242,10 +261,18 @@ async function reveal(els: Element[], forceTop = false): Promise<void> {
         (!els.every(pinned) && box.top < topInset() + EDGE) ||
         box.bottom > window.innerHeight - EDGE
     ) {
-        els[0].scrollIntoView({ block: 'center', behavior });
+        els[0].scrollIntoView({ block: 'center', behavior: 'instant' });
     }
+}
 
-    await settle(els);
+/** Dời khung theo phần tử đang cuộn; phần chui dưới thanh trên cùng hay ra ngoài màn hình thì bỏ */
+function shift(box: Box, x: number, y: number, inset: number): Box | null {
+    const top = Math.max(inset, box.top + y);
+    const bottom = Math.min(window.innerHeight - 2, box.top + y + box.height);
+
+    return bottom - top > 4
+        ? { top, left: box.left + x, width: box.width, height: bottom - top }
+        : null;
 }
 
 /** Ghi "đã xem" (tour hiện là tính đã xem: lưu giữa chừng tải lại trang không bật lại) */
@@ -278,13 +305,29 @@ function Overlay({ steps, onEnd }: { steps: TourStep[]; onEnd: () => void }) {
     const step = steps[index];
     const last = index === steps.length - 1;
 
-    /** Đo và đặt; false = chưa khoanh được trọn phần tử hoặc hộp phải đè lên nó, cuộn thêm rồi thử lại */
-    const place = useCallback((): boolean => {
+    /** Thứ đang hiện, để bước sau trượt tiếp từ đúng chỗ đó; at là khung phần tử lúc đặt */
+    const now = useRef<{ box: Box | null; pop: Pop | null; at: Edges | null }>({
+        box: null,
+        pop: null,
+        at: null,
+    });
+    /** Dừng lần trượt đang chạy; null = không trượt */
+    const stop = useRef<(() => void) | null>(null);
+
+    const show = useCallback((nextBox: Box | null, nextPop: Pop) => {
+        now.current.box = nextBox;
+        now.current.pop = nextPop;
+        setBox(nextBox);
+        setPop(nextPop);
+    }, []);
+
+    /** Chỗ đứng của khung và hộp theo vị trí cuộn hiện tại */
+    const compute = useCallback((): Place | null => {
         const els = targets(step);
         const el = popRef.current;
 
         if (!el) {
-            return true;
+            return null;
         }
 
         const w = el.offsetWidth;
@@ -292,12 +335,11 @@ function Overlay({ steps, onEnd }: { steps: TourStep[]; onEnd: () => void }) {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const middle = Math.max(EDGE, (vw - w) / 2);
-        const put = (target: Box | null, next: Pop, done: boolean) => {
-            setBox(target);
-            setPop(next);
-
-            return done;
-        };
+        const put = (box: Box | null, pop: Pop, done: boolean): Place => ({
+            box,
+            pop,
+            done,
+        });
 
         if (!els || !els.length) {
             return put(
@@ -396,46 +438,146 @@ function Overlay({ steps, onEnd }: { steps: TourStep[]; onEnd: () => void }) {
         return put(target, float, false);
     }, [step]);
 
-    /** Đưa phần tử vào màn hình rồi đặt khung; chưa trọn thì cuộn phần tử lên sát thanh trên cùng và đặt lại */
-    const arrange = useCallback(
-        async (cancelled: () => boolean) => {
+    /**
+     * Đi tới chỗ của bước này. Cuộn thẳng tới đích, đo khung và hộp ở đó, trả trang về chỗ cũ (tất cả trước khi trình duyệt
+     * vẽ), rồi trượt trang, khung và hộp cùng một nhịp.
+     */
+    const go = useCallback(
+        (then?: () => void) => {
+            stop.current?.();
+
             const els = targets(step) ?? [];
+            const from = scrollers(els);
 
             if (els.length) {
-                await reveal(els);
+                reveal(els);
             }
 
-            if (!cancelled() && !place() && els.length) {
-                await reveal(els, true);
+            let goal = compute();
 
-                if (!cancelled()) {
-                    place();
+            if (goal && !goal.done && els.length) {
+                reveal(els, true);
+                goal = compute();
+            }
+
+            if (!goal) {
+                return;
+            }
+
+            const moves = from
+                .map((f) => ({
+                    ...f,
+                    toTop: f.el.scrollTop,
+                    toLeft: f.el.scrollLeft,
+                }))
+                .filter((m) => m.toTop !== m.top || m.toLeft !== m.left);
+            const at = els.length ? measure(els) : null;
+            const target = goal;
+            const arrive = () => {
+                stop.current = null;
+                show(target.box, target.pop);
+                now.current.at = at;
+                then?.();
+            };
+            const y = moves.reduce((sum, m) => sum + m.toTop - m.top, 0);
+            const x = moves.reduce((sum, m) => sum + m.toLeft - m.left, 0);
+            // bước đầu, hoặc bước trước ở giữa màn hình: khung bắt đầu ngay tại phần tử
+            const startBox =
+                now.current.box ??
+                (target.box && {
+                    ...target.box,
+                    top: target.box.top + y,
+                    left: target.box.left + x,
+                });
+            const startPop = now.current.pop ?? {
+                ...target.pop,
+                top: target.pop.top + y,
+                left: target.pop.left + x,
+            };
+            const still =
+                moves.length === 0 &&
+                Math.abs(startPop.top - target.pop.top) < 2 &&
+                Math.abs(startPop.left - target.pop.left) < 2;
+
+            if (
+                still ||
+                matchMedia('(prefers-reduced-motion: reduce)').matches
+            ) {
+                arrive();
+
+                return;
+            }
+
+            moves.forEach((m) => {
+                m.el.scrollTop = m.top;
+                m.el.scrollLeft = m.left;
+            });
+
+            const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+            let frame = 0;
+            let began = 0;
+            const tick = (time: number) => {
+                began ||= time;
+                const p = Math.min(1, (time - began) / GLIDE_MS);
+                const k = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+
+                moves.forEach((m) => {
+                    m.el.scrollTop = mix(m.top, m.toTop, k);
+                    m.el.scrollLeft = mix(m.left, m.toLeft, k);
+                });
+
+                // vẽ ngay trong khung hình này, nếu không khung đi sau trang một nhịp
+                flushSync(() => {
+                    if (p === 1) {
+                        arrive();
+
+                        return;
+                    }
+
+                    const { box: b, pop: q } = target;
+                    show(
+                        b && startBox
+                            ? {
+                                  top: mix(startBox.top, b.top, k),
+                                  left: mix(startBox.left, b.left, k),
+                                  width: mix(startBox.width, b.width, k),
+                                  height: mix(startBox.height, b.height, k),
+                              }
+                            : b,
+                        {
+                            ...q,
+                            top: mix(startPop.top, q.top, k),
+                            left: mix(startPop.left, q.left, k),
+                        },
+                    );
+                });
+
+                if (p < 1) {
+                    frame = requestAnimationFrame(tick);
                 }
-            }
+            };
+
+            stop.current = () => {
+                cancelAnimationFrame(frame);
+                stop.current = null;
+            };
+            frame = requestAnimationFrame(tick);
         },
-        [step, place],
+        [step, compute, show],
     );
 
     useEffect(() => {
-        let cancelled = false;
         let timer = 0;
-        const stopped = () => cancelled;
 
-        setPop(null);
-        void arrange(stopped).then(() => {
-            if (!cancelled) {
-                nextRef.current?.focus({ preventScroll: true });
-            }
-        });
+        go(() => nextRef.current?.focus({ preventScroll: true }));
 
         // đổi cỡ cửa sổ, xoay máy, hoặc phần tử đổi cỡ (tải thêm dữ liệu, thu menu): đặt lại từ đầu, kể cả cuộn
         let width = window.innerWidth;
         let height = window.innerHeight;
         const sizes = new Map<Element, string>();
         const again = () => {
-            place();
             window.clearTimeout(timer);
-            timer = window.setTimeout(() => void arrange(stopped), 150);
+            timer = window.setTimeout(() => go(), 150);
         };
         const resized = () => {
             if (window.innerWidth !== width || window.innerHeight !== height) {
@@ -461,20 +603,76 @@ function Overlay({ steps, onEnd }: { steps: TourStep[]; onEnd: () => void }) {
         window.addEventListener('resize', resized);
 
         return () => {
-            cancelled = true;
+            stop.current?.();
             window.clearTimeout(timer);
             observer.disconnect();
             window.removeEventListener('resize', resized);
         };
-    }, [step, place, arrange]);
+    }, [step, go]);
 
-    // cuộn (cả khung cuộn riêng như cột menu): khung đi theo phần tử, không cuộn thêm
+    // người dùng cuộn (cả khung cuộn riêng như cột menu): khung và hộp đi liền theo phần tử, ngừng cuộn mới chọn lại chỗ đứng
     useLayoutEffect(() => {
-        const follow = () => void place();
-        window.addEventListener('scroll', follow, true);
+        let timer = 0;
+        const settle = () => {
+            const next = compute();
+            const els = targets(step) ?? [];
 
-        return () => window.removeEventListener('scroll', follow, true);
-    }, [place]);
+            if (next && !stop.current) {
+                show(next.box, next.pop);
+                now.current.at = els.length ? measure(els) : null;
+            }
+        };
+        const follow = () => {
+            const { box: b, pop: q, at } = now.current;
+            const els = targets(step) ?? [];
+
+            if (stop.current || !q || !at || !els.length) {
+                return;
+            }
+
+            const next = measure(els);
+            const x = next.left - at.left;
+            const y = next.top - at.top;
+
+            if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) {
+                return;
+            }
+
+            const max = window.innerHeight - EDGE;
+            const h = popRef.current?.offsetHeight ?? 0;
+
+            flushSync(() => {
+                setBox(b && shift(b, x, y, els.every(pinned) ? 0 : topInset()));
+                setPop({
+                    ...q,
+                    left: q.left + x,
+                    top: Math.max(EDGE, Math.min(q.top + y, max - h)),
+                });
+            });
+            window.clearTimeout(timer);
+            timer = window.setTimeout(settle, QUIET_MS);
+        };
+        // đang trượt mà người dùng lăn chuột, vuốt: nhường, đặt lại theo chỗ họ dừng
+        const yieldTo = () => {
+            if (stop.current) {
+                stop.current();
+                const els = targets(step) ?? [];
+                now.current.at = els.length ? measure(els) : null;
+                window.clearTimeout(timer);
+                timer = window.setTimeout(settle, QUIET_MS);
+            }
+        };
+        window.addEventListener('scroll', follow, true);
+        window.addEventListener('wheel', yieldTo, { passive: true });
+        window.addEventListener('touchmove', yieldTo, { passive: true });
+
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('scroll', follow, true);
+            window.removeEventListener('wheel', yieldTo);
+            window.removeEventListener('touchmove', yieldTo);
+        };
+    }, [step, compute, show]);
 
     useEffect(() => {
         const key = (e: KeyboardEvent) => {

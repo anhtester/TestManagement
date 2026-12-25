@@ -35,7 +35,7 @@ void createInertiaApp({
         );
     },
     progress: {
-        color: '#1A6FC9', // --sel-1 (xanh dương, màu đang chọn mặc định)
+        color: 'var(--sel-1)', // theo màu đang chọn của người dùng
     },
 });
 

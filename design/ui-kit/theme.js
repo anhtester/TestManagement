@@ -34,7 +34,7 @@
   /* Màu "đang chọn" (tab, chip, mục menu, nút phụ) */
   var ACCENTS = [
     { id: 'blue', name: 'Xanh dương', swatch: '#1A6FC9' },
-    { id: 'green', name: 'Xanh lá logo', swatch: '#42BC40' },
+    { id: 'green', name: 'Xanh lá logo', swatch: '#24851F' },
     { id: 'teal', name: 'Teal', swatch: '#0E7C73' },
     { id: 'indigo', name: 'Chàm', swatch: '#4F46E5' },
     { id: 'violet', name: 'Tím', swatch: '#7C3AED' }
