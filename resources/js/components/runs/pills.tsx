@@ -3,14 +3,10 @@ import {
     Bot,
     CheckCircle2,
     Circle,
-    CircleAlert,
     CircleCheck,
     CirclePlay,
     CircleX,
-    Info,
-    OctagonAlert,
     SkipForward,
-    TriangleAlert,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import NumberLink from '@/components/number-link';
@@ -87,26 +83,6 @@ const SEVERITY: Record<Severity, string> = {
     minor: 'medium',
     trivial: 'low',
 };
-
-const SEVERITY_ICON: Record<Severity, [string, LucideIcon]> = {
-    critical: ['var(--fail)', OctagonAlert],
-    major: ['var(--block)', TriangleAlert],
-    minor: ['var(--blue-ink)', CircleAlert],
-    trivial: ['var(--muted)', Info],
-};
-
-/** Mức ảnh hưởng chỉ bằng icon (thẻ Kanban); tên mức nằm ở tooltip */
-export function SeverityIcon({ severity }: { severity: Severity }) {
-    const [color, Icon] = SEVERITY_ICON[severity];
-
-    return (
-        <Icon
-            className="size-4 shrink-0"
-            style={{ color }}
-            aria-hidden="true"
-        />
-    );
-}
 
 /** Mức ảnh hưởng của bug: chấm màu kèm chữ, giữ tiếng Anh như file của repo skills */
 /** Chấm màu cho ô chọn mức độ của bug */

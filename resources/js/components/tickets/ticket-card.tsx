@@ -12,8 +12,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { LevelDot, PriorityIcon } from '@/components/asset-pills';
-import { SeverityDot, SeverityIcon } from '@/components/runs/pills';
+import { LevelDot } from '@/components/asset-pills';
+import { SeverityDot } from '@/components/runs/pills';
 import CardMenu, {
     AssigneeButton,
     RenameField,
@@ -130,16 +130,6 @@ function CardExtra({ project, card }: { project: string; card: Card }) {
                     <span className="sr-only">{t('tickets.type.subtask')}</span>
                 </span>
             )}
-            {card.comments > 0 && (
-                <span className="kcard__fact" data-tip={t('tickets.comments')}>
-                    <MessageSquare
-                        className="size-4 shrink-0"
-                        aria-hidden="true"
-                    />
-                    <span>{card.comments}</span>
-                    <span className="sr-only">{t('tickets.comments')}</span>
-                </span>
-            )}
         </span>
     );
 }
@@ -173,19 +163,10 @@ function CopyLink({ project, card }: { project: string; card: Card }) {
     );
 }
 
-/** Icon có tooltip và lời đọc: Priority, mức ảnh hưởng ở chân thẻ */
-function Mark({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <span className="inline-flex" data-tip={label}>
-            {children}
-            <span className="sr-only">{label}</span>
-        </span>
-    );
-}
-
 /**
- * Nội dung thẻ Kanban, gọn hai dòng như Jira (người dùng yêu cầu 25-12-2026): tên, rồi loại + mã bên trái, Priority và
- * người phụ trách bên phải. title: thay tên bằng ô đổi tên; tools: nút bút chì, ba chấm.
+ * Nội dung thẻ Kanban, gọn hai dòng như Jira (người dùng yêu cầu 25-12-2026): tên, rồi loại + mã bên trái, số comment
+ * và người phụ trách bên phải. Priority, Severity không hiện trên thẻ, xem ở menu hoặc trang ticket. title: thay tên bằng
+ * ô đổi tên; tools: nút bút chì, ba chấm.
  */
 export function CardBody({
     project,
@@ -224,19 +205,20 @@ export function CardBody({
                     </Link>
                 </span>
                 <span className="kcard__marks">
-                    {card.severity && (
-                        <Mark
-                            label={`Severity: ${t(`bugs.severity.${card.severity}`)}`}
+                    {card.comments > 0 && (
+                        <Link
+                            href={`${ticketUrl(project, card.number)}#comments`}
+                            className="kcard__comments"
+                            draggable={false}
+                            data-tip={t('tickets.comments')}
+                            data-test="card-comments"
                         >
-                            <SeverityIcon severity={card.severity} />
-                        </Mark>
-                    )}
-                    {card.priority && (
-                        <Mark
-                            label={`Priority: ${t(`assets.level.${card.priority}`)}`}
-                        >
-                            <PriorityIcon level={card.priority} />
-                        </Mark>
+                            <MessageSquare aria-hidden="true" />
+                            {card.comments}
+                            <span className="sr-only">
+                                {t('tickets.comments')}
+                            </span>
+                        </Link>
                     )}
                     <AssigneeButton project={project} card={card} />
                 </span>

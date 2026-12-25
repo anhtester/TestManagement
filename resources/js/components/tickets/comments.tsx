@@ -430,12 +430,14 @@ export default function TicketComments({
     const [loading, setLoading] = useState(false);
     const roots = comments.items.filter((c) => c.parent_id === null);
 
-    // mở từ thông báo: đưa mắt tới đúng comment
+    // mở từ thông báo: đưa mắt tới đúng comment; từ thẻ Kanban (#comments): tới đầu phần comment
     useEffect(() => {
         if (window.location.hash.startsWith('#comment-')) {
             document
                 .getElementById(window.location.hash.slice(1))
                 ?.scrollIntoView({ block: 'center' });
+        } else if (window.location.hash === '#comments') {
+            document.getElementById('comments')?.scrollIntoView();
         }
     }, []);
 

@@ -158,14 +158,18 @@ async (page) => {
     const card = page.locator('.kcard', { hasText: 'Bug thêm nhanh' });
     await card.waitFor();
     await card.locator('[data-test=type-bug]').waitFor();
-    for (const text of ['Priority: High', 'QA']) if (!await card.locator(`[data-tip*="${text}"]`).count()) throw new Error(`thẻ thiếu ${text}`);
+    if (!await card.locator('[data-tip*="QA"]').count()) throw new Error('thẻ thiếu người phụ trách');
     if (!await card.locator('.lucide-calendar-clock').count()) throw new Error('thẻ thiếu hạn');
     if (await box.locator('textarea').inputValue() !== '') throw new Error('ô tiêu đề chưa về trống');
     await page.locator('h1').first().click();
     if (await box.count()) throw new Error('bấm ra ngoài mà ô chưa đóng');
+    // Priority không hiện trên thẻ, xem ở Danh sách
+    await go(`${P}/tickets/list?q=${encodeURIComponent('Bug thêm nhanh')}`);
+    await page.locator('.prio-high').first().waitFor();
+    await go(`${P}/tickets`);
   });
 
-  await step('Thẻ Kanban: icon sao chép link, bấm mã thì mở ticket', async () => {
+  await step('Thẻ Kanban: icon sao chép link, bấm mã thì mở ticket, bấm số comment thì tới phần comment', async () => {
     const card = page.locator('.kcard').first();
     const key = await card.getAttribute('data-key');
     await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.__copied = text; }; });
@@ -175,6 +179,18 @@ async (page) => {
     if (copied !== `${BASE}${P}/ticket/${key}`) throw new Error(`link chép ra: ${copied}`);
     await card.locator('.kcard__foot .kcard__key').click();
     await page.waitForURL(`**/ticket/${key}`);
+    await page.locator('#comments [contenteditable=true], #comments textarea').first().waitFor();
+    for (let i = 0; i < 3 && await page.locator('[data-test=tour]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(200); }
+    await page.locator('#comments [contenteditable=true], #comments textarea').first().click();
+    await page.keyboard.type('Comment smoke');
+    await test('send-comment').first().click();
+    await page.locator('[data-test=comments]').getByText('Comment smoke').waitFor();
+    await go(`${P}/tickets`);
+    await page.locator(`.kcard[data-key="${key}"] [data-test=card-comments]`).click();
+    await page.waitForURL(`**/ticket/${key}#comments`);
+    await page.waitForTimeout(500);
+    const box = await page.locator('#comments').boundingBox();
+    if (box.y < 0 || box.y > 700) throw new Error(`chưa cuộn tới phần comment (y = ${box.y})`);
     await go(`${P}/tickets`);
   });
 

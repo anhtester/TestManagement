@@ -1081,7 +1081,8 @@ export default function TicketShow({
                             />
                         </div>
                         <section
-                            className="card grid gap-5"
+                            id="comments"
+                            className="card grid scroll-mt-24 gap-5"
                             aria-label={t('tickets.activity')}
                         >
                             <div
