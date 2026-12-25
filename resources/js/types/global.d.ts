@@ -24,8 +24,8 @@ declare module '@inertiajs/core' {
             locales: Locale[];
             /** Số thông báo chưa đọc */
             unread: number;
-            /** Bản dịch giao diện của ngôn ngữ đang dùng (lang/{locale}.json) */
-            translations: Record<string, string>;
+            /** Tên, mô tả vai trò Admin tự tạo (roles.<mã>); chữ còn lại ở lib/words.ts */
+            roleLabels: Record<string, string>;
             [key: string]: unknown;
         };
     }

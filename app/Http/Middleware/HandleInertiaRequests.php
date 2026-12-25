@@ -6,7 +6,6 @@ use App\Notify\NoticePresenter;
 use App\Services\RolePermissionService;
 use App\Settings\GeneralSettings;
 use App\Support\Preferences;
-use App\Support\Translations;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -57,11 +56,9 @@ class HandleInertiaRequests extends Middleware
             'preferences' => $request->attributes->get('preferences') ?? Preferences::resolve($request),
             'locale' => app()->getLocale(),
             'locales' => Preferences::LOCALES,
-            // Bản dịch giao diện của ngôn ngữ đang dùng (lang/{locale}.json), bản thiếu lấy từ tiếng Việt
-            // kèm tên các vai trò Admin tự tạo (không dịch)
-            'translations' => fn () => $request->user() && ! $request->is('upgrade')
-                ? [...Translations::for(app()->getLocale()), ...app(RolePermissionService::class)->customLabels()]
-                : Translations::for(app()->getLocale()),
+            // Chữ giao diện không gửi theo trang: trình duyệt tải file riêng có cache (resources/js/lib/words.ts).
+            // Ở đây chỉ có tên các vai trò Admin tự tạo (không dịch)
+            'roleLabels' => fn () => (object) ($request->user() && ! $request->is('upgrade') ? app(RolePermissionService::class)->customLabels() : []),
         ];
     }
 }

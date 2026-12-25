@@ -276,6 +276,22 @@ async (page) => {
     await go(back.replace(BASE, ''));
   });
 
+  await step('Đổi ngôn ngữ: chữ đổi ngay, không lộ mã dịch', async () => {
+    const leaked = () => page.evaluate(() => document.body.innerText.match(/\b(nav|settings|search|tickets|common)\.[a-z_]+[a-z.]*/g) ?? []);
+    const menu = page.locator('[data-sidebar=content]');
+    await go(`${P}/tickets`);
+    await test('lang-en').first().click();
+    await menu.getByText('Test cases', { exact: true }).waitFor();
+    await page.waitForLoadState('networkidle');
+    if ((await leaked()).length) throw new Error(`lộ mã dịch: ${(await leaked()).join(', ')}`);
+    await page.reload();
+    await menu.getByText('Test cases', { exact: true }).waitFor();
+    await test('lang-vi').first().click();
+    await menu.getByText('Kế hoạch', { exact: true }).waitFor();
+    await page.waitForLoadState('networkidle');
+    if ((await leaked()).length) throw new Error(`lộ mã dịch: ${(await leaked()).join(', ')}`);
+  });
+
   await step('Rê chuột vào mã ticket thì sao chép được', async () => {
     await page.goto(await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => a.href));
     await page.waitForLoadState('networkidle');

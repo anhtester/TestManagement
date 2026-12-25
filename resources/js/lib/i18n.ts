@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useWords } from '@/lib/words';
 import type { Locale } from '@/types/preferences';
 
 /** Danh từ đếm được trong lang/en.json, kèm chữ được phép đứng giữa số và danh từ; tiếng Việt không có các từ này */
@@ -49,13 +50,22 @@ export function translate(
     return text;
 }
 
+/** Chữ của ngôn ngữ đang dùng, kèm tên các vai trò Admin tự tạo (theo trang, không nằm trong file chữ) */
+export function useDictionary(): Record<string, string> {
+    const { locale, roleLabels } = usePage().props;
+    const words = useWords(locale);
+
+    return useMemo(() => ({ ...words, ...roleLabels }), [words, roleLabels]);
+}
+
 export function useT() {
-    const { translations } = usePage().props;
+    const { locale, roleLabels } = usePage().props;
+    const words = useWords(locale);
 
     return useCallback(
         (key: string, params?: Record<string, string | number>) =>
-            translate(translations, key, params),
-        [translations],
+            translate(key in roleLabels ? roleLabels : words, key, params),
+        [words, roleLabels],
     );
 }
 

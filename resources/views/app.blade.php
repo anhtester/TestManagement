@@ -32,6 +32,8 @@
 
         @fonts
 
+        {{-- chữ giao diện (resources/js/lib/words.ts): báo trình duyệt tải ngay, không đợi JS chạy tới --}}
+        <link rel="preload" as="fetch" type="application/json" crossorigin="anonymous" href="{{ Vite::asset('lang/'.(app()->getLocale() === 'en' ? 'en' : 'vi').'.json') }}">
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>

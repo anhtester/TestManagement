@@ -118,7 +118,7 @@ class RolePermissionTest extends TestCase
 
         // tên vai trò tự tạo hiện đúng ở mọi trang
         $props = $this->actingAs($user)->get('/projects/CRM/members')->assertOk()->viewData('page')['props'];
-        $this->assertSame('Người duyệt', $props['translations']['roles.nguoi_duyet']);
+        $this->assertSame('Người duyệt', ((array) $props['roleLabels'])['roles.nguoi_duyet']);
 
         // Admin tạo tài khoản mới với vai trò này được
         $this->actingAs($admin)->post('/admin/users', ['name' => 'Mới', 'email' => 'moi@example.com', 'project_id' => $project->id, 'roles' => ['nguoi_duyet']])

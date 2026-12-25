@@ -70,7 +70,7 @@ async (page) => {
   }, prefs);
 
   // tóm tắt dữ liệu một trang: số phần tử của mọi danh sách trong props (bỏ phần dùng chung của layout)
-  const SHARED = ['auth', 'preferences', 'flash', 'errors', 'name', 'quote', 'sidebarOpen', 'locale', 'translations', 'nav', 'project', 'projects', 'can', 'notifications', 'ziggy'];
+  const SHARED = ['auth', 'preferences', 'flash', 'errors', 'name', 'quote', 'sidebarOpen', 'locale', 'roleLabels', 'nav', 'project', 'projects', 'can', 'notifications', 'ziggy'];
   const summary = (p) => {
     const out = {};
     for (const [k, v] of Object.entries(p ?? {})) {

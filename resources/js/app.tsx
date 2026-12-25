@@ -6,11 +6,17 @@ import { installPreferencesSync } from '@/hooks/use-preferences';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { loadWords } from '@/lib/words';
 
 /** Tên Admin đặt trên web, không phải tên lúc build */
 const appName = () =>
     document.querySelector('meta[name="app-name"]')?.getAttribute('content') ||
     'TestManagement';
+
+// có chữ rồi mới vẽ; tải hỏng cả ba lần thì vẫn mở trang, tải lại là có
+await loadWords(document.documentElement.lang === 'en' ? 'en' : 'vi').catch(
+    (error: unknown) => console.error(error),
+);
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName()}` : appName()),

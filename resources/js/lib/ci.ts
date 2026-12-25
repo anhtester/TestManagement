@@ -1,20 +1,16 @@
-import { usePage } from '@inertiajs/react';
-import { useT } from '@/lib/i18n';
+import { useDictionary, useT } from '@/lib/i18n';
 
 export type CiProvider = 'github' | 'gitlab';
 
 /** Chữ của trang Tự lấy từ CI: GitLab dùng câu riêng (automation.gitlab.*) nếu có, không thì dùng chung câu với GitHub */
 export function useCiText(provider: CiProvider) {
     const t = useT();
-    const { translations } = usePage().props;
+    const words = useDictionary();
 
     return (key: string, params?: Record<string, string | number>) => {
         const own = `automation.${provider}.${key}`;
 
-        return t(
-            own in translations ? own : `automation.github.${key}`,
-            params,
-        );
+        return t(own in words ? own : `automation.github.${key}`, params);
     };
 }
 

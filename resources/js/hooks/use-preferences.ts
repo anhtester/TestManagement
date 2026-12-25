@@ -1,12 +1,13 @@
 import { router, usePage } from '@inertiajs/react';
 import { useCallback, useSyncExternalStore } from 'react';
+import { loadWords } from '@/lib/words';
 import { update as updatePreferences } from '@/routes/preferences';
 import type { Preferences, SidebarPalette } from '@/types/preferences';
 
 /**
  * Cài đặt giao diện của người dùng. Nguồn sự thật là server (users.preferences hoặc cookie với khách),
  * gửi xuống qua shared prop "preferences". Đổi cài đặt: áp ngay lên <html> (window.TMPrefs.apply)
- * rồi lưu lên server; đổi ngôn ngữ thì tải lại props để có bản dịch mới.
+ * rồi lưu lên server; đổi ngôn ngữ thì tải lại props (nhãn từ server) và file chữ của ngôn ngữ đó (lib/words.ts).
  */
 const listeners = new Set<() => void>();
 let local: Preferences | null = null;
@@ -37,6 +38,10 @@ export function usePreferences() {
             local = next;
             applyPreferences(next);
             listeners.forEach((fn) => fn());
+
+            if (patch.lang) {
+                void loadWords(patch.lang).catch(() => {}); // tải song song với việc lưu
+            }
 
             router.patch(updatePreferences.url(), patch, {
                 preserveScroll: true,
@@ -81,10 +86,15 @@ const remember = (props: { locale?: string; preferences?: Preferences }) => {
 
 export function installPreferencesSync(): void {
     // mọi phản hồi từ server, kể cả PATCH /preferences quay về đúng trang đang đứng (không phát navigate)
-    router.on('success', (event) => remember(event.detail.page.props));
+    router.on('success', (event) => {
+        remember(event.detail.page.props);
+        // ngôn ngữ đổi ở chỗ khác (tab khác, Back / Forward): lấy chữ của trang vừa nhận
+        void loadWords(event.detail.page.props.locale).catch(() => {});
+    });
 
     router.on('navigate', (event) => {
         const { page, type, cached } = event.detail;
+        void loadWords(page.props.locale).catch(() => {});
 
         if (type === 'history' || cached) {
             if (latest !== null && keyOf(page.props) !== keyOf(latest)) {

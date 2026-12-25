@@ -161,8 +161,10 @@ window.__scan = function () {
     if ((dh > 1.5 && dh < 14) || (dc > 1.5 && dc < 14)) out.row.push('"' + label(controls[i].el) + '" ' + Math.round(a.height) + ' | "' + label(controls[j].el) + '" ' + Math.round(b.height) + ' lệch tâm ' + dc.toFixed(1));
   }
   /* Mã dịch lộ ra: chữ có dạng khoá của lang/*.json, trừ trong mã và nội dung người dùng viết */
-  const raw = document.querySelector('script[data-page]');
-  const groups = raw ? [...new Set(Object.keys(JSON.parse(raw.textContent).props.translations ?? {}).map(k => k.split('.')[0]))] : [];
+  // file chữ đã nằm trong cache của trang; đọc đồng bộ vì bộ dò chạy một mạch
+  const words = document.querySelector('link[rel=preload][as=fetch]')?.href;
+  if (words && !window.__groups) { const x = new XMLHttpRequest(); x.open('GET', words, false); x.send(); window.__groups = [...new Set(Object.keys(JSON.parse(x.responseText)).map(k => k.split('.')[0]))]; }
+  const groups = window.__groups ?? [];
   const leaked = groups.length ? new RegExp('(^|[^\\w./-])(' + groups.join('|') + ')\\.[a-z][a-z_]*(\\.[a-z_]+)*(?![\\w/(])') : null;
   out.key = leaked ? texts.filter(t => !t.el.closest('code, pre, .code-chip, .font-mono, .md, .doc')).map(t => t.el.textContent.match(leaked)?.[0].trim()).filter(Boolean) : [];
   return out;
