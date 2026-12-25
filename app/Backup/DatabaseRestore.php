@@ -156,7 +156,8 @@ class DatabaseRestore
 
         $pdo = $db->getPdo();
         $before = $mysql
-            ? ['SET NAMES utf8mb4', 'SET FOREIGN_KEY_CHECKS = 0', "SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO'", "SET time_zone = '+00:00'"]
+            // làm tiếp từ giữa file thì không chạy lại các câu đầu file: đặt sẵn ở đây, kể cả múi giờ của file cũ
+            ? ['SET NAMES utf8mb4', 'SET FOREIGN_KEY_CHECKS = 0', "SET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO'", ...$file->timeZone()]
             : ['PRAGMA foreign_keys = OFF'];
         array_map($pdo->exec(...), $before);
 

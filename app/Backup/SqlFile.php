@@ -54,6 +54,16 @@ class SqlFile
     }
 
     /**
+     * Câu đặt múi giờ ở đầu file, chỉ bản sao lưu trước 26-12-2026 mới có (xem DatabaseDump).
+     *
+     * @return list<string>
+     */
+    public function timeZone(): array
+    {
+        return preg_match("/^SET time_zone = '[+-]\d{2}:\d{2}'/m", (string) file_get_contents($this->path, length: 1000), $m) === 1 ? [$m[0]] : [];
+    }
+
+    /**
      * Đọc thử cả file trước khi đụng vào dữ liệu. foreign: không phải file của hệ thống này hoặc của loại cơ sở dữ liệu khác;
      * incomplete: thiếu phần cuối (tải lên dở); newer: của phiên bản phần mềm mới hơn, mã đang chạy không hiểu bảng của nó.
      *

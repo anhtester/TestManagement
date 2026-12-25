@@ -54,6 +54,7 @@ Nâng cấp lỗi thì dữ liệu tự trở về như cũ và trang ghi rõ l�
 - Hệ thống tự sao lưu dữ liệu hiện tại trước, nên chọn nhầm vẫn khôi phục ngược lại được. Lỗi giữa chừng thì tự trả về như cũ.
 - File đính kèm, ảnh, video không nằm trong bản sao lưu: chép riêng thư mục `storage/app/private`.
 - Khôi phục từ file đã tải về máy: dùng `File Manager` chép file vào `storage/app/private/backups`, giữ nguyên tên, rồi tải lại trang Sao lưu dữ liệu. Chỉ nhận file do TestManagement tạo.
+- Bản sao lưu tạo từ 26-12-2026 mang sang máy chủ múi giờ nào cũng giữ đúng mốc giờ. Bản tạo trước đó chỉ đúng giờ khi khôi phục trên máy chủ cùng múi giờ: muốn chuyển máy thì nâng cấp trước rồi tạo bản sao lưu mới.
 - Bản sao lưu của phiên bản cũ hơn: khôi phục xong hệ thống mở trang Nâng cấp, bấm thêm một lần là xong.
 
 ## Đóng gói (người phát triển)

@@ -129,6 +129,58 @@ class RestoreTest extends TestCase
         $this->assertSame(0, AuditLog::query()->where('event', 'backup_restored')->count());
     }
 
+    /** MySQL chạy giờ khác nhau ở hai máy chủ; app luôn ghi giờ UTC */
+    private function serverTimeZone(string $zone): void
+    {
+        config(['database.connections.'.config('database.default').'.timezone' => $zone]);
+        DB::purge();
+    }
+
+    public function test_times_stay_the_same_on_a_server_in_another_time_zone()
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('SQLite lưu giờ dạng chữ, không đổi theo múi giờ.');
+        }
+
+        $this->serverTimeZone('+07:00');
+        $at = '2026-12-24 19:51:04';
+        $project = $this->project();
+        DB::table('projects')->where('id', $project->id)->update(['created_at' => $at, 'updated_at' => $at]);
+        $name = $this->backup();
+
+        foreach (['+00:00', '-05:00', '+07:00'] as $zone) {
+            $this->serverTimeZone($zone);
+            app(DatabaseRestore::class)->run($name, $name);
+            $this->assertSame([$at, $at], array_values((array) DB::table('projects')->select('created_at', 'updated_at')->sole()), $zone);
+        }
+    }
+
+    public function test_a_backup_made_before_the_time_zone_fix_still_restores_on_its_own_server()
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('SQLite lưu giờ dạng chữ, không đổi theo múi giờ.');
+        }
+
+        $this->serverTimeZone('+07:00');
+        $project = $this->project();
+        DB::table('projects')->where('id', $project->id)->update(['created_at' => '2026-12-24 19:51:04']);
+        $name = $this->backup();
+        // file kiểu cũ: có câu SET time_zone, giờ đã đổi sang UTC theo giờ máy chủ (trừ 7 tiếng)
+        $path = $this->path("backups/{$name}");
+        $sql = (string) file_get_contents($path);
+        $this->assertStringNotContainsString('time_zone', $sql);
+        file_put_contents($path, str_replace(["'NO_AUTO_VALUE_ON_ZERO';\n", '2026-12-24 19:51:04'], ["'NO_AUTO_VALUE_ON_ZERO';\nSET time_zone = '+00:00';\n", '2026-12-24 12:51:04'], $sql));
+
+        app(DatabaseRestore::class)->run($name, $name);
+        $this->assertSame('2026-12-24 19:51:04', DB::table('projects')->value('created_at'));
+
+        // bị hosting cắt ngang, yêu cầu sau làm tiếp từ giữa file: vẫn đúng múi giờ của file
+        $offset = strpos((string) file_get_contents($path), 'DROP TABLE IF EXISTS `projects`;');
+        Storage::disk('local')->put('restore.json', (string) json_encode(['file' => $name, 'safety' => $name, 'offset' => $offset, 'rollback' => true, 'by' => null, 'email' => null, 'done' => false, 'failed' => null]));
+        $this->assertTrue(app(DatabaseRestore::class)->resume());
+        $this->assertSame('2026-12-24 19:51:04', DB::table('projects')->value('created_at'));
+    }
+
     public function test_a_restore_cut_off_by_the_host_is_finished_by_the_next_request()
     {
         $this->project();

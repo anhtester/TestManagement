@@ -12,6 +12,10 @@ use RuntimeException;
 /**
  * Xuất cả cơ sở dữ liệu ra file .sql bằng PHP thuần: hosting chia sẻ thường không có mysqldump hoặc chặn exec.
  * Đọc trong một transaction nên dữ liệu nhất quán dù đang có người dùng.
+ *
+ * Mốc giờ: app ghi giờ UTC vào cột TIMESTAMP mà không báo múi giờ cho kết nối, nên MySQL tưởng đó là giờ của máy chủ. Vì vậy
+ * file ghi đúng chuỗi app đọc được, không đổi time_zone: khôi phục ở máy chủ múi giờ khác vẫn ra đúng giờ đó. File trước
+ * 26-12-2026 đổi sang UTC theo giờ máy chủ và có câu SET time_zone, mang sang múi giờ khác là lệch (docs/BUGS.md, L-67).
  */
 class DatabaseDump
 {
@@ -51,13 +55,12 @@ class DatabaseDump
     private function mysql(): int
     {
         $this->pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-        $this->pdo->exec("SET time_zone = '+00:00'"); // cột TIMESTAMP đọc và ghi cùng một múi giờ
         $this->pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
 
         try {
             $tables = $this->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
             $this->raw('-- TestManagement · '.$this->db->getDatabaseName().' · '.now()->toIso8601String()."\n"
-                ."SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\nSET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO';\nSET time_zone = '+00:00';\n");
+                ."SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\nSET SESSION sql_mode = 'NO_AUTO_VALUE_ON_ZERO';\n");
 
             foreach ($tables as $table) {
                 $this->table($table, (string) $this->query('SHOW CREATE TABLE '.self::name($table))->fetchColumn(1));

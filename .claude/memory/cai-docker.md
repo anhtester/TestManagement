@@ -19,7 +19,7 @@ Người dùng yêu cầu bộ cài macOS ngày 25-12-2026, rồi chọn Docker 
 - **Hai bản Docker trên máy này (từ 26-12-2026)**, chung mã và image ở `D:\ANHTESTER\tm-docker`, kho dữ liệu riêng: cổng **8080** (project `testmanagement`, dự án DEMO, file `.env`) và cổng **8000** (project `tmcrm`, dữ liệu CRM + BK của người dùng, file `.env.crm`). Người dùng yêu cầu "cho cổng 8000 chạy trên Docker luôn" vì nhanh hơn khoảng 10 lần.
 - Cập nhật cả hai sau mỗi lần push: `git pull --ff-only`, `docker compose up -d --build`, rồi `docker compose --env-file .env.crm up -d`. Thiếu `--env-file .env.crm` là chạm nhầm bản 8080. `npm run build` ở repo không còn đổi cổng 8000.
 - MySQL của WAMP (`testmanagement`) là bản cũ lúc chuyển, giữ để phòng hờ và để thử mã trước khi push; không phải dữ liệu đang dùng.
-- Chuyển dữ liệu từ MySQL trên máy sang Docker: giữ `APP_KEY` cũ (token mã hoá), để web tạo khung `storage` trước rồi mới chép file, và bù múi giờ khi nạp `.sql` (docs/BUGS.md L-67).
+- Chuyển dữ liệu từ MySQL trên máy sang Docker: giữ `APP_KEY` cũ (token mã hoá), để web tạo khung `storage` trước rồi mới chép file, và dùng bản sao lưu tạo từ 26-12-2026 (bản cũ hơn lệch giờ, docs/BUGS.md L-67).
 - Cài từ đầu kèm dữ liệu mẫu mất khoảng 58 giây ở bước Cài đặt (26-12-2026), dễ vượt giới hạn thời gian của hosting: chưa xem.
 - Chưa thử: máy Mac thật.
 
