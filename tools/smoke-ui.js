@@ -226,6 +226,29 @@ async (page) => {
     }
   });
 
+  await step('Menu thu gọn vẫn cuộn xuống cuối và lên đầu được', async () => {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 1300, height: 500 });
+    await go(`${P}/tickets`);
+    const menu = page.locator('[data-sidebar=content]');
+    const at = () => menu.evaluate((e) => e.scrollTop);
+    // cuộn dở rồi mới thu gọn: chỗ từng bị kẹt
+    await menu.evaluate((e) => { e.scrollTop = 200; });
+    await page.locator('[data-sidebar=trigger]').first().click();
+    await page.waitForTimeout(500);
+    const box = await menu.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 3000);
+    await page.waitForTimeout(300);
+    if (await at() < 100) throw new Error('không cuộn xuống được');
+    await page.mouse.wheel(0, -5000);
+    await page.waitForTimeout(300);
+    if (await at() !== 0) throw new Error(`không cuộn lên đầu được: ${await at()}`);
+    await page.locator('[data-sidebar=trigger]').first().click();
+    await page.setViewportSize(size);
+    await go(`${P}/tickets`);
+  });
+
   await step('Rê chuột vào mã ticket thì sao chép được', async () => {
     await page.goto(await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => a.href));
     await page.waitForLoadState('networkidle');

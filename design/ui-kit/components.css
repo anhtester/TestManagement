@@ -510,6 +510,9 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 /* khung bo góc: thanh cuộn dừng trước góc bo, không đè lên đường cong */
 :is([role="dialog"], .modal, .card, .popover)::-webkit-scrollbar-track { margin-block: 14px; }
 .table-wrap::-webkit-scrollbar-track { margin-inline: 14px; }
+/* Menu trái thu gọn chỉ còn icon: vẫn cuộn được khi nhiều mục, thanh cuộn mảnh để icon không lệch (người dùng báo 25-12-2026: không cuộn lên đầu được) */
+[data-collapsible="icon"] [data-sidebar="content"]::-webkit-scrollbar { width: 4px; }
+[data-collapsible="icon"] [data-sidebar="content"]::-webkit-scrollbar-thumb { border-width: 0; }
 /* Khung cuộn ngang (Kanban, bảng rộng): thanh mỏng dính đáy màn hình để thấy ngay bên phải còn nội dung (người dùng yêu cầu 25-12-2026).
    Khung nằm trong .hscroll, thanh là .hscroll__rail; app dùng components/h-scroll.tsx */
 .hscroll { min-width: 0; }
