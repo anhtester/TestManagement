@@ -1,4 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
+import HScroll from '@/components/h-scroll';
 import DownloadButton from '@/components/download-button';
 import { tableWidth } from '@/lib/utils';
 import { Boxes, Pencil, Plus, Upload } from 'lucide-react';
@@ -423,7 +424,7 @@ export default function ProjectShow({
                             </strong>
                         </div>
                     ) : (
-                        <div className="table-wrap">
+                        <HScroll className="table-wrap">
                             <table
                                 className="table"
                                 style={{ minWidth: tableWidth(640) }}
@@ -498,7 +499,7 @@ export default function ProjectShow({
                                     ))}
                                 </tbody>
                             </table>
-                        </div>
+                        </HScroll>
                     )}
                 </section>
                 {bugDefaults && (

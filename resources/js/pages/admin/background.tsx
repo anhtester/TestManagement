@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import HScroll from '@/components/h-scroll';
 import CodeText from '@/components/code-text';
 import CopyBox from '@/components/copy-box';
 import Heading from '@/components/heading';
@@ -188,9 +189,9 @@ export default function Background({
                             <Clock className="i" aria-hidden="true" />
                             {t('admin.background.tasks')}
                         </h2>
-                        <div className="table-wrap">
+                        <HScroll className="table-wrap">
                             <TaskTable tasks={tasks} />
-                        </div>
+                        </HScroll>
                     </section>
                     {mode !== 'cron' && (
                         <section

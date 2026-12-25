@@ -194,6 +194,20 @@ async (page) => {
     await go(`${P}/tickets`);
   });
 
+  await step('Kanban hẹp: thanh cuộn ngang luôn thấy ở đáy màn hình', async () => {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 1000, height: 600 });
+    await go(`${P}/tickets`);
+    const rail = await page.locator('.hscroll__rail').boundingBox();
+    if (!rail || rail.y + rail.height > 600) throw new Error(`thanh cuộn nằm ngoài màn hình: ${JSON.stringify(rail)}`);
+    await page.locator('.hscroll__rail').evaluate((e) => { e.scrollLeft = 200; });
+    await page.waitForTimeout(200);
+    const left = await page.locator('.kanban').evaluate((e) => e.scrollLeft);
+    if (Math.abs(left - 200) > 1) throw new Error(`Kanban không cuộn theo: ${left}`);
+    await page.setViewportSize(size);
+    await go(`${P}/tickets`);
+  });
+
   await step('Rê chuột vào mã ticket thì sao chép được', async () => {
     await page.goto(await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => a.href));
     await page.waitForLoadState('networkidle');

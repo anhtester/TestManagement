@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ComponentProps, CSSProperties } from 'react';
+import HScroll from '@/components/h-scroll';
 import SortTh from '@/components/sort-th';
 import type { Columns } from '@/hooks/use-columns';
 import { useSortedRows } from '@/hooks/use-sort';
@@ -85,7 +86,7 @@ export default function DataTable<T extends { id: number | string }>({
     };
 
     return (
-        <div className="table-wrap">
+        <HScroll className="table-wrap">
             <table
                 ref={table}
                 className={cn(
@@ -148,6 +149,6 @@ export default function DataTable<T extends { id: number | string }>({
                     ))}
                 </tbody>
             </table>
-        </div>
+        </HScroll>
     );
 }

@@ -20,6 +20,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ChevronsLeftRight, ChevronsRightLeft, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import HScroll from '@/components/h-scroll';
 import ColumnActions from '@/components/tickets/column-actions';
 import { useStatus } from '@/components/tickets/pills';
 import { ColumnCreate } from '@/components/tickets/quick-create';
@@ -399,7 +400,7 @@ export default function TicketBoard({
                     onDragEnd={onDragEnd}
                     onDragCancel={reset}
                 >
-                    <div className="kanban" data-test="board">
+                    <HScroll className="kanban" data-test="board">
                         {columns.map((column) => {
                             const ids = order[column.status] ?? [];
                             const hiding =
@@ -459,7 +460,7 @@ export default function TicketBoard({
                                 />
                             );
                         })}
-                    </div>
+                    </HScroll>
                     <DragOverlay>
                         {overlay && (
                             <div className="kcard is-overlay">

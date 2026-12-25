@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import HScroll from '@/components/h-scroll';
 import { useSortedRows } from '@/hooks/use-sort';
 import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
@@ -184,13 +185,13 @@ export default function Backups({ backups }: { backups: Backup[] }) {
                                         count: backups.length,
                                     })}
                                 </p>
-                                <div className="table-wrap">
+                                <HScroll className="table-wrap">
                                     <BackupTable
                                         backups={backups}
                                         onDelete={setDeleting}
                                         onRestore={setRestoring}
                                     />
-                                </div>
+                                </HScroll>
                             </>
                         )}
                     </section>

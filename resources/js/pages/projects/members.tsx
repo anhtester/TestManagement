@@ -1,4 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
+import HScroll from '@/components/h-scroll';
 import { useSortedRows } from '@/hooks/use-sort';
 import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
@@ -556,7 +557,7 @@ export default function ProjectMembers({
                             onChange={(status) => f.apply({ status })}
                         />
                     </FilterBar>
-                    <div className="table-wrap">
+                    <HScroll className="table-wrap">
                         <table
                             className="table"
                             style={{ minWidth: tableWidth(640) }}
@@ -708,7 +709,7 @@ export default function ProjectMembers({
                                 )}
                             </tbody>
                         </table>
-                    </div>
+                    </HScroll>
                 </section>
             </ProjectLayout>
         </>

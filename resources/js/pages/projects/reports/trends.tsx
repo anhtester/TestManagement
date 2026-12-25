@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import HScroll from '@/components/h-scroll';
 import { listUrl } from '@/lib/list-url';
 import NumberLink from '@/components/number-link';
 import { tableWidth } from '@/lib/utils';
@@ -156,7 +157,7 @@ export default function TrendsPage({
                                 title={t('reports.hotspots')}
                                 help={t('reports.hotspots_help')}
                             >
-                                <div className="table-wrap">
+                                <HScroll className="table-wrap">
                                     <table
                                         className="table"
                                         style={{ minWidth: tableWidth(820) }}
@@ -304,7 +305,7 @@ export default function TrendsPage({
                                             ))}
                                         </tbody>
                                     </table>
-                                </div>
+                                </HScroll>
                             </Section>
                         )}
 

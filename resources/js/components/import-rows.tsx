@@ -7,6 +7,7 @@ import {
     Trash2,
     Undo2,
 } from 'lucide-react';
+import HScroll from '@/components/h-scroll';
 import { tableWidth } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -145,7 +146,7 @@ export default function ImportRows({ rows }: { rows: RowView[] }) {
 
     return (
         <div className="grid gap-3">
-            <div className="table-wrap">
+            <HScroll className="table-wrap">
                 <table className="table" style={{ minWidth: tableWidth(760) }}>
                     <thead>
                         <tr>
@@ -231,7 +232,7 @@ export default function ImportRows({ rows }: { rows: RowView[] }) {
                         ))}
                     </tbody>
                 </table>
-            </div>
+            </HScroll>
             {rows.length > limit && (
                 <Button
                     variant="outline"

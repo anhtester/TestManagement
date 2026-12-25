@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeftRight, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
+import HScroll from '@/components/h-scroll';
 import Markdown from '@/components/markdown';
 import { OutcomeBadge } from '@/components/runs/pills';
 import SubTabs from '@/components/sub-tabs';
@@ -221,7 +222,7 @@ export default function ComparePage({
                                 {t('reports.compare_nothing')}
                             </div>
                         ) : (
-                            <div className="table-wrap">
+                            <HScroll className="table-wrap">
                                 <table className="table">
                                     <thead>
                                         <tr>
@@ -284,7 +285,7 @@ export default function ComparePage({
                                         ))}
                                     </tbody>
                                 </table>
-                            </div>
+                            </HScroll>
                         )}
                     </section>
                 )}

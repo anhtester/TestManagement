@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import HScroll from '@/components/h-scroll';
 import { listUrl } from '@/lib/list-url';
 import NumberLink from '@/components/number-link';
 import { tableWidth } from '@/lib/utils';
@@ -274,7 +275,7 @@ export default function ReleaseReport({
                 title={t('plans.criteria')}
                 help={t('plans.section.criteria_help')}
             >
-                <div className="table-wrap">
+                <HScroll className="table-wrap">
                     <table
                         className="table"
                         style={{ minWidth: tableWidth(820) }}
@@ -394,7 +395,7 @@ export default function ReleaseReport({
                             ))}
                         </tbody>
                     </table>
-                </div>
+                </HScroll>
             </Section>
 
             <Section
@@ -404,7 +405,7 @@ export default function ReleaseReport({
                 {report.units.length === 0 ? (
                     <div className="empty">{t('plans.no_units')}</div>
                 ) : (
-                    <div className="table-wrap">
+                    <HScroll className="table-wrap">
                         <table
                             className="table"
                             style={{ minWidth: tableWidth(860) }}
@@ -492,7 +493,7 @@ export default function ReleaseReport({
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
+                    </HScroll>
                 )}
             </Section>
 

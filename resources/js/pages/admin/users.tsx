@@ -1,4 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
+import HScroll from '@/components/h-scroll';
 import { useSortedRows } from '@/hooks/use-sort';
 import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
@@ -380,7 +381,7 @@ export default function AdminUsers({
                             onChange={(role) => f.apply({ role })}
                         />
                     </FilterBar>
-                    <div className="table-wrap">
+                    <HScroll className="table-wrap">
                         <table
                             className="table"
                             style={{ minWidth: tableWidth(760) }}
@@ -588,7 +589,7 @@ export default function AdminUsers({
                                 )}
                             </tbody>
                         </table>
-                    </div>
+                    </HScroll>
                 </section>
             </div>
             {confirming && (

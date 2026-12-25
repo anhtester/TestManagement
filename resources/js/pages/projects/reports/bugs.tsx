@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Bug, CircleCheck, CircleDot } from 'lucide-react';
+import HScroll from '@/components/h-scroll';
 import { listUrl } from '@/lib/list-url';
 import NumberLink from '@/components/number-link';
 import { SeverityDot } from '@/components/runs/pills';
@@ -188,7 +189,7 @@ export default function BugsPage({
                     {groups.length === 0 ? (
                         <div className="empty">{t('reports.bugs_none')}</div>
                     ) : (
-                        <div className="table-wrap">
+                        <HScroll className="table-wrap">
                             <table className="table" data-test="bug-groups">
                                 <thead>
                                     <tr>
@@ -323,7 +324,7 @@ export default function BugsPage({
                                     ))}
                                 </tbody>
                             </table>
-                        </div>
+                        </HScroll>
                     )}
                 </section>
             </ProjectLayout>

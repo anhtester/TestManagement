@@ -506,6 +506,17 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 /* khung bo góc: thanh cuộn dừng trước góc bo, không đè lên đường cong */
 :is([role="dialog"], .modal, .card, .popover)::-webkit-scrollbar-track { margin-block: 14px; }
 .table-wrap::-webkit-scrollbar-track { margin-inline: 14px; }
+/* Khung cuộn ngang (Kanban, bảng rộng): thanh mỏng dính đáy màn hình để thấy ngay bên phải còn nội dung (người dùng yêu cầu 25-12-2026).
+   Khung nằm trong .hscroll, thanh là .hscroll__rail; app dùng components/h-scroll.tsx */
+.hscroll { min-width: 0; }
+.hscroll > :first-child { scrollbar-width: none; }
+.hscroll > :first-child::-webkit-scrollbar { display: none; }
+.hscroll__rail { position: sticky; bottom: 4px; z-index: 5; height: 12px; overflow: scroll hidden; outline: none; }
+.hscroll__rail > div { height: 1px; }
+.hscroll__rail::-webkit-scrollbar { height: 12px; }
+.hscroll__rail::-webkit-scrollbar-track { margin-inline: 4px; }
+.hscroll__rail::-webkit-scrollbar-thumb { border-width: 4px; background-color: color-mix(in srgb, var(--muted) 45%, transparent); }
+.hscroll__rail::-webkit-scrollbar-thumb:is(:hover, :active) { border-width: 3px; background-color: var(--muted); }
 
 /* ---------- Dropdown (thay <select> của hệ điều hành) — kit.js: select[data-tm-select] ---------- */
 .dropdown { position: relative; }

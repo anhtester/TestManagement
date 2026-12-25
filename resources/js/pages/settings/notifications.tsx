@@ -3,6 +3,7 @@ import { Bell, Hash, Info, Mail, Send } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import HScroll from '@/components/h-scroll';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import ExternalLink from '@/components/external-link';
@@ -465,7 +466,7 @@ export default function NotificationSettings({
                             <span>{t('notify.kinds.off_help')}</span>
                         </div>
                     )}
-                    <div className="table-wrap">
+                    <HScroll className="table-wrap">
                         <table
                             className="table"
                             style={{
@@ -568,7 +569,7 @@ export default function NotificationSettings({
                                 ))}
                             </tbody>
                         </table>
-                    </div>
+                    </HScroll>
                     <div className="form-actions">
                         <Button
                             disabled={processing || !isDirty}
