@@ -44,6 +44,7 @@ export default function ConfirmPassword() {
                             </Label>
                             <PasswordInput
                                 id="password"
+                                required
                                 name="password"
                                 autoComplete="current-password"
                                 autoFocus

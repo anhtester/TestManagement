@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
+import LiveValidation from '@/components/live-validation';
 import { TourContext, useTour } from '@/components/tour/tour';
 import { useBackground } from '@/hooks/use-background';
 import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
@@ -28,6 +29,7 @@ export default function AppLayout({
                 {children}
             </AppLayoutTemplate>
             {tour.overlay}
+            <LiveValidation />
         </TourContext.Provider>
     );
 }

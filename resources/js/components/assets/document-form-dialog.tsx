@@ -72,6 +72,7 @@ function DocumentForm({
                         <Label htmlFor="doc-title">{t('documents.name')}</Label>
                         <Input
                             id="doc-title"
+                            required
                             maxLength={200}
                             value={form.data.title}
                             aria-invalid={err.title ? true : undefined}

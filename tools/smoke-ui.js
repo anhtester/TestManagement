@@ -82,6 +82,58 @@ async (page) => {
     await see('docs/documents/quy_uoc_smoke.md');
   });
 
+  await step('Báo lỗi ngay lúc nhập, không đợi gửi form', async () => {
+    // chữ lỗi đang thấy ở một ô, kèm "đỏ" khi viền đỏ
+    const seen = (id) => page.evaluate((i) => {
+      const el = document.getElementById(i);
+      return [...el.closest('.field').querySelectorAll('.error-text')].filter((e) => e.checkVisibility()).map((e) => e.innerText).join(' + ') + (el.getAttribute('aria-invalid') === 'true' ? ' đỏ' : '');
+    }, id);
+    const want = async (id, pattern, when) => {
+      let now = '';
+      for (let i = 0; i < 20; i++) { now = await seen(id); if (pattern.test(now)) return; await page.waitForTimeout(100); }
+      throw new Error(`${when}: ô ${id} đang hiện "${now}"`);
+    };
+    await go('/settings/security');
+    // trang bảo mật hỏi lại mật khẩu trước khi vào
+    if (page.url().includes('confirm-password')) {
+      await page.fill('#password', '123456');
+      await page.keyboard.press('Enter');
+      await page.waitForURL('**/settings/security');
+      await page.waitForLoadState('networkidle');
+    }
+    await page.focus('#current_password');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await want('current_password', /^Không được để trống\. đỏ$/, 'rời ô trống');
+    await page.locator('#password').pressSequentially('abc');
+    await want('password', /ít nhất 8 ký tự, đang có 3\. đỏ$/, 'mật khẩu ngắn');
+    await page.locator('#password_confirmation').pressSequentially('xyz');
+    await want('password_confirmation', /chưa giống nhau\. đỏ$/, 'nhập lại sai');
+    await test('generate-password').click();
+    await want('password', /^$/, 'tạo mật khẩu');
+    await want('password_confirmation', /^$/, 'tạo mật khẩu điền cả hai ô');
+
+    // lỗi của server: sửa ô thì ẩn, gửi lại vẫn sai thì hiện lại đủ chữ và viền đỏ
+    await go(P);
+    await page.getByRole('button', { name: 'Thêm module' }).click();
+    const send = page.locator('form:has(#prefix) button[type=submit]');
+    await send.click();
+    await want('prefix', /^Không được để trống\. đỏ$/, 'gửi khi còn trống');
+    await page.fill('#prefix', 'LOGIN');
+    await page.fill('#module-name', 'Trùng');
+    for (const time of ['gửi lần 1', 'gửi lần 2']) {
+      const answer = page.waitForResponse((r) => r.request().method() === 'GET' && r.url().endsWith(P));
+      await send.click();
+      if (time === 'gửi lần 2') await page.locator('#prefix').pressSequentially('X'); // gõ tiếp trong lúc đợi
+      await answer;
+      await want('prefix', /.+ đỏ$/, time);
+      await page.locator('#prefix').press('End');
+      await page.locator('#prefix').pressSequentially('X');
+      await want('prefix', /^$/, `${time}, sửa ô`);
+      await page.fill('#prefix', 'LOGIN');
+    }
+  });
+
   await step('Tạo ticket', async () => {
     await go(`${P}/tickets/list`);
     await test('new-ticket').first().click();

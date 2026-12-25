@@ -66,6 +66,8 @@ function KeepForm({ keep }: { keep: number }) {
                 <div className="flex gap-3">
                     <Input
                         id="keep"
+                        required
+                        data-range="1-500"
                         inputMode="numeric"
                         maxLength={3}
                         className="w-28"

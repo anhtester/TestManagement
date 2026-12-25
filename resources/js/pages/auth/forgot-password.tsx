@@ -30,6 +30,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             <Label htmlFor="email">{t('auth.email')}</Label>
                             <Input
                                 id="email"
+                                required
                                 type="email"
                                 name="email"
                                 autoComplete="off"

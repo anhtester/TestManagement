@@ -259,6 +259,7 @@ export default function Tokens({
     mcpUrl,
     limits,
     defaultLimits,
+    limitRanges,
     tokens,
 }: {
     project: ProjectSummary;
@@ -271,6 +272,7 @@ export default function Tokens({
     mcpUrl: string;
     limits: Limits;
     defaultLimits: Limits;
+    limitRanges: Record<keyof Limits, [number, number]>;
     tokens: TokenRow[];
 }) {
     const t = useT();
@@ -478,6 +480,7 @@ export default function Tokens({
                     project={project.code}
                     limits={limits}
                     defaults={defaultLimits}
+                    ranges={limitRanges}
                     canEdit={can.update}
                 />
                 <section className="card grid gap-4">

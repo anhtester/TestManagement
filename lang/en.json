@@ -4003,5 +4003,16 @@
     "tour.dashboard.rows_title": "The page is made of rows",
     "tour.dashboard.rows_text": "Each row has 1 to 4 columns; click a small shape to change it. As you drag a widget, a frame shows where it will land: between widgets, as a new column or as a new row.",
     "tour.dashboard.add_row_title": "Add a row",
-    "tour.dashboard.add_row_text": "Pick a column layout to add a new row at the end of the page."
+    "tour.dashboard.add_row_text": "Pick a column layout to add a new row at the end of the page.",
+    "check.required": "This field is required.",
+    "check.email": "This email is not valid. Example: name@company.com.",
+    "check.url": "The address must start with http:// or https://.",
+    "check.range": "Enter a whole number from :min to :max.",
+    "check.min": "Use at least :min characters. You have :count.",
+    "check.missing": "Still missing: :kinds.",
+    "check.kind.upper": "an uppercase letter",
+    "check.kind.lower": "a lowercase letter",
+    "check.kind.digit": "a number",
+    "check.kind.special": "a symbol",
+    "check.same": "This does not match the password you entered."
 }

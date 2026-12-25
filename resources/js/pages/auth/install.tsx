@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
+import { minLength } from '@/lib/password';
 
 type Check = { key: string; ok: boolean; value: string; required: boolean };
 
@@ -20,6 +21,8 @@ type Props = {
     ready: boolean;
     /** Cài bằng install.bat trên Windows: cơ sở dữ liệu đã có, chỉ tạo Admin */
     local: boolean;
+    /** Luật mật khẩu của server: "minlength: 12; required: lower; …" */
+    passwordRules: string;
     defaults: {
         app_url: string;
         db_host: string;
@@ -79,6 +82,7 @@ export default function Install({
     phpIni,
     ready,
     local,
+    passwordRules,
     defaults,
 }: Props) {
     const t = useT();
@@ -204,6 +208,8 @@ export default function Install({
                                         >
                                             <Input
                                                 id="app_url"
+                                                type="url"
+                                                required
                                                 name="app_url"
                                                 defaultValue={defaults.app_url}
                                                 aria-describedby="app_url-help"
@@ -235,6 +241,7 @@ export default function Install({
                                             >
                                                 <Input
                                                     id="db_host"
+                                                    required
                                                     name="db_host"
                                                     defaultValue={
                                                         defaults.db_host
@@ -253,6 +260,8 @@ export default function Install({
                                             >
                                                 <Input
                                                     id="db_port"
+                                                    required
+                                                    data-range="1-65535"
                                                     name="db_port"
                                                     inputMode="numeric"
                                                     defaultValue={
@@ -274,6 +283,7 @@ export default function Install({
                                         >
                                             <Input
                                                 id="db_database"
+                                                required
                                                 name="db_database"
                                                 placeholder="cpaneluser_tm"
                                                 aria-describedby="db_database-help"
@@ -292,6 +302,7 @@ export default function Install({
                                             >
                                                 <Input
                                                     id="db_username"
+                                                    required
                                                     name="db_username"
                                                     autoComplete="off"
                                                     aria-invalid={
@@ -337,6 +348,7 @@ export default function Install({
                                     >
                                         <Input
                                             id="admin_name"
+                                            required
                                             name="admin_name"
                                             autoComplete="name"
                                             aria-invalid={
@@ -353,6 +365,7 @@ export default function Install({
                                     >
                                         <Input
                                             id="admin_email"
+                                            required
                                             name="admin_email"
                                             type="email"
                                             autoComplete="email"
@@ -368,9 +381,15 @@ export default function Install({
                                         id="admin_password"
                                         label={t('auth.password')}
                                         error={errors.admin_password}
+                                        help={t('password.hint', {
+                                            min: minLength(passwordRules),
+                                        })}
                                     >
                                         <PasswordInput
                                             id="admin_password"
+                                            required
+                                            passwordrules={passwordRules}
+                                            aria-describedby="admin_password-help"
                                             name="admin_password"
                                             autoComplete="new-password"
                                             aria-invalid={
@@ -388,6 +407,7 @@ export default function Install({
                                     >
                                         <PasswordInput
                                             id="admin_password_confirmation"
+                                            required
                                             name="admin_password_confirmation"
                                             autoComplete="new-password"
                                         />
@@ -442,6 +462,7 @@ export default function Install({
                                         >
                                             <Input
                                                 id="mail_port"
+                                                data-range="1-65535"
                                                 name="mail_port"
                                                 inputMode="numeric"
                                                 defaultValue={

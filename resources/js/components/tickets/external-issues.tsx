@@ -269,6 +269,7 @@ function LinkDialog({
                         </Label>
                         <Input
                             id="issue-reference"
+                            required
                             value={form.data.reference}
                             placeholder={
                                 tracker.provider === 'jira'

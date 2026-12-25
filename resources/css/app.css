@@ -120,3 +120,8 @@ svg.size-5 {
     width: 20px;
     height: 20px;
 }
+
+/* Ô đang sửa (LiveValidation): lỗi server trả về nói về giá trị cũ nên ẩn, chỉ còn lỗi tính theo chữ đang gõ */
+.field[data-live] > .error-text {
+    display: none;
+}

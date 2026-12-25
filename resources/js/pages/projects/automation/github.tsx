@@ -513,6 +513,7 @@ function SourceForm({
             <Label htmlFor={`github-${name}`}>{ci(name)}</Label>
             <Input
                 id={`github-${name}`}
+                required={name === 'repo'}
                 value={form.data[name]}
                 onChange={(e) => form.setData(name, e.target.value)}
                 placeholder={placeholder}
@@ -545,6 +546,7 @@ function SourceForm({
                     <Label htmlFor="github-token">{ci('token')}</Label>
                     <PasswordInput
                         id="github-token"
+                        required={!source}
                         value={form.data.token}
                         onChange={(e) => form.setData('token', e.target.value)}
                         placeholder={

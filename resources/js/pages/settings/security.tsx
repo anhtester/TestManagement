@@ -78,6 +78,7 @@ export default function Security(props: Props) {
                                 </Label>
                                 <PasswordInput
                                     id="current_password"
+                                    required
                                     ref={currentPasswordInput}
                                     name="current_password"
                                     autoComplete="current-password"
@@ -96,6 +97,7 @@ export default function Security(props: Props) {
                                 </Label>
                                 <PasswordInput
                                     id="password"
+                                    required
                                     ref={passwordInput}
                                     name="password"
                                     value={password}
@@ -132,6 +134,7 @@ export default function Security(props: Props) {
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
+                                    required
                                     name="password_confirmation"
                                     value={confirmation}
                                     onChange={(e) =>

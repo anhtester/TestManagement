@@ -342,6 +342,8 @@ export default function GeneralSettings({
                                 </Label>
                                 <Input
                                     id="g-upload"
+                                    required
+                                    data-range={`1-${maxUploadMb}`}
                                     inputMode="numeric"
                                     value={form.data.upload_mb}
                                     aria-describedby="g-upload-help"

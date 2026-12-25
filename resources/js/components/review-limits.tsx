@@ -34,11 +34,14 @@ export default function ReviewLimits({
     project,
     limits,
     defaults,
+    ranges,
     canEdit,
 }: {
     project: string;
     limits: Limits;
     defaults: Limits;
+    /** Khoảng cho phép [nhỏ nhất, lớn nhất] của từng ngưỡng */
+    ranges: Record<Field, [number, number]>;
     canEdit: boolean;
 }) {
     const t = useT();
@@ -68,6 +71,8 @@ export default function ReviewLimits({
                                 </Label>
                                 <Input
                                     id={`limit-${field}`}
+                                    required
+                                    data-range={ranges[field].join('-')}
                                     inputMode="numeric"
                                     maxLength={6}
                                     value={form.data[field]}

@@ -80,6 +80,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                 </Label>
                 <Input
                     id="passkey-name"
+                    required
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}

@@ -369,6 +369,7 @@ function TrackerDialog({
             </Label>
             <Input
                 id={`tracker-${field}`}
+                required={field === 'target'}
                 type={field === 'account' ? 'email' : 'text'}
                 value={form.data[field]}
                 onChange={(e) => form.setData(field, e.target.value)}
@@ -440,6 +441,7 @@ function TrackerDialog({
                             </Label>
                             <PasswordInput
                                 id="tracker-token"
+                                required={!tracker}
                                 value={form.data.token}
                                 onChange={(e) =>
                                     form.setData('token', e.target.value)

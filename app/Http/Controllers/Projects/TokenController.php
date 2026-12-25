@@ -45,6 +45,7 @@ class TokenController extends Controller
             'mcpUrl' => url('/mcp'),
             'limits' => ReviewLimits::for($project),
             'defaultLimits' => ReviewLimits::defaults(),
+            'limitRanges' => ReviewLimits::RANGES,
             'tokens' => $tokens->map(fn (ApiToken $t) => [
                 'id' => $t->id,
                 'name' => $t->name,

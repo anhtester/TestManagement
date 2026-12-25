@@ -7,6 +7,7 @@ use App\Demo\DemoProject;
 use App\Support\Installer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,6 +27,7 @@ class InstallController extends Controller
             'phpIni' => $this->installer->phpIni(),
             'ready' => $this->installer->ready(),
             'local' => Installer::local(),
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
             'defaults' => ['app_url' => $request->root(), 'db_host' => 'localhost', 'db_port' => 3306, 'mail_port' => 587],
         ]);
     }

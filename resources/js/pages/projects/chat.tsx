@@ -1106,6 +1106,7 @@ function SettingsForm({
                     <Label htmlFor="chat-repo">{t('ai_chat.repo')}</Label>
                     <Input
                         id="chat-repo"
+                        required
                         value={form.data.repo}
                         onChange={(e) => form.setData('repo', e.target.value)}
                         placeholder="owner/repo"
@@ -1133,6 +1134,7 @@ function SettingsForm({
                 <Label htmlFor="chat-token">{t('ai_chat.token')}</Label>
                 <PasswordInput
                     id="chat-token"
+                    required={!setting}
                     value={form.data.token}
                     onChange={(e) => form.setData('token', e.target.value)}
                     placeholder={

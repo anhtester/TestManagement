@@ -1,3 +1,4 @@
+import LiveValidation from '@/components/live-validation';
 import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
 import { useT } from '@/lib/i18n';
 import type { AuthLayoutProps } from '@/types';
@@ -29,6 +30,7 @@ export default function AuthLayout({
             wide={wide}
         >
             {children}
+            <LiveValidation />
         </AuthLayoutTemplate>
     );
 }

@@ -74,6 +74,7 @@ export default function DeleteUser() {
                                     </Label>
                                     <PasswordInput
                                         id="delete-password"
+                                        required
                                         name="password"
                                         ref={passwordInput}
                                         autoComplete="current-password"

@@ -4003,5 +4003,16 @@
     "tour.dashboard.rows_title": "Trang gồm nhiều hàng",
     "tour.dashboard.rows_text": "Mỗi hàng chia 1 đến 4 cột, bấm hình nhỏ để đổi. Kéo widget tới đâu, khung gợi ý hiện tới đó: giữa hai widget, thành cột mới, hoặc thành hàng mới.",
     "tour.dashboard.add_row_title": "Thêm hàng",
-    "tour.dashboard.add_row_text": "Chọn một kiểu chia cột để thêm hàng mới ở cuối trang."
+    "tour.dashboard.add_row_text": "Chọn một kiểu chia cột để thêm hàng mới ở cuối trang.",
+    "check.required": "Không được để trống.",
+    "check.email": "Email chưa đúng, ví dụ ten@congty.vn.",
+    "check.url": "Địa chỉ phải bắt đầu bằng http:// hoặc https://.",
+    "check.range": "Nhập số nguyên từ :min đến :max.",
+    "check.min": "Cần ít nhất :min ký tự, đang có :count.",
+    "check.missing": "Còn thiếu: :kinds.",
+    "check.kind.upper": "chữ hoa",
+    "check.kind.lower": "chữ thường",
+    "check.kind.digit": "chữ số",
+    "check.kind.special": "ký tự đặc biệt",
+    "check.same": "Hai mật khẩu chưa giống nhau."
 }

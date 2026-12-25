@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
+import { minLength } from '@/lib/password';
 import { login } from '@/routes';
 
 /** Người được Admin mời tự đặt mật khẩu lần đầu (link có hạn 48 giờ, dùng một lần). */
@@ -71,6 +72,7 @@ export default function AcceptInvitation({
                             </Label>
                             <PasswordInput
                                 id="password"
+                                aria-describedby="password-help"
                                 name="password"
                                 required
                                 autoFocus
@@ -80,6 +82,11 @@ export default function AcceptInvitation({
                                     errors.password ? true : undefined
                                 }
                             />
+                            <p id="password-help" className="help">
+                                {t('password.hint', {
+                                    min: minLength(passwordRules),
+                                })}
+                            </p>
                             <InputError message={errors.password} />
                         </div>
                         <div className="field">
