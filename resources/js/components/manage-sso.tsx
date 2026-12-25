@@ -22,7 +22,7 @@ export type SsoProps = {
 };
 
 /**
- * Cài đặt → Bảo mật → Đăng nhập bằng Google, GitHub, GitLab: nối, gỡ tài khoản. Hiện nhà cung cấp Admin đang bật, và cả tài
+ * Cài đặt → Bảo mật → Đăng nhập bằng Google, Microsoft, GitHub, GitLab: nối, gỡ tài khoản. Hiện nhà cung cấp Admin đang bật, và cả tài
  * khoản đã nối trước khi Admin tắt (để gỡ được).
  */
 export default function ManageSso({ sso }: SsoProps) {

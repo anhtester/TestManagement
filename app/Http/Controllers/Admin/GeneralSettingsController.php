@@ -48,6 +48,7 @@ class GeneralSettingsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'show_name' => ['required', 'boolean'],
+            'managers_invite' => ['sometimes', 'boolean'],
             'timezone' => ['required', 'string', Rule::in(GeneralSettings::timezones())],
             'upload_mb' => ['required', 'integer', 'between:1,'.GeneralSettings::MAX_UPLOAD_MB],
             ...array_map(fn (array $rule): array => ['required', ...array_slice($rule, 1)], $rules),
@@ -56,7 +57,8 @@ class GeneralSettingsController extends Controller
         unset($look['dashboard']); // bố cục Tổng quan là của từng người, không đặt chung
 
         $changed = GeneralSettings::save([
-            'name' => $data['name'], 'show_name' => $request->boolean('show_name'), 'timezone' => $data['timezone'], 'upload_mb' => (int) $data['upload_mb'],
+            'name' => $data['name'], 'show_name' => $request->boolean('show_name'),
+            'managers_invite' => $request->boolean('managers_invite', GeneralSettings::managersInvite()), 'timezone' => $data['timezone'], 'upload_mb' => (int) $data['upload_mb'],
             'look' => [...GeneralSettings::current()['look'], ...$look],
         ]);
 

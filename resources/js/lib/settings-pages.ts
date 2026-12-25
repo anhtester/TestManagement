@@ -1,4 +1,4 @@
-import { Bell, Palette, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, KeyRound, Palette, ShieldCheck, UserRound } from 'lucide-react';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -12,6 +12,11 @@ export const settingsPages: NavItem[] = [
         title: 'settings.nav.notifications',
         href: '/settings/notifications',
         icon: Bell,
+    },
+    {
+        title: 'settings.nav.tokens',
+        href: '/settings/tokens',
+        icon: KeyRound,
     },
     { title: 'settings.nav.appearance', href: editAppearance(), icon: Palette },
 ];

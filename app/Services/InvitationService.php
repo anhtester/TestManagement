@@ -2,20 +2,58 @@
 
 namespace App\Services;
 
+use App\Models\Project;
 use App\Models\User;
 use App\Models\UserInvitation;
+use App\Notifications\AddedToProjectNotification;
 use App\Notifications\InvitationNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Email mời đặt mật khẩu (docs/PLAN.md mục 9.1), dùng khi Admin không đặt sẵn mật khẩu: người được mời tự đặt mật khẩu,
+ * Email mời đặt mật khẩu (docs/PLAN.md mục 9.1), dùng khi Admin không đặt sẵn mật khẩu, hoặc mời vào dự án bằng email: người được mời tự đặt mật khẩu,
  * mật khẩu không qua tay Admin. Link có hạn 48 giờ, dùng một lần, chỉ lưu bản băm; gửi lại thì link cũ hết hiệu lực.
  */
 class InvitationService
 {
-    public function send(User $user, ?User $by): bool
+    public function __construct(private MembershipService $members) {}
+
+    /**
+     * Tài khoản mới cho người được mời, đã vào sẵn dự án; mật khẩu ngẫu nhiên không ai biết, người đó tự đặt qua link.
+     *
+     * @param  list<string>  $roles
+     */
+    public function createAccount(string $name, string $email, Project $project, array $roles, User $by, ?string $password = null): User
+    {
+        return DB::transaction(function () use ($name, $email, $project, $roles, $by, $password): User {
+            $user = new User;
+            $user->forceFill([
+                'name' => $name,
+                'email' => Str::lower(trim($email)),
+                'password' => $password ?? Str::password(40),
+                // Admin đặt sẵn mật khẩu là đã xác nhận người này: vào được ngay, không chờ xác minh email
+                'email_verified_at' => $password !== null ? now() : null,
+                'created_by' => $by->id,
+            ])->save();
+            $this->members->setRoles($project, $user, $roles, $by);
+
+            return $user;
+        });
+    }
+
+    /** Người đã có tài khoản vừa được thêm vào dự án: báo qua email. Không gửi được cũng không sao, họ đã là thành viên */
+    public function notifyAdded(User $user, Project $project, User $by): void
+    {
+        try {
+            $user->notify((new AddedToProjectNotification($project, $by))->locale($user->preferences['lang'] ?? config('app.locale')));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** $project: mời vào dự án nào, để ghi trong thư */
+    public function send(User $user, ?User $by, ?Project $project = null): bool
     {
         $token = Str::random(64);
 
@@ -35,7 +73,7 @@ class InvitationService
         });
 
         try {
-            $user->notify((new InvitationNotification($token, $by))->locale($user->preferences['lang'] ?? config('app.locale')));
+            $user->notify((new InvitationNotification($token, $by, $project))->locale($user->preferences['lang'] ?? config('app.locale')));
         } catch (Throwable $e) {
             // đã ghi nhật ký (mail_failed); tài khoản vẫn còn, Admin sửa máy chủ mail rồi bấm Gửi lại
             report($e);

@@ -47,7 +47,7 @@ class SsoTest extends TestCase
     public function test_admin_turns_each_provider_on_separately_and_the_secret_stays_on_the_server()
     {
         $admin = $this->admin();
-        $page = ['google' => ['on' => false, 'client_id' => '', 'secret' => ''], 'github' => ['on' => false, 'client_id' => '', 'secret' => ''], 'gitlab' => ['on' => false, 'client_id' => '', 'secret' => '', 'host' => ''], 'domains' => ''];
+        $page = ['google' => ['on' => false, 'client_id' => '', 'secret' => ''], 'microsoft' => ['on' => false, 'client_id' => '', 'secret' => '', 'tenant' => ''], 'github' => ['on' => false, 'client_id' => '', 'secret' => ''], 'gitlab' => ['on' => false, 'client_id' => '', 'secret' => '', 'host' => ''], 'domains' => ''];
 
         $this->get('/login')->assertInertia(fn ($p) => $p->where('sso', []));
 
@@ -141,7 +141,7 @@ class SsoTest extends TestCase
 
     public function test_a_self_managed_gitlab_signs_people_in_through_its_own_address()
     {
-        $page = ['google' => ['on' => false], 'github' => ['on' => false], 'gitlab' => ['on' => true, 'client_id' => 'abc123', 'secret' => 'FAKE-secret-0000', 'host' => 'gitlab.congty.test/'], 'domains' => ''];
+        $page = ['google' => ['on' => false], 'microsoft' => ['on' => false], 'github' => ['on' => false], 'gitlab' => ['on' => true, 'client_id' => 'abc123', 'secret' => 'FAKE-secret-0000', 'host' => 'gitlab.congty.test/'], 'domains' => ''];
         $user = User::factory()->create(['email' => 'lan@example.com']);
         SocialAccount::query()->create(['user_id' => $user->id, 'provider' => 'gitlab', 'provider_id' => '7']);
         $this->actingAs($this->admin())->put('/admin/sso', ['gitlab' => ['host' => 'http://a:b@x.vn'] + $page['gitlab']] + $page)->assertSessionHasErrors('gitlab.host');
@@ -225,5 +225,44 @@ class SsoTest extends TestCase
         $this->delete('/settings/sso/github')->assertRedirect();
         $this->assertSame(0, $lan->socialAccounts()->count());
         $this->assertDatabaseHas('activity_log', ['event' => 'sso_unlinked', 'causer_id' => $lan->id]);
+    }
+
+    public function test_microsoft_only_lets_members_of_the_configured_tenant_in()
+    {
+        $page = ['google' => ['on' => false], 'github' => ['on' => false], 'gitlab' => ['on' => false], 'domains' => ''];
+        $keys = ['on' => true, 'client_id' => 'abc-123', 'secret' => 'FAKE-secret-0000'];
+        $user = User::factory()->create(['email' => 'lan@congty.test']);
+        $this->actingAs($this->admin());
+
+        // địa chỉ chung nhận mọi tenant: ai cũng tự đặt được email của người khác ở tenant của mình
+        foreach (['', 'common', 'organizations', 'consumers', 'a/b.c'] as $tenant) {
+            $this->put('/admin/sso', ['microsoft' => ['tenant' => $tenant] + $keys] + $page)->assertSessionHasErrors('microsoft.tenant');
+        }
+        $this->put('/admin/sso', ['microsoft' => ['tenant' => 'CongTy.onmicrosoft.com'] + $keys] + $page)->assertSessionHasNoErrors();
+        auth()->logout();
+        $this->get('/login')->assertInertia(fn ($p) => $p->where('sso', ['microsoft']));
+
+        $signIn = function (array $profile) use (&$sent) {
+            $target = (string) $this->get('/auth/microsoft/redirect')->headers->get('Location');
+            $this->assertStringStartsWith('https://login.microsoftonline.com/congty.onmicrosoft.com/oauth2/v2.0/authorize?', $target);
+            parse_str((string) parse_url($target, PHP_URL_QUERY), $query);
+            $this->assertStringContainsString('User.Read', $query['scope']);
+            $sent = [];
+            $stack = HandlerStack::create(new MockHandler([new Response(200, [], (string) json_encode(['access_token' => 'FAKE'])), new Response(200, [], (string) json_encode($profile))]));
+            $stack->push(Middleware::history($sent));
+            config(['services.microsoft.guzzle' => ['handler' => $stack]]);
+            Socialite::forgetDrivers();
+
+            return $this->get('/auth/microsoft/callback?code=x&state='.$query['state']);
+        };
+
+        // khách mời của tenant: email không do tenant quản lý
+        $signIn(['id' => 'g-1', 'displayName' => 'Khách', 'mail' => 'lan@congty.test', 'userPrincipalName' => 'lan_congty.test#EXT#@congty.onmicrosoft.com'])->assertSessionHasErrors('sso');
+        $this->assertGuest();
+
+        $signIn(['id' => 'm-1', 'displayName' => 'Lan', 'mail' => 'Lan@congty.test', 'userPrincipalName' => 'lan@congty.onmicrosoft.com'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'microsoft', 'provider_id' => 'm-1']);
+        $this->assertSame(['login.microsoftonline.com', 'graph.microsoft.com'], array_map(fn ($s) => $s['request']->getUri()->getHost(), $sent));
     }
 }

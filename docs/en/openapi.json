@@ -43,6 +43,17 @@
         ],
         "summary": "Who this token is, its project and what it may do",
         "operationId": "getMe",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "description": "Project code to look at; personal tokens only",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -4425,7 +4436,7 @@
       "token": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Create one in the project → API tab → Create token. A token works for one project."
+        "description": "Create one in the project → API tab → Create token (one project), or in Settings → Personal API tokens (every project you belong to)."
       }
     },
     "parameters": {
@@ -4633,6 +4644,27 @@
               "namespace": {
                 "type": "string",
                 "nullable": true
+              }
+            },
+            "nullable": true,
+            "description": "null until a personal token chooses a project"
+          },
+          "projects": {
+            "type": "array",
+            "description": "Projects the personal token can access; project tokens do not have this field",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "name"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
               }
             }
           },

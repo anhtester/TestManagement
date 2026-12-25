@@ -392,11 +392,67 @@ async (page) => {
     await page.waitForLoadState('networkidle');
   });
 
+  const shot = async (name) => { if (globalThis.TM_SHOTS) await page.screenshot({ path: `${globalThis.TM_SHOTS}/${name}.png` }); };
+  await step('Mời vào dự án qua email', async () => {
+    await go(`${P}/members`);
+    await test('invite-members').click();
+    await page.fill('#invite-emails', 'khong-phai-email');
+    await test('invite-send').click();
+    await see('Email chưa đúng');
+    await page.fill('#invite-emails', 'lan.tran@example.com');
+    await shot('moi');
+    await test('invite-send').click();
+    await page.locator('#invite-emails').waitFor({ state: 'detached' });
+    await see('lan.tran@example.com');
+    await see('Chờ nhận lời mời');
+    await page.locator('[data-test^=resend-]').first().click();
+    await see('Đã gửi lời mời tới');
+    await shot('thanh-vien');
+  });
+  await step('Tạo và thu hồi API token cá nhân', async () => {
+    await go('/settings/tokens');
+    await test('create-token').click();
+    await page.fill('#token-name', 'Máy của tôi');
+    await page.locator('[role=dialog] button[type=submit]').click();
+    await test('new-token').waitFor();
+    const token = ((await test('new-token').textContent()) ?? '').match(/\d+\|\w+/)?.[0];
+    const me = await page.evaluate(async (value) => (await fetch('/api/v1/me', { headers: { Accept: 'application/json', Authorization: `Bearer ${value}` } })).json(), token);
+    if (!me.data?.projects?.some((x) => x.code === 'CRM')) throw new Error(`token không vào được dự án: ${JSON.stringify(me).slice(0, 200)}`);
+    await test('token-done').click();
+    await see('Máy của tôi');
+    await shot('token');
+    await test('revoke-token').first().click();
+    await test('confirm').click();
+    await see('Đã thu hồi');
+  });
+  await step('Thùng rác: xoá vĩnh viễn một mục rồi dọn sạch', async () => {
+    // tạo ba ticket rồi xoá, như bấm nút trên trang
+    await page.evaluate(async (base) => {
+      const call = (method, url, body) => fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)[1]) }, body: body && JSON.stringify(body), redirect: method === 'DELETE' ? 'manual' : 'follow' });
+      for (const title of ['Bỏ đi 1', 'Bỏ đi 2', 'Bỏ đi 3']) await call('DELETE', new URL((await call('POST', `${base}/tickets`, { type: 'task', title })).url).pathname);
+    }, P);
+    await go(`${P}/trash`);
+    await see('Bỏ đi 3');
+    await shot('thung-rac');
+    await test('purge-one').first().click();
+    await shot('thung-rac-hoi');
+    await test('confirm').click();
+    await see('Đã xoá vĩnh viễn 1 mục');
+    await page.locator('[data-test=trash-rows] [role=checkbox]').first().click();
+    await test('purge-selected').waitFor();
+    await test('restore-selected').waitFor();
+    await shot('thung-rac-chon');
+    await page.locator('[data-test=trash-rows] [role=checkbox]').first().click();
+    await test('trash-clear').click();
+    await test('confirm').click();
+    await see('Thùng rác trống');
+  });
+
   // mọi trang còn lại mở được, có tiêu đề, không lỗi
   const pages = ['/dashboard', '/projects', P, `${P}/members`, `${P}/tickets/backlog`, `${P}/requirements/ambiguities`, `${P}/requirements/risks`, `${P}/requirements/changes`, `${P}/requirements/change-requests`,
     `${P}/plans`, `${P}/plans/suites`, `${P}/plans/checklists`, `${P}/runs`, `${P}/automation`, `${P}/automation/cases`, `${P}/automation/history`, `${P}/automation/github`, `${P}/reports`, `${P}/reports/risk`, `${P}/reports/trends`, `${P}/reports/select`,
     `${P}/reports/bugs`, `${P}/jobs`, `${P}/jobs/runners`, `${P}/chat`, `${P}/imports`, `${P}/tokens`, `${P}/audit`, `${P}/trash`, '/guides/api', '/guides/mcp', '/guides/reference', '/notifications/all',
-    '/settings/profile', '/settings/appearance', '/settings/notifications', '/admin/general', '/admin/users', '/admin/roles', '/admin/backups', '/admin/cleanup', '/admin/background', '/admin/sso', '/admin/notifications', '/admin/audit'];
+    '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/tokens', '/admin/general', '/admin/users', '/admin/roles', '/admin/backups', '/admin/cleanup', '/admin/background', '/admin/sso', '/admin/notifications', '/admin/audit'];
 
   // lần lượt, không mở nhiều tab: server của PHP chỉ phục vụ một yêu cầu một lúc, mở song song có lần bị đứng
   for (const path of pages) {

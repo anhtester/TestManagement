@@ -8,7 +8,7 @@ Address: `<system address>/mcp`, over HTTP, stateless.
 
 ## Connecting
 
-Create a token in the project → **API** tab → **Create token**. The dialog gives you the command for the agent you chose. Each token opens exactly one project, so to work with two projects, add two entries with different names.
+Create a token in the project → **API** tab → **Create token**. The dialog gives you the command for the agent you chose. Each token opens exactly one project, so to work with two projects, add two entries with different names. With a **personal token** (Settings → **Personal API tokens**), add the project code to the address, for example `https://tm.example.com/mcp?project=CRM`; that page gives you the command for each project.
 
 **Claude Code**
 

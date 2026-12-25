@@ -1,0 +1,278 @@
+import { TriangleAlert } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import AgentSetup, { AGENTS } from '@/components/agent-setup';
+import CopyBox from '@/components/copy-box';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { formatDateTime } from '@/lib/audit';
+import { postJson } from '@/lib/http';
+import { useLocale, useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+
+export type TokenFacts = {
+    id: number;
+    name: string;
+    /** Chỉ trang của dự án: token của nhiều người */
+    owner?: string | null;
+    agent: string | null;
+    abilities: string[];
+    state: 'active' | 'expired' | 'revoked';
+    last_used_at: string | null;
+    expires_at: string | null;
+};
+
+export const STATE_PILL = {
+    active: 'pill-blue',
+    expired: 'pill-amber',
+    revoked: 'pill-red',
+} as const;
+
+/** Quyền, agent, lần dùng cuối, hạn dùng của một token */
+export function TokenFactList({ token }: { token: TokenFacts }) {
+    const t = useT();
+    const locale = useLocale();
+
+    return (
+        <dl className="facts">
+            <div>
+                <dt>{t('tokens.access')}</dt>
+                <dd>
+                    {t(
+                        `tokens.access.${token.abilities.includes('write') ? 'write' : 'read'}`,
+                    )}
+                </dd>
+            </div>
+            <div>
+                <dt>{t('tokens.agent')}</dt>
+                <dd>{token.agent ?? '—'}</dd>
+            </div>
+            {token.owner !== undefined && (
+                <div>
+                    <dt>{t('tokens.owner')}</dt>
+                    <dd>{token.owner ?? '—'}</dd>
+                </div>
+            )}
+            <div>
+                <dt>{t('tokens.last_used')}</dt>
+                <dd>
+                    {token.last_used_at
+                        ? formatDateTime(token.last_used_at, locale)
+                        : t('tokens.never')}
+                </dd>
+            </div>
+            <div>
+                <dt>{t('tokens.expires')}</dt>
+                <dd>{formatDateTime(token.expires_at, locale)}</dd>
+            </div>
+        </dl>
+    );
+}
+
+/** Tạo token, rồi hiện token đúng một lần kèm cách khai cho agent. Dùng cho token của dự án và token cá nhân */
+export function TokenCreateDialog({
+    endpoint,
+    help,
+    days,
+    mcpUrl,
+    onClose,
+}: {
+    endpoint: string;
+    help: string;
+    days: number[];
+    /** Bỏ trống: token cá nhân chưa biết dùng cho dự án nào, xem cách khai ở ngay trang đó */
+    mcpUrl?: string;
+    onClose: () => void;
+}) {
+    const t = useT();
+    const [name, setName] = useState('');
+    const [agent, setAgent] = useState('claude-code');
+    const [write, setWrite] = useState(true);
+    const [expires, setExpires] = useState(String(days.at(-1)));
+    const [busy, setBusy] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [token, setToken] = useState<string>();
+
+    const submit = async (e: FormEvent) => {
+        e.preventDefault();
+        setBusy(true);
+        setErrors({});
+
+        try {
+            const res = await postJson<{ token: string }>(endpoint, {
+                name,
+                agent,
+                write,
+                days: Number(expires),
+            });
+
+            if (res.ok) {
+                setToken(res.data.token);
+                router.reload({ only: ['tokens'] });
+            } else {
+                setErrors(res.errors);
+            }
+        } catch {
+            setErrors({ name: t('tokens.failed') });
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    // token chỉ hiện một lần: bấm ra ngoài hay phím Esc không được đóng mất
+    const locked = token !== undefined;
+
+    return (
+        <Dialog open onOpenChange={(open) => !open && !locked && onClose()}>
+            {/* đang hiện token: bỏ nút × để chỉ đóng bằng "Tôi đã sao chép" */}
+            <DialogContent
+                className={cn('sm:max-w-xl', locked && '[&>button]:hidden')}
+            >
+                <DialogTitle>
+                    {t(locked ? 'tokens.created_title' : 'tokens.create')}
+                </DialogTitle>
+                {locked ? (
+                    <>
+                        <DialogDescription className="callout callout-amber">
+                            <TriangleAlert
+                                className="i flex-none"
+                                aria-hidden="true"
+                            />
+                            <span className="text-[var(--text)]">
+                                {t('tokens.copy_now')}
+                            </span>
+                        </DialogDescription>
+                        <CopyBox text={token} test="new-token" />
+                        {mcpUrl &&
+                            AGENTS.some(([value]) => value === agent) && (
+                                <AgentSetup
+                                    url={mcpUrl}
+                                    agent={agent}
+                                    token={token}
+                                />
+                            )}
+                        <DialogFooter>
+                            <Button data-test="token-done" onClick={onClose}>
+                                {t('tokens.done')}
+                            </Button>
+                        </DialogFooter>
+                    </>
+                ) : (
+                    <form noValidate onSubmit={submit} className="grid gap-5">
+                        <DialogDescription>{help}</DialogDescription>
+                        <div className="field">
+                            <Label htmlFor="token-name">
+                                {t('tokens.name')}
+                            </Label>
+                            <Input
+                                id="token-name"
+                                required
+                                maxLength={100}
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder={t('tokens.name_placeholder')}
+                                aria-invalid={errors.name ? true : undefined}
+                            />
+                            <InputError message={errors.name} />
+                        </div>
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            <div className="field">
+                                <Label htmlFor="token-agent">
+                                    {t('tokens.agent')}
+                                </Label>
+                                <Combobox
+                                    id="token-agent"
+                                    value={agent}
+                                    onChange={setAgent}
+                                    options={[
+                                        ...AGENTS.map(([value, label]) => ({
+                                            value,
+                                            label,
+                                        })),
+                                        {
+                                            value: '',
+                                            label: t('tokens.agent_other'),
+                                        },
+                                    ]}
+                                />
+                            </div>
+                            <div className="field">
+                                <Label htmlFor="token-days">
+                                    {t('tokens.expires')}
+                                </Label>
+                                <Combobox
+                                    id="token-days"
+                                    value={expires}
+                                    onChange={setExpires}
+                                    options={days.map((d) => ({
+                                        value: String(d),
+                                        label: t('tokens.days', { count: d }),
+                                    }))}
+                                />
+                            </div>
+                        </div>
+                        <fieldset className="field">
+                            <legend className="label mb-2">
+                                {t('tokens.access')}
+                            </legend>
+                            <div className="select-cards">
+                                {[false, true].map((value) => {
+                                    const key = value ? 'write' : 'read';
+
+                                    return (
+                                        <label
+                                            key={key}
+                                            className="select-card"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="access"
+                                                checked={write === value}
+                                                onChange={() => setWrite(value)}
+                                            />
+                                            <span>
+                                                <span className="select-card__name">
+                                                    {t(`tokens.access.${key}`)}
+                                                </span>
+                                                <span className="select-card__meta">
+                                                    {t(
+                                                        `tokens.access.${key}_help`,
+                                                    )}
+                                                </span>
+                                            </span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        </fieldset>
+                        <DialogFooter className="gap-2">
+                            <Button
+                                type="button"
+                                variant="neutral"
+                                onClick={onClose}
+                            >
+                                {t('common.cancel')}
+                            </Button>
+                            <Button type="submit" disabled={busy}>
+                                {busy && <Spinner />}
+                                {t('tokens.create')}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}

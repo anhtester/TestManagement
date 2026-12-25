@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\AvatarController;
 use App\Http\Controllers\Settings\NotificationSettingsController;
+use App\Http\Controllers\Settings\PersonalTokenController;
 use App\Http\Controllers\Settings\PreferencesController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -36,6 +37,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('settings/notifications/test', [NotificationSettingsController::class, 'test'])->name('notification-settings.test');
     // trang hỏi vài giây một lần trong lúc chờ người dùng bấm Start trong Telegram
     Route::post('settings/notifications/telegram/check', [NotificationSettingsController::class, 'telegramCheck'])->name('notification-settings.telegram.check');
+
+    Route::get('settings/tokens', [PersonalTokenController::class, 'index'])->name('personal-tokens.index');
+    Route::post('settings/tokens', [PersonalTokenController::class, 'store'])->name('personal-tokens.store');
+    Route::post('settings/tokens/{token}/revoke', [PersonalTokenController::class, 'revoke'])->name('personal-tokens.revoke');
 
     Route::get('settings/appearance', [PreferencesController::class, 'edit'])->name('appearance.edit');
 });

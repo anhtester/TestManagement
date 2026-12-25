@@ -12,7 +12,7 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 | Kế hoạch, báo cáo | Mốc release, bộ test, checklist, truy vết, go / no-go, rủi ro, xu hướng lỗi, chọn test |
 | AI | REST API, MCP, runner giao việc cho agent trên máy tester, Chat AI qua GitHub Actions, đồng bộ hai chiều với repo skills |
 | Kết nối | Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub (tuỳ chọn) |
-| Quản trị | Vai trò và quyền, đăng nhập Google / GitHub / GitLab, nhật ký, thùng rác, sao lưu và khôi phục, nâng cấp trên web, dữ liệu mẫu |
+| Quản trị | Vai trò và quyền, đăng nhập Google / Microsoft / GitHub / GitLab, nhật ký, thùng rác, sao lưu và khôi phục, nâng cấp trên web, dữ liệu mẫu |
 
 - Kế hoạch đầy đủ: [docs/PLAN.md](docs/PLAN.md)
 - Gửi kết quả automation, đồng bộ tài liệu từ máy tester bằng lệnh `tm`: [docs/CLI.md](docs/CLI.md)

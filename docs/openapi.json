@@ -43,6 +43,17 @@
         ],
         "summary": "Token này là ai, vào dự án nào, làm được gì",
         "operationId": "getMe",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "description": "Mã dự án cần xem; chỉ token cá nhân dùng",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Thành công",
@@ -4425,7 +4436,7 @@
       "token": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Tạo ở dự án → tab API → Tạo token. Mỗi token dùng cho một dự án."
+        "description": "Tạo ở dự án → tab API → Tạo token (một dự án), hoặc ở Cài đặt → API token cá nhân (mọi dự án bạn tham gia)."
       }
     },
     "parameters": {
@@ -4633,6 +4644,27 @@
               "namespace": {
                 "type": "string",
                 "nullable": true
+              }
+            },
+            "nullable": true,
+            "description": "null khi token cá nhân chưa chọn dự án"
+          },
+          "projects": {
+            "type": "array",
+            "description": "Các dự án token cá nhân vào được; token của một dự án không có trường này",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "name"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
               }
             }
           },

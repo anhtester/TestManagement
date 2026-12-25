@@ -1,6 +1,6 @@
 ---
 name: sso
-description: Đăng nhập SSO Google / GitHub (22–23-12-2026): người dùng muốn bật tắt riêng từng nhà cung cấp, menu tên "Đăng nhập SSO"; GitHub đã chạy thật, Google chưa
+description: Đăng nhập SSO Google / GitHub / GitLab / Microsoft (22–26-12-2026): người dùng muốn bật tắt riêng từng nhà cung cấp, menu tên "Đăng nhập SSO"; GitHub đã chạy thật, Google và Microsoft chưa
 metadata:
   type: project
 ---
@@ -9,6 +9,9 @@ Người dùng chốt 22-12-2026 "Đăng nhập bằng Google, GitHub có cần 
 
 - Chạy thật 23-12-2026 với OAuth App GitHub của người dùng (callback `http://127.0.0.1:8000/auth/github/callback`): email GitHub không trùng `admin@example.com` nên lần đầu bị từ chối đúng thiết kế; người dùng nối trong Cài đặt → Bảo mật rồi vào được. Google chưa thử thật.
 - Lúc thử lộ ra lỗi: lý do từ chối không hiện ra (Inertia `<Form>` không đọc lỗi của trang). Giờ lỗi SSO để ở `errors.sso`, trang đăng nhập hiện khung đỏ; mỗi lần từ chối ghi `login_failed` kèm `via`, `reason`.
+
+- **Microsoft** thêm 26-12-2026 theo yêu cầu người dùng: bắt buộc Tenant ID của tổ chức, không nhận `common` vì tenant lạ tự đặt được email của người khác; khách mời của tenant (`#EXT#`) không được khớp theo email. Mới thử giả lập.
+- **reCAPTCHA** (người dùng hỏi góp ý 26-12-2026): đã khuyên chưa làm; app không có đăng ký công khai, đăng nhập đã chống dò mật khẩu. Mở app ra Internet thì làm dạng tuỳ chọn, mặc định tắt.
 
 **Why:** người dùng muốn tự quyết nhà cung cấp nào được dùng; người lạ có tài khoản Google / GitHub không được tự vào.
 

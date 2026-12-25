@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\GitLabLogin;
+use App\Auth\MicrosoftLogin;
 use App\Models\ApiToken;
 use App\Models\SystemSetting;
 use App\Models\User;
@@ -64,6 +65,11 @@ class AppServiceProvider extends ServiceProvider
                 $login = $socialite->buildProvider(GitLabLogin::class, (array) config('services.gitlab'));
 
                 return $login instanceof GitLabLogin ? $login->setHost(config('services.gitlab.host')) : $login;
+            });
+            $socialite->extend('microsoft', function () use ($socialite) {
+                $login = $socialite->buildProvider(MicrosoftLogin::class, (array) config('services.microsoft'));
+
+                return $login instanceof MicrosoftLogin ? $login->setTenant((string) config('services.microsoft.tenant')) : $login;
             });
         });
     }

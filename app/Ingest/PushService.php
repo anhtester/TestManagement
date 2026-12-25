@@ -225,7 +225,8 @@ class PushService
             return null;
         }
 
-        abort_if($batch->payload_hash !== $hash, 409, Message::get('key_reused'));
+        // token cá nhân vào nhiều dự án: khoá đã dùng ở dự án khác không được trả lô của dự án đó
+        abort_if($batch->payload_hash !== $hash || $batch->project_id !== $token->currentProject()?->id, 409, Message::get('key_reused'));
 
         return ['batch' => $batch, 'report' => null, 'replayed' => true];
     }

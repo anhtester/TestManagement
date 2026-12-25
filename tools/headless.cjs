@@ -21,6 +21,7 @@ const { chromium } = require(join(execSync('npm root -g', { encoding: 'utf8' }).
 
   try {
     if (process.env.TM_BASE) globalThis.TM_BASE = process.env.TM_BASE; // địa chỉ app, tools/test.cjs đặt
+    if (process.env.TM_SHOTS) globalThis.TM_SHOTS = process.env.TM_SHOTS; // thư mục chụp màn hình của smoke-ui.js, bỏ trống là không chụp
     const page = await (await browser.newContext({ viewport: { width: 1500, height: 950 }, bypassCSP: true })).newPage();
     console.log(JSON.stringify(await run(page), null, 1));
   } finally {

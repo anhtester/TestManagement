@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Auth\MicrosoftLogin;
 use App\Auth\Sso;
 use App\Http\Controllers\Controller;
 use App\Integrations\BaseUrl;
@@ -9,6 +10,7 @@ use App\Models\SocialAccount;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,6 +34,7 @@ class SsoSettingsController extends Controller
                 'secret_hint' => SystemSetting::get("sso.{$p}.secret_hint"),
                 'callback' => Sso::callbackUrl($p),
                 ...($p === 'gitlab' ? ['host' => SystemSetting::get('sso.gitlab.host')] : []),
+                ...($p === 'microsoft' ? ['tenant' => SystemSetting::get('sso.microsoft.tenant')] : []),
                 'linked' => (int) ($linked[$p] ?? 0),
             ];
         }
@@ -50,10 +53,21 @@ class SsoSettingsController extends Controller
             $rules["{$p}.secret"] = ['nullable', 'string', 'max:200'];
         }
 
-        $data = $request->validate([...$rules, 'gitlab.host' => ['nullable', 'string', 'max:200']]);
+        $data = $request->validate([...$rules, 'gitlab.host' => ['nullable', 'string', 'max:200'], 'microsoft.tenant' => ['nullable', 'string', 'max:200']]);
         $changed = [];
         $host = trim((string) ($data['gitlab']['host'] ?? ''));
         $host = $host === '' ? null : BaseUrl::clean($host) ?? throw ValidationException::withMessages(['gitlab.host' => __('integrations.error.base_url')]);
+
+        $tenant = Str::lower(trim((string) ($data['microsoft']['tenant'] ?? ''))) ?: null;
+
+        if ($tenant === null ? $data['microsoft']['on'] : preg_match(MicrosoftLogin::TENANT, $tenant) !== 1) {
+            throw ValidationException::withMessages(['microsoft.tenant' => __('sso.admin.need_tenant')]);
+        }
+
+        if ($tenant !== SystemSetting::get('sso.microsoft.tenant')) {
+            $changed[] = 'microsoft.tenant';
+            SystemSetting::put('sso.microsoft.tenant', $tenant);
+        }
 
         // tài khoản đã nối thuộc máy chủ cũ: số tài khoản của máy chủ mới trùng số là vào nhầm người
         if ($host !== SystemSetting::get('sso.gitlab.host')) {

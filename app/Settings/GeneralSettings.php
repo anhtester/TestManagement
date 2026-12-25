@@ -51,12 +51,19 @@ final class GeneralSettings
         return SystemSetting::get('general.logo') === null || SystemSetting::get('general.show_name') !== '0';
     }
 
-    /** @return array{name: string, show_name: bool, timezone: string, upload_mb: int, look: array<string, int|string>} */
+    /** Project Manager gửi được lời mời cho người chưa có tài khoản không; mặc định chỉ Admin (docs/PLAN.md mục 9.1) */
+    public static function managersInvite(): bool
+    {
+        return SystemSetting::get('general.managers_invite') === '1';
+    }
+
+    /** @return array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, look: array<string, int|string>} */
     public static function current(): array
     {
         return [
             'name' => (string) config('app.name'),
             'show_name' => SystemSetting::get('general.show_name') !== '0',
+            'managers_invite' => self::managersInvite(),
             'timezone' => (string) config('app.local_timezone'),
             'upload_mb' => max(1, intdiv((int) config('uploads.max_kb'), 1024)),
             'look' => array_intersect_key(Preferences::defaults(), array_flip(self::LOOK)),
@@ -64,7 +71,7 @@ final class GeneralSettings
     }
 
     /**
-     * @param  array{name: string, show_name: bool, timezone: string, upload_mb: int, look: array<string, int|string>}  $data
+     * @param  array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, look: array<string, int|string>}  $data
      * @return array<string, bool|int|string> những mục thật sự đổi, để ghi nhật ký
      */
     public static function save(array $data): array
@@ -78,8 +85,10 @@ final class GeneralSettings
             }
         }
 
-        if ($data['show_name'] !== $before['show_name']) {
-            SystemSetting::put('general.show_name', $data['show_name'] ? '1' : '0');
+        foreach (['show_name', 'managers_invite'] as $key) {
+            if ($data[$key] !== $before[$key]) {
+                SystemSetting::put("general.{$key}", $data[$key] ? '1' : '0');
+            }
         }
 
         if ($data['look'] != $before['look']) {
@@ -136,11 +145,11 @@ final class GeneralSettings
     }
 
     /**
-     * @param  array{name: string, show_name: bool, timezone: string, upload_mb: int, look: array<string, int|string>}  $data
+     * @param  array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, look: array<string, int|string>}  $data
      * @return array<string, bool|int|string>
      */
     private static function flat(array $data): array
     {
-        return ['name' => $data['name'], 'show_name' => $data['show_name'], 'timezone' => $data['timezone'], 'upload_mb' => $data['upload_mb'], ...$data['look']];
+        return ['name' => $data['name'], 'show_name' => $data['show_name'], 'managers_invite' => $data['managers_invite'], 'timezone' => $data['timezone'], 'upload_mb' => $data['upload_mb'], ...$data['look']];
     }
 }

@@ -9,13 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * Token của REST API / MCP: gắn với một project, mang quyền của người sở hữu tại thời điểm gọi (docs/PLAN.md mục 6.2, 9.1).
+ * Token của REST API / MCP: gắn với một project (token cá nhân thì dùng cho mọi project của chủ nó), mang quyền của người sở hữu tại thời điểm gọi (docs/PLAN.md mục 6.2, 9.1).
  * Chỉ lưu bản băm; thu hồi là đánh dấu revoked_at, không xoá dòng.
  *
  * @property int $id
  * @property int $tokenable_id
- * @property int $project_id
- * @property string $kind user | runner | job
+ * @property int|null $project_id trống ở token cá nhân: đọc dự án bằng currentProject()
+ * @property string $kind user | personal | runner | job
  * @property string $name
  * @property list<string> $abilities
  * @property string|null $agent
@@ -28,6 +28,12 @@ use Laravel\Sanctum\PersonalAccessToken;
 class ApiToken extends PersonalAccessToken
 {
     public const ABILITIES = ['read', 'write'];
+
+    /** kind của token cá nhân */
+    public const PERSONAL = 'personal';
+
+    /** Dự án của lần gọi này, chỉ token cá nhân cần (AuthorizeApiToken đặt sau khi đã kiểm quyền) */
+    private ?Project $calling = null;
 
     protected $table = 'api_tokens';
 
@@ -51,6 +57,17 @@ class ApiToken extends PersonalAccessToken
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function useProject(Project $project): void
+    {
+        $this->calling = $project;
+    }
+
+    /** Dự án token đang làm việc; null khi token cá nhân chưa nói rõ dự án nào */
+    public function currentProject(): ?Project
+    {
+        return $this->calling ?? $this->project;
     }
 
     /** @return BelongsTo<User, $this> */

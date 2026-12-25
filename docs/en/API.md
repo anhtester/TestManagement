@@ -13,7 +13,8 @@ To look up each call and try it on the web, open the [Try the API](#reference) t
 Create one in the project → **API** tab → **Create token**. The token is shown only once.
 
 - Send it in the `Authorization: Bearer <TOKEN>` header, together with `Accept: application/json`.
-- A token works for one project only, has `read` or `read` + `write` access, and never exceeds what its creator can do.
+- A **personal token** (Settings → **Personal API tokens**) works with every project you belong to and can do exactly what you can do in each one. Every call already has the project code in its address; `GET /me` returns `projects`, the projects the token can access, and `?project=CRM` shows one of them. The `tm` command and the runner still need a project token.
+- A token created in the **API** tab works for one project only, has `read` or `read` + `write` access, and never exceeds what its creator can do.
 - Never paste a token into documents or commit it to Git. If it leaks, revoke it on the web right away.
 
 ```bash
@@ -26,7 +27,7 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 
 | Endpoint | Returns | Filters |
 |---|---|---|
-| `GET /me` | Project, access, token expiry, batch limits, review thresholds | |
+| `GET /me` | Project, access, token expiry, batch limits, review thresholds. Personal token: also `projects`, and `project` is `null` until you choose one | `project` (personal token only) |
 | `GET /projects/{code}/modules` | Modules with their number of requirements and test cases, and `next`: the next REQ, TC, AMB, RISK IDs (deleted ones count, IDs are never reused). Before minting new IDs in the repo, take the larger of `next` and the `README.md` catalog | |
 | `GET /projects/{code}/stories` | User stories | |
 | `GET /projects/{code}/ticket-options` | Kanban columns, ticket types, members, and labels to use in tickets | |

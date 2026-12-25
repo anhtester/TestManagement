@@ -2,7 +2,12 @@ import { Button } from '@/components/ui/button';
 import { GitLabLogo } from '@/components/service-logo';
 import { useT } from '@/lib/i18n';
 
-export const SSO_PROVIDERS = ['google', 'github', 'gitlab'] as const;
+export const SSO_PROVIDERS = [
+    'google',
+    'microsoft',
+    'github',
+    'gitlab',
+] as const;
 
 export type SsoProvider = (typeof SSO_PROVIDERS)[number];
 
@@ -31,6 +36,17 @@ export function ProviderLogo({ provider }: { provider: SsoProvider }) {
         );
     }
 
+    if (provider === 'microsoft') {
+        return (
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="sso-logo">
+                <path fill="#F25022" d="M1 1h10.5v10.5H1z" />
+                <path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z" />
+                <path fill="#00A4EF" d="M1 12.5h10.5V23H1z" />
+                <path fill="#FFB900" d="M12.5 12.5H23V23H12.5z" />
+            </svg>
+        );
+    }
+
     if (provider === 'gitlab') {
         return <GitLabLogo />;
     }
@@ -46,7 +62,7 @@ export function ProviderLogo({ provider }: { provider: SsoProvider }) {
 }
 
 /**
- * Nút Đăng nhập bằng Google, GitHub, GitLab ở trang đăng nhập. Chỉ hiện nhà cung cấp Admin đã bật; đi thẳng tới server
+ * Nút Đăng nhập bằng Google, Microsoft, GitHub, GitLab ở trang đăng nhập. Chỉ hiện nhà cung cấp Admin đã bật; đi thẳng tới server
  * (không qua Inertia) vì trang sẽ chuyển sang nhà cung cấp.
  */
 export default function SsoButtons({

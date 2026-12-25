@@ -3,7 +3,15 @@ import HScroll from '@/components/h-scroll';
 import { useSortedRows } from '@/hooks/use-sort';
 import SortTh from '@/components/sort-th';
 import { tableWidth } from '@/lib/utils';
-import { KeyRound, Pencil, Plus, RotateCcw, UserMinus } from 'lucide-react';
+import {
+    KeyRound,
+    MailPlus,
+    Pencil,
+    Plus,
+    RotateCcw,
+    Send,
+    UserMinus,
+} from 'lucide-react';
 import { useState } from 'react';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
@@ -23,6 +31,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -45,6 +54,8 @@ type Member = {
     avatar: string | null;
     job_title: string | null;
     disabled: boolean;
+    /** Đã gửi lời mời, chưa đặt mật khẩu */
+    invited: boolean;
     roles: string[];
     permissions: Record<string, Permission> | null;
 };
@@ -57,6 +68,8 @@ type Props = {
     roles: string[];
     permissions: string[];
     candidates: { id: number; name: string; email: string }[];
+    /** Mời được cả người chưa có tài khoản */
+    canInvite: boolean;
     me: number;
 };
 
@@ -217,6 +230,124 @@ function AddMemberDialog({
                                 >
                                     {processing && <Spinner />}
                                     {t('projects.member_add')}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Mời bằng email, nhiều người một lần */
+function InviteDialog({
+    project,
+    roles,
+    allowManager,
+    canInvite,
+}: Pick<Props, 'project' | 'roles' | 'canInvite'> & {
+    allowManager: boolean;
+}) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const [emails, setEmails] = useState('');
+    const [selected, setSelected] = useState<string[]>(['qa']);
+    const toggle = (next: boolean) => {
+        if (next) {
+            setEmails('');
+            setSelected(['qa']);
+        }
+
+        setOpen(next);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={toggle}>
+            <DialogTrigger asChild>
+                <Button
+                    variant="outline"
+                    data-test="invite-members"
+                    data-tour="member-invite"
+                >
+                    <MailPlus />
+                    {t('projects.invite')}
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-xl">
+                <DialogTitle>{t('projects.invite')}</DialogTitle>
+                <DialogDescription>
+                    {t(
+                        canInvite
+                            ? 'projects.invite_help'
+                            : 'projects.invite_help_known',
+                    )}
+                </DialogDescription>
+                <Form
+                    noValidate
+                    action={`/projects/${project.code}/members/invite`}
+                    method="post"
+                    transform={() => ({ emails, roles: selected })}
+                    onSuccess={() => setOpen(false)}
+                    options={{ preserveScroll: true }}
+                    className="grid gap-5"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="field">
+                                <Label htmlFor="invite-emails">
+                                    {t('projects.invite_emails')}
+                                </Label>
+                                <Textarea
+                                    autosize
+                                    rows={2}
+                                    id="invite-emails"
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    value={emails}
+                                    placeholder="lan@congty.vn, minh@congty.vn"
+                                    aria-describedby="invite-emails-help"
+                                    aria-invalid={
+                                        errors.emails ? true : undefined
+                                    }
+                                    onChange={(e) => setEmails(e.target.value)}
+                                />
+                                <p id="invite-emails-help" className="help">
+                                    {t('projects.invite_emails_help')}
+                                </p>
+                                <InputError message={errors.emails} />
+                            </div>
+                            <fieldset className="field">
+                                <legend className="label mb-2">
+                                    {t('projects.roles')}
+                                </legend>
+                                <RoleChecks
+                                    roles={roles}
+                                    value={selected}
+                                    onChange={setSelected}
+                                    allowManager={allowManager}
+                                />
+                                <InputError
+                                    message={errors.roles ?? errors['roles.0']}
+                                />
+                            </fieldset>
+                            <DialogFooter className="gap-2">
+                                <DialogClose asChild>
+                                    <Button type="button" variant="neutral">
+                                        {t('common.cancel')}
+                                    </Button>
+                                </DialogClose>
+                                <Button
+                                    type="submit"
+                                    data-test="invite-send"
+                                    disabled={
+                                        processing ||
+                                        emails.trim() === '' ||
+                                        selected.length === 0
+                                    }
+                                >
+                                    {processing && <Spinner />}
+                                    {t('projects.invite_send')}
                                 </Button>
                             </DialogFooter>
                         </>
@@ -496,6 +627,7 @@ export default function ProjectMembers({
     roles,
     permissions,
     candidates,
+    canInvite,
     me,
 }: Props) {
     const t = useT();
@@ -514,12 +646,20 @@ export default function ProjectMembers({
                 can={can}
                 action={
                     can.manageMembers ? (
-                        <AddMemberDialog
-                            project={project}
-                            roles={roles}
-                            candidates={candidates}
-                            allowManager={can.assignManager}
-                        />
+                        <>
+                            <InviteDialog
+                                project={project}
+                                roles={roles}
+                                allowManager={can.assignManager}
+                                canInvite={canInvite}
+                            />
+                            <AddMemberDialog
+                                project={project}
+                                roles={roles}
+                                candidates={candidates}
+                                allowManager={can.assignManager}
+                            />
+                        </>
                     ) : undefined
                 }
             >
@@ -631,6 +771,14 @@ export default function ProjectMembers({
                                                             {m.email}
                                                         </span>
                                                     </div>
+                                                    {m.invited &&
+                                                        !m.disabled && (
+                                                            <span className="pill pill-amber pill-no-dot">
+                                                                {t(
+                                                                    'projects.invite_waiting',
+                                                                )}
+                                                            </span>
+                                                        )}
                                                     {m.disabled && (
                                                         <span className="pill pill-red pill-no-dot">
                                                             {t(
@@ -664,6 +812,35 @@ export default function ProjectMembers({
                                                 <td>
                                                     {editable && (
                                                         <div className="flex justify-end gap-1">
+                                                            {canInvite &&
+                                                                m.invited &&
+                                                                !m.disabled && (
+                                                                    <IconAction
+                                                                        label={t(
+                                                                            'projects.invite_resend',
+                                                                        )}
+                                                                    >
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            aria-label={t(
+                                                                                'projects.invite_resend',
+                                                                            )}
+                                                                            data-test={`resend-${m.id}`}
+                                                                            onClick={() =>
+                                                                                router.post(
+                                                                                    `/projects/${project.code}/members/${m.id}/invite`,
+                                                                                    {},
+                                                                                    {
+                                                                                        preserveScroll: true,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <Send />
+                                                                        </Button>
+                                                                    </IconAction>
+                                                                )}
                                                             <EditRolesDialog
                                                                 project={
                                                                     project

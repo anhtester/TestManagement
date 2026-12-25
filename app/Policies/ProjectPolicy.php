@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Project;
 use App\Models\User;
+use App\Settings\GeneralSettings;
 
 /**
  * Quyền trên project (docs/PLAN.md mục 9.1). Admin hệ thống vượt mọi kiểm tra (Gate::before).
@@ -45,6 +46,12 @@ class ProjectPolicy
     public function manageMembers(User $user, Project $project): bool
     {
         return $user->canInProject($project, 'member.manage');
+    }
+
+    /** Mời người chưa có tài khoản vào dự án (tạo tài khoản, gửi email mời): Admin; Project Manager khi Admin cho phép */
+    public function inviteMembers(User $user, Project $project): bool
+    {
+        return GeneralSettings::managersInvite() && $this->manageMembers($user, $project);
     }
 
     /** Chỉ định / gỡ Project Manager: chỉ Admin */

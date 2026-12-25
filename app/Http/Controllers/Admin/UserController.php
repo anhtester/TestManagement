@@ -6,14 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\InvitationService;
-use App\Services\MembershipService;
 use App\Services\RolePermissionService;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -29,7 +27,7 @@ class UserController extends Controller
     /** Giá trị của ô lọc Dự án: tài khoản chưa vào dự án nào (mã dự án thật luôn viết hoa) */
     private const NO_PROJECT = 'none';
 
-    public function __construct(private InvitationService $invitations, private MembershipService $members, private RolePermissionService $roles) {}
+    public function __construct(private InvitationService $invitations, private RolePermissionService $roles) {}
 
     public function index(Request $request): Response
     {
@@ -96,22 +94,8 @@ class UserController extends Controller
         ]);
         $password = $data['password'] ?? null;
 
-        $user = DB::transaction(function () use ($data, $password, $request) {
-            $user = new User;
-            $user->forceFill([
-                'name' => $data['name'],
-                'email' => Str::lower(trim($data['email'])),
-                // để trống: mật khẩu ngẫu nhiên không ai biết; người được mời tự đặt qua link
-                'password' => $password ?? Str::password(40),
-                // Admin đặt sẵn mật khẩu là đã xác nhận người này: vào được ngay, không chờ xác minh email
-                'email_verified_at' => $password !== null ? now() : null,
-                'created_by' => $request->user()->id,
-            ])->save();
-
-            $this->members->setRoles(Project::query()->findOrFail((int) $data['project_id']), $user, array_values(array_unique($data['roles'])), $request->user());
-
-            return $user;
-        });
+        $project = Project::query()->findOrFail((int) $data['project_id']);
+        $user = $this->invitations->createAccount($data['name'], $data['email'], $project, array_values(array_unique($data['roles'])), $request->user(), $password);
 
         if ($password !== null) {
             Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.created', ['email' => $user->email])]);

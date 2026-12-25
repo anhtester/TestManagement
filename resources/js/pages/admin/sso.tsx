@@ -26,6 +26,8 @@ type Provider = {
     linked: number;
     /** Chỉ GitLab: máy chủ tự dựng */
     host?: string | null;
+    /** Chỉ Microsoft: tổ chức được vào */
+    tenant?: string | null;
 };
 
 type Props = {
@@ -37,11 +39,14 @@ const URL = '/admin/sso';
 // nơi tạo OAuth app của từng nhà cung cấp
 const LINKS: Record<SsoProvider, string> = {
     google: 'https://console.cloud.google.com/apis/credentials',
+    microsoft:
+        'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
     github: 'https://github.com/settings/developers',
     gitlab: 'https://gitlab.com/-/user_settings/applications',
 };
 const LINK_TEXT: Record<SsoProvider, string> = {
     google: 'link.google_console',
+    microsoft: 'link.microsoft_entra',
     github: 'link.github_oauth',
     gitlab: 'link.gitlab_oauth',
 };
@@ -55,6 +60,10 @@ function values({ providers, domains }: Props) {
 
     return {
         google: of('google'),
+        microsoft: {
+            ...of('microsoft'),
+            tenant: providers.microsoft.tenant ?? '',
+        },
         github: of('github'),
         gitlab: { ...of('gitlab'), host: providers.gitlab.host ?? '' },
         domains,
@@ -69,7 +78,7 @@ export default function SsoSettings({ providers, domains }: Props) {
     const errors = form.errors as Record<string, string | undefined>;
     const set = (
         p: SsoProvider,
-        key: 'on' | 'client_id' | 'secret' | 'host',
+        key: 'on' | 'client_id' | 'secret' | 'host' | 'tenant',
         value: boolean | string,
     ) => form.setData(p, { ...form.data[p], [key]: value });
 
@@ -92,6 +101,10 @@ export default function SsoSettings({ providers, domains }: Props) {
                                 form.setData({
                                     ...form.data,
                                     google: { ...form.data.google, secret: '' },
+                                    microsoft: {
+                                        ...form.data.microsoft,
+                                        secret: '',
+                                    },
                                     github: { ...form.data.github, secret: '' },
                                     gitlab: { ...form.data.gitlab, secret: '' },
                                 }),
@@ -153,6 +166,38 @@ export default function SsoSettings({ providers, domains }: Props) {
                                         </ExternalLink>
                                     </span>
                                 </div>
+                                {p === 'microsoft' && (
+                                    <div className="grid max-w-2xl gap-2">
+                                        <Label htmlFor="microsoft-tenant">
+                                            {t('sso.admin.tenant')}
+                                        </Label>
+                                        <Input
+                                            id="microsoft-tenant"
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            value={form.data.microsoft.tenant}
+                                            data-test="microsoft-tenant"
+                                            aria-invalid={
+                                                errors['microsoft.tenant']
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            onChange={(e) =>
+                                                set(p, 'tenant', e.target.value)
+                                            }
+                                        />
+                                        <span className="help">
+                                            <CodeText
+                                                text={t(
+                                                    'sso.admin.tenant_help',
+                                                )}
+                                            />
+                                        </span>
+                                        <InputError
+                                            message={errors['microsoft.tenant']}
+                                        />
+                                    </div>
+                                )}
                                 {p === 'gitlab' && (
                                     <div className="grid max-w-2xl gap-2">
                                         <Label htmlFor="gitlab-host">

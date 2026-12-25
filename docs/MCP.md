@@ -8,7 +8,7 @@
 
 ## Kết nối
 
-Tạo token ở dự án → tab **API** → **Tạo token**. Hộp thoại đưa sẵn lệnh cho agent đã chọn. Mỗi token vào đúng một dự án, nên làm việc với hai dự án thì khai hai mục với hai tên khác nhau.
+Tạo token ở dự án → tab **API** → **Tạo token**. Hộp thoại đưa sẵn lệnh cho agent đã chọn. Mỗi token vào đúng một dự án, nên làm việc với hai dự án thì khai hai mục với hai tên khác nhau. Dùng **token cá nhân** (Cài đặt → **API token cá nhân**) thì thêm mã dự án vào địa chỉ, ví dụ `https://tm.example.com/mcp?project=CRM`; trang đó đưa sẵn lệnh cho từng dự án.
 
 **Claude Code**
 

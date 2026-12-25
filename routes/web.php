@@ -135,6 +135,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('projects/{project}/members', [MemberController::class, 'index'])->name('projects.members.index');
     Route::post('projects/{project}/members', [MemberController::class, 'store'])->name('projects.members.store');
+    Route::post('projects/{project}/members/invite', [MemberController::class, 'invite'])->name('projects.members.invite');
+    Route::post('projects/{project}/members/{member}/invite', [MemberController::class, 'resend'])->whereNumber('member')->name('projects.members.resend');
     Route::patch('projects/{project}/members/{member}', [MemberController::class, 'update'])->name('projects.members.update');
     Route::delete('projects/{project}/members/{member}', [MemberController::class, 'destroy'])->name('projects.members.destroy');
     Route::post('projects/{project}/members/{member}/permission', [MemberController::class, 'permission'])->name('projects.members.permission');

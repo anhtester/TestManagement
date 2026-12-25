@@ -6,13 +6,16 @@ use App\Enums\ProjectRole;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\InvitationService;
 use App\Services\MembershipService;
 use App\Services\RolePermissionService;
 use App\Support\Search;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,7 +25,9 @@ use Inertia\Response;
  */
 class MemberController extends Controller
 {
-    public function __construct(private MembershipService $members, private RolePermissionService $roles) {}
+    private const MAX_INVITES = 20;
+
+    public function __construct(private MembershipService $members, private RolePermissionService $roles, private InvitationService $invitations) {}
 
     public function index(Request $request, Project $project): Response
     {
@@ -51,6 +56,7 @@ class MemberController extends Controller
                 'avatar' => $member->avatar,
                 'job_title' => $member->job_title,
                 'disabled' => $member->disabled_at !== null,
+                'invited' => self::waiting($member),
                 'roles' => $rows->pluck('project_role')->sort()->values(),
                 // grantable: không cấp được quyền mà chính người cấp không có
                 'permissions' => $canManage ? collect($this->members->permissionMatrix($project, $member))
@@ -69,6 +75,7 @@ class MemberController extends Controller
                 // trừ mọi thành viên, kể cả người đang bị bộ lọc ẩn
                 ? User::query()->whereNull('disabled_at')->whereNotIn('id', $all->keys())->orderBy('name')->get(['id', 'name', 'email'])
                 : [],
+            'canInvite' => $user->can('inviteMembers', $project),
             'me' => $user->id,
         ]);
     }
@@ -86,6 +93,76 @@ class MemberController extends Controller
         abort_if($member->isMemberOf($project), 422);
         $this->members->setRoles($project, $member, array_values(array_unique($data['roles'])), $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.member_added', ['name' => $member->name])]);
+
+        return back();
+    }
+
+    /**
+     * Mời bằng email, nhiều người một lần. Đã có tài khoản thì vào dự án luôn và nhận email báo; chưa có thì tạo tài khoản và gửi
+     * link đặt mật khẩu, việc này chỉ Admin làm được trừ khi Admin cho phép Project Manager (Cài đặt chung).
+     */
+    public function invite(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('manageMembers', $project);
+        $by = $request->user();
+        $data = $request->validate([
+            'emails' => ['required', 'string', 'max:5000'],
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => [Rule::in($this->assignableRoles($by, $project))],
+        ]);
+        $roles = array_values(array_unique($data['roles']));
+        $emails = array_values(array_unique(array_filter(array_map(fn (string $e): string => Str::lower(trim($e, " \t<>")), preg_split('/[\s,;]+/', $data['emails']) ?: []))));
+        $bad = array_filter($emails, fn (string $e): bool => filter_var($e, FILTER_VALIDATE_EMAIL) === false || strlen($e) > 255);
+        self::refuse($emails === [] || $bad !== [], 'projects.invite_bad', $bad);
+        self::refuse(count($emails) > self::MAX_INVITES, 'projects.invite_too_many', [(string) self::MAX_INVITES]);
+
+        $known = User::query()->whereIn('email', $emails)->get()->keyBy('email');
+        self::refuse(($off = $known->filter(fn (User $u): bool => $u->disabled_at !== null)->keys()->all()) !== [], 'projects.invite_disabled', $off);
+        $new = array_values(array_diff($emails, $known->keys()->all()));
+        // kiểm hết rồi mới ghi: không để nửa số người đã vào, nửa còn lại báo lỗi
+        self::refuse($new !== [] && ! $by->can('inviteMembers', $project), 'projects.invite_admin_only', $new);
+        [$added, $unsent] = [0, []];
+
+        foreach ($known as $user) {
+            if (! $user->isMemberOf($project)) {
+                $this->members->setRoles($project, $user, $roles, $by);
+                self::waiting($user) ? $this->invitations->send($user, $by, $project) : $this->invitations->notifyAdded($user, $project, $by);
+                $added++;
+            }
+        }
+
+        foreach ($new as $email) {
+            // người được mời sửa tên ở Hồ sơ
+            $user = $this->invitations->createAccount(Str::title(trim((string) preg_replace('/[._+-]+/', ' ', Str::before($email, '@'))) ?: $email), $email, $project, $roles, $by);
+
+            if (! $this->invitations->send($user, $by, $project)) {
+                $unsent[] = $email;
+            }
+        }
+
+        Inertia::flash('toast', match (true) {
+            $unsent !== [] => ['type' => 'error', 'message' => __('projects.invite_unsent', ['emails' => implode(', ', $unsent)])],
+            $added + count($new) === 0 => ['type' => 'warning', 'message' => __('projects.invite_already')],
+            default => ['type' => 'success', 'message' => __(match (true) {
+                $new === [] => 'projects.invited_added',
+                $added === 0 => 'projects.invited_sent',
+                default => 'projects.invited_both',
+            }, ['added' => $added, 'sent' => count($new)])],
+        });
+
+        return back();
+    }
+
+    /** Gửi lại lời mời cho thành viên chưa đặt mật khẩu; link cũ hết hiệu lực */
+    public function resend(Request $request, Project $project, User $member): RedirectResponse
+    {
+        $this->authorize('inviteMembers', $project);
+        abort_unless($member->isMemberOf($project), 404);
+        abort_unless(self::waiting($member) && ! $member->is_admin && $member->disabled_at === null, 422);
+        $sent = $this->invitations->send($member, $request->user(), $project);
+        Inertia::flash('toast', $sent
+            ? ['type' => 'success', 'message' => __('admin.users.invited', ['email' => $member->email])]
+            : ['type' => 'error', 'message' => __('projects.invite_unsent', ['emails' => $member->email])]);
 
         return back();
     }
@@ -150,6 +227,20 @@ class MemberController extends Controller
         return $user->can('assignManager', $project)
             ? $roles
             : array_values(array_diff($roles, [ProjectRole::ProjectManager->value]));
+    }
+
+    /** Đã gửi lời mời mà chưa đặt mật khẩu */
+    private static function waiting(User $user): bool
+    {
+        return $user->invited_at !== null && $user->invitation_accepted_at === null;
+    }
+
+    /** @param  array<int, string>  $values */
+    private static function refuse(bool $when, string $message, array $values): void
+    {
+        if ($when) {
+            throw ValidationException::withMessages(['emails' => __($message, ['values' => implode(', ', $values)])]);
+        }
     }
 
     /** PM không sửa chính mình và không động tới PM khác; Admin thì được (nhưng không bỏ PM cuối cùng). */

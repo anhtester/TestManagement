@@ -12,7 +12,7 @@ use Laravel\Socialite\Contracts\User as SocialUser;
 use Laravel\Socialite\Facades\Socialite;
 
 /**
- * Đăng nhập bằng Google, GitHub, GitLab (OAuth, Laravel Socialite). Admin bật / tắt từng nhà cung cấp và nhập Client ID /
+ * Đăng nhập bằng Google, Microsoft, GitHub, GitLab (OAuth, Laravel Socialite). Admin bật / tắt từng nhà cung cấp và nhập Client ID /
  * Secret ở Quản trị → Đăng nhập SSO; Secret mã hoá, không trả ra trình duyệt.
  *
  * Chỉ người đã có tài khoản mới vào được (khớp email đã xác minh hoặc đã nối trước), trừ email thuộc tên miền Admin
@@ -20,7 +20,7 @@ use Laravel\Socialite\Facades\Socialite;
  */
 final class Sso
 {
-    public const PROVIDERS = ['google', 'github', 'gitlab'];
+    public const PROVIDERS = ['google', 'microsoft', 'github', 'gitlab'];
 
     /**
      * Nhà cung cấp đang bật và đã có đủ Client ID / Secret: hiện nút ở trang đăng nhập
@@ -37,7 +37,8 @@ final class Sso
         return in_array($provider, self::PROVIDERS, true)
             && SystemSetting::flag("sso.{$provider}.on")
             && SystemSetting::get("sso.{$provider}.client_id") !== null
-            && SystemSetting::get("sso.{$provider}.secret") !== null;
+            && SystemSetting::get("sso.{$provider}.secret") !== null
+            && ($provider !== 'microsoft' || SystemSetting::get('sso.microsoft.tenant') !== null);
     }
 
     public static function callbackUrl(string $provider): string
@@ -57,6 +58,7 @@ final class Sso
             'client_secret' => SystemSetting::secret("sso.{$provider}.secret"),
             'redirect' => self::callbackUrl($provider),
             ...($provider === 'gitlab' ? ['host' => SystemSetting::get('sso.gitlab.host') ?? config('services.gitlab.url')] : []),
+            ...($provider === 'microsoft' ? ['tenant' => SystemSetting::get('sso.microsoft.tenant')] : []),
         ]]);
 
         return Socialite::driver($provider);
@@ -78,6 +80,12 @@ final class Sso
 
         // GitLab chỉ ghi confirmed_at khi chủ tài khoản đã bấm link trong thư
         if ($provider === 'gitlab' && (! $social instanceof AbstractUser || blank($social->getRaw()['confirmed_at'] ?? null))) {
+            return null;
+        }
+
+        // khách mời của tenant: email do nơi khác quản lý. Đọc không ra thì cũng không dùng để khớp
+        if ($provider === 'microsoft' && (! $social instanceof AbstractUser || ! str_contains($email, '@')
+            || blank($social->getRaw()['userPrincipalName'] ?? null) || str_contains(Str::upper((string) $social->getRaw()['userPrincipalName']), '#EXT#'))) {
             return null;
         }
 

@@ -6,13 +6,13 @@
   "features": {
     "dang-nhap": {
       "about": "Đăng nhập, mật khẩu, 2 lớp, SSO, tài khoản cá nhân",
-      "tests": ["RateLimitTest", "AuthenticationTest", "EmailVerificationTest", "PasswordConfirmationTest", "PasswordResetTest", "RegistrationTest", "SsoTest", "TwoFactorChallengeTest", "VerificationNotificationTest", "MakeAdminTest", "SecurityTest", "ProfileUpdateTest", "AvatarTest", "PruneOrphanAvatarsTest"],
+      "tests": ["RateLimitTest", "AuthenticationTest", "EmailVerificationTest", "PasswordConfirmationTest", "PasswordResetTest", "RegistrationTest", "SsoTest", "PersonalTokenTest", "TwoFactorChallengeTest", "VerificationNotificationTest", "MakeAdminTest", "SecurityTest", "ProfileUpdateTest", "AvatarTest", "PruneOrphanAvatarsTest"],
       "paths": ["app/Auth/", "app/Http/Controllers/Auth/", "app/Http/Controllers/Settings/", "app/Actions/", "resources/js/pages/auth/", "resources/js/pages/settings/"]
     },
     "quyen": {
       "about": "Vai trò, thành viên, quyền vào dự án, quản lý người dùng",
-      "tests": ["KnownBugsTest", "ReviewBugsTest", "RolePermissionTest", "MemberPermissionTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
-      "paths": ["app/Policies/", "app/Http/Controllers/Admin/", "app/Http/Middleware/", "app/Enums/ProjectRole.php"]
+      "tests": ["KnownBugsTest", "ReviewBugsTest", "RolePermissionTest", "MemberPermissionTest", "InviteMemberTest", "TrashExtrasTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
+      "paths": ["app/Policies/", "app/Http/Controllers/Admin/", "app/Http/Middleware/", "app/Enums/ProjectRole.php", "app/Services/", "app/Trash/"]
     },
     "nhap-xuat": {
       "about": "Nhập Markdown / Excel, đồng bộ file, kho Tài liệu, xuất file",
@@ -56,7 +56,7 @@
     },
     "agent": {
       "about": "REST API, MCP, runner, Chat AI",
-      "tests": ["McpTest", "McpPlanTest", "OpenApiTest", "PushApiTest", "PullApiTest", "RunApiTest", "TicketApiTest", "RunnerApiTest", "AiChatTest", "WebSyncTest"],
+      "tests": ["McpTest", "McpPlanTest", "PersonalTokenTest", "OpenApiTest", "PushApiTest", "PullApiTest", "RunApiTest", "TicketApiTest", "RunnerApiTest", "AiChatTest", "WebSyncTest"],
       "paths": ["app/Mcp/", "app/Runners/", "app/AiChat/", "app/Http/Controllers/Api/", "routes/api.php", "docs/openapi.json", "docs/en/openapi.json", "config/runner.php"]
     },
     "thong-bao": {
@@ -66,7 +66,7 @@
     },
     "quan-tri": {
       "about": "Sao lưu, dọn dẹp, dữ liệu mẫu, thùng rác, nhật ký, cài đặt lần đầu",
-      "tests": ["ReviewBugsTest", "GeneralSettingsTest", "BackupTest", "RestoreTest", "UpgradeTest", "CleanupTest", "DemoDataTest", "BackgroundTest", "TrashTest", "TrashExtrasTest", "AuditLogTest", "AuditLogViewTest", "InstallerTest"],
+      "tests": ["ReviewBugsTest", "GeneralSettingsTest", "BackupTest", "RestoreTest", "UpgradeTest", "CleanupTest", "DemoDataTest", "BackgroundTest", "TrashTest", "TrashExtrasTest", "AuditLogTest", "AuditLogViewTest", "MergedBlueprintTest", "InstallerTest"],
       "paths": ["app/Settings/", "app/Backup/", "app/Cleanup/", "app/Demo/", "resources/templates/demo/", "app/Background/", "routes/console.php", "app/Console/", "app/Support/AuditTrail.php", "app/Support/Installer.php", "app/Http/Middleware/EnsureDatabaseReady.php", "app/Http/Controllers/UpgradeController.php", "resources/js/pages/auth/upgrade.tsx", "resources/js/pages/admin/", "resources/js/pages/audit/"]
     },
     "giao-dien": {

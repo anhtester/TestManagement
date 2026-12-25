@@ -38,18 +38,23 @@ class AssetController extends Controller
     {
         /** @var ApiToken $token */
         $token = $request->user()->currentAccessToken();
-        $project = $token->project;
+        $project = $token->currentProject();
+        $user = $request->user();
 
         return response()->json(['data' => [
             'token' => $token->name,
-            'user' => $request->user()->name,
-            'project' => ['code' => $project->code, 'name' => $project->name, 'namespace' => $project->namespace],
+            'user' => $user->name,
+            'project' => $project === null ? null : ['code' => $project->code, 'name' => $project->name, 'namespace' => $project->namespace],
+            // token cá nhân: các dự án token này vào được
+            ...($token->kind === ApiToken::PERSONAL ? ['projects' => Project::query()->orderBy('code')->get()
+                ->filter(fn (Project $p): bool => $user->canInProject($p, 'token.create'))
+                ->map(fn (Project $p): array => ['code' => $p->code, 'name' => $p->name])->values()] : []),
             'abilities' => $token->abilities,
             'trusted' => $token->is_trusted,
             'expires_at' => $token->expires_at?->toIso8601String(),
             // bản định dạng tài liệu hệ thống biết: tm sync push so với format.json của repo skills
             'format_version' => config('formats.version'),
-            'limits' => ['max_rows' => config('ingest.api.max_rows'), 'max_kb' => config('ingest.api.max_kb'), 'review' => ReviewLimits::for($project)],
+            'limits' => ['max_rows' => config('ingest.api.max_rows'), 'max_kb' => config('ingest.api.max_kb'), 'review' => $project === null ? ReviewLimits::defaults() : ReviewLimits::for($project)],
         ]]);
     }
 

@@ -215,6 +215,7 @@ export const PAGES = [
     'settings/security',
     'settings/appearance',
     'settings/notifications',
+    'settings/tokens',
     'projects/tickets/board',
     'projects/tickets/backlog',
     'projects/tickets/list',
@@ -337,11 +338,22 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.reference.token_title',
             text: 'tour.reference.token_text',
         },
+        // Thành viên dự án: mời qua email
+        {
+            el: '[data-tour="member-invite"]',
+            title: 'tour.members.invite_title',
+            text: 'tour.members.invite_text',
+        },
         // Quản trị → Đăng nhập SSO
         {
             el: '[data-tour="sso-google"]',
             title: 'tour.sso.google_title',
             text: 'tour.sso.google_text',
+        },
+        {
+            el: '[data-tour="sso-microsoft"]',
+            title: 'tour.sso.microsoft_title',
+            text: 'tour.sso.microsoft_text',
         },
         {
             el: '[data-tour="sso-github"]',

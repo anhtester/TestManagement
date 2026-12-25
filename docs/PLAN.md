@@ -665,7 +665,9 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Module | Tạo, sửa module và prefix; quản lý nhãn | ✔ | — | — | — |
 | Thành viên | Thêm người đã có tài khoản vào project, gỡ thành viên; đổi vai trò | ✔ | — | — | — |
 | Thành viên | Bật / tắt từng quyền riêng cho từng thành viên (ghi đè vai trò) | ✔ | — | — | — |
-| Thành viên | Tạo tài khoản mới, gửi lời mời; chỉ định, đổi Project Manager | — (chỉ Admin) | — | — | — |
+| Thành viên | Mời người đã có tài khoản vào project qua email | ✔ | — | — | — |
+| Thành viên | Tạo tài khoản mới, gửi lời mời | — (chỉ Admin; PM mời được qua email khi Admin bật ở Cài đặt chung) | — | — | — |
+| Thành viên | Chỉ định, đổi Project Manager | — (chỉ Admin) | — | — | — |
 | Epic / Story | Tạo, sửa | ✔ | — | — | ✔ |
 | Epic / Story | Đổi trạng thái, kéo Kanban | ✔ | ✔ | ◐ | ✔ |
 | Epic / Story | Xoá (vào thùng rác) | ✔ | — | — | ◐ |
@@ -713,6 +715,7 @@ Bộ vai trò người dùng chốt 21-12-2026:
 - **Đổi trạng thái ticket** là một quyền chung cho mọi loại (`work_item.transition_any`, "Đổi trạng thái mọi ticket, kéo Kanban"): vai trò có quyền này (PM, QA, BA) chuyển được cả Task và Bug; ai cũng chuyển được ticket mình tạo hoặc được giao. Riêng **đóng Bug** cần `bug.close`. Chỗ này nới hơn ma trận ở hai ô: QA / BA với Task, BA với Bug.
 - Người không thuộc project thì không thấy project đó. Không còn vai trò chỉ xem (Viewer cũ): xem mục 11.
 - **Xoá vĩnh viễn trước hạn**: Project Manager và Admin, chỉ trên web, từng mục hoặc dọn sạch thùng rác (người dùng yêu cầu 26-12-2026, trước đó không ai làm được). Quyền cố định theo Project Manager, không bật cho vai trò khác. ID vẫn giữ, không cấp lại.
+- **Token cá nhân** (Cài đặt → API token cá nhân, người dùng yêu cầu 26-12-2026): một token cho mọi project của chủ nó, `api_tokens.kind = personal`, `project_id` trống. REST lấy project theo địa chỉ, MCP lấy theo `?project=CRM`. Không bao giờ là token tin cậy; project nào tắt quyền `token.create` của người đó thì token cá nhân cũng không vào được. `tm` và runner vẫn dùng token của project.
 - Token mang quyền của vai trò người sở hữu tại thời điểm gọi: người bị gỡ khỏi project thì token hết tác dụng với project đó.
 - Tên quyền trong mã: `project.manage`, `module.manage`, `member.manage`, `epic_story.edit|delete`, `task.create|edit_any|delete_any`, `bug.create|edit|close|delete`, `work_item.transition_any`, `comment.create|moderate`, `requirement.view|edit|import|delete`, `test_case.view|edit|import|delete|review`, `test_run.manage`, `runner.manage`, `ai.chat`, `token.create|trust`, `batch.review|revert_any`, `audit.view`, `trash.restore_any`. Các quyền ◐ không cần tên riêng: policy so `created_by`, `assignee_id`, `deleted_by`, chủ token.
 
@@ -723,6 +726,7 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Tạo tài khoản | **Chỉ Admin** | Tạo theo từng project: nhập họ tên, email, chọn project và vai trò ban đầu. **Không có đăng ký công khai**: tắt trang Register. PM không tạo tài khoản |
 | Giao tài khoản | Hệ thống | **Email mời** kèm link đặt mật khẩu: người được mời tự đặt mật khẩu lần đầu, mật khẩu không qua tay Admin. **Admin cũng có thể đặt sẵn mật khẩu lúc tạo** để người đó vào được ngay, khi đó không gửi email (người dùng chốt 21-12-2026). Link **có hạn** (đề xuất 48 giờ), **dùng một lần**, chỉ lưu bản băm của mã. Admin **gửi lại lời mời** được; gửi lại thì link cũ hết hiệu lực. Chưa đặt mật khẩu thì chưa đăng nhập được |
 | Chỉ định Project Manager | Admin | Mỗi project có ít nhất một PM. Chỉ Admin gán và gỡ vai trò PM |
+| Mời vào project qua email | Project Manager, Admin | Trang Thành viên → **Mời qua email** (người dùng yêu cầu 26-12-2026): nhiều email một lần, chọn vai trò. Đã có tài khoản thì vào project ngay và nhận email báo; chưa có thì hệ thống tạo tài khoản và gửi link đặt mật khẩu. Mời người chưa có tài khoản chỉ Admin làm được, trừ khi Admin bật **Project Manager được mời người mới** ở Cài đặt chung |
 | Gán thành viên | Project Manager | Thêm **người đã có tài khoản** vào project của mình với vai trò Developer, BA, QA |
 | Phân quyền chi tiết | Project Manager | **Vai trò là bộ quyền mặc định.** PM bật thêm hoặc tắt bớt **từng quyền** cho từng thành viên trong project của mình; ghi đè theo người, chỉ có hiệu lực trong project đó |
 | Giới hạn của PM | — | Không nâng ai lên Admin; không gán vai trò PM; **không cấp quyền mà chính PM không có**; không sửa quyền của mình; không đụng project khác |
@@ -789,7 +793,7 @@ Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**.
 | 4. Thực thi và bug | Test run, chạy tay, evidence, **FAIL → ticket Bug** đi chung Kanban, retest, nhập `execution_report.md` và `BUG_*.md`, cổng AI ghi kết quả chạy và mở bug, dashboard tiến độ |
 | 5. Runner và agent | Runner + hàng đợi job (giao việc từ web), `AGENTS.md` và `.agents/skills/` ở repo skills, nhật ký hoạt động của agent |
 | 6. Automation và báo cáo | Nhận kết quả CI, mốc release / test plan / checklist, RTM trực tiếp từ Epic tới Bug, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |
-| 7. Mở rộng | Trạng thái tuỳ biến theo project, thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, đăng nhập Google / GitHub / GitLab (SSO), sửa TC trên web kèm `tm sync pull`, đồng bộ issue với Jira / GitLab / GitHub và kết quả GitLab CI (người dùng yêu cầu 24-12-2026, mục 6.7). **Xray, Sprint, story point, time tracking: bỏ khỏi lộ trình** (người dùng chốt), chỉ làm lại nếu người dùng yêu cầu |
+| 7. Mở rộng | Trạng thái tuỳ biến theo project, thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, đăng nhập Google / Microsoft / GitHub / GitLab (SSO), sửa TC trên web kèm `tm sync pull`, đồng bộ issue với Jira / GitLab / GitHub và kết quả GitLab CI (người dùng yêu cầu 24-12-2026, mục 6.7). **Xray, Sprint, story point, time tracking: bỏ khỏi lộ trình** (người dùng chốt), chỉ làm lại nếu người dùng yêu cầu |
 
 Lý do của thứ tự:
 

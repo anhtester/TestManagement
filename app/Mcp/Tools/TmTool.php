@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Tool;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * Khung chung của công cụ MCP (docs/PLAN.md mục 6.3). Token gắn với một project nên công cụ không hỏi project nào.
+ * Khung chung của công cụ MCP (docs/PLAN.md mục 6.3). Token (hoặc ?project= trên địa chỉ, với token cá nhân) quyết định project nên công cụ không hỏi project nào.
  * Công cụ mà token hoặc người sở hữu không có quyền dùng thì không hiện trong danh sách và không gọi được.
  */
 abstract class TmTool extends Tool
@@ -36,7 +36,9 @@ abstract class TmTool extends Tool
         $user = request()->user();
         $token = $user instanceof User ? $user->currentAccessToken() : null;
 
-        if (! $token instanceof ApiToken || ! $token->can(static::ABILITY)) {
+        $project = $token instanceof ApiToken ? $token->currentProject() : null;
+
+        if (! $token instanceof ApiToken || $project === null || ! $token->can(static::ABILITY)) {
             return false;
         }
 
@@ -46,7 +48,7 @@ abstract class TmTool extends Tool
         }
 
         foreach (static::PERMISSIONS as $permission) {
-            if ($user->canInProject($token->project_id, $permission)) {
+            if ($user->canInProject($project, $permission)) {
                 return true;
             }
         }
@@ -81,7 +83,10 @@ abstract class TmTool extends Tool
 
     protected function project(): Project
     {
-        return $this->token()->project;
+        $project = $this->token()->currentProject();
+        abort_if($project === null, 422, __('api.project_needed'));
+
+        return $project;
     }
 
     /** Agent chạy job chỉ ghi vào lần chạy được giao. */

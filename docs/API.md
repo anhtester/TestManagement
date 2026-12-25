@@ -13,7 +13,8 @@ Muốn xem từng lệnh và gọi thử ngay trên web thì mở tab [Gọi th�
 Tạo ở dự án → tab **API** → **Tạo token**. Token chỉ hiện một lần.
 
 - Gửi trong header `Authorization: Bearer <TOKEN>`, kèm `Accept: application/json`.
-- Token chỉ dùng cho một dự án, có quyền `read` hoặc `read` + `write`, và không vượt quá quyền của người tạo.
+- **Token cá nhân** (Cài đặt → **API token cá nhân**) dùng cho mọi dự án bạn tham gia, làm được đúng những gì bạn làm được ở từng dự án. Mã dự án có sẵn trong địa chỉ của mỗi lệnh; riêng `GET /me` trả `projects` là các dự án vào được, thêm `?project=CRM` để xem một dự án. Lệnh `tm` và runner vẫn cần token của dự án.
+- Token tạo ở tab **API** chỉ dùng cho một dự án, có quyền `read` hoặc `read` + `write`, và không vượt quá quyền của người tạo.
 - Không dán token vào tài liệu hay commit lên Git. Lộ thì thu hồi ngay trên web.
 
 ```bash
@@ -26,7 +27,7 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 
 | Địa chỉ | Trả về | Bộ lọc |
 |---|---|---|
-| `GET /me` | Dự án, quyền, hạn dùng của token, giới hạn mỗi lô, ngưỡng chờ duyệt | |
+| `GET /me` | Dự án, quyền, hạn dùng của token, giới hạn mỗi lô, ngưỡng chờ duyệt. Token cá nhân: thêm `projects`, và `project` là `null` khi chưa chọn dự án | `project` (chỉ token cá nhân) |
 | `GET /projects/{mã}/modules` | Module kèm số requirement, test case, và `next`: mã REQ, TC, AMB, RISK kế tiếp (tính cả mục đã xoá, không bao giờ cấp lại). Trước khi sinh mã mới trong repo, lấy số lớn hơn giữa `next` và danh mục `README.md` | |
 | `GET /projects/{mã}/stories` | User Story | |
 | `GET /projects/{mã}/ticket-options` | Cột Kanban, loại ticket, thành viên, nhãn dùng được cho ticket | |

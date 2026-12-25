@@ -24,6 +24,7 @@ type Props = {
     settings: {
         name: string;
         show_name: boolean;
+        managers_invite: boolean;
         timezone: string;
         upload_mb: number;
         look: Look;
@@ -170,6 +171,7 @@ export default function GeneralSettings({
     const form = useForm({
         name: settings.name,
         show_name: settings.show_name,
+        managers_invite: settings.managers_invite,
         timezone: settings.timezone,
         upload_mb: String(settings.upload_mb),
         ...settings.look,
@@ -367,6 +369,19 @@ export default function GeneralSettings({
                                         })}
                                 </p>
                                 <InputError message={errors.upload_mb} />
+                            </div>
+                            <div className="field md:col-span-2">
+                                <Switch
+                                    checked={form.data.managers_invite}
+                                    onChange={(on) =>
+                                        form.setData('managers_invite', on)
+                                    }
+                                    label={t('admin.general.managers_invite')}
+                                    data-test="managers-invite"
+                                />
+                                <p className="help">
+                                    {t('admin.general.managers_invite_help')}
+                                </p>
                             </div>
                         </div>
                     </section>
