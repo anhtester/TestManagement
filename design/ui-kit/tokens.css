@@ -48,6 +48,8 @@
 
   /* 25-12-2026: hạ 42 xuống 38 (người dùng thấy nút hơi cao); màn cảm ứng giữ cỡ cũ cho dễ bấm, xem components.css */
   --control-sm: calc(34px + var(--fs-delta)); --control-md: calc(38px + var(--fs-delta)); --control-lg: calc(44px + var(--fs-delta));
+  /* thanh trên cùng: nút thấp hơn nút thường, cả thanh khoảng 48px (người dùng yêu cầu thấp lại 25-12-2026). Chỗ dính dưới thanh tính từ --topbar-h */
+  --control-topbar: calc(32px + var(--fs-delta)); --topbar-h: calc(var(--control-topbar) + 2 * var(--space-2) + 1px);
   --icon-sm: calc(16px + var(--fs-delta) * .75); --icon-md: calc(20px + var(--fs-delta) * .75); --icon-lg: calc(24px + var(--fs-delta) * .75); --icon-stroke: 1.75;
 
   --sidebar-w: calc(264px + var(--fs-grow) * 9);

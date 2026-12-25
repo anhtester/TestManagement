@@ -233,7 +233,7 @@ export default function AdminRoles({
                         />
                     </div>
                     <nav
-                        className="card hidden gap-1 !p-3 lg:sticky lg:top-20 lg:grid lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto"
+                        className="card hidden gap-1 !p-3 lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:grid lg:max-h-[calc(100svh-var(--topbar-h)-32px)] lg:overflow-y-auto"
                         aria-label={t('admin.roles.list')}
                     >
                         {roles.map((r) => (
