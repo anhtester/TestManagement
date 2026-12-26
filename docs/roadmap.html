@@ -444,7 +444,8 @@ const ITEMS=[
 {p:8,g:1,s:'done',d:'27-12-2026',n:'Nhật ký thay đổi của requirement hiện lúc ghi vào hệ thống; đọc được giờ nếu tài liệu ghi sau ngày (21-09-2026 14:30). Từ 27-12-2026 cả bốn repo skills (Claude, Claude bản mới, Codex, Antigravity) ghi dòng mới kèm giờ phút giây, dòng cũ giữ nguyên. Lần chạy, bộ test, checklist, thùng rác, mốc release hiện đủ giờ phút giây',t:'Nhật ký và danh sách có giờ'},
 {p:8,g:1,s:'done',d:'27-12-2026',n:'Mọi lượt thử giao diện mở cửa sổ thật, phóng to, tối đa 5 luồng, mỗi luồng một profile; bước kiểm mã báo lỗi nếu có lệnh chạy ẩn. Đo thêm 33 trang trên dữ liệu CRM thật',t:'Thử giao diện bằng Chrome thật, không chạy ẩn'},
 {p:8,g:1,s:'done',d:'27-12-2026',n:'L-79. Gặp khi chạy bản Docker trên máy Mac: Chrome bỏ qua autocomplete off ở ô mật khẩu',t:'Chrome không còn tự điền tài khoản đăng nhập vào ô khoá của SSO, reCAPTCHA, Telegram'},
-{p:8,g:4,s:'done',d:'27-12-2026',n:'L-80. Đóng gói docs/ của repo skills thành hai zip CRM, BK rồi nhập vào dự án trống: 712 và 1.203 mục; nhập lại và nhập gói vừa xuất đều không đổi',t:'Thử Nhập cả dự án bằng dữ liệu thật của repo skills, sửa impact report bị chặn'}
+{p:8,g:4,s:'done',d:'27-12-2026',n:'L-80. Đóng gói docs/ của repo skills thành hai zip CRM, BK rồi nhập vào dự án trống: 712 và 1.203 mục; nhập lại và nhập gói vừa xuất đều không đổi',t:'Thử Nhập cả dự án bằng dữ liệu thật của repo skills, sửa impact report bị chặn'},
+{p:8,g:12,s:'done',d:'27-12-2026',n:'L-81 đến L-83. docker/smoke.sh đạt trên Apple silicon (37 giây); zip của Finder, ổ USB, phím ⌘, WebKit (nhân Safari), lệnh tm và runner',t:'Thử riêng cho macOS, sửa ba lỗi chỉ gặp trên Mac'}
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -741,7 +742,8 @@ const LOG=[
 {d:'27-12-2026',t:'Nút Back của trình duyệt không còn làm mất nội dung đang nhập, cả ở form lẫn hộp thoại (phần còn lại của L-72). Skill kiem-tra-ui, rule và bộ dò bổ sung các lỗi người dùng vừa báo: cột bị bóp khi thu gọn, chữ bẻ dọc, nút cuối thẻ lệch, cuộn chậm. Nút Chạy lại mục Fail nay chỉ chạy mục trong bộ lọc đang chọn; module chưa có dữ liệu không còn hiện trong cây và ô lọc. Danh sách lỗi đã biết không còn lỗi mở. Trang này: sửa trạng thái một việc bị ghi sai nên không hiện ở phần còn lại.'},
 {d:'27-12-2026',t:'Các trang nối với nhau hai chiều: từ requirement, test case, ticket, lần chạy bấm thẳng sang mục liên quan; mã viết trong nội dung và comment tự thành link. Sửa test case ngay tại trang Chạy test. Nhật ký và danh sách hiện đủ giờ.'},
 {d:'27-12-2026',t:'Chạy bản Docker trên máy Mac thật (Apple silicon): cài đặt, tạo Admin, các trang chung và Quản trị đều mở được, build lại dữ liệu còn nguyên. Sửa lỗi Chrome tự điền tài khoản đăng nhập vào ô khoá reCAPTCHA (L-79).'},
-{d:'27-12-2026',t:'Nhập cả dự án CRM và Book API từ repo skills vào dự án trống. Sửa lỗi impact report bị chặn vì được đọc trước requirement của cùng gói (L-80).'}
+{d:'27-12-2026',t:'Nhập cả dự án CRM và Book API từ repo skills vào dự án trống. Sửa lỗi impact report bị chặn vì được đọc trước requirement của cùng gói (L-80).'},
+{d:'27-12-2026',t:'Thử riêng cho macOS: docker/smoke.sh đạt. Sửa ba lỗi: file phụ ._ của macOS làm hỏng cả lần nhập, tài liệu tên tiếng Việt bị nhân đôi giữa Mac và Windows, runner treo khi dừng job trên macOS và Linux (cần kéo bản mới của repo skills, runner 1.2.1).'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

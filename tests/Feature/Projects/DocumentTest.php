@@ -8,6 +8,7 @@ use App\Models\ProjectDocument;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Normalizer;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 
@@ -74,6 +75,15 @@ class DocumentTest extends TestCase
         $batch = IngestBatch::query()->latest('id')->first();
         $this->post("/projects/CRM/imports/{$batch->code}/revert")->assertRedirect();
         $this->assertSame($text, $guide->refresh()->content);
+    }
+
+    /** L-82: macOS ghi tên file tiếng Việt kiểu tách dấu, Windows ghi kiểu liền */
+    public function test_vietnamese_file_name_from_a_mac_is_the_same_document()
+    {
+        $path = 'docs/user-guides/login/hướng_dẫn.md';
+        $this->import([(string) Normalizer::normalize($path, Normalizer::FORM_D) => '# Hướng dẫn']);
+        $this->assertSame((string) Normalizer::normalize($path), ProjectDocument::sole()->path);
+        $this->assertSame('unchanged', $this->preview([(string) Normalizer::normalize($path) => '# Hướng dẫn'])[0]['rows'][0]['result']);
     }
 
     public function test_which_files_are_documents()

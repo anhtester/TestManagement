@@ -7,6 +7,10 @@ const HAS_TABLE =
 export const isExcel = (name: string) => /\.xlsx$/i.test(name);
 export const isZip = (name: string) => /\.zip$/i.test(name);
 
+/** File phụ macOS để cạnh file thật trên ổ USB và trong file zip: tên y hệt, thêm ._ ở đầu, ruột là nhị phân */
+export const isMacJunk = (path: string) =>
+    /(^|\/)(__MACOSX\/|\._[^/]*$)/.test(path);
+
 /**
  * Đường dẫn tính từ docs/, bỏ tên thư mục bọc ngoài (tên repo, thư mục giải nén): kho Tài liệu nhận ra file theo đường dẫn
  * này, giống lệnh tm sync push.

@@ -27,6 +27,7 @@ import {
     docsPath,
     hasData,
     isExcel,
+    isMacJunk,
     isZip,
     packageCode,
 } from '@/lib/import-files';
@@ -168,7 +169,7 @@ export default function ImportCreate({
         try {
             found = await unzipText(
                 f,
-                (path) => /\.md$/i.test(path) && !path.startsWith('__MACOSX/'),
+                (path) => /\.md$/i.test(path) && !isMacJunk(path),
                 limits.totalKb * 1024,
             );
         } catch (e) {
@@ -199,8 +200,10 @@ export default function ImportCreate({
 
     const choose = async (picked: ArrayLike<File> | null, folder: boolean) => {
         // chọn cả thư mục thì chỉ lấy Markdown: file Excel lẫn trong đó thường không phải để nhập
-        const all = Array.from(picked ?? []).filter((f) =>
-            (folder ? /\.md$/i : /\.(md|xlsx|zip)$/i).test(f.name),
+        const all = Array.from(picked ?? []).filter(
+            (f) =>
+                (folder ? /\.md$/i : /\.(md|xlsx|zip)$/i).test(f.name) &&
+                !isMacJunk(f.name),
         );
 
         if (!picked?.length) {

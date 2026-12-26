@@ -2,6 +2,8 @@
 
 namespace App\Ingest;
 
+use Normalizer;
+
 /**
  * File Markdown vào kho Tài liệu: giữ nguyên văn, không đọc bảng. Nhận mọi file không phải bảng dữ liệu, để repo skills
  * thêm loại tài liệu mới thì hệ thống vẫn lưu và xem được (người dùng yêu cầu hệ thống linh động, 23-12-2026).
@@ -16,6 +18,8 @@ class TextDocument extends TableDocument
         // máy Windows và Linux ghi xuống dòng khác nhau; đường HTTP cắt khoảng trắng ở hai đầu: đưa về một dạng để không sinh phiên bản thừa
         $markdown = trim(str_replace(["\r\n", "\r", "\u{FEFF}"], ["\n", "\n", ''], $markdown))."\n";
         $title = self::title($path, $markdown);
+        // macOS có thể ghi tên file tiếng Việt kiểu tách dấu: đưa về dạng liền như Windows, Linux để cùng một file không thành hai tài liệu
+        $path = Normalizer::normalize($path) ?: $path;
         $limit = (int) config('ingest.max_document_kb');
 
         // tên file của bảng dữ liệu mà không đọc được bảng nào: vẫn cất, nhưng nói ra để người dùng biết không có mục nào được nhập
