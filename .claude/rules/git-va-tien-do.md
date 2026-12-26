@@ -1,5 +1,6 @@
 # Git và ghi tiến độ
 
+- **Pull mã mới nhất trước, rồi mới làm việc.** Đầu mỗi việc, kể cả việc chỉ chạy hay build app, chạy `git pull --ff-only origin main` trước mọi bước khác (người dùng yêu cầu 27-12-2026: "Lúc nào cũng cần pull source mới nhất về trước rồi mới làm việc"). Áp dụng cho mọi repo được làm việc cùng. Không pull được vì có thay đổi chưa commit hay lệch nhánh thì báo người dùng, không tự bỏ thay đổi.
 - **Xong một việc và kiểm tra đạt thì tự commit, push luôn, không hỏi.** Người dùng nhắc lại ngày 22-12-2026: "Tôi bảo là lúc nào cũng commit push mà sao hỏi quài vậy". Áp dụng cho repo này, repo skills `claude-testing-skills-new` và repo dạy học `playwright-typescript-framework-ai` (nhắc lại 23-12-2026: "Luôn commit push khỏi hỏi").
 - Nhiều phiên có thể cùng sửa một thư mục: chỉ `git add` đúng file của việc mình làm; file có thay đổi của phiên khác thì tách ra, không gộp phần đang làm dở của họ.
 - **Commit xong thì push ngay** lên `origin main`, không hỏi lại. Người dùng đã yêu cầu vậy để máy khác luôn pull được bản mới nhất.
