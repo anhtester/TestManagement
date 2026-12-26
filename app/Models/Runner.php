@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property bool $is_shared
  * @property list<array{id: string, version: string|null}>|null $agents
+ * @property list<array{os: string, name: string, version?: string|null, kind?: string|null, cloud?: string|null}>|null $devices thiết bị mobile khai trong capabilities.json của máy
  * @property list<string>|null $workflows
  * @property string|null $version
  * @property string|null $os
@@ -31,14 +32,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property User $owner
  * @property Project $project
  */
-#[Fillable(['project_id', 'user_id', 'token_id', 'name', 'is_shared', 'agents', 'workflows', 'version', 'os', 'host', 'instance', 'last_seen_at', 'revoked_at'])]
+#[Fillable(['project_id', 'user_id', 'token_id', 'name', 'is_shared', 'agents', 'devices', 'workflows', 'version', 'os', 'host', 'instance', 'last_seen_at', 'revoked_at'])]
 class Runner extends Model
 {
     protected $attributes = ['is_shared' => false];
 
     protected function casts(): array
     {
-        return ['is_shared' => 'boolean', 'agents' => 'array', 'workflows' => 'array', 'last_seen_at' => 'datetime', 'revoked_at' => 'datetime'];
+        return ['is_shared' => 'boolean', 'agents' => 'array', 'devices' => 'array', 'workflows' => 'array', 'last_seen_at' => 'datetime', 'revoked_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Project, $this> */

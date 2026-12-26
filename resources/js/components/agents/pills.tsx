@@ -20,11 +20,11 @@ export const agentName = (id: string): string =>
 /** Trang của mục job đang làm: lần chạy, bug, hoặc test case của module */
 export const targetUrl = (
     project: string,
-    { type, key, platform }: NonNullable<Job['target']>,
+    { type, key, platform, case: tc }: NonNullable<Job['target']>,
 ): string =>
     `/projects/${project}/${
         type === 'run'
-            ? `run/${key}`
+            ? `run/${key}${tc ? `?open=${tc}` : ''}`
             : type === 'bug'
               ? `ticket/${key}`
               : `test-cases?module=${key}&platform=${platform ?? ''}`

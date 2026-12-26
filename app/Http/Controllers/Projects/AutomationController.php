@@ -190,7 +190,7 @@ class AutomationController extends Controller
     public static function runProps(AutomationRun $r): array
     {
         return [
-            ...$r->only(['id', 'number', 'external_code', 'name', 'format', 'branch', 'commit', 'build', 'environment', 'ci_url', 'report_url', 'report_size', 'duration_ms', 'source']),
+            ...$r->only(['id', 'number', 'external_code', 'name', 'format', 'branch', 'commit', 'build', 'environment', 'device', 'ci_url', 'report_url', 'report_size', 'duration_ms', 'source']),
             'key' => $r->key(), 'platform' => $r->platform?->value, 'creator' => $r->creator?->name,
             'has_report' => $r->report_path !== null, 'report_pruned' => $r->report_path === null && $r->report_pruned_at !== null,
             'milestone' => $r->milestone === null ? null : $r->milestone->only(['id', 'slug', 'name']), 'started_at' => $r->started_at->toIso8601String(),

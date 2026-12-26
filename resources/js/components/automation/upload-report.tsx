@@ -29,6 +29,7 @@ const EMPTY = {
     platform: '',
     build: '',
     environment: '',
+    device: '',
 };
 
 /** Tải một file kết quả automation, dùng khi CI chưa gửi tự động */
@@ -45,13 +46,16 @@ export default function UploadReport({ project }: { project: string }) {
         const ids = data.file ? await uploads.stash([data.file]) : null;
 
         if (ids !== null) {
-            form.transform(({ name, platform, build, environment }) => ({
-                name,
-                platform,
-                build,
-                environment,
-                upload: ids[0],
-            }));
+            form.transform(
+                ({ name, platform, build, environment, device }) => ({
+                    name,
+                    platform,
+                    build,
+                    environment,
+                    device,
+                    upload: ids[0],
+                }),
+            );
             form.post(`/projects/${project}/automation`);
         }
     };
@@ -196,6 +200,21 @@ export default function UploadReport({ project }: { project: string }) {
                                 }
                             />
                             <InputError message={errors.environment} />
+                        </div>
+                        <div className="field sm:col-span-2">
+                            <Label htmlFor="report-device">
+                                {t('runs.device')}
+                            </Label>
+                            <Input
+                                id="report-device"
+                                maxLength={500}
+                                value={data.device}
+                                placeholder={t('devices.report_placeholder')}
+                                onChange={(e) =>
+                                    setData('device', e.target.value)
+                                }
+                            />
+                            <InputError message={errors.device} />
                         </div>
                     </div>
                     <DialogFooter className="gap-2">

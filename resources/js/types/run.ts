@@ -125,7 +125,20 @@ export type RunItem = {
     attachments: TicketAttachment[];
     bugs: RunBug[];
     history: CaseRun[];
+    /** Lần giao AI gần nhất cho mục này không ra kết quả */
+    failed_job: { key: string; error: string | null } | null;
     can: { create_bug: boolean; retest: boolean };
+};
+
+/** Job AI đang chờ hoặc đang chạy trên lần chạy; pending: các mục còn phải chạy */
+export type RunJob = {
+    number: number;
+    key: string;
+    status: 'queued' | 'running';
+    agent: string;
+    runner: string;
+    runner_state: 'new' | 'online' | 'offline' | 'revoked';
+    pending: number[];
 };
 
 /** Phần riêng của ticket Bug */

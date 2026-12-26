@@ -38,7 +38,14 @@ class ReportResult extends TmRunTool
         $request->validate(['results' => ['required', 'array', 'list', 'max:'.RunPushService::MAX_RESULTS], 'finish' => ['nullable', 'boolean']]);
         $results = array_values((array) $request->get('results'));
 
-        $answer = $this->write($request, fn (RunPushService $push, ?string $model, ?string $key) => $push->report($this->project(), $this->token(), $this->user(), $run, $results, (bool) $request->get('finish'), 'mcp', $model, $key));
+        foreach ($results as $row) {
+            $this->ensureJobCase(is_array($row) && is_string($row['tc_id'] ?? null) ? $row['tc_id'] : null);
+        }
+
+        // job chạy lại vài mục không được đóng cả lần chạy
+        $finish = (bool) $request->get('finish') && $this->token()->job?->result_ids === null;
+
+        $answer = $this->write($request, fn (RunPushService $push, ?string $model, ?string $key) => $push->report($this->project(), $this->token(), $this->user(), $run, $results, $finish, 'mcp', $model, $key));
 
         return [...$answer, 'run_status' => $run->refresh()->status]; // để agent biết lần chạy đã đóng chưa
     }

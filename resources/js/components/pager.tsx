@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useT } from '@/lib/i18n';
+import { pageNumbers, pageUrl } from '@/lib/page-numbers';
 
 /** Kết quả paginate() của Laravel */
 export type Paginated<T> = {
@@ -22,6 +23,8 @@ export default function Pager({ page }: { page: Paginated<unknown> }) {
         return null;
     }
 
+    // từ hai trang trở lên thì luôn có trang trước hoặc trang sau
+    const sample = page.next_page_url ?? page.prev_page_url ?? '';
     const step = (url: string | null, label: string, icon: React.ReactNode) => (
         <Link
             className="pager__page"
@@ -51,9 +54,37 @@ export default function Pager({ page }: { page: Paginated<unknown> }) {
                     t('common.prev'),
                     <ChevronLeft className="size-4" />,
                 )}
-                <span className="pager__page" aria-current="page">
-                    {page.current_page}
-                </span>
+                {pageNumbers(page.current_page, page.last_page).map((n, i) =>
+                    n === null ? (
+                        <span
+                            key={`gap-${i}`}
+                            className="pager__gap"
+                            aria-hidden="true"
+                        >
+                            …
+                        </span>
+                    ) : n === page.current_page ? (
+                        <span
+                            key={n}
+                            className="pager__page"
+                            aria-current="page"
+                        >
+                            {n}
+                        </span>
+                    ) : (
+                        <Link
+                            key={n}
+                            className="pager__page"
+                            href={pageUrl(sample, n)}
+                            aria-label={t('common.page', { n })}
+                            data-test={`page-${n}`}
+                            preserveScroll
+                            preserveState
+                        >
+                            {n}
+                        </Link>
+                    ),
+                )}
                 {step(
                     page.next_page_url,
                     t('common.next'),

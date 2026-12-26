@@ -16,6 +16,7 @@ import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import ColumnMenu from '@/components/column-menu';
 import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
+import QuickRun from '@/components/runs/quick-run';
 import SubTabs from '@/components/sub-tabs';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
@@ -140,6 +141,13 @@ export default function SuiteIndex({
             label: t('common.actions'),
             cell: (s) => (
                 <span className="flex gap-2">
+                    {can.manageRuns && s.stats.total > 0 && (
+                        <QuickRun
+                            project={project.code}
+                            suite={s}
+                            test={`ai-suite-${s.id}`}
+                        />
+                    )}
                     {can.manageRuns && s.stats.total > 0 && (
                         <Button variant="outline" size="sm" asChild>
                             <Link

@@ -11,6 +11,7 @@ use App\Models\Runner;
 use App\Models\TestCase as TestCaseModel;
 use App\Models\TestResult;
 use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Runners\JobService;
 use App\Support\AuditTrail;
@@ -264,6 +265,202 @@ class RunnerApiTest extends TestCase
         $this->newRun('api');
         $this->give(['run' => 2])->assertSessionHasErrors('workflow'); // workflow không chạy test case api
         $this->assertSame(0, AgentJob::count());
+    }
+
+    /** Runner bản mới: biết chạy đúng danh sách test case được chọn */
+    private function modern(): void
+    {
+        $this->hello();
+        Runner::sole()->update(['version' => '1.2.0']);
+    }
+
+    public function test_one_test_case_runs_again_even_after_the_run_is_closed()
+    {
+        $this->modern();
+        $run = TestRun::sole();
+        $run->results()->update(['result' => 'fail', 'actual' => 'Trang trắng', 'executed_at' => now()->subDays(3), 'executed_by' => $this->qa->id, 'source' => 'import']);
+        $run->forceFill(['status' => 'done', 'finished_at' => now()->subDays(3)])->save();
+        [$one, $two] = $run->results()->orderBy('id')->get()->all();
+
+        Runner::sole()->update(['version' => '1.1.1']);
+        $this->give(['result' => $one->id])->assertSessionHasErrors('runner_id'); // runner cũ sẽ chạy nhầm cả lần chạy
+        Runner::sole()->update(['version' => '1.2.0']);
+        $this->from('/projects/CRM/run/CRM-R1?open=CRM_LOGIN_TC_001')->give(['result' => $one->id])->assertSessionHasNoErrors()->assertRedirect('/projects/CRM/run/CRM-R1?open=CRM_LOGIN_TC_001');
+        $this->give(['result' => $one->id])->assertSessionHasErrors('workflow'); // đang nằm trong một job
+        $this->get('/projects/CRM/run/CRM-R1?open=CRM_LOGIN_TC_001')->assertInertia(fn ($p) => $p->where('jobs.0.key', 'CRM-J1')->where('jobs.0.pending', [$one->id])->where('item.failed_job', null));
+
+        $job = $this->runner('jobs/next')->json('data');
+        $this->assertSame(['CRM-R1', 'job'], [$job['run']['key'], $job['run']['cases']]);
+        $call = fn (string $tool, array $arguments) => $this->mcp($job['mcp']['token'], 'tools/call', ['name' => $tool, 'arguments' => $arguments])['result'];
+        $left = fn () => array_column(json_decode($call('tm_get_run', ['run' => 'CRM-R1', 'only' => 'job'])['content'][0]['text'], true)['results'], 'tc_id');
+        $this->assertSame(['CRM_LOGIN_TC_001'], $left());
+
+        // chỉ ghi được đúng test case được giao, và không đóng, không mở lại lần chạy
+        $this->assertTrue($call('tm_report_result', ['run' => 'CRM-R1', 'results' => [['tc_id' => 'CRM_LOGIN_TC_002', 'result' => 'pass']]])['isError']);
+        $this->assertFalse($call('tm_report_result', ['run' => 'CRM-R1', 'results' => [['tc_id' => 'CRM_LOGIN_TC_001', 'result' => 'pass']], 'finish' => true])['isError']);
+        $this->assertSame([], $left());
+        $this->runner('jobs/1/finish', ['status' => 'done'])->assertJsonPath('data.status', 'done');
+
+        $this->assertSame(['pass', null, 'claude-code', true], [$one->refresh()->result->value, $one->actual, $one->agent, $one->executed_at->isToday()]);
+        $this->assertSame('fail', $two->refresh()->result->value);
+        $this->assertSame(['done', true], [$run->refresh()->status, $run->finished_at->lessThan(now()->subDay())]);
+    }
+
+    public function test_same_result_after_running_again_still_updates_the_time()
+    {
+        $this->modern();
+        $result = TestRun::sole()->results()->orderBy('id')->first();
+        $result->forceFill(['result' => 'pass', 'executed_at' => now()->subDays(3), 'executed_by' => $this->qa->id])->save();
+        $this->give(['result' => $result->id])->assertSessionHasNoErrors();
+        $token = $this->runner('jobs/next')->json('data.mcp.token');
+        $this->mcp($token, 'tools/call', ['name' => 'tm_report_result', 'arguments' => ['run' => 'CRM-R1', 'results' => [['tc_id' => 'CRM_LOGIN_TC_001', 'result' => 'pass']]]]);
+        $this->assertTrue($result->refresh()->executed_at->isToday());
+        $this->runner('jobs/1/finish', ['status' => 'done'])->assertJsonPath('data.status', 'done');
+    }
+
+    public function test_a_job_that_recorded_nothing_shows_why_on_the_test_case()
+    {
+        $this->modern();
+        $result = TestRun::sole()->results()->orderBy('id')->first();
+        $this->give(['result' => $result->id]);
+        $this->runner('jobs/next');
+        $this->runner('jobs/1/finish', ['status' => 'done'])->assertJsonPath('data.status', 'failed');
+        $this->actingAs($this->qa)->get('/projects/CRM/run/CRM-R1?open=CRM_LOGIN_TC_001')
+            ->assertInertia(fn ($p) => $p->where('item.failed_job', ['key' => 'CRM-J1', 'error' => 'no_result'])->where('jobs', []));
+        $this->get('/projects/CRM/job/CRM-J1')->assertInertia(fn ($p) => $p->where('job.can.again', true)->where('job.picks', ['total' => 1, 'left' => 1])->where('job.target.case', 'CRM_LOGIN_TC_001'));
+        $this->post('/projects/CRM/job/CRM-J1/again')->assertRedirect('/projects/CRM/job/CRM-J2');
+        $this->assertSame([$result->id], AgentJob::where('number', 2)->sole()->result_ids);
+    }
+
+    public function test_the_whole_run_or_only_what_failed_runs_again()
+    {
+        $this->modern();
+        [$one, $two] = TestRun::sole()->results()->orderBy('id')->get()->all();
+        $this->give(['cases' => 'failed'])->assertSessionHasErrors('workflow'); // chưa có mục nào fail
+        $one->forceFill(['result' => 'fail', 'executed_at' => now()])->save();
+        $this->give(['cases' => 'failed'])->assertSessionHasNoErrors();
+        $this->assertSame([$one->id], AgentJob::where('number', 1)->sole()->result_ids);
+        $this->give(['result' => $two->id])->assertSessionHasNoErrors(); // mục khác của cùng lần chạy: xếp hàng được
+        $this->give(['cases' => 'all'])->assertSessionHasErrors('workflow');
+        AgentJob::query()->update(['status' => 'cancelled']);
+        $this->give(['cases' => 'all'])->assertSessionHasNoErrors();
+        $this->assertSame([$one->id, $two->id], AgentJob::where('number', 3)->sole()->result_ids);
+        $this->give(['cases' => 'everything'])->assertSessionHasErrors('cases');
+    }
+
+    public function test_run_selected_test_cases_or_a_suite_without_creating_a_run_first()
+    {
+        $this->hello();
+        TestRun::query()->forceDelete();
+        $quick = fn (array $data) => $this->actingAs($this->qa)->post('/projects/CRM/runs/quick', [
+            'ai' => true, 'runner_id' => Runner::sole()->id, 'workflow' => 'execute-test-cases', 'agent' => 'claude-code', 'timeout_minutes' => 30, ...$data,
+        ]);
+        $this->actingAs($this->qa)->getJson('/projects/CRM/runs/quick')->assertOk()->assertJsonPath('can_run_jobs', true)->assertJsonCount(1, 'runners');
+
+        $quick(['test_cases' => ['CRM_LOGIN_TC_001']])->assertRedirect('/projects/CRM/run/CRM-R2?open=CRM_LOGIN_TC_001');
+        $this->assertSame(['CRM_LOGIN_TC_001 · Kịch bản 001', 1], [TestRun::sole()->name, TestRun::sole()->results()->count()]);
+        $this->assertSame([TestRun::sole()->id, null], [AgentJob::sole()->test_run_id, AgentJob::sole()->result_ids]);
+
+        // giao không được thì không để lại lần chạy trống
+        $quick(['test_cases' => ['CRM_LOGIN_TC_001'], 'agent' => 'codex'])->assertSessionHasErrors('agent');
+        $quick(['test_cases' => ['CRM_LOGIN_TC_003']])->assertSessionHasErrors('workflow'); // AI chưa chạy được test case api
+        $quick(['test_cases' => ['KHONG_CO']])->assertSessionHasErrors('workflow');
+        $this->assertSame(1, TestRun::count());
+
+        // hai nền tảng × hai môi trường: bốn lần chạy, AI nhận phần web
+        $quick(['test_cases' => ['CRM_LOGIN_TC_001', 'CRM_LOGIN_TC_002', 'CRM_LOGIN_TC_003'], 'environments' => ['Staging', 'UAT']])->assertRedirect('/projects/CRM/runs');
+        $this->assertSame([['web', 'Staging', 2], ['web', 'UAT', 2], ['api', 'Staging', 1], ['api', 'UAT', 1]],
+            TestRun::where('number', '>', 2)->orderBy('number')->get()->map(fn (TestRun $r) => [$r->platform->value, $r->environment, $r->results()->count()])->all());
+        $this->assertSame(3, AgentJob::count());
+
+        $suite = TestSuite::query()->forceCreate(['project_id' => $this->project->id, 'name' => 'Smoke web', 'platform' => 'web', 'created_by' => $this->qa->id]);
+        $suite->testCases()->sync(TestCaseModel::where('platform', 'web')->pluck('id'));
+        $quick(['suite' => $suite->id])->assertSessionHasNoErrors();
+        $this->assertSame(['Smoke web', 2], [TestRun::latest('id')->first()->name, TestRun::latest('id')->first()->results()->count()]);
+
+        // tự chấm: chỉ tạo lần chạy, không cần runner
+        $this->post('/projects/CRM/runs/quick', ['test_cases' => ['CRM_LOGIN_TC_003']])->assertRedirect('/projects/CRM/run/CRM-R8?open=CRM_LOGIN_TC_003');
+        $this->assertSame(4, AgentJob::count());
+        $this->actingAs($this->member($this->project, ['developer']))->post('/projects/CRM/runs/quick', ['test_cases' => ['CRM_LOGIN_TC_003']])->assertForbidden();
+    }
+
+    public function test_an_agent_creates_a_run_and_has_a_runner_execute_it()
+    {
+        $token = (string) $this->actingAs($this->qa)->postJson('/projects/CRM/tokens', ['name' => 'AI', 'write' => true, 'days' => 30, 'agent' => 'claude-code'])->assertCreated()->json('token');
+        $use = function (string $tool, array $arguments = []) use ($token): array {
+            $said = $this->mcp($token, 'tools/call', ['name' => $tool, 'arguments' => $arguments === [] ? (object) [] : $arguments])['result'];
+
+            return [...(json_decode($said['content'][0]['text'], true) ?? ['text' => $said['content'][0]['text']]), 'failed' => $said['isError']];
+        };
+        TestRun::sole()->results()->orderBy('id')->first()->forceFill(['result' => 'fail', 'executed_at' => now()])->save();
+        $run = $use('tm_create_run', ['name' => 'Chạy lại mục Fail', 'platform' => 'web', 'filter' => ['result' => 'fail']])['results'][0]['key'];
+        $this->assertSame(1, TestRun::where('number', 2)->sole()->results()->count());
+
+        $this->assertTrue($use('tm_start_job', ['run' => $run])['failed']); // runner chưa kết nối lần nào
+        $this->modern();
+        $this->assertSame(['online', ['claude-code']], [$use('tm_list_runners')['runners'][0]['state'], $use('tm_list_runners')['runners'][0]['agents']]);
+        $job = $use('tm_start_job', ['run' => $run, 'model' => 'haiku']);
+        $this->assertSame(['CRM-J1', 'queued', ['CRM_LOGIN_TC_001']], [$job['key'], $job['status'], $job['left']]);
+        $this->assertTrue($use('tm_start_job', ['run' => $run])['failed']); // đang có job
+        $this->assertStringContainsString('CRM_LOGIN_TC_002', $use('tm_start_job', ['run' => $run, 'tc_ids' => ['CRM_LOGIN_TC_002']])['text']);
+
+        $given = $this->runner('jobs/next')->json('data');
+        $this->mcp($given['mcp']['token'], 'tools/call', ['name' => 'tm_report_result', 'arguments' => ['run' => $run, 'results' => [['tc_id' => 'CRM_LOGIN_TC_001', 'result' => 'pass']], 'finish' => true]]);
+        $this->assertNotContains('tm_start_job', array_column($this->mcp($given['mcp']['token'], 'tools/list')['result']['tools'], 'name')); // job không tự đẻ thêm job
+        $this->runner('jobs/1/finish', ['status' => 'done', 'summary' => 'Đạt']);
+        $done = $use('tm_get_job', ['job' => 'CRM-J1']);
+        $this->assertSame(['done', [], 'Đạt'], [$done['status'], $done['left'], $done['summary']]);
+        $this->assertSame('queued', $use('tm_start_job', ['run' => $run, 'cases' => 'all'])['status']); // lần chạy đã kết thúc vẫn chạy lại được
+
+        // người không được dùng runner thì không thấy công cụ này
+        $dev = $this->member($this->project, ['developer']);
+        $other = (string) $this->actingAs($dev)->postJson('/projects/CRM/tokens', ['name' => 'Dev', 'write' => true, 'days' => 30])->json('token');
+
+        if ($other !== '') {
+            $this->assertNotContains('tm_start_job', array_column($this->mcp($other, 'tools/list')['result']['tools'], 'name'));
+        }
+    }
+
+    public function test_failed_test_cases_can_be_filtered_and_run_again()
+    {
+        TestRun::sole()->results()->orderBy('id')->first()->forceFill(['result' => 'fail', 'executed_at' => now()])->save();
+        $latest = ['counts' => ['pass' => 0, 'fail' => 1, 'blocked' => 0, 'skipped' => 0, 'untested' => 1], 'keys' => ['fail' => ['CRM_LOGIN_TC_001'], 'blocked' => []]];
+        $this->actingAs($this->qa)->get('/projects/CRM/test-cases?platform=web&result=fail')->assertInertia(fn ($p) => $p->where('latest', $latest)->count('items.data', 1));
+        $this->get('/projects/CRM/test-cases?platform=web&q=002')->assertInertia(fn ($p) => $p->where('latest.keys.fail', []));
+        $this->get('/projects/CRM/runs?result=fail')->assertInertia(fn ($p) => $p->count('runs.data', 1)->where('latest.keys.fail', ['CRM_LOGIN_TC_001']));
+        $this->get('/projects/CRM/runs?result=blocked')->assertInertia(fn ($p) => $p->count('runs.data', 0));
+    }
+
+    public function test_mobile_devices_come_from_the_runner_machine()
+    {
+        (new TestCaseModel(['project_id' => $this->project->id, 'module_id' => $this->project->modules()->sole()->id]))
+            ->applyVersioned(['tc_id' => 'CRM_LOGIN_TC_004', 'platform' => 'mobile', 'scenario' => 'Kịch bản 004'], 'upload');
+        $hello = fn (array $devices) => $this->runner('hello', [
+            'instance' => self::INSTANCE, 'version' => '1.2.0', 'agents' => [['id' => 'claude-code']], 'workflows' => ['execute-test-cases'], 'devices' => $devices,
+        ]);
+        $hello([['os' => 'Windows', 'name' => 'x']])->assertUnprocessable();
+        $hello([['os' => 'Android', 'version' => '17', 'name' => 'Pixel_10_Pro_XL', 'kind' => 'virtual', 'cloud' => null], ['os' => 'iOS', 'version' => '27', 'name' => 'iPhone 17', 'kind' => 'real', 'cloud' => 'BrowserStack']])->assertOk();
+
+        $labels = ['Pixel_10_Pro_XL · Android 17 · Emulator', 'iPhone 17 · iOS 27 · Real Device · BrowserStack'];
+        $this->actingAs($this->qa)->get('/projects/CRM/runs/new')->assertInertia(fn ($p) => $p->where('devices', $labels));
+        $this->post('/projects/CRM/runs/quick', ['ai' => true, 'test_cases' => ['CRM_LOGIN_TC_004', 'CRM_LOGIN_TC_001'], 'runner_id' => Runner::sole()->id, 'workflow' => 'execute-test-cases', 'agent' => 'claude-code', 'timeout_minutes' => 30])->assertSessionHasNoErrors();
+        $this->assertSame([['web', null], ['mobile', $labels[0]]], TestRun::where('number', '>', 1)->orderBy('number')->get()->map(fn (TestRun $r) => [$r->platform->value, $r->device])->all());
+
+        // trình duyệt chỉ áp cho web, thiết bị chỉ áp cho mobile
+        $ids = TestCaseModel::whereIn('platform', ['web', 'mobile'])->pluck('id')->all();
+        $this->post('/projects/CRM/runs', ['name' => 'Đêm', 'platforms' => ['web', 'mobile'], 'test_cases' => $ids, 'configs' => [
+            ['platform' => 'web', 'device' => 'Chrome'], ['platform' => 'mobile', 'device' => $labels[0]], ['platform' => 'mobile', 'device' => $labels[1]],
+        ]])->assertSessionHasNoErrors();
+        $this->assertSame([['Đêm · Web', 'Chrome'], ["Đêm · Mobile · {$labels[0]}", $labels[0]], ["Đêm · Mobile · {$labels[1]}", $labels[1]]],
+            TestRun::where('number', '>', 3)->orderBy('number')->get()->map(fn (TestRun $r) => [$r->name, $r->device])->all());
+    }
+
+    public function test_the_create_form_accepts_several_platforms()
+    {
+        $ids = TestCaseModel::pluck('id')->all();
+        $this->actingAs($this->qa)->post('/projects/CRM/runs', ['name' => 'Đêm', 'platforms' => ['web', 'api'], 'test_cases' => $ids])->assertRedirect('/projects/CRM/runs');
+        $this->assertSame([['Đêm · Web', 2], ['Đêm · API', 1]], TestRun::where('number', '>', 1)->orderBy('number')->get()->map(fn (TestRun $r) => [$r->name, $r->results()->count()])->all());
+        $this->post('/projects/CRM/runs', ['name' => 'Đêm', 'platforms' => ['web'], 'test_cases' => $ids])->assertSessionHasErrors('test_cases');
     }
 
     public function test_who_may_use_which_runner()

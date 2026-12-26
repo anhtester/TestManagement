@@ -14,6 +14,7 @@ use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Reports\TestTrends;
+use App\Support\Search;
 use App\Support\Sort;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -171,6 +172,40 @@ class TestCaseQuery extends AssetQuery
         }
 
         return $query;
+    }
+
+    /**
+     * Số test case theo kết quả gần nhất trong phạm vi đang lọc (bỏ qua bộ lọc kết quả), kèm TC ID của các mục Fail, Blocked
+     * để chạy lại ngay trên web.
+     *
+     * @param  array<string, string>  $filters
+     * @return array{counts: array<string, int>, keys: array<string, list<string>>}
+     */
+    public static function latest(Project $project, array $filters = [], int $max = 2000): array
+    {
+        $milestone = ($filters['milestone'] ?? '') === '' ? null : Milestone::query()->where('project_id', $project->id)->where('slug', $filters['milestone'])->first();
+        $latest = LatestResults::for($project, null, $milestone, environment: ($filters['environment'] ?? '') ?: null);
+        $counts = array_fill_keys(['pass', 'fail', 'blocked', 'skipped', 'untested'], 0);
+        $keys = ['fail' => [], 'blocked' => []];
+        $cases = self::filtered($project, [...$filters, 'result' => '', 'milestone' => '', 'environment' => ''])->where('test_cases.is_deprecated', false);
+
+        $words = Search::words($filters['q'] ?? '');
+
+        foreach ($cases->orderByRaw('length(tc_id)')->orderBy('tc_id')->toBase()->select(['test_cases.id', 'tc_id', 'scenario', 'req_ids', 'group_name', 'tags'])->cursor() as $case) {
+            // đang tìm chữ thì chỉ đếm mục khớp, để nút chạy lại chạy đúng những gì đang thấy
+            if ($words !== [] && ! Search::matches($words, $case->tc_id, $case->scenario, self::searchable($case->req_ids), $case->group_name, self::searchable($case->tags))) {
+                continue;
+            }
+
+            $result = $latest->get((int) $case->id)->result ?? 'untested';
+            $counts[$result]++;
+
+            if (isset($keys[$result]) && count($keys[$result]) < $max) {
+                $keys[$result][] = (string) $case->tc_id;
+            }
+        }
+
+        return ['counts' => $counts, 'keys' => $keys];
     }
 
     /**

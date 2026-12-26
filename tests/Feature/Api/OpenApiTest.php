@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Label;
+use App\Models\Runner;
 use App\Models\User;
 use App\Support\Guide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -168,6 +169,13 @@ class OpenApiTest extends TestCase
         foreach (['modules', 'stories', 'requirements', 'test-cases', 'ambiguities', 'risks', 'documents', 'changes', 'work-items', 'runs', 'automation', 'automation/cases'] as $list) {
             $this->assertNotEmpty($call('GET', "{$p}/{$list}")->json('data'), $list);
         }
+
+        // runner và job
+        $laptop = Runner::create(['project_id' => $project->id, 'user_id' => $pm->id, 'name' => 'QA-PC']);
+        $laptop->update(['agents' => [['id' => 'claude-code', 'version' => null]], 'workflows' => ['execute-test-cases'], 'version' => '1.2.0', 'last_seen_at' => now(), 'devices' => [['os' => 'Android', 'version' => '17', 'name' => 'Pixel', 'kind' => 'virtual', 'cloud' => null]]]);
+        $this->assertSame('online', $call('GET', "{$p}/runners")->json('data.0.state'));
+        $job = $call('POST', "{$p}/jobs", ['run' => $run, 'cases' => 'all'])->json('data.key');
+        $call('GET', "{$p}/jobs/{$job}", as: "{$p}/jobs/{key}");
 
         $call('GET', '/me');
         $call('GET', "{$p}/requirements/REQ-LOGIN-01", as: "{$p}/requirements/{id}");

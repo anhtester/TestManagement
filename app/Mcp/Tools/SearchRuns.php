@@ -27,6 +27,7 @@ class SearchRuns extends TmTool
             'platform' => $schema->string()->enum(Platform::class),
             'status' => $schema->string()->enum(['open', 'done']),
             'module' => $schema->string()->description('Module prefix, for example LOGIN.'),
+            'result' => $schema->string()->enum(['fail', 'blocked', 'untested'])->description('Only runs that contain at least one such result.'),
             'page' => $schema->integer()->min(1),
         ];
     }

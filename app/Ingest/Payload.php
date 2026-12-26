@@ -293,13 +293,15 @@ class Payload
 
     /**
      * @param  string|null  $only  chỉ các kết quả này; untested: chưa chạy
+     * @param  list<int>|null  $ids  chỉ các kết quả này
      * @return array<string, mixed>
      */
-    public static function runDetail(TestRun $r, Project $project, ?string $only = null): array
+    public static function runDetail(TestRun $r, Project $project, ?string $only = null, ?array $ids = null): array
     {
         $results = $r->results()->with(['testCase', 'assignee', 'attachments'])
+            ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
             ->when($only === 'untested', fn ($q) => $q->whereNull('result'))
-            ->when($only !== null && $only !== 'untested', fn ($q) => $q->where('result', $only))->orderBy('id')->get();
+            ->when($ids === null && $only !== null && $only !== 'untested', fn ($q) => $q->where('result', $only))->orderBy('id')->get();
 
         return [
             ...self::run($r->load('module'), $project), 'note' => $r->note,

@@ -2,6 +2,7 @@
 
 namespace App\Runners;
 
+use App\Enums\TestOutcome;
 use App\Ingest\SecretScanner;
 use App\Models\AgentJob;
 use App\Models\AgentJobEvent;
@@ -26,6 +27,12 @@ use Illuminate\Validation\ValidationException;
  */
 class JobService
 {
+    /** Bản runner đầu tiên biết chạy đúng danh sách test case được chọn; bản cũ hơn sẽ chạy mọi mục chưa có kết quả */
+    private const PICKS_SINCE = '1.2.0';
+
+    /** Phạm vi chạy trong một lần chạy */
+    public const SCOPES = ['untested', 'failed', 'all'];
+
     /** @return array<string, list<mixed>> */
     public static function rules(): array
     {
@@ -42,7 +49,7 @@ class JobService
     /**
      * Giao job cho một runner. Chỉ nhận giá trị có trong danh sách của config/runner.php.
      *
-     * @param  array<string, mixed>  $data  đã qua rules()
+     * @param  array<string, mixed>  $data  đã qua rules(); với lần chạy: cases (SCOPES) hoặc result_ids (đúng các mục này)
      */
     public function create(Project $project, User $user, TestRun|WorkItem|Module $target, array $data): AgentJob
     {
@@ -69,6 +76,9 @@ class JobService
             }
         }
 
+        $picks = $target instanceof TestRun ? $this->picks($target, $data) : null;
+        $wanted = ! $target instanceof TestRun ? [] : ($picks ?? $target->results()->whereNull('result')->pluck('id')->map(fn ($id): int => (int) $id)->all());
+
         $problem = match (true) {
             array_diff_key($given, $options) !== [] => ['options', 'jobs.fail.option'],
             ! in_array($data['agent'], $runner->agentIds(), true) => ['agent', 'jobs.fail.agent'],
@@ -77,8 +87,8 @@ class JobService
             $workflow['target'] !== $kind => ['workflow', 'jobs.fail.workflow'],
             $platform === null => ['workflow', 'jobs.fail.bug_platform'],
             ! in_array($platform, $workflow['platforms'], true) => ['workflow', 'jobs.fail.platform'],
-            $target instanceof TestRun && $target->status === 'done' => ['workflow', 'runs.error.closed'],
-            $target instanceof TestRun && ! $target->results()->whereNull('result')->exists() => ['workflow', 'jobs.fail.nothing_left'],
+            $target instanceof TestRun && $wanted === [] => ['workflow', ($data['cases'] ?? 'untested') === 'untested' ? 'jobs.fail.nothing_left' : 'jobs.fail.no_picks'],
+            $picks !== null && version_compare($runner->version ?? '0', self::PICKS_SINCE, '<') => ['runner_id', 'jobs.fail.old_runner'],
             $target instanceof Module && ! TestCase::query()->where('module_id', $target->id)->where('platform', $platform)->where('is_deprecated', false)->exists() => ['workflow', 'jobs.fail.no_cases'],
             default => null,
         };
@@ -87,25 +97,56 @@ class JobService
             $this->fail(...$problem);
         }
 
-        return DB::transaction(function () use ($project, $user, $target, $column, $platform, $runner, $data, $options): AgentJob {
+        return DB::transaction(function () use ($project, $user, $target, $column, $platform, $runner, $data, $options, $picks, $wanted): AgentJob {
             // khoá dòng project: hai người giao cùng lúc không trùng số, không có hai job cho một mục
             $number = (int) DB::table('projects')->where('id', $project->id)->lockForUpdate()->value('next_job_number');
 
-            if (AgentJob::query()->where($column, $target->id)->where('workflow', $data['workflow'])
-                ->when($target instanceof Module, fn ($q) => $q->where('platform', $platform))->whereIn('status', AgentJob::ACTIVE)->exists()) {
+            $active = AgentJob::query()->where($column, $target->id)->where('workflow', $data['workflow'])
+                ->when($target instanceof Module, fn ($q) => $q->where('platform', $platform))->whereIn('status', AgentJob::ACTIVE)->get();
+
+            // cùng một lần chạy vẫn giao thêm được, miễn không có test case nào nằm trong hai job
+            if ($target instanceof TestRun ? $active->contains(fn (AgentJob $j) => array_intersect($j->pendingResultIds(), $wanted) !== []) : $active->isNotEmpty()) {
                 $this->fail('workflow', 'jobs.fail.busy');
             }
 
             DB::table('projects')->where('id', $project->id)->update(['next_job_number' => $number + 1]);
             $job = AgentJob::query()->create([
-                'project_id' => $project->id, 'number' => $number, 'runner_id' => $runner->id, $column => $target->id, 'platform' => $platform, 'created_by' => $user->id,
+                'project_id' => $project->id, 'number' => $number, 'runner_id' => $runner->id, $column => $target->id, 'result_ids' => $picks, 'platform' => $platform, 'created_by' => $user->id,
                 'workflow' => $data['workflow'], 'agent' => $data['agent'], 'model' => $data['model'] ?? null, 'options' => $options,
                 'timeout_minutes' => (int) $data['timeout_minutes'],
             ])->setRelation('project', $project);
-            $this->log($job, $user, 'job_created', ['runner' => $runner->name, 'agent' => $job->agent, 'run' => $job->target($project->code)['key'] ?? null, 'workflow' => $job->workflow]);
+            $this->log($job, $user, 'job_created', ['runner' => $runner->name, 'agent' => $job->agent, 'run' => $job->target($project->code)['key'] ?? null, 'workflow' => $job->workflow,
+                ...($picks === null ? [] : ['count' => count($picks)])]);
 
             return $job;
         });
+    }
+
+    /**
+     * Các mục phải chạy khi không phải kiểu "mọi mục chưa có kết quả". Lần chạy đã kết thúc vẫn chạy lại được từng mục hay cả bộ
+     * mà không phải mở lại: token của job chỉ ghi vào đúng các mục này.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<int>|null
+     */
+    private function picks(TestRun $run, array $data): ?array
+    {
+        $scope = $data['cases'] ?? 'untested';
+        $ids = $data['result_ids'] ?? null;
+
+        if ($ids === null && $scope === 'untested' && $run->status !== 'done') {
+            return null;
+        }
+
+        $query = $run->results()->whereHas('testCase', fn ($q) => $q->where('is_deprecated', false));
+        match (true) {
+            $ids !== null => $query->whereIn('id', $ids),
+            $scope === 'failed' => $query->whereIn('result', [TestOutcome::Fail, TestOutcome::Blocked]),
+            $scope === 'untested' => $query->whereNull('result'),
+            default => null,
+        };
+
+        return array_values(array_map(intval(...), $query->orderBy('id')->pluck('id')->all()));
     }
 
     /** Runner vừa mở lại: job cũ của nó không còn tiến trình nào chạy nữa. */
@@ -165,7 +206,7 @@ class JobService
             return ['job' => $job, 'token' => null];
         }
 
-        if ($run?->status === 'done') {
+        if ($run?->status === 'done' && $job->result_ids === null) {
             $this->close($job, 'failed', 'run_closed');
 
             return ['job' => $job, 'token' => null];
@@ -225,6 +266,10 @@ class JobService
 
         // agent nói đã xong nhưng quên hoặc không ghi được kết quả: bug vẫn như cũ, báo "xong" là người giao tưởng đã retest (25-12-2026)
         if ($status === 'done' && $job->workflow === 'retest-fixed-bugs' && ! $this->retested($job)) {
+            [$status, $error] = ['failed', 'no_result'];
+        }
+
+        if ($status === 'done' && $job->result_ids !== null && $job->recordedCount() === 0) {
             [$status, $error] = ['failed', 'no_result'];
         }
 

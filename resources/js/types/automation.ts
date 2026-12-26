@@ -18,6 +18,7 @@ export type AutomationRun = {
     commit: string | null;
     build: string | null;
     environment: string | null;
+    device: string | null;
     ci_url: string | null;
     report_url: string | null;
     report_size: number | null;

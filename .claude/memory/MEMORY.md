@@ -2,6 +2,7 @@
 
 Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "Memory dự án" trong `CLAUDE.md`.
 
+- [Mục đích hai chiều](muc-dich-hai-chieu.md) - mục đích gốc: chạy test case ngay trên web bằng AI agent đã nối, và kết quả ở Local/Git đồng bộ lên; ưu tiên trước việc khác
 - [Người dùng](nguoi-dung.md) - tester, chủ repo skills, làm việc bằng tiếng Việt
 - [Ngữ cảnh đi theo repo](ngu-canh-di-theo-repo.md) - memory, rule, skill ghi trong repo, không ghi vào thư mục người dùng; xong việc là tự commit và push, không hỏi
 - [Sửa hết chỗ tương tự](sua-het-cho-tuong-tu.md) - người dùng nêu một lỗi thì rà và sửa cả app, không đợi nhắc

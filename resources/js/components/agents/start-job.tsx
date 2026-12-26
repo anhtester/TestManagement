@@ -1,9 +1,10 @@
 import { Link, router } from '@inertiajs/react';
-import { Bot, CircleAlert } from 'lucide-react';
+import { Bot, CircleAlert, ListPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { platformIcon } from '@/components/asset-pills';
 import { agentName } from '@/components/agents/pills';
+import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import ExternalLink from '@/components/external-link';
 import InputError from '@/components/input-error';
@@ -19,7 +20,9 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { useT } from '@/lib/i18n';
+import { useStored } from '@/hooks/use-stored';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { cleanSuggestions } from '@/lib/run-configs';
 import type { Platform } from '@/types/asset';
 import type { RunnerOption } from '@/types/job';
 
@@ -43,13 +46,42 @@ type Options = {
         }
     >;
     timeouts: number[];
+    /** Chỉ có ở hộp chạy nhanh: người này có giao job được không, môi trường gợi ý */
+    can_run_jobs?: boolean;
+    environments?: string[];
 };
+
+/** Chưa nằm trong lần chạy nào: hệ thống tạo lần chạy trước rồi mới giao */
+const isQuick = (target: JobTarget) =>
+    'test_cases' in target || 'suite' in target;
 
 const DEFAULT_TIMEOUT = 120;
 
-/** Giao cái gì: một lần chạy, một bug, hoặc test case của một module trên một nền tảng */
+/** Chạy một test case: nửa giờ là quá đủ, treo thì dừng sớm */
+const ONE_TIMEOUT = 30;
+
+const isOne = (target: JobTarget) =>
+    ('run' in target && target.result !== undefined) ||
+    ('test_cases' in target && target.test_cases.length === 1);
+
+/** Lựa chọn của lần giao trước trên trình duyệt này: chạy từng test case thì khỏi chọn lại agent, model mỗi lần */
+function remembered(value: unknown): Record<string, unknown> {
+    return typeof value === 'object' && value !== null
+        ? (value as Record<string, unknown>)
+        : {};
+}
+
+/** Phạm vi chạy trong một lần chạy */
+export type JobScope = 'untested' | 'failed' | 'all';
+
+/**
+ * Giao cái gì: một lần chạy (cả bộ hoặc đúng một mục), một bug, test case của một module trên một nền tảng, hoặc test case /
+ * bộ test chưa nằm trong lần chạy nào (hệ thống tự tạo lần chạy)
+ */
 export type JobTarget =
-    | { run: number }
+    | { run: number; result?: number }
+    | { test_cases: string[] }
+    | { suite: number }
     | { bug: number }
     | { module: string; platform: Platform | '' };
 
@@ -58,15 +90,35 @@ function StartForm({
     target,
     workflow,
     options,
+    scopes,
+    environments,
+    byHand,
+    submitLabel,
     onClose,
+    onStarted,
 }: {
     project: string;
     target: JobTarget;
     workflow: string;
     options: Options;
+    /** Chạy cả bộ: phạm vi nào có bao nhiêu test case */
+    scopes?: Record<JobScope, number>;
+    environments?: string[];
+    /** Nút chỉ tạo lần chạy, đặt ở đầu hàng nút */
+    byHand?: React.ReactNode;
+    submitLabel: string;
     onClose: () => void;
+    onStarted?: () => void;
 }) {
     const t = useT();
+    const locale = useLocale();
+    const [stored, store] = useStored(`job-${workflow}`);
+    const last = remembered(stored);
+    const lastOptions = remembered(last.options);
+    const ranges = scopes
+        ? (['untested', 'failed', 'all'] as const).filter((s) => scopes[s] > 0)
+        : [];
+    const [scope, setScope] = useState<JobScope | undefined>(ranges[0]);
     // ưu tiên máy đang mở
     const [runnerId, setRunnerId] = useState(
         (
@@ -76,20 +128,29 @@ function StartForm({
     );
     const runner =
         options.runners.find((r) => r.id === runnerId) ?? options.runners[0];
-    const [picked, setPicked] = useState('');
+    const [picked, setPicked] = useState(
+        typeof last.agent === 'string' ? last.agent : '',
+    );
     const agent =
         runner.agents.find((a) => a.id === picked)?.id ??
         runner.agents[0]?.id ??
         '';
-    const [model, setModel] = useState('');
+    const [model, setModel] = useState(
+        typeof last.model === 'string' ? last.model : '',
+    );
     const models = options.agents[agent] ?? [];
     const choices = options.workflows[workflow].options;
     const [values, setValues] = useState<Record<string, string>>(
         Object.fromEntries(
-            Object.entries(choices).map(([name, list]) => [name, list[0]]),
+            Object.entries(choices).map(([name, list]) => [
+                name,
+                list.find((v) => v === lastOptions[name]) ?? list[0],
+            ]),
         ),
     );
-    const [timeout, setTimeoutMinutes] = useState(String(DEFAULT_TIMEOUT));
+    const [timeout, setTimeoutMinutes] = useState(
+        String(isOne(target) ? ONE_TIMEOUT : DEFAULT_TIMEOUT),
+    );
     const { platforms } = options.workflows[workflow];
     const [platform, setPlatform] = useState(
         ('platform' in target && target.platform) || platforms[0],
@@ -108,10 +169,12 @@ function StartForm({
     const submit = (e: FormEvent) => {
         e.preventDefault();
         router.post(
-            `/projects/${project}/jobs`,
+            `/projects/${project}/${isQuick(target) ? 'runs/quick' : 'jobs'}`,
             {
                 ...target,
+                ...(isQuick(target) ? { ai: true, environments } : {}),
                 ...('module' in target ? { platform } : {}),
+                ...(scope ? { cases: scope } : {}),
                 workflow,
                 runner_id: runner.id,
                 agent,
@@ -120,7 +183,13 @@ function StartForm({
                 options: values,
             },
             {
+                preserveScroll: true,
                 onStart: () => setBusy(true),
+                onSuccess: () => {
+                    store({ agent, model, options: values });
+                    onClose();
+                    onStarted?.();
+                },
                 onError: setErrors,
                 onFinish: () => setBusy(false),
             },
@@ -129,6 +198,22 @@ function StartForm({
 
     return (
         <form noValidate className="grid gap-5" onSubmit={submit}>
+            {scopes && scope && (
+                <div className="field">
+                    <Label htmlFor="job-scope">{t('jobs.scope')}</Label>
+                    <Combobox
+                        id="job-scope"
+                        value={scope}
+                        onChange={(value) => setScope(value as JobScope)}
+                        options={ranges.map((value) => ({
+                            value,
+                            label: t(`jobs.scope.${value}`, {
+                                count: formatNumber(scopes[value], locale),
+                            }),
+                        }))}
+                    />
+                </div>
+            )}
             <div className="grid items-start gap-5 sm:grid-cols-2">
                 <div className="field">
                     <Label htmlFor="job-runner">{t('jobs.runner')}</Label>
@@ -242,8 +327,16 @@ function StartForm({
                     />
                 </div>
             ))}
-            <InputError message={errors.workflow ?? errors.options} />
+            <InputError
+                message={
+                    errors.workflow ??
+                    errors.options ??
+                    errors.cases ??
+                    errors.test_cases
+                }
+            />
             <DialogFooter className="gap-2">
+                {byHand}
                 <Button type="button" variant="neutral" onClick={onClose}>
                     {t('common.cancel')}
                 </Button>
@@ -253,18 +346,94 @@ function StartForm({
                     disabled={busy || agent === ''}
                 >
                     <Bot />
-                    {t('jobs.start')}
+                    {submitLabel}
                 </Button>
             </DialogFooter>
         </form>
     );
 }
 
+/** Phần riêng của hộp chạy nhanh: chọn môi trường; chỉ tạo lần chạy để tự chấm */
+function QuickForm({
+    project,
+    target,
+    options,
+    children,
+    onStarted,
+}: {
+    project: string;
+    target: JobTarget;
+    options: Options;
+    children: (
+        environments: string[],
+        byHand: React.ReactNode,
+    ) => React.ReactNode;
+    onStarted?: () => void;
+}) {
+    const t = useT();
+    const [environments, setEnvironments] = useState<string[]>([]);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [busy, setBusy] = useState(false);
+
+    return (
+        <>
+            <div className="field">
+                <Label htmlFor="job-environments">
+                    {t('jobs.environments')}
+                </Label>
+                <TokenField
+                    id="job-environments"
+                    value={environments}
+                    suggestions={cleanSuggestions(
+                        'environment',
+                        options.environments ?? [],
+                    ).map((value) => ({ value }))}
+                    placeholder={t('runs.environment_placeholder')}
+                    onChange={setEnvironments}
+                />
+                <p className="help">
+                    <CodeText text={t('jobs.environments_help')} />
+                </p>
+                <InputError
+                    message={errors.configs ?? errors.workflow ?? errors.secret}
+                />
+            </div>
+            {children(
+                environments,
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className="sm:mr-auto"
+                    disabled={busy}
+                    data-test="quick-by-hand"
+                    onClick={() =>
+                        router.post(
+                            `/projects/${project}/runs/quick`,
+                            { ...target, environments },
+                            {
+                                onStart: () => setBusy(true),
+                                onFinish: () => setBusy(false),
+                                onError: setErrors,
+                                onSuccess: () => onStarted?.(),
+                            },
+                        )
+                    }
+                >
+                    <ListPlus />
+                    {t('jobs.by_hand')}
+                </Button>,
+            )}
+        </>
+    );
+}
+
 function Loader({
     project,
+    quick,
     children,
 }: {
     project: string;
+    quick: boolean;
     children: (options: Options) => React.ReactNode;
 }) {
     const t = useT();
@@ -275,7 +444,7 @@ function Loader({
     useEffect(() => {
         const abort = new AbortController();
 
-        fetch(`/projects/${project}/jobs/options`, {
+        fetch(`/projects/${project}/${quick ? 'runs/quick' : 'jobs/options'}`, {
             headers: { Accept: 'application/json' },
             signal: abort.signal,
         })
@@ -290,7 +459,7 @@ function Loader({
             });
 
         return () => abort.abort();
-    }, [project, attempt]);
+    }, [project, quick, attempt]);
 
     return options === null ? (
         <LoadState
@@ -316,6 +485,9 @@ export default function StartJob({
     variant,
     size,
     workflow,
+    scopes,
+    test = 'start-job',
+    onStarted,
 }: {
     project: string;
     target: JobTarget;
@@ -326,49 +498,87 @@ export default function StartJob({
     variant?: 'outline' | 'neutral';
     size?: 'sm';
     workflow: string;
+    scopes?: Record<JobScope, number>;
+    test?: string;
+    onStarted?: () => void;
 }) {
     const t = useT();
     const [open, setOpen] = useState(false);
+    // chạy test case thì nói thẳng là chạy; retest bug, review thì là giao việc
+    const runs = !('bug' in target) && !('module' in target);
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button data-test="start-job" variant={variant} size={size}>
+                <Button data-test={test} variant={variant} size={size}>
                     <Bot />
-                    {label ?? t('jobs.start')}
+                    {label ?? t(runs ? 'jobs.start' : 'jobs.give')}
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
                 <DialogTitle>
-                    {t('jobs.start_title', { key: name })}
+                    {t(runs ? 'jobs.start_title' : 'jobs.give_title', {
+                        key: name,
+                    })}
                 </DialogTitle>
                 <DialogDescription>{help}</DialogDescription>
-                <Loader project={project}>
-                    {(options) =>
-                        options.runners.length === 0 ? (
-                            <div className="empty">
-                                <strong className="text-[var(--text)]">
-                                    {t('jobs.no_runner')}
-                                </strong>
-                                <span>{t('jobs.no_runner_help')}</span>
-                                <Button asChild>
-                                    <Link
-                                        href={`/projects/${project}/jobs/runners`}
-                                    >
-                                        {t('runners.add')}
-                                    </Link>
-                                </Button>
-                            </div>
-                        ) : (
-                            <StartForm
+                <Loader project={project} quick={isQuick(target)}>
+                    {(options) => {
+                        const form = (
+                            environments?: string[],
+                            byHand?: React.ReactNode,
+                        ) =>
+                            options.can_run_jobs === false ? (
+                                <DialogFooter>{byHand}</DialogFooter>
+                            ) : options.runners.length === 0 ? (
+                                <>
+                                    <div className="empty">
+                                        <strong className="text-[var(--text)]">
+                                            {t('jobs.no_runner')}
+                                        </strong>
+                                        <span>{t('jobs.no_runner_help')}</span>
+                                        <Button asChild>
+                                            <Link
+                                                href={`/projects/${project}/jobs/runners`}
+                                            >
+                                                {t('runners.add')}
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                    {byHand && (
+                                        <DialogFooter>{byHand}</DialogFooter>
+                                    )}
+                                </>
+                            ) : (
+                                <StartForm
+                                    project={project}
+                                    target={target}
+                                    workflow={workflow}
+                                    options={options}
+                                    scopes={scopes}
+                                    environments={environments}
+                                    byHand={byHand}
+                                    submitLabel={t(
+                                        runs ? 'jobs.start' : 'jobs.give',
+                                    )}
+                                    onStarted={onStarted}
+                                    onClose={() => setOpen(false)}
+                                />
+                            );
+
+                        return isQuick(target) ? (
+                            <QuickForm
                                 project={project}
                                 target={target}
-                                workflow={workflow}
                                 options={options}
-                                onClose={() => setOpen(false)}
-                            />
-                        )
-                    }
+                                onStarted={onStarted}
+                            >
+                                {form}
+                            </QuickForm>
+                        ) : (
+                            form()
+                        );
+                    }}
                 </Loader>
             </DialogContent>
         </Dialog>

@@ -1,5 +1,7 @@
+import TokenField from '@/components/assets/token-field';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
+import DeviceDialog from '@/components/runs/device-dialog';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,21 +17,29 @@ export type RunValues = {
     note: string;
 };
 
-type Recent = Partial<Record<'environment' | 'build' | 'device', string[]>>;
+/** Màn tạo: chọn được nhiều môi trường, thiết bị; mỗi tổ hợp một lần chạy */
+export type RunChoices = Partial<
+    Record<
+        'environment' | 'browser' | 'mobile',
+        { value: string[]; suggestions: string[] }
+    >
+>;
 
 /** Thông tin của lần chạy, dùng chung cho màn tạo và hộp sửa */
 export default function RunFields({
     values,
     errors,
     modules,
-    recent = {},
+    choices,
+    onChoose,
     onChange,
 }: {
     values: RunValues;
     errors: Record<string, string | undefined>;
     modules: ModuleRef[];
-    /** Giá trị của các lần chạy gần đây, bấm để điền nhanh */
-    recent?: Recent;
+    /** Không truyền (hộp sửa) thì mỗi ô là một dòng chữ */
+    choices?: RunChoices;
+    onChoose?: (kind: keyof RunChoices, value: string[]) => void;
     onChange: (next: Partial<RunValues>) => void;
 }) {
     const t = useT();
@@ -85,7 +95,55 @@ export default function RunFields({
                     />
                     <InputError message={errors.module_id} />
                 </div>
-                {(['environment', 'device', 'build'] as const).map((name) => (
+                {choices &&
+                    (['environment', 'browser', 'mobile'] as const).map(
+                        (kind) =>
+                            choices[kind] && (
+                                <div className="field" key={kind}>
+                                    <Label htmlFor={`run-${kind}`}>
+                                        {t(
+                                            kind === 'environment'
+                                                ? 'runs.environment'
+                                                : `devices.${kind}`,
+                                        )}
+                                    </Label>
+                                    <TokenField
+                                        id={`run-${kind}`}
+                                        value={choices[kind].value}
+                                        suggestions={choices[
+                                            kind
+                                        ].suggestions.map((value) => ({
+                                            value,
+                                        }))}
+                                        placeholder={t(
+                                            kind === 'environment'
+                                                ? 'runs.environment_placeholder'
+                                                : `devices.${kind}_placeholder`,
+                                        )}
+                                        onChange={(value) =>
+                                            onChoose?.(kind, value)
+                                        }
+                                    />
+                                    {kind === 'mobile' && (
+                                        <DeviceDialog
+                                            onAdd={(label) =>
+                                                onChoose?.(kind, [
+                                                    ...new Set([
+                                                        ...(choices.mobile
+                                                            ?.value ?? []),
+                                                        label,
+                                                    ]),
+                                                ])
+                                            }
+                                        />
+                                    )}
+                                </div>
+                            ),
+                    )}
+                {(choices
+                    ? (['build'] as const)
+                    : (['environment', 'device', 'build'] as const)
+                ).map((name) => (
                     <div className="field" key={name}>
                         <Label htmlFor={`run-${name}`}>
                             {t(`runs.${name}`)}
@@ -104,23 +162,6 @@ export default function RunFields({
                                 })
                             }
                         />
-                        {values[name] === '' &&
-                            (recent[name]?.length ?? 0) > 0 && (
-                                <span className="flex flex-wrap gap-2">
-                                    {recent[name]?.slice(0, 3).map((value) => (
-                                        <button
-                                            key={value}
-                                            type="button"
-                                            className="chip text-left [overflow-wrap:anywhere]"
-                                            onClick={() =>
-                                                onChange({ [name]: value })
-                                            }
-                                        >
-                                            {value.replace(/\*\*|`/g, '')}
-                                        </button>
-                                    ))}
-                                </span>
-                            )}
                         <InputError message={errors[name]} />
                     </div>
                 ))}

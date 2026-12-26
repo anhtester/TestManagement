@@ -46,7 +46,8 @@ class RunPushService extends BatchWriter
                     'environment' => ['nullable', 'string', 'max:500'],
                     'build' => ['nullable', 'string', 'max:255'], 'device' => ['nullable', 'string', 'max:500'], 'note' => ['nullable', 'string', 'max:20000'],
                     'tc_ids' => ['nullable', 'array', 'list', 'max:'.TestRunService::MAX_CASES], 'tc_ids.*' => ['string', 'max:60'],
-                    'filter' => ['nullable', 'array:module,priority,tag,round,automation'], 'filter.*' => ['string', 'max:100'],
+                    'filter' => ['nullable', 'array:module,priority,tag,round,automation,result'], 'filter.*' => ['string', 'max:100'],
+                    'filter.result' => [Rule::in(['pass', 'fail', 'blocked', 'skipped', 'untested'])],
                 ])->validate();
                 $this->clean(array_intersect_key($data, array_flip(['name', 'environment', 'build', 'device', 'note'])));
                 $module = isset($data['module']) ? ($project->modules()->where('prefix', $data['module'])->value('id') ?? $this->fail('tickets.error.module')) : null;
@@ -70,8 +71,8 @@ class RunPushService extends BatchWriter
         $id = fn (mixed $row): string => is_array($row) && is_string($row['tc_id'] ?? null) ? $row['tc_id'] : '';
         $cases = TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', array_filter(array_map($id, $rows)))->get()->keyBy('tc_id');
 
-        return $this->batch($project, $token, $owner, 'results', ['run' => $run->number, 'results' => $rows, 'finish' => $finish], $source, $model, $key, function (IngestBatch $batch) use ($run, $owner, $rows, $finish, $allowed, $cases, $id): array {
-            $done = array_map(fn (mixed $row): array => $this->row('test_result', mb_substr($id($row), 0, 60), 'record', function () use ($row, $run, $owner, $allowed, $cases, $batch): array {
+        return $this->batch($project, $token, $owner, 'results', ['run' => $run->number, 'results' => $rows, 'finish' => $finish], $source, $model, $key, function (IngestBatch $batch) use ($run, $owner, $rows, $finish, $allowed, $cases, $id, $token): array {
+            $done = array_map(fn (mixed $row): array => $this->row('test_result', mb_substr($id($row), 0, 60), 'record', function () use ($row, $run, $owner, $allowed, $cases, $batch, $token): array {
                 $this->allow($allowed, 'test_run.manage');
                 $data = Validator::make($this->object($row, self::RESULT_FIELDS), [
                     'tc_id' => ['required', 'string', 'max:60'], 'result' => ['required', Rule::enum(TestOutcome::class)],
@@ -80,11 +81,14 @@ class RunPushService extends BatchWriter
                 ])->validate();
                 $this->clean(array_intersect_key($data, array_flip(['failed_step', 'actual', 'note'])));
 
-                if ($run->status === 'done') {
+                // job chạy lại đúng các mục được chọn: lần chạy đã kết thúc vẫn ghi được, không phải mở lại
+                $again = $token->kind === 'job' && $token->job?->result_ids !== null;
+
+                if ($run->status === 'done' && ! $again) {
                     $this->fail('runs.error.closed');
                 }
 
-                return $this->store($run, $owner, $cases[$data['tc_id']] ?? $this->fail('ingest.tc_missing'), $data, ['source' => 'ai', 'agent' => $batch->agent]);
+                return $this->store($run, $owner, $cases[$data['tc_id']] ?? $this->fail('ingest.tc_missing'), $data, ['source' => 'ai', 'agent' => $batch->agent, 'again' => $again]);
             }), $rows);
 
             if ($finish && $allowed && $run->status === 'open' && ! in_array('blocked', array_column($done, 'result'), true)) {

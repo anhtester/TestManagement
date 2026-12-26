@@ -75,6 +75,7 @@ Never commit a token to Git. Keep any file that holds a plain token outside the 
 | `tm_search_runs`, `tm_get_run` | Test runs; one test run with the result of each test case |
 | `tm_view_attachment` | View a screenshot or log of a test result or a ticket; large images are scaled down. Open videos on the web |
 | `tm_create_run` | Create a test run for one platform, choosing test cases by ID, by saved suite, or by filter; link it to a release milestone |
+| `tm_list_runners`, `tm_start_job`, `tm_get_job` | See which runner machines are online; have AI on that machine run a test run (no result yet, failures, everything, or exact test cases); follow it until it is done |
 | `tm_report_result` | Record Pass, Fail, Blocked, Skipped (up to 200 per batch); `finish` closes the test run |
 | `tm_request_upload` | Ask for a link to upload one evidence file; returns a `curl` command that sends the file directly, not through MCP |
 | `tm_create_bug` | Open a bug linked to a test case and test run; it is marked "Not confirmed" until someone confirms it |

@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import {
+    Bot,
     Bug,
     Check,
     ChevronLeft,
@@ -10,6 +11,8 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import StartJob from '@/components/agents/start-job';
+import CodeText from '@/components/code-text';
 import CopyKey from '@/components/copy-key';
 import { assetUrl } from '@/components/asset-browser';
 import { DeprecatedPill, LevelDot } from '@/components/asset-pills';
@@ -38,7 +41,7 @@ import { personOption } from '@/lib/people';
 import { isBlank } from '@/lib/markdown';
 import { pairSteps } from '@/lib/steps';
 import { OUTCOMES } from '@/types/run';
-import type { Outcome, RunDetail, RunItem } from '@/types/run';
+import type { Outcome, RunDetail, RunItem, RunJob } from '@/types/run';
 import type { Member } from '@/types/ticket';
 import { formatDuration } from '@/lib/duration';
 
@@ -163,6 +166,48 @@ function Steps({
     );
 }
 
+/** AI đang giữ mục này: đang chờ, đang chạy hay máy runner tắt; xem trực tiếp ở trang job */
+function ItemJob({ project, job }: { project: string; job: RunJob }) {
+    const t = useT();
+    const off = job.status === 'queued' && job.runner_state !== 'online';
+    const alone = job.pending.length === 1;
+
+    return (
+        <div
+            className={`callout ${off ? 'callout-amber' : 'callout-blue'} flex-wrap items-center`}
+            role="status"
+            data-test="item-job"
+        >
+            {off ? (
+                <TriangleAlert className="i" aria-hidden="true" />
+            ) : (
+                <Bot className="i" aria-hidden="true" />
+            )}
+            <span className="min-w-0 flex-1">
+                <CodeText
+                    text={
+                        off
+                            ? t('jobs.item.offline', { name: job.runner })
+                            : t(
+                                  job.status === 'queued'
+                                      ? 'jobs.item.queued'
+                                      : alone
+                                        ? 'jobs.item.running'
+                                        : 'jobs.item.in_queue',
+                              )
+                    }
+                />
+            </span>
+            <Link
+                className="text-link"
+                href={`/projects/${project}/job/${job.key}`}
+            >
+                {t('jobs.item.watch')}
+            </Link>
+        </div>
+    );
+}
+
 /** Test case đang chạy: đọc bước, chấm kết quả, evidence, bug. Pass thì tự sang mục kế tiếp chưa chạy. */
 export default function RunItemPanel({
     project,
@@ -173,6 +218,8 @@ export default function RunItemPanel({
     onMove,
     onNextUntested,
     onSaving,
+    job,
+    workflow,
 }: {
     project: string;
     run: RunDetail;
@@ -183,6 +230,10 @@ export default function RunItemPanel({
     onMove: (step: 1 | -1) => void;
     onNextUntested: () => void;
     onSaving: (saving: boolean) => void;
+    /** Job AI đang giữ mục này */
+    job: RunJob | null;
+    /** Giao AI chạy được không; null khi không có quyền hoặc nền tảng chưa hỗ trợ */
+    workflow: string | null;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -290,8 +341,9 @@ export default function RunItemPanel({
                 e.preventDefault();
                 latest.current.choose(result);
             } else if (key === 'J' || key === 'K') {
+                // J nằm bên trái K, cùng phía với nút lùi (người dùng yêu cầu 26-12-2026)
                 e.preventDefault();
-                latest.current.onMove(key === 'J' ? 1 : -1);
+                latest.current.onMove(key === 'J' ? -1 : 1);
             }
         };
 
@@ -346,12 +398,28 @@ export default function RunItemPanel({
                         <LevelDot level={item.priority} />
                         {item.deprecated && <DeprecatedPill />}
                     </span>
-                    <span className="flex gap-2">
+                    <span className="flex flex-wrap gap-2">
+                        {workflow && !job && !item.deprecated && (
+                            <StartJob
+                                project={project}
+                                target={{ run: run.number, result: item.id }}
+                                name={item.key}
+                                help={t('jobs.start_one_help')}
+                                label={t(
+                                    item.result === null
+                                        ? 'jobs.start'
+                                        : 'jobs.again_one',
+                                )}
+                                size="sm"
+                                workflow={workflow}
+                                test="run-item-ai"
+                            />
+                        )}
                         <Button
                             variant="outline"
                             size="sm"
                             aria-label={t('runs.previous')}
-                            data-tip={`${t('runs.previous')} (K)`}
+                            data-tip={`${t('runs.previous')} (J)`}
                             onClick={() => onMove(-1)}
                         >
                             <ChevronLeft />
@@ -360,7 +428,7 @@ export default function RunItemPanel({
                             variant="outline"
                             size="sm"
                             aria-label={t('runs.next')}
-                            data-tip={`${t('runs.next')} (J)`}
+                            data-tip={`${t('runs.next')} (K)`}
                             data-test="next-item"
                             onClick={() => onMove(1)}
                         >
@@ -387,6 +455,31 @@ export default function RunItemPanel({
                     </span>
                 )}
             </header>
+            {job && <ItemJob project={project} job={job} />}
+            {!job && item.failed_job && (
+                <div
+                    className="callout callout-amber"
+                    data-test="item-job-failed"
+                >
+                    <TriangleAlert className="i" aria-hidden="true" />
+                    <span className="grid gap-1">
+                        <strong>{t('jobs.item.failed')}</strong>
+                        {item.failed_job.error && (
+                            <span>
+                                {t(`jobs.error.${item.failed_job.error}`)}
+                            </span>
+                        )}
+                        <Link
+                            className="text-link"
+                            href={`/projects/${project}/job/${item.failed_job.key}`}
+                        >
+                            {t('jobs.item.detail', {
+                                key: item.failed_job.key,
+                            })}
+                        </Link>
+                    </span>
+                </div>
+            )}
             {item.changed_since && (
                 <div className="callout callout-amber">
                     <TriangleAlert className="i" aria-hidden="true" />

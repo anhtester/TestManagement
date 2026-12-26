@@ -7,6 +7,7 @@ use App\Models\AgentJob;
 use App\Models\AgentJobEvent;
 use App\Models\Runner;
 use App\Runners\JobService;
+use App\Support\MobileDevice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,10 +34,11 @@ class RunnerController extends Controller
             'agents.*.version' => ['nullable', 'string', 'max:60'],
             'workflows' => ['present', 'array', 'max:50'],
             'workflows.*' => ['string', 'max:50'],
+            ...MobileDevice::rules('devices'), // từ runner 1.2.0
         ]);
         $this->jobs->runnerStarted($runner);
         $runner->update([
-            ...array_diff_key($data, ['agents' => 1, 'workflows' => 1]), 'last_seen_at' => now(),
+            ...array_diff_key($data, ['agents' => 1, 'workflows' => 1]), 'devices' => $data['devices'] ?? [], 'last_seen_at' => now(),
             'agents' => array_values(array_map(fn (array $a): array => ['id' => $a['id'], 'version' => $a['version'] ?? null], $data['agents'])),
             // workflow lạ thì bỏ qua: hệ thống chỉ giao việc trong danh sách của mình
             'workflows' => array_values(array_intersect(array_keys((array) config('runner.workflows')), $data['workflows'])),
@@ -69,7 +71,9 @@ class RunnerController extends Controller
             'key' => $job->key(), 'number' => $job->number, 'workflow' => $job->workflow, 'agent' => $job->agent, 'model' => $job->model,
             'options' => (object) ($job->options ?? []), 'timeout_minutes' => $job->timeout_minutes,
             'project' => ['code' => $project->code, 'namespace' => $project->namespace],
-            'run' => $run === null ? null : ['key' => $run->key(), 'platform' => $run->platform->value],
+            'run' => $run === null ? null : ['key' => $run->key(), 'platform' => $run->platform->value,
+                // job: chỉ các mục được chọn, đọc bằng tm_get_run only=job; untested: mọi mục chưa có kết quả
+                'cases' => $job->result_ids === null ? 'untested' : 'job'],
             // retest-fixed-bugs có bug, review-testcases có module
             'bug' => $target === null || $target['type'] !== 'bug' ? null : ['key' => $target['key'], 'platform' => $target['platform']],
             'module' => $target === null || $target['type'] !== 'module' ? null : ['prefix' => $target['key'], 'platform' => $target['platform']],

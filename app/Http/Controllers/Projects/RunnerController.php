@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\Runner;
 use App\Models\User;
 use App\Runners\RunnerService;
+use App\Support\MobileDevice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -82,6 +83,7 @@ class RunnerController extends Controller
         return [
             'id' => $r->id, 'name' => $r->name, 'owner' => $r->owner->name, 'mine' => $r->user_id === $user->id, 'shared' => $r->is_shared,
             'state' => $r->state(), 'agents' => $r->agents ?? [], 'workflows' => $r->workflows ?? [],
+            'devices' => array_map(MobileDevice::label(...), $r->devices ?? []),
         ];
     }
 

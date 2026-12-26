@@ -74,7 +74,8 @@ Không commit token lên Git. File nào có token viết thẳng thì để ngo�
 | `tm_get_change_request` | Change request: requirement đổi, việc với từng test case và đã xong chưa |
 | `tm_search_runs`, `tm_get_run` | Các lần chạy; một lần chạy kèm kết quả từng test case |
 | `tm_view_attachment` | Xem ảnh chụp màn hình, log của một kết quả chạy hoặc của ticket; ảnh lớn được thu nhỏ. Video thì mở trên web |
-| `tm_create_run` | Tạo lần chạy cho một nền tảng, chọn test case theo mã, theo bộ test hoặc theo bộ lọc; gắn vào mốc release |
+| `tm_create_run` | Tạo lần chạy cho một nền tảng, chọn test case theo mã, theo bộ test hoặc theo bộ lọc, kể cả kết quả gần nhất (`result: fail`); gắn vào mốc release |
+| `tm_list_runners`, `tm_start_job`, `tm_get_job` | Xem máy runner đang mở; giao lần chạy cho AI trên máy đó chạy (chưa có kết quả, mục Fail, cả bộ, hoặc đúng vài test case); theo dõi tới khi xong |
 | `tm_report_result` | Ghi Pass, Fail, Blocked, Skipped (tối đa 200 mỗi lô); `finish` để kết thúc lần chạy |
 | `tm_request_upload` | Xin link tải một file evidence; trả về lệnh `curl` gửi thẳng file, không qua MCP |
 | `tm_create_bug` | Mở bug gắn với test case và lần chạy; bug mang dấu "Chưa xác nhận" tới khi có người xác nhận |

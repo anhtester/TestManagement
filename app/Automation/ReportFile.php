@@ -39,6 +39,9 @@ class ReportFile
 
     public string $format = '';
 
+    /** Thiết bị chung của cả report (nhãn device của Allure); null khi không ghi hoặc mỗi test một máy */
+    public ?string $device = null;
+
     /** Lúc bắt đầu, mili giây; null nếu file không ghi */
     public ?int $startedAt = null;
 
@@ -386,6 +389,8 @@ class ReportFile
         $this->format = 'allure';
         usort($results, fn ($a, $b) => ($a['start'] ?? 0) <=> ($b['start'] ?? 0)); // chạy lại nằm sau
 
+        $devices = [];
+
         foreach ($results as $r) {
             $labels = [];
 
@@ -393,13 +398,14 @@ class ReportFile
                 $labels[(string) ($label['name'] ?? '')][] = (string) ($label['value'] ?? '');
             }
 
+            $devices[] = $labels['device'][0] ?? null;
             $status = (string) $r['status'];
             $bad = in_array($status, ['failed', 'broken'], true);
             [$project, $params, $dataset] = $this->parameters((array) ($r['parameters'] ?? []));
             $this->add([
                 'title' => (string) ($r['name'] ?? $r['fullName'] ?? ''), 'file' => (string) ($r['fullName'] ?? '') ?: ($labels['suite'][0] ?? null),
                 // tên máy chỉ dùng khi không còn gì khác: mỗi lượt CI là một máy mới
-                'variant' => $labels['browser'][0] ?? $project ?? $labels['host'][0] ?? null,
+                'variant' => $labels['browser'][0] ?? $labels['device'][0] ?? $project ?? $labels['host'][0] ?? null,
                 'result' => match ($status) {
                     'passed' => 'pass', 'skipped', 'unknown' => 'skipped', default => 'fail'
                 },
@@ -411,6 +417,9 @@ class ReportFile
                 'trace' => $bad ? (string) ($r['statusDetails']['trace'] ?? '') : null, 'evidence' => self::evidence($r),
             ], [implode(' ', $labels['testId'] ?? []), implode(' ', $labels['tag'] ?? []), (string) ($r['name'] ?? ''), (string) ($r['fullName'] ?? '')]);
         }
+
+        $only = array_unique($devices);
+        $this->device = count($only) === 1 && ($only[0] ?? '') !== '' ? mb_substr((string) $only[0], 0, 500) : null;
     }
 
     /**

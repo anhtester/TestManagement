@@ -33,6 +33,7 @@ import type { Fold } from '@/components/fold';
 import { HistoryList } from '@/components/history-list';
 import LoadState from '@/components/load-state';
 import Markdown from '@/components/markdown';
+import { kindName, parseDevice } from '@/lib/device';
 import CasePicker from '@/components/runs/case-picker';
 import { BulkEvidence } from '@/components/runs/evidence';
 import {
@@ -66,7 +67,6 @@ import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import { matches } from '@/lib/search';
 import { cn } from '@/lib/utils';
-import type { Job } from '@/types/job';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import { OUTCOMES } from '@/types/run';
 import type {
@@ -74,6 +74,7 @@ import type {
     ResultRow,
     RunDetail,
     RunItem,
+    RunJob,
     RunStats,
 } from '@/types/run';
 import type { MilestoneRef } from '@/types/plan';
@@ -92,7 +93,7 @@ type Props = {
     modules: ModuleRef[];
     milestones: MilestoneRef[];
     /** job đang chờ hoặc đang chạy trên lần chạy này */
-    job: Pick<Job, 'number' | 'key' | 'status'> | null;
+    jobs: RunJob[];
     /** workflow giao được cho agent với nền tảng này; null khi không có hoặc không có quyền */
     workflow: string | null;
 };
@@ -289,6 +290,7 @@ function Queue({
     onAssign,
     onOpen,
     fold,
+    pending,
 }: {
     rows: ResultRow[];
     all: ResultRow[];
@@ -303,6 +305,8 @@ function Queue({
     onAssign: (ids: number[], assignee: number | null) => void;
     onOpen: (key: string) => void;
     fold: Fold;
+    /** Mục đang được AI chạy hoặc chờ chạy */
+    pending: Set<number>;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -491,6 +495,15 @@ function Queue({
                                         {r.key}
                                     </span>
                                     <Markdown inline text={r.title} />
+                                    {pending.has(r.id) && (
+                                        <span className="flex items-center gap-2 text-[var(--accent)]">
+                                            <Bot
+                                                className="size-4 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            {t('jobs.item.queued')}
+                                        </span>
+                                    )}
                                     {r.assignee && (
                                         <span className="text-[var(--muted)]">
                                             {r.assignee.name}
@@ -517,7 +530,7 @@ export default function RunShow({
     members,
     modules,
     milestones,
-    job,
+    jobs,
     workflow,
 }: Props) {
     const t = useT();
@@ -546,6 +559,9 @@ export default function RunShow({
     const [showHistory, setShowHistory] = useState(false);
     const fold = useFold('run-queue');
     const isOpen = run.status === 'open';
+    const device = run.platform === 'mobile' ? parseDevice(run.device) : null;
+    // mục đang được AI chạy hoặc chờ chạy
+    const pending = new Set(jobs.flatMap((j) => j.pending));
     const rows = results.filter(
         (r) =>
             (filter === '' || (r.result ?? 'untested') === filter) &&
@@ -625,10 +641,10 @@ export default function RunShow({
     }, [open, run.id]);
 
     // agent đang làm: lấy kết quả mới định kỳ
-    const working = job !== null;
+    const working = jobs.length > 0;
     const { start, stop } = usePoll(
         8000,
-        { only: ['job', 'run', 'stats', 'results', 'item'] },
+        { only: ['jobs', 'run', 'stats', 'results', 'item'] },
         { autoStart: false },
     );
     useEffect(() => {
@@ -673,8 +689,9 @@ export default function RunShow({
                     <h2 className="text-2xl font-bold break-words">
                         {run.name}
                     </h2>
-                    {job && (
+                    {jobs.map((job) => (
                         <div
+                            key={job.key}
                             className="callout callout-blue flex-wrap items-center"
                             data-test="active-job"
                         >
@@ -688,7 +705,7 @@ export default function RunShow({
                                 {t('jobs.active_open', { key: job.key })}
                             </Link>
                         </div>
-                    )}
+                    ))}
                     <div className="grid gap-2">
                         <ResultBar stats={stats} />
                         <OutcomeLegend
@@ -719,6 +736,19 @@ export default function RunShow({
                                         <Markdown inline text={run[name]} />
                                     </Fact>
                                 ),
+                        )}
+                        {device && (
+                            <Fact label={t('devices.info')}>
+                                <span data-test="run-device">
+                                    {[
+                                        `${device.os} ${device.version}`.trim(),
+                                        kindName(device.os, device.kind),
+                                        device.cloud,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </span>
+                            </Fact>
                         )}
                         <Fact label={t('runs.executor')}>
                             {run.executor ?? run.creator ?? '-'}
@@ -821,6 +851,7 @@ export default function RunShow({
                                         <Button
                                             variant="outline"
                                             data-test="retest-run"
+                                            data-tip={t('runs.retest_tip')}
                                             disabled={saving || creating}
                                             onClick={() =>
                                                 router.post(
@@ -867,26 +898,30 @@ export default function RunShow({
                                             {t('reports.compare_short')}
                                         </Link>
                                     </Button>
-                                    {isOpen &&
-                                        !job &&
-                                        workflow &&
-                                        stats.untested > 0 && (
+                                    {workflow &&
+                                        jobs.length === 0 &&
+                                        stats.total > 0 && (
                                             <StartJob
                                                 project={project.code}
                                                 target={{ run: run.number }}
                                                 name={run.key}
-                                                help={t('jobs.start_help', {
-                                                    count: formatNumber(
-                                                        stats.untested,
-                                                        locale,
-                                                    ),
-                                                })}
+                                                help={t('jobs.start_run_help')}
+                                                scopes={{
+                                                    untested: stats.untested,
+                                                    failed: toRetest,
+                                                    all: stats.total,
+                                                }}
                                                 workflow={workflow}
                                             />
                                         )}
                                     <Button
                                         variant={isOpen ? 'success' : 'outline'}
                                         data-test="toggle-status"
+                                        data-tip={t(
+                                            isOpen
+                                                ? 'runs.finish_tip'
+                                                : 'runs.reopen_tip',
+                                        )}
                                         disabled={saving}
                                         onClick={() =>
                                             router.post(
@@ -955,6 +990,7 @@ export default function RunShow({
                             }
                             onOpen={(key) => openItem(key)}
                             fold={fold}
+                            pending={pending}
                         />
                         {target !== null && target !== item?.key ? (
                             <section className="card">
@@ -976,6 +1012,12 @@ export default function RunShow({
                                 onMove={move}
                                 onNextUntested={nextUntested}
                                 onSaving={setSaving}
+                                job={
+                                    jobs.find((j) =>
+                                        j.pending.includes(item.id),
+                                    ) ?? null
+                                }
+                                workflow={workflow}
                             />
                         ) : (
                             <section className="card">

@@ -12,6 +12,7 @@ use App\Mcp\Tools\GetChangeRequest;
 use App\Mcp\Tools\GetChecklist;
 use App\Mcp\Tools\GetDocument;
 use App\Mcp\Tools\GetHistory;
+use App\Mcp\Tools\GetJob;
 use App\Mcp\Tools\GetReleaseReport;
 use App\Mcp\Tools\GetReport;
 use App\Mcp\Tools\GetRequirement;
@@ -21,6 +22,7 @@ use App\Mcp\Tools\GetTestcase;
 use App\Mcp\Tools\GetTraceability;
 use App\Mcp\Tools\GetWorkItem;
 use App\Mcp\Tools\ListModules;
+use App\Mcp\Tools\ListRunners;
 use App\Mcp\Tools\ListStories;
 use App\Mcp\Tools\PushFiles;
 use App\Mcp\Tools\PushNotes;
@@ -38,6 +40,7 @@ use App\Mcp\Tools\SearchRequirements;
 use App\Mcp\Tools\SearchRuns;
 use App\Mcp\Tools\SearchTestcases;
 use App\Mcp\Tools\SearchWorkItems;
+use App\Mcp\Tools\StartJob;
 use App\Mcp\Tools\TrashItems;
 use App\Mcp\Tools\UpdateWorkItem;
 use App\Mcp\Tools\ViewAttachment;
@@ -60,6 +63,7 @@ use Laravel\Mcp\Server\Attributes\Version;
     - Tickets are epic, story, task, subtask, or bug, with keys like CRM-12. An epic holds stories, tasks, and bugs; a subtask needs a story, task, or bug as its parent. Requirements belong to a story. Search before creating a ticket.
     - Traceability is story -> REQ ID -> TC ID -> run -> bug. IDs never change, are never renumbered, and are never reused. One module has one prefix for web, mobile, and api.
     - To execute tests: create a run (or continue an open one), read the steps with tm_get_testcase, record each result right after running it, attach evidence with tm_request_upload, and open a bug for each real failure that has no open bug yet. Run keys look like CRM-R12. A run can take a saved suite (tm_get_suite) and count toward a release milestone (tm_get_release_report).
+    - Tests can also run unattended: tm_create_run, then tm_start_job gives the run to an AI agent on a tester's machine (tm_list_runners), and tm_get_job tells when it is done. To run what fails now, use tm_create_run with filter.result=fail, or tm_start_job with cases=failed on an existing run.
     - Checklists (CL-…), change requests with their impact, and other skills repo files: read them with tm_get_checklist and tm_get_change_request; send the checklist_*.md, execution_report.md, or impact_*.md file with tm_push_files.
     - Other documents (test plans, user guides, discovery maps, analysis reports) are plain Markdown: find them with tm_search_documents, read them with tm_get_document, send them with tm_push_files.
     - Release planning: tm_save_milestone and tm_save_suite write milestones and suites; tm_get_report gives defect trends, bug summaries, run comparisons, and regression test selection. Only a person decides go / no-go.
@@ -81,7 +85,7 @@ class TmServer extends Server
         GetSuite::class, GetChecklist::class, GetChangeRequest::class,
         PushRequirements::class, PushTestcases::class, PushNotes::class, PushFiles::class,
         CreateWorkItem::class, UpdateWorkItem::class, AddComment::class,
-        SearchRuns::class, GetRun::class, CreateRun::class, ReportResult::class, RequestUpload::class,
+        SearchRuns::class, GetRun::class, ListRunners::class, CreateRun::class, StartJob::class, GetJob::class, ReportResult::class, RequestUpload::class,
         CreateBug::class, RetestBug::class,
         SaveSuite::class, SaveMilestone::class,
         DeprecateTestcases::class, TrashItems::class,

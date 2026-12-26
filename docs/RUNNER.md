@@ -28,7 +28,18 @@ Máy cần [Node.js 20 trở lên](https://nodejs.org/en/download), [repo skills
 
 ## Giao job
 
-Mở lần chạy test → **Giao cho agent** → chọn runner, agent, model, các lựa chọn. Agent chạy các test case **chưa có kết quả**, ghi kết quả ngay sau từng test case, gửi ảnh và video, mở bug nếu được phép. Theo dõi ở tab **Agent** → **Job**; người giao nhận thông báo khi job xong hoặc hỏng.
+Bắt buộc có runner đã kết nối ít nhất một lần. Bấm **Chạy bằng AI** ở bất cứ đâu có test case, chọn runner, agent, model, các lựa chọn:
+
+| Bấm ở đâu | AI chạy gì |
+|---|---|
+| Trang Test case, một test case | Tạo lần chạy mới có đúng test case đó rồi chạy |
+| Trang Test case, tích nhiều dòng → **Chạy** | Tạo lần chạy mới; nhiều nền tảng hoặc nhiều môi trường thì mỗi tổ hợp một lần chạy |
+| **Chạy lại … mục Fail** ở trang Test case, Chạy test | Các test case có kết quả gần nhất là Fail, Blocked |
+| Kế hoạch → Bộ test | Cả bộ test |
+| Trong một lần chạy, test case đang mở | Chạy lại đúng test case đó, kết quả thay ngay tại chỗ. Lần chạy đã kết thúc vẫn chạy được, không phải mở lại |
+| Đầu trang lần chạy | Chọn phạm vi: chưa có kết quả, Fail và Blocked, hoặc cả bộ |
+
+Agent mở trình duyệt (web) hoặc ứng dụng (mobile), làm từng bước, ghi kết quả ngay sau từng test case, gửi ảnh và video, mở bug nếu được phép. Test case API chưa chạy bằng AI được: hệ thống vẫn tạo lần chạy để chấm tay. Chạy đúng test case được chọn cần `tm-runner` từ bản 1.2.0. Theo dõi ở tab **Agent** → **Job**; người giao nhận thông báo khi job xong hoặc hỏng.
 
 | Tình huống | Hệ thống làm gì |
 |---|---|
@@ -39,13 +50,15 @@ Mở lần chạy test → **Giao cho agent** → chọn runner, agent, model, c
 | Agent retest xong mà chưa ghi kết quả | Job báo hỏng, bug giữ nguyên; lời kết của agent vẫn xem được |
 | Agent xong mà còn test case chưa chạy | Trang job báo số còn lại, có nút chạy tiếp |
 
-Mỗi runner làm một job một lúc, mỗi lần chạy có tối đa một job đang làm.
+Mỗi runner làm một job một lúc, các job sau xếp hàng. Một test case không nằm trong hai job cùng lúc.
+
+**Thiết bị mobile**: runner đọc `capabilities.json` ở gốc repo skills rồi gửi hệ điều hành, phiên bản, tên máy, loại máy và tên device cloud (BrowserStack, Sauce Labs, LambdaTest, Applitools) lên để chọn khi tạo lần chạy; mã máy và tài khoản cloud ở lại máy. Runner tự chạy trên device cloud thì chưa thử.
 
 ## Ba loại việc
 
 | Workflow | Giao từ đâu | Agent làm gì | Nền tảng |
 |---|---|---|---|
-| `/execute-test-cases` | Lần chạy test → **Giao cho agent** | Chạy test case chưa có kết quả, gửi evidence, mở bug nếu được phép | `web`, `mobile` |
+| `/execute-test-cases` | **Chạy bằng AI** ở trang Test case, Bộ test, lần chạy test | Chạy các test case được chọn, gửi evidence, mở bug nếu được phép | `web`, `mobile` |
 | `/retest-fixed-bugs` | Trang bug → **Giao agent retest** | Chạy lại các bước của bug, gửi evidence, ghi một kết quả retest. Đã sửa thì bug đóng, còn lỗi thì mở lại | `web`, `mobile` |
 | `/review-testcases` | Test case → chọn module → **Agent review** | Chấm chất lượng, tìm chỗ mơ hồ, trùng, thiếu. **Không sửa, không duyệt** test case; có chỗ cần sửa thì tạo một task nếu người giao cho phép | cả ba |
 
@@ -64,7 +77,7 @@ Bug phải có nền tảng (hoặc gắn test case) thì mới giao retest đư
 | Web → runner | Chỉ gửi mã job, mã lần chạy (hoặc mã bug, prefix module) và lựa chọn trong `config/runner.php`. **Không có chỗ nhập câu lệnh** |
 | Runner | Tự dựng câu lệnh theo danh sách workflow của chính nó, kiểm lại từng trường; lạ thì từ chối cả job |
 | Token runner | Chỉ hỏi việc và báo tiến độ, không đọc được dữ liệu dự án, không dùng được MCP |
-| Token của job | Cấp riêng từng job, mang quyền của người giao, hết hạn cùng job. Chỉ ghi được vào **đúng lần chạy hoặc đúng bug đó**, bằng vài công cụ workflow cần; job review chỉ tạo được task |
+| Token của job | Cấp riêng từng job, mang quyền của người giao, hết hạn cùng job. Chỉ ghi được vào **đúng lần chạy, đúng test case được chọn hoặc đúng bug đó**, bằng vài công cụ workflow cần; job review chỉ tạo được task |
 | Quyền của agent | Đọc file trong repo, ghi trong `docs/executions/`, dùng Playwright hoặc Appium, và một lệnh shell duy nhất để gửi evidence. Việc khác bị từ chối |
 | MCP server | Chỉ server job cần, lấy từ `.mcp.json`; server riêng của người dùng không vào |
 | Evidence | Chỉ ảnh, video, log nằm trong thư mục kết quả; không gửi được `.env` |

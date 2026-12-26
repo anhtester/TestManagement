@@ -116,6 +116,7 @@ export default function AutomationShow({
         ['automation.commit', run.commit?.slice(0, 12)],
         ['runs.build', run.build],
         ['runs.environment', run.environment],
+        ['runs.device', run.device],
         ['plans.milestone', run.milestone?.name],
         ['automation.run_id', run.external_code],
         ['automation.duration', formatDuration(run.duration_ms)],

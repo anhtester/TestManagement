@@ -32,6 +32,7 @@ async (page) => {
   const test = (name) => page.locator(`[data-test="${name}"]`);
   const see = (text) => page.getByText(text, { exact: false }).first().waitFor();
   const P = '/projects/CRM';
+  const shot = (name) => globalThis.TM_SHOTS ? page.screenshot({ path: `${globalThis.TM_SHOTS}/${name}.png` }) : undefined;
 
   await step('Đăng nhập sai mật khẩu bị từ chối', async () => {
     await go('/login');
@@ -147,6 +148,7 @@ async (page) => {
     await page.mouse.click(4, 400);
     await page.keyboard.press('Escape');
     await test('discard-dialog').waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-test=discard-dialog]')?.contains(document.activeElement)); // con trỏ đã vào hộp hỏi
     await page.keyboard.press('Escape');
     await test('discard-dialog').waitFor({ state: 'detached' });
     if (await open() !== 1 || await page.inputValue('#prefix') !== 'DUP') throw new Error('mất nội dung đang nhập');
@@ -381,6 +383,144 @@ async (page) => {
     await page.locator('a[href*="/ticket/CRM-"]').first().waitFor();
   });
 
+  await step('Chọn nhiều test case: duyệt cả nhóm', async () => {
+    await go(`${P}/test-cases`);
+    await page.locator('table input[type=checkbox], table [role=checkbox]').first().click();
+    await test('bulk-run').waitFor();
+    await test('bulk-approve').click();
+    await see('Đây không phải kết quả Pass / Fail');
+    await shot('bulk-approve');
+    await test('confirm').click();
+    await test('bulk-run').waitFor({ state: 'detached' });
+  });
+
+  // runner giả: gọi đúng giao thức của tm-runner, thay cho Claude thật
+  const runner = { instance: '0b0e7a52-7a3b-4c55-9d0f-0a1b2c3d4e5f', token: '' };
+  const call = (path, data = {}) => page.evaluate(async ({ path, data, runner }) => {
+    const res = await fetch(`/api/v1/runner/${path}`, { method: 'POST', body: JSON.stringify(data), headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${runner.token}`, 'X-Runner-Instance': runner.instance } });
+    if (!res.ok) throw new Error(`${path} trả ${res.status} ${(await res.text()).slice(0, 200)}`);
+    return (await res.json()).data;
+  }, { path, data, runner });
+  const report = (token, run, result) => page.evaluate(async ({ token, run, result }) => {
+    const res = await fetch('/mcp', { method: 'POST', headers: { Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'tm_report_result', arguments: { run, results: [result] } } }) });
+    const body = await res.json();
+    if (body.error || body.result.isError) throw new Error(JSON.stringify(body).slice(0, 300));
+  }, { token, run, result });
+  let aiRun = '';
+
+  await step('Chưa có runner: hộp chạy báo phải nối máy, vẫn tạo được lần chạy để tự chấm', async () => {
+    await go(`${P}/test-cases?open=CRM_LOGIN_TC_001`);
+    await test('run-case').click();
+    await see('Cần nối một máy trước khi chạy bằng AI');
+    await test('quick-by-hand').waitFor();
+    await shot('no-runner');
+    await page.keyboard.press('Escape');
+  });
+
+  await step('Chạy test case bằng AI: tự tạo lần chạy, giao việc, kết quả tự hiện', async () => {
+    runner.token = await page.evaluate(async (p) => {
+      const xsrf = decodeURIComponent(/XSRF-TOKEN=([^;]+)/.exec(document.cookie)[1]);
+      const res = await fetch(`${p}/jobs/runners`, { method: 'POST', body: JSON.stringify({ name: 'Máy smoke', shared: false }), headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf } });
+      return (await res.json()).token;
+    }, P);
+    await call('hello', { instance: runner.instance, version: '1.2.0', os: 'Windows', host: 'SMOKE', agents: [{ id: 'claude-code', version: '2.1' }], workflows: ['execute-test-cases'], devices: [{ os: 'Android', version: '17', name: 'Pixel_10_Pro_XL', kind: 'virtual', cloud: null }] });
+    await go(`${P}/test-cases?open=CRM_LOGIN_TC_001`);
+    await test('run-case').click();
+    await page.fill('#job-environments', 'https://staging.example.com');
+    await page.keyboard.press('Enter');
+    await shot('quick-run');
+    await test('submit-job').click();
+    await page.waitForURL(/\/run\/CRM-R\d+\?open=CRM_LOGIN_TC_001/);
+    aiRun = /CRM-R\d+/.exec(page.url())[0];
+    await test('item-job').waitFor();
+    await shot('ai-waiting');
+    const job = await call('jobs/next');
+    if (job.run.key !== aiRun || job.run.cases !== 'untested') throw new Error(`job sai: ${JSON.stringify(job.run)}`);
+    await report(job.mcp.token, aiRun, { tc_id: 'CRM_LOGIN_TC_001', result: 'fail', actual: 'Trang trắng', failed_step: '2' });
+    await call(`jobs/${job.number}/finish`, { status: 'done', summary: 'Xong' });
+    await test('run-item').getByText('Fail', { exact: true }).first().waitFor({ timeout: 15000 });
+    await test('item-job').waitFor({ state: 'detached', timeout: 15000 });
+  });
+
+  await step('Lọc test case Fail để chạy lại: ở trang Test case và trang Chạy test', async () => {
+    await go(`${P}/test-cases`);
+    await test('latest-fail').click();
+    await page.waitForURL(/result=fail/);
+    await see('CRM_LOGIN_TC_001');
+    await test('rerun-failed').waitFor();
+    await shot('latest-cases');
+    await go(`${P}/runs?result=fail`);
+    await test(`rerun-${aiRun}`).click();
+    await see('Fail và Blocked (1)');
+    await shot('latest-runs');
+    await page.keyboard.press('Escape');
+  });
+
+  await step('Chạy lại đúng test case đang mở ở lần chạy đã kết thúc: kết quả đổi tại chỗ, lần chạy vẫn đóng', async () => {
+    await go(`${P}/run/${aiRun}?open=CRM_LOGIN_TC_001`);
+    await test('toggle-status').click();
+    await see('Đã kết thúc');
+    await page.waitForLoadState('networkidle');
+    await test('run-item-ai').click();
+    await shot('run-again');
+    await test('submit-job').click();
+    await test('item-job').waitFor();
+    if (!page.url().includes(`/run/${aiRun}`)) throw new Error('bị đưa sang trang khác');
+    const job = await call('jobs/next');
+    if (job.run.cases !== 'job') throw new Error(`phạm vi sai: ${job.run.cases}`);
+    await report(job.mcp.token, aiRun, { tc_id: 'CRM_LOGIN_TC_001', result: 'pass' });
+    await call(`jobs/${job.number}/finish`, { status: 'done' });
+    await test('run-item').getByText('Pass', { exact: true }).first().waitFor({ timeout: 15000 });
+    await see('Đã kết thúc');
+    await shot('ai-done');
+  });
+
+  await step('Phím J lùi, K tới trong hàng đợi của lần chạy', async () => {
+    await go(`${P}/runs/new`);
+    await page.fill('#run-name', 'Phím tắt');
+    await test('all-cases').click();
+    await test('save-run').click();
+    await page.waitForURL(/\/run\/CRM-R\d+/);
+    await go(`${P}/run/${/CRM-R\d+/.exec(page.url())[0]}`);
+    const keys = await page.locator('[data-test=queue] [data-key]').evaluateAll((els) => els.map((e) => e.dataset.key));
+    // chờ mục mở xong mới bấm tiếp: đang tải thì phím bị bỏ qua để không chấm nhầm mục cũ
+    const at = (key) => page.waitForFunction((k) => document.querySelector('[data-test=queue] [aria-current=true]')?.dataset.key === k && document.querySelector('[data-test=run-item] .code-chip')?.textContent === k, key);
+    await at(keys[0]);
+    await page.keyboard.press('k');
+    await at(keys[1]);
+    await page.keyboard.press('j');
+    await at(keys[0]);
+  });
+
+  await step('Chạy cả bộ bằng AI: chọn được phạm vi', async () => {
+    await go(`${P}/run/${aiRun}`);
+    await test('start-job').click();
+    await page.locator('#job-scope').waitFor();
+    await see('Cả bộ (1)');
+    await page.keyboard.press('Escape');
+  });
+
+  await step('Tạo lần chạy: nhiều nền tảng, thiết bị mobile lấy từ runner và khai tay', async () => {
+    await go(`${P}/runs/new`);
+    await test('platform-mobile').check({ force: true });
+    if (!await test('platform-web').isChecked()) throw new Error('chọn Mobile làm mất Web');
+    await page.click('#run-mobile');
+    await see('Pixel_10_Pro_XL · Android 17 · Emulator');
+    await page.keyboard.press('Escape');
+    await test('add-device').click();
+    await page.fill('#device-version', '27');
+    await page.fill('#device-name', 'iPhone 17');
+    await page.click('#device-os');
+    await page.getByRole('option', { name: 'iOS' }).click();
+    await page.click('#device-cloud');
+    await page.getByRole('option', { name: 'BrowserStack' }).click();
+    await shot('device');
+    await test('save-device').click();
+    await see('iPhone 17 · iOS 27 · Real Device · BrowserStack');
+    await shot('create-run');
+    await go(P);
+  });
+
   await step('Tìm nhanh', async () => {
     await page.keyboard.press('Control+k');
     await page.locator('[data-test=palette] input').fill('smoke');
@@ -446,7 +586,6 @@ async (page) => {
     await page.waitForLoadState('networkidle');
   });
 
-  const shot = async (name) => { if (globalThis.TM_SHOTS) await page.screenshot({ path: `${globalThis.TM_SHOTS}/${name}.png` }); };
   await step('Mời vào dự án qua email', async () => {
     await go(`${P}/members`);
     await test('invite-members').click();

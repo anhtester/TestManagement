@@ -1,6 +1,7 @@
 import {
     Archive,
     ArchiveRestore,
+    Check,
     ClipboardCheck,
     SignalHigh,
     Tags,
@@ -9,6 +10,7 @@ import {
 import BulkActions from '@/components/bulk-actions';
 import type { BulkAction } from '@/components/bulk-actions';
 import { levelIcon } from '@/components/asset-pills';
+import QuickRun from '@/components/runs/quick-run';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities } from '@/types/project';
 
@@ -17,6 +19,7 @@ import type { ProjectAbilities } from '@/types/project';
  * Hoàn tác cả lô.
  */
 export default function TestCaseBulk({
+    project,
     url,
     keys,
     tags,
@@ -24,6 +27,7 @@ export default function TestCaseBulk({
     canReview,
     onDone,
 }: {
+    project: string;
     url: string;
     keys: string[];
     tags: string[];
@@ -83,6 +87,15 @@ export default function TestCaseBulk({
         ...(canReview
             ? [
                   {
+                      value: 'approve',
+                      direct: true,
+                      icon: <Check />,
+                      label: t('assets.review.approved'),
+                      send: { action: 'review', value: 'approved' },
+                      tone: 'success' as const,
+                      confirm: t('assets.bulk.confirm.approve', { count }),
+                  },
+                  {
                       value: 'review',
                       icon: <ClipboardCheck />,
                       label: label('review'),
@@ -110,11 +123,22 @@ export default function TestCaseBulk({
     ];
 
     return (
-        <BulkActions
-            url={`${url}/bulk`}
-            keys={keys}
-            actions={actions}
-            onDone={onDone}
-        />
+        <>
+            {can.manageRuns && (
+                <QuickRun
+                    project={project}
+                    keys={keys}
+                    label={t('jobs.run_selected')}
+                    test="bulk-run"
+                    onStarted={onDone}
+                />
+            )}
+            <BulkActions
+                url={`${url}/bulk`}
+                keys={keys}
+                actions={actions}
+                onDone={onDone}
+            />
+        </>
     );
 }

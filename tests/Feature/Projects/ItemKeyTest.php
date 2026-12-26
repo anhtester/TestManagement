@@ -85,7 +85,7 @@ class ItemKeyTest extends TestCase
             $this->post('/projects/CRM/run-environments', ['kind' => $kind, 'name' => $name])->assertSessionHasNoErrors();
         }
         // trùng tên cùng loại thì báo lỗi, khác loại thì được
-        $this->post('/projects/CRM/run-environments', ['kind' => 'device', 'name' => 'Chrome'])->assertSessionHasErrors(['name' => 'Danh sách đã có `Chrome`. Tích mục đó ở trên, hoặc đặt tên khác, ví dụ `Chrome 2`.']);
+        $this->post('/projects/CRM/run-environments', ['kind' => 'device', 'name' => 'Chrome'])->assertSessionHasErrors(['name' => 'Danh sách đã có `Chrome`. Đặt tên khác, ví dụ `Chrome 2`.']);
         $this->get('/projects/CRM/runs/new')->assertInertia(fn ($p) => $p->has('environments', 4)->where('maxConfigs', 12));
 
         $cases = TestCaseModel::pluck('id')->all();

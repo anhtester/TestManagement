@@ -88,6 +88,7 @@ export default function AssetBrowser<T extends Row>({
     exportFormats,
     create,
     bulk,
+    quick,
 }: {
     url: string;
     filters: AssetFilters;
@@ -125,6 +126,8 @@ export default function AssetBrowser<T extends Row>({
      * Có thì mỗi dòng có ô tích để sửa hàng loạt (đợt 4): selected là câu "Đã chọn N …", actions là thanh thao tác.
      * Mục đã tích giữ nguyên khi sang trang khác hay đổi bộ lọc, tới khi Bỏ chọn hoặc áp dụng xong.
      */
+    /** Hàng lọc nhanh dưới thanh lọc */
+    quick?: ReactNode;
     bulk?: {
         selected: (count: number) => string;
         actions: (keys: string[], clear: () => void) => ReactNode;
@@ -446,6 +449,7 @@ export default function AssetBrowser<T extends Row>({
                     >
                         {filterKeys.length > 0 && filterFields(apply)}
                     </FilterBar>
+                    {quick}
                     <ModuleSelects {...treeProps} groupTitle={labels.group} />
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         {bulk && items.data.length > 0 && (

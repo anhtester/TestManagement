@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
  * Một việc giao cho agent từ web: chạy workflow có sẵn trên một lần chạy test. Mã hiển thị CRM-J5, không cấp lại.
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $number
  * @property int $runner_id
  * @property int|null $test_run_id
+ * @property list<int>|null $result_ids mục được chọn chạy, kể cả đã có kết quả; null là mọi mục chưa có kết quả
  * @property int|null $work_item_id
  * @property int|null $module_id
  * @property string|null $platform
@@ -43,7 +45,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Runner $runner
  */
 #[Fillable([
-    'project_id', 'number', 'runner_id', 'test_run_id', 'work_item_id', 'module_id', 'platform', 'created_by', 'token_id', 'workflow', 'agent', 'model', 'options', 'timeout_minutes',
+    'project_id', 'number', 'runner_id', 'test_run_id', 'result_ids', 'work_item_id', 'module_id', 'platform', 'created_by', 'token_id', 'workflow', 'agent', 'model', 'options', 'timeout_minutes',
     'status', 'error', 'message', 'summary', 'usage', 'event_count', 'started_at', 'heartbeat_at', 'cancel_requested_at', 'cancelled_by', 'finished_at',
 ])]
 class AgentJob extends Model
@@ -63,7 +65,7 @@ class AgentJob extends Model
     protected function casts(): array
     {
         return [
-            'options' => 'array', 'usage' => 'array', 'started_at' => 'datetime', 'heartbeat_at' => 'datetime',
+            'result_ids' => 'array', 'options' => 'array', 'usage' => 'array', 'started_at' => 'datetime', 'heartbeat_at' => 'datetime',
             'cancel_requested_at' => 'datetime', 'finished_at' => 'datetime',
         ];
     }
@@ -130,16 +132,59 @@ class AgentJob extends Model
     /**
      * Job làm trên cái gì: lần chạy, bug hoặc test case của một module; null khi mục đó đã bị xoá.
      *
-     * @return array{type: 'run'|'bug'|'module', key: string, name: string|null, platform: string|null}|null
+     * @return array{type: 'run'|'bug'|'module', key: string, name: string|null, platform: string|null, case?: string|null}|null
      */
     public function target(string $code): ?array
     {
         return match (true) {
-            $this->testRun !== null => ['type' => 'run', 'key' => "{$code}-R{$this->testRun->number}", 'name' => $this->testRun->name, 'platform' => $this->testRun->platform->value],
+            $this->testRun !== null => ['type' => 'run', 'key' => "{$code}-R{$this->testRun->number}", 'name' => $this->testRun->name, 'platform' => $this->testRun->platform->value, 'case' => $this->onlyCase()],
             $this->workItem !== null => ['type' => 'bug', 'key' => "{$code}-{$this->workItem->number}", 'name' => $this->workItem->title, 'platform' => $this->platform],
             $this->module !== null => ['type' => 'module', 'key' => $this->module->prefix, 'name' => $this->module->name, 'platform' => $this->platform],
             default => null,
         };
+    }
+
+    /** TC ID khi job chỉ chạy đúng một test case */
+    private function onlyCase(): ?string
+    {
+        return count($this->result_ids ?? []) === 1 ? TestResult::query()->with('testCase')->find($this->result_ids[0])?->testCase?->tc_id : null;
+    }
+
+    /**
+     * Các mục của lần chạy mà job này còn phải chạy. Mục được chọn có thể đã có kết quả từ trước, nên "xong" là do chính token
+     * của job ghi, không phải do đang có kết quả.
+     *
+     * @return list<int>
+     */
+    public function pendingResultIds(): array
+    {
+        if ($this->test_run_id === null) {
+            return [];
+        }
+
+        $query = TestResult::query()->where('test_run_id', $this->test_run_id);
+
+        if ($this->result_ids === null) {
+            $query->whereNull('result');
+        } else {
+            $query->whereIn('id', $this->result_ids)->whereNotIn('id', $this->recorded());
+        }
+
+        return array_values(array_map(intval(...), $query->orderBy('id')->pluck('id')->all()));
+    }
+
+    /** Số mục được chọn mà job này đã ghi kết quả */
+    public function recordedCount(): int
+    {
+        return $this->recorded()->count();
+    }
+
+    /** @return Collection<int, int> */
+    private function recorded(): Collection
+    {
+        return $this->token_id === null ? collect() : IngestBatchItem::query()->where('entity_type', 'test_result')->whereIn('result', ['created', 'updated'])
+            ->whereIn('ingest_batch_id', IngestBatch::query()->where('token_id', $this->token_id)->select('id'))
+            ->whereIn('entity_id', $this->result_ids ?? [])->distinct()->pluck('entity_id');
     }
 
     public function isActive(): bool

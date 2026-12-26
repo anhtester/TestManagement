@@ -13,6 +13,9 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import StartJob from '@/components/agents/start-job';
+import LatestBar from '@/components/runs/latest-bar';
+import type { LatestCounts } from '@/components/runs/latest-bar';
+import QuickRun from '@/components/runs/quick-run';
 import AssetBrowser, {
     AssetDetail,
     assetUrl,
@@ -166,6 +169,7 @@ function ReviewActions({ project, item }: { project: string; item: Item }) {
                     size="sm"
                     variant={next === 'approved' ? 'success' : 'neutral'}
                     data-test={`review-${next}`}
+                    data-tip={t(`assets.review.${next}_tip`)}
                     onClick={() =>
                         next === 'draft'
                             ? setReturning(true)
@@ -278,6 +282,9 @@ function CaseActions({
 
     return (
         <>
+            {edit.can.manageRuns && !item.deprecated && (
+                <QuickRun project={project} keys={[item.key]} test="run-case" />
+            )}
             {edit.can.editTestCases && (
                 <>
                     <TestCaseDialog
@@ -388,7 +395,10 @@ function Detail({
 }) {
     const t = useT();
     const locale = useLocale();
-    const editable = edit.can.editTestCases || edit.can.deleteTestCases;
+    const editable =
+        edit.can.editTestCases ||
+        edit.can.deleteTestCases ||
+        edit.can.manageRuns;
 
     return (
         <AssetDetail
@@ -541,6 +551,7 @@ export default function TestCases({
     item,
     canReview,
     requirementOptions,
+    latest,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -557,6 +568,7 @@ export default function TestCases({
     item: Item | null;
     canReview: boolean;
     requirementOptions: { key: string; title: string | null }[];
+    latest: LatestCounts | null;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -579,6 +591,23 @@ export default function TestCases({
             />
             <ProjectLayout project={project} can={can}>
                 <AssetBrowser
+                    quick={
+                        latest && (
+                            <LatestBar
+                                project={project.code}
+                                latest={latest}
+                                value={filters.result}
+                                canRun={can.manageRuns}
+                                href={(result) =>
+                                    assetUrl(project.code, 'test-cases', {
+                                        ...filters,
+                                        result,
+                                        open: '',
+                                    })
+                                }
+                            />
+                        )
+                    }
                     url={url}
                     filters={filters}
                     tree={tree}
@@ -588,7 +617,10 @@ export default function TestCases({
                     exportable
                     canImport={can.import}
                     bulk={
-                        can.editTestCases || can.deleteTestCases || canReview
+                        can.editTestCases ||
+                        can.deleteTestCases ||
+                        can.manageRuns ||
+                        canReview
                             ? {
                                   selected: (count) =>
                                       t('assets.bulk.selected', {
@@ -596,6 +628,7 @@ export default function TestCases({
                                       }),
                                   actions: (keys, clear) => (
                                       <TestCaseBulk
+                                          project={project.code}
                                           url={url}
                                           keys={keys}
                                           tags={tags}

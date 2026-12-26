@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Models\ApiToken;
 use App\Models\Project;
+use App\Models\TestResult;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request as HttpRequest;
@@ -97,6 +98,17 @@ abstract class TmTool extends Tool
         if ($token->kind === 'job' && $run !== null) {
             $own = $token->job?->testRun?->setRelation('project', $this->project());
             abort_unless($own !== null && in_array($run, [$own->key(), $own->external_code], true), 403, __('mcp.other_run', ['run' => $own?->key() ?? '-']));
+        }
+    }
+
+    /** Job chạy các test case được chọn: chỉ ghi vào đúng các mục đó. */
+    protected function ensureJobCase(?string $tcId): void
+    {
+        $job = $this->token()->kind === 'job' ? $this->token()->job : null;
+
+        if ($job?->result_ids !== null && $tcId !== null) {
+            $own = TestResult::query()->whereIn('id', $job->result_ids)->whereHas('testCase', fn ($q) => $q->where('tc_id', $tcId))->exists();
+            abort_unless($own, 403, __('mcp.other_case', ['key' => $tcId]));
         }
     }
 

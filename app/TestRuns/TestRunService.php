@@ -2,6 +2,7 @@
 
 namespace App\TestRuns;
 
+use App\Enums\Platform;
 use App\Enums\TestOutcome;
 use App\Models\Milestone;
 use App\Models\Project;
@@ -34,6 +35,9 @@ class TestRunService
     /** Số test case tối đa của một lần chạy */
     public const MAX_CASES = 2000;
 
+    /** Số lần chạy tối đa tạo trong một lần bấm */
+    public const MAX_RUNS = 20;
+
     /**
      * @param  array<string, mixed>  $data  platform, assignee_id, retest_of_id, external_code, executor, started_at, finished_at, status và FIELDS
      * @param  list<int>  $caseIds
@@ -59,6 +63,53 @@ class TestRunService
             $this->addCases($run, $user, $caseIds, $data['assignee_id'] ?? null, log: false);
 
             return $run;
+        });
+    }
+
+    /**
+     * Một lần bấm, nhiều nền tảng và môi trường: mỗi nền tảng × cấu hình một lần chạy riêng, để kết quả không lẫn nhau.
+     *
+     * @param  array<string, mixed>  $data  như create(), không có platform: nền tảng lấy theo từng test case
+     * @param  list<int>  $caseIds
+     * @param  list<array{environment?: string|null, device?: string|null, platform?: string|null}>  $configs  rỗng: dùng môi trường, thiết bị trong $data; có platform thì chỉ dành cho nền tảng đó
+     * @return list<TestRun>
+     */
+    public function createMany(Project $project, User $user, array $data, array $caseIds, array $configs = []): array
+    {
+        $groups = TestCase::query()->where('project_id', $project->id)->whereIn('id', array_unique($caseIds))->get(['id', 'platform'])->groupBy(fn (TestCase $c): string => $c->platform->value)->sortKeysUsing(
+            fn (string $a, string $b): int => array_search(Platform::from($a), Platform::cases(), true) <=> array_search(Platform::from($b), Platform::cases(), true));
+
+        if ($groups->flatten(1)->count() !== count(array_unique($caseIds)) || $groups->isEmpty()) {
+            throw ValidationException::withMessages(['test_cases' => __('runs.error.cases')]);
+        }
+
+        $of = fn (string $platform): array => array_values(array_filter($configs, fn (array $c): bool => in_array($c['platform'] ?? null, [null, $platform], true)));
+        $count = $groups->keys()->sum(fn (string $platform): int => max(1, count($of($platform))));
+
+        if ($count > self::MAX_RUNS) {
+            throw ValidationException::withMessages(['configs' => __('runs.configs_too_many', ['count' => $count, 'max' => self::MAX_RUNS])]);
+        }
+
+        return DB::transaction(function () use ($groups, $of, $project, $user, $data): array {
+            $runs = [];
+
+            foreach ($groups as $platform => $cases) {
+                $own = $of($platform);
+                // tên chỉ thêm phần khác nhau giữa các lần chạy cùng nền tảng
+                $varies = fn (string $field): bool => count(array_unique(array_column($own, $field))) > 1;
+
+                foreach ($own === [] ? [[]] : $own as $config) {
+                    $environment = trim((string) ($config['environment'] ?? ''));
+                    $device = trim((string) ($config['device'] ?? ''));
+                    $parts = array_filter([$groups->count() > 1 ? __("assets.platform.{$platform}") : '', $varies('environment') ? $environment : '', $varies('device') ? $device : '']);
+                    $runs[] = $this->create($project, $user, [
+                        ...$data, 'platform' => $platform, 'name' => mb_substr(implode(' · ', [$data['name'], ...$parts]), 0, 255),
+                        'environment' => $environment !== '' ? $environment : ($data['environment'] ?? null), 'device' => $device !== '' ? $device : ($data['device'] ?? null),
+                    ], array_values($cases->map(fn (TestCase $c): int => (int) $c->id)->all()));
+                }
+            }
+
+            return $runs;
         });
     }
 
@@ -168,7 +219,7 @@ class TestRunService
      * Chấm một test case. Chấm lại thì ghi đè, kết quả cũ còn trong lịch sử của lần chạy. result null: đưa về chưa chạy.
      *
      * @param  array<string, mixed>  $data  các trường trong RESULT_FIELDS
-     * @param  array<string, mixed>  $origin  source, agent, executed_at
+     * @param  array<string, mixed>  $origin  source, agent, executed_at; again: vừa chạy lại thật, kết quả y như cũ vẫn ghi giờ chạy mới
      * @return list<string> các trường thật sự đổi
      */
     public function record(TestResult $result, User $user, array $data, array $origin = ['source' => 'web', 'agent' => null], bool $log = true): array
@@ -189,6 +240,10 @@ class TestRunService
 
             $after = $this->snapshot($result);
             $changed = array_values(array_filter(self::RESULT_FIELDS, fn (string $f) => $after[$f] !== $before[$f]));
+
+            if ($changed === [] && ($origin['again'] ?? false)) {
+                $changed = ['executed_at'];
+            }
 
             if ($changed === []) {
                 return [];
@@ -232,7 +287,7 @@ class TestRunService
      */
     private function logResult(TestResult $result, User $user, array $changed, array $before, array $after): void
     {
-        $fields = array_values(array_diff($changed, ['step_results']));
+        $fields = array_values(array_diff($changed, ['step_results', 'executed_at']));
         $this->log($result->run, $user, 'result_recorded', ['test_case' => $result->testCase?->tc_id, ...array_intersect_key($after, array_flip($fields)), 'result' => $after['result']],
             ['test_case' => $result->testCase?->tc_id, 'result' => $before['result']]);
     }

@@ -31,7 +31,7 @@ class AutomationService extends BatchWriter
 {
     public function __construct(private EvidenceStore $evidence, private ReportStore $reports) {}
 
-    public const FIELDS = ['name', 'platform', 'branch', 'commit', 'build', 'environment', 'ci_url', 'report_url'];
+    public const FIELDS = ['name', 'platform', 'branch', 'commit', 'build', 'environment', 'device', 'ci_url', 'report_url'];
 
     /** Cột của một kết quả được thay khi có file sau, và trả lại khi hoàn tác */
     private const REPLACED = ['ingest_batch_id', 'result', 'retries', 'is_flaky', 'duration_ms', 'error', 'failure_type', 'step', 'trace'];
@@ -48,6 +48,7 @@ class AutomationService extends BatchWriter
             'commit' => ['nullable', 'string', 'max:64'],
             'build' => ['nullable', 'string', 'max:255'],
             'environment' => ['nullable', 'string', 'max:500'],
+            'device' => ['nullable', 'string', 'max:500'],   // trình duyệt hoặc thiết bị, kể cả device cloud: Pixel 10 · Android 17 · Real Device · BrowserStack
             'ci_url' => ['nullable', 'url:http,https', 'max:500'],
             'report_url' => ['nullable', 'url:http,https', 'max:500'],
             'milestone' => ['nullable', 'string', 'max:120'],   // mã mốc release (slug)
@@ -116,7 +117,7 @@ class AutomationService extends BatchWriter
             DB::table('projects')->where('id', $project->id)->update(['next_automation_number' => $number + 1]);
             $local = $startedAt->setTimezone((string) config('app.local_timezone'))->format('d-m-Y H:i');
             $run = new AutomationRun([
-                ...array_intersect_key($data, array_flip(self::FIELDS)), 'name' => $data['name'] ?? $external ?? ucfirst($report->format).' · '.$local,
+                'device' => $report->device, ...array_filter(array_intersect_key($data, array_flip(self::FIELDS)), fn ($value) => $value !== null), 'name' => $data['name'] ?? $external ?? ucfirst($report->format).' · '.$local,
                 'platform' => $data['platform'] ?? $this->platform($project, $report),
                 'project_id' => $project->id, 'milestone_id' => $milestone, 'number' => $number, 'external_code' => $external, 'format' => $report->format,
                 // đồng hồ máy CI chạy sai: không để lần chạy nằm ở tương lai

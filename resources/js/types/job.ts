@@ -24,6 +24,8 @@ export type RunnerOption = {
     /** agent runner tìm thấy trên máy */
     agents: { id: string; version: string | null }[];
     workflows: string[];
+    /** thiết bị mobile khai trong capabilities.json */
+    devices: string[];
 };
 
 export type RunnerRow = RunnerOption & {
@@ -54,6 +56,8 @@ export type Job = {
         key: string;
         name: string | null;
         platform: Platform | null;
+        /** TC ID khi job chỉ chạy đúng một test case */
+        case?: string | null;
     } | null;
     created_at: string | null;
     started_at: string | null;
@@ -75,6 +79,8 @@ export type JobDetail = Job & {
     cancelling: boolean;
     cancelled_by: string | null;
     runner_state: RunnerState;
+    /** job chạy các mục được chọn: tổng số và số còn lại */
+    picks: { total: number; left: number } | null;
     can: { cancel: boolean; again: boolean };
 };
 

@@ -33,8 +33,10 @@ Token của [runner](RUNNER.md) là loại riêng, chỉ gọi được `/runner
 | `GET /projects/{mã}/ticket-options` | Cột Kanban, loại ticket, thành viên, nhãn dùng được cho ticket | |
 | `GET /projects/{mã}/work-items` | Ticket | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, id thành viên), `epic` (số của Epic, `none`), `label` (id nhãn), `module`, `severity`, `confirm=waiting` (bug do AI mở, chưa ai xác nhận), `milestone` (slug mốc release, `none`), `state` (`open`, `closed`), `due=overdue` (chưa xong mà đã quá hạn), `tc_id` (bug của một test case, `none`), `req_id` (bug của các test case gắn requirement, `none`), `platform`, `defect` (`real`, `old`, `not_fixed`), `found`, `resolved` (tháng, `2026-12`). Các id lấy ở `ticket-options` |
 | `GET /projects/{mã}/work-items/{CRM-12}` | Một ticket kèm ticket con, liên kết, comment | |
-| `GET /projects/{mã}/runs` | Lần chạy, mới nhất trước, kèm số lượng từng kết quả | `q`, `platform`, `status` (`open`, `done`), `module` |
+| `GET /projects/{mã}/runs` | Lần chạy, mới nhất trước, kèm số lượng từng kết quả | `q`, `platform`, `status` (`open`, `done`), `module`, `result` (`fail`, `blocked`, `untested`: lần chạy có ít nhất một mục như vậy) |
 | `GET /projects/{mã}/runs/{CRM-R12}` | Một lần chạy kèm kết quả từng test case | |
+| `GET /projects/{mã}/runners` | Máy chạy được test bằng AI: đang mở hay tắt, agent, thiết bị mobile | |
+| `GET /projects/{mã}/jobs/{CRM-J5}` | Một job giao cho AI: trạng thái, test case còn lại, lời kết | |
 | `GET /projects/{mã}/automation` | Lần chạy automation (CI), mới nhất trước | `q` `platform` `result=fail\|flaky` |
 | `GET /projects/{mã}/automation/cases` | Trạng thái automate từng test case | `module` `platform` `kind=automated\|planned\|manual` `last` `flaky=yes` `q` |
 | `GET /projects/{mã}/requirements` | Danh sách requirement | `module` `platform` `status` `covered=yes\|no` `q` |
@@ -240,13 +242,22 @@ Mã lần chạy là `CRM-R12`; mã `run_…` của repo skills cũng nhận. C�
 
 | Gọi | Việc |
 |---|---|
-| `POST /projects/{mã}/runs` | Tạo: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Thay `tc_ids` bằng `suite` (tên bộ test cùng nền tảng) hoặc `filter` (`module`, `priority`, `tag`, `round`, `automation`). `milestone` (mã mốc release) để kết quả tính vào mốc đó |
+| `POST /projects/{mã}/runs` | Tạo: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Thay `tc_ids` bằng `suite` (tên bộ test cùng nền tảng) hoặc `filter` (`module`, `priority`, `tag`, `round`, `automation`, `result`: kết quả gần nhất, `fail` là gom mọi mục đang Fail). `milestone` (mã mốc release) để kết quả tính vào mốc đó |
 | `POST /projects/{mã}/runs/{CRM-R12}/results` | Ghi tối đa 200 kết quả: `{"results": [{"tc_id": "CRM_LOGIN_TC_001", "result": "fail", "failed_step": "4", "actual": "Trang trắng", "duration": 95}], "finish": true}`. `duration` (giây, tuỳ chọn) là thời gian chạy test case đó |
+| `POST /projects/{mã}/jobs` | Giao lần chạy cho AI trên máy runner: `{"run": "CRM-R12", "cases": "failed"}`. `cases`: `untested` (mặc định), `failed`, `all`; hoặc `tc_ids` để chạy đúng vài test case. Cần thêm quyền dùng runner |
 | `POST /projects/{mã}/uploads` | Xin link tải file: `{"run": "CRM-R12", "tc_id": "CRM_LOGIN_TC_001", "name": "loi.png", "size": 48213}`. Đính vào ticket thì gửi `key` thay cho `run`, `tc_id` |
 
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Ghi lại cùng test case là thay kết quả; kết quả cũ còn trong lịch sử lần chạy.
 - `finish` chỉ kết thúc lần chạy khi không dòng nào bị chặn. Lần chạy đã kết thúc thì không ghi thêm được.
 - Tải file: gửi nội dung thô bằng `PUT` tới `url` trong kết quả (`curl -T file "<url>"`), hạn 2 giờ, tối đa 100 MB (Admin chỉnh ở **Cài đặt chung**). Nhận cả file `.html` gói sẵn ảnh, video (mở ngay trong app, trong khung cách ly; tài nguyên tải từ địa chỉ ngoài bị chặn). Mạng hay hosting giới hạn cỡ mỗi lần gửi thì chia khúc, thêm `&offset=<số byte đã gửi>`.
+
+### AI tự tạo lần chạy và tự chạy
+
+1. `POST /projects/CRM/runs` với `{"name": "Chạy lại mục Fail", "platform": "web", "filter": {"result": "fail"}}`, lấy mã `CRM-R12` ở `results[0].key`. Nhiều nền tảng hay môi trường thì tạo mỗi thứ một lần chạy.
+2. `POST /projects/CRM/jobs` với `{"run": "CRM-R12"}`, nhận mã `CRM-J5`. Không nêu `runner_id` thì chọn máy đang mở của chủ token.
+3. `GET /projects/CRM/jobs/CRM-J5` mỗi phút một lần tới khi `status` là `done`, `failed` hoặc `cancelled`, rồi đọc kết quả ở `GET /projects/CRM/runs/CRM-R12`.
+
+Job chạy bằng tài khoản AI của chủ máy runner. Test case API chưa chạy bằng AI được. Lần chạy đã kết thúc vẫn chạy lại được với `cases: "failed"`, `"all"` hoặc `tc_ids`.
 
 ## Kết quả automation từ CI
 
@@ -262,7 +273,7 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
 ```
 
 - `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), report HTML của Playwright (`index.html`), hoặc `.zip` chứa thư mục `allure-results`, `playwright-report` hay nhiều file JUnit. Tối đa 100 MB. Máy chủ giới hạn mỗi lần gửi thấp hơn thì gửi từng khúc, xem ngay dưới.
-- Trường thêm, không bắt buộc: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`, `report_url` (link report nằm ở nơi khác), `milestone` (mã mốc release, ví dụ `release-1-0`).
+- Trường thêm, không bắt buộc: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `device` (trình duyệt hoặc thiết bị, ví dụ `Pixel 10 · Android 17 · Real Device · BrowserStack`; bỏ trống thì lấy nhãn `device` của Allure nếu cả report chạy trên một máy), `ci_url`, `report_url` (link report nằm ở nơi khác), `milestone` (mã mốc release, ví dụ `release-1-0`).
 - Các file cùng `run_id` gộp vào một lần chạy (`CRM-A12`), dùng khi CI chia nhiều máy. Test đã có trong lần chạy thì kết quả sau thay kết quả trước; hai kết quả khác nhau thì test bị đánh dấu không ổn định.
 - Test nối về test case bằng **TC ID**: nhãn `testId` của Allure, `properties` của JUnit, annotation, tag, hoặc TC ID ghi trong tên test. Không có TC ID thì vẫn nhận, nằm ở mục "Chưa nối test case".
 - Trả về mã lần chạy, link mở trên web và số lượng từng kết quả. File không đọc được trả `422`.
@@ -714,6 +725,7 @@ Danh sách ticket mặc định 100 mục mỗi trang, các danh sách khác 50.
       "commit": "a1b2c3d",
       "build": null,
       "environment": "Staging",
+      "device": "Chrome",
       "ci_url": null,
       "report_url": null,
       "has_report": true,

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('tm_get_run')]
-#[Description('Get one test run with the result of every test case in it. Use only untested to see what is left, then tm_get_testcase for the steps.')]
+#[Description('Get one test run with the result of every test case in it. Use only untested to see what is left (only job: what the current runner job still has to run), then tm_get_testcase for the steps.')]
 #[IsReadOnly]
 class GetRun extends TmTool
 {
@@ -21,14 +21,18 @@ class GetRun extends TmTool
     {
         return [
             'run' => $schema->string()->description('Run key such as CRM-R12, or a run_… code.')->required(),
-            'only' => $schema->string()->enum(['untested', 'pass', 'fail', 'blocked', 'skipped']),
+            'only' => $schema->string()->enum(['untested', 'pass', 'fail', 'blocked', 'skipped', 'job']),
         ];
     }
 
     protected function run(Request $request): array
     {
-        $data = $request->validate(['run' => ['required', 'string', 'max:120'], 'only' => ['nullable', 'in:untested,pass,fail,blocked,skipped']]);
+        $data = $request->validate(['run' => ['required', 'string', 'max:120'], 'only' => ['nullable', 'in:untested,pass,fail,blocked,skipped,job']]);
 
-        return Payload::runDetail(TestRun::query()->forKey($this->project(), $data['run'])->firstOrFail(), $this->project(), $data['only'] ?? null);
+        $only = $data['only'] ?? null;
+        $job = $this->token()->kind === 'job' ? $this->token()->job : null;
+        abort_if($only === 'job' && $job === null, 422, __('mcp.not_in_job'));
+
+        return Payload::runDetail(TestRun::query()->forKey($this->project(), $data['run'])->firstOrFail(), $this->project(), $only, $only === 'job' ? $job->pendingResultIds() : null);
     }
 }

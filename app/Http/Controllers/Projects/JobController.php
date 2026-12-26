@@ -98,15 +98,24 @@ class JobController extends Controller
     public function options(Request $request, Project $project): JsonResponse
     {
         $this->authorize('runJobs', $project);
-        $user = $request->user();
 
-        return response()->json([
+        return response()->json(self::choices($request->user(), $project));
+    }
+
+    /**
+     * Runner, agent, lựa chọn người này dùng được; dùng chung cho hộp giao job và hộp chạy nhanh.
+     *
+     * @return array<string, mixed>
+     */
+    public static function choices(User $user, Project $project): array
+    {
+        return [
             'runners' => Runner::query()->where('project_id', $project->id)->usableBy($user)->with('owner')->orderBy('name')->get()
                 ->map(fn (Runner $r) => RunnerController::props($r, $user)),
             'agents' => config('runner.agents'),
             'workflows' => array_map(fn (array $w) => ['target' => $w['target'], 'platforms' => $w['platforms'], 'options' => $w['options']], (array) config('runner.workflows')),
             'timeouts' => config('runner.timeouts'),
-        ]);
+        ];
     }
 
     public function store(Request $request, Project $project): RedirectResponse
@@ -114,8 +123,10 @@ class JobController extends Controller
         $this->authorize('runJobs', $project);
         $data = $request->validate([
             ...JobService::rules(),
-            // đúng một trong ba: lần chạy, bug, module kèm nền tảng
-            'run' => ['required_without_all:bug,module', 'nullable', 'integer'], 'bug' => ['nullable', 'integer'], 'module' => ['nullable', 'string', 'max:30'],
+            // đúng một trong ba: lần chạy (cases: phạm vi, result: đúng một mục), bug, module kèm nền tảng
+            'run' => ['required_without_all:bug,module', 'nullable', 'integer'],
+            'cases' => ['nullable', Rule::in(JobService::SCOPES)], 'result' => ['nullable', 'integer'],
+            'bug' => ['nullable', 'integer'], 'module' => ['nullable', 'string', 'max:30'],
             'platform' => ['required_with:module', 'nullable', Rule::enum(Platform::class)],
         ]);
         $target = match (true) {
@@ -123,9 +134,11 @@ class JobController extends Controller
             isset($data['module']) => Module::query()->where('project_id', $project->id)->where('prefix', $data['module'])->firstOrFail(),
             default => TestRun::query()->where('project_id', $project->id)->where('number', $data['run'])->firstOrFail(),
         };
-        $job = $this->jobs->create($project, $request->user(), $target->setRelation('project', $project), $data);
+        $one = $target instanceof TestRun && isset($data['result']);
+        $job = $this->jobs->create($project, $request->user(), $target->setRelation('project', $project), [...$data, ...($one ? ['result_ids' => [(int) $data['result']]] : [])]);
 
-        return $this->to($project, $job);
+        // chạy một test case đang mở: ở lại trang đó, kết quả tự hiện khi agent ghi về
+        return $one ? $this->stay($job) : $this->to($project, $job);
     }
 
     /** Giao tiếp phần chưa chạy với đúng cài đặt cũ, đứng tên người bấm. */
@@ -135,7 +148,10 @@ class JobController extends Controller
         $old = $this->find($project, $number);
         $target = $old->testRun ?? $old->workItem ?? $old->module;
         abort_if($old->isActive() || $target === null, 409);
+        // job chạy các mục được chọn: giao tiếp mục chưa kịp chạy, đã chạy hết thì chạy lại cả nhóm đó
+        $picks = $old->result_ids === null ? [] : ['result_ids' => $old->pendingResultIds() ?: $old->result_ids];
         $job = $this->jobs->create($project, $request->user(), $target->setRelation('project', $project), [
+            ...$picks,
             ...$old->only(['runner_id', 'platform', 'workflow', 'agent', 'options', 'timeout_minutes']),
             // runner báo về tên đầy đủ (claude-haiku-5-5): đổi lại thành lựa chọn trong danh sách (haiku). Bỏ trống là chạy bằng
             // model mặc định của máy, có thể đắt hơn hẳn model đã chọn (gặp khi chạy thật 25-12-2026)
@@ -192,9 +208,21 @@ class JobController extends Controller
         return $job->created_by === $user->id || $job->runner->user_id === $user->id || $user->can('trustToken', $project);
     }
 
-    private function to(Project $project, AgentJob $job): RedirectResponse
+    private function toast(AgentJob $job): void
     {
         Inertia::flash('toast', ['type' => 'success', 'message' => __('jobs.toast.created', ['key' => $job->key()])]);
+    }
+
+    private function stay(AgentJob $job): RedirectResponse
+    {
+        $this->toast($job);
+
+        return back();
+    }
+
+    private function to(Project $project, AgentJob $job): RedirectResponse
+    {
+        $this->toast($job);
 
         return redirect("/projects/{$project->code}/job/{$job->key()}");
     }
@@ -210,11 +238,13 @@ class JobController extends Controller
                 'options' => (object) ($job->options ?? []), 'timeout_minutes' => $job->timeout_minutes, 'message' => $job->message, 'summary' => $job->summary,
                 'usage' => $job->usage, 'cancelling' => $job->status === 'running' && $job->cancel_requested_at !== null, 'cancelled_by' => $job->canceller?->name,
                 'runner_state' => $job->runner->state(),
+                // job chạy các mục được chọn: đã ghi được mấy mục
+                'picks' => $job->result_ids === null ? null : ['total' => count($job->result_ids), 'left' => count($job->pendingResultIds())],
                 'can' => [
                     'cancel' => $job->isActive() && $job->cancel_requested_at === null && $this->mayCancel($user, $project, $job),
                     'again' => ! $job->isActive() && $job->target($project->code) !== null && $user->can('runJobs', $project)
                         && $job->runner->revoked_at === null && ($job->runner->is_shared || $job->runner->user_id === $user->id)
-                        && ($run === null || ($run->status === 'open' && $run->results()->whereNull('result')->exists())),
+                        && ($run === null || $job->result_ids !== null || ($run->status === 'open' && $run->results()->whereNull('result')->exists())),
                 ],
             ],
             'stats' => $run === null ? null : TestRunService::stats([$run->id])[$run->id],

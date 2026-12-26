@@ -126,6 +126,16 @@ class AutomationReportTest extends TestCase
         $this->get('/projects/CRM/automation/CRM-A1')->assertInertia(fn ($p) => $p->where('run.has_report', false)->where('run.report_pruned', true));
     }
 
+    public function test_the_device_of_a_ci_run_is_kept()
+    {
+        $label = fn (string $device) => ['labels' => [['name' => 'testId', 'value' => 'CRM_LOGIN_TC_001'], ['name' => 'device', 'value' => $device]]];
+        $cloud = 'Pixel 10 · Android 17 · Real Device · BrowserStack';
+        $this->allure([$label($cloud), $label($cloud)]);
+        $this->allure([$label($cloud), $label('iPhone 17')]); // mỗi test một máy: không ghi cho cả lần chạy
+        $this->allure([$label('Pixel 9')], ['device' => 'Sauce Labs']);
+        $this->assertSame([$cloud, null, 'Sauce Labs'], AutomationRun::orderBy('id')->pluck('device')->all());
+    }
+
     public function test_only_allure_html_is_accepted_as_a_report()
     {
         $run = $this->automationRun();

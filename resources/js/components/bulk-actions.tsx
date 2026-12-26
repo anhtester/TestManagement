@@ -40,8 +40,12 @@ export type BulkAction = {
     placeholder?: string;
     optional?: boolean;
     danger?: boolean;
-    /** Câu hỏi lại khi danger */
+    /** Câu hỏi lại trước khi làm; danger thì luôn hỏi */
     confirm?: string;
+    /** Nút làm sẵn một giá trị (Duyệt): gửi thao tác và giá trị này thay cho value của nút */
+    send?: { action: string; value: string };
+    /** Màu nút xác nhận khi không phải danger */
+    tone?: 'success';
 };
 
 /** Chữ "để trống" trong danh sách giá trị của thao tác optional */
@@ -81,8 +85,12 @@ export default function BulkActions({
             url,
             {
                 keys,
-                action: action.value,
-                value: !action.input || value === NONE ? null : value.trim(),
+                action: action.send?.action ?? action.value,
+                value: action.send
+                    ? action.send.value
+                    : !action.input || value === NONE
+                      ? null
+                      : value.trim(),
             },
             {
                 preserveScroll: true,
@@ -99,7 +107,7 @@ export default function BulkActions({
         setValue('');
         setErrors({});
 
-        if (action.input || action.danger) {
+        if (action.input || action.danger || action.confirm) {
             setCurrent(action);
         } else {
             apply(action);
@@ -257,6 +265,7 @@ export default function BulkActions({
                     title={current.label}
                     description={current.confirm ?? ''}
                     confirm={t('assets.bulk.apply', { count })}
+                    variant={current.tone}
                     disabled={busy}
                     onClose={close}
                     onConfirm={() => apply(current)}

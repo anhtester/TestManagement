@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\AutomationController;
 use App\Http\Controllers\Api\BatchController;
+use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\PullController;
 use App\Http\Controllers\Api\RunController;
 use App\Http\Controllers\Api\RunnerController;
@@ -34,6 +35,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('projects/{project}/work-items/{key}', [WorkItemController::class, 'show']);
         Route::get('projects/{project}/runs', [RunController::class, 'index']);
         Route::get('projects/{project}/runs/{key}', [RunController::class, 'show']);
+        Route::get('projects/{project}/runners', [JobController::class, 'runners']);
+        Route::get('projects/{project}/jobs/{key}', [JobController::class, 'show']);
         Route::get('projects/{project}/automation', [AutomationController::class, 'index']);
         Route::get('projects/{project}/automation/cases', [AutomationController::class, 'cases']);
         Route::get('projects/{project}/changes', [AssetController::class, 'changes']);
@@ -59,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('projects/{project}/work-items/{key}/retests', [WorkItemController::class, 'retest']);
         Route::post('projects/{project}/runs', [RunController::class, 'store']);
         Route::post('projects/{project}/runs/{key}/results', [RunController::class, 'results']);
+        Route::post('projects/{project}/jobs', [JobController::class, 'store']);
         Route::post('projects/{project}/automation', [AutomationController::class, 'store']);
         Route::post('projects/{project}/automation/uploads', [AutomationController::class, 'upload']);
         Route::post('projects/{project}/automation/{key}/report', [AutomationController::class, 'report']);

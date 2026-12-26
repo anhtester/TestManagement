@@ -22,6 +22,7 @@ class TestRunQuery
             'platform' => ['nullable', Rule::enum(Platform::class)],
             'status' => ['nullable', Rule::in(['open', 'done'])],
             'module' => ['nullable', 'string', 'max:30'],
+            'result' => ['nullable', Rule::in(['fail', 'blocked', 'untested'])], // lần chạy còn ít nhất một mục như vậy
         ];
     }
 
@@ -47,7 +48,8 @@ class TestRunQuery
         $query = TestRun::query()->where('project_id', $project->id)
             ->when($f('platform') !== '', fn ($q) => $q->where('platform', $f('platform')))
             ->when($f('status') !== '', fn ($q) => $q->where('status', $f('status')))
-            ->when($f('module') !== '', fn ($q) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $f('module'))->select('id')));
+            ->when($f('module') !== '', fn ($q) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $f('module'))->select('id')))
+            ->when($f('result') !== '', fn ($q) => $q->whereHas('results', fn ($r) => $f('result') === 'untested' ? $r->whereNull('result') : $r->where('result', $f('result'))));
 
         if ($words === []) {
             return $query;

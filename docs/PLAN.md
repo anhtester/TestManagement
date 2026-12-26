@@ -471,7 +471,7 @@ Mọi công cụ ghi đi qua cổng ở mục 6.2. **Không có công cụ phụ
 
 Cài đặt, bảo mật từng lớp, giao thức: [RUNNER.md](RUNNER.md). Luồng khi giao từ web:
 
-1. QA mở lần chạy test, bấm **Giao cho agent**, chọn runner, agent và các lựa chọn có sẵn.
+1. QA mở lần chạy test, bấm **Chạy bằng AI** (cả lần chạy, một test case, hoặc nhóm test case ở trang Test case), chọn runner, agent và các lựa chọn có sẵn.
 2. Server tạo job trong hàng đợi.
 3. Runner lấy job, **tự dựng câu lệnh** và gọi agent CLI ở chế độ không tương tác trong thư mục repo skills. Workflow phải có trong danh sách ở cả server lẫn runner; hiện có `/execute-test-cases` và `/retest-fixed-bugs` (giao từ trang bug) cho `web`, `mobile`; `/review-testcases` (giao từ trang Test case, theo module) cho cả ba nền tảng, chỉ báo cáo, không sửa test case.
 4. Agent chạy test bằng Playwright MCP hoặc Appium MCP như hiện tại, ghi kết quả từng TC về hệ thống qua MCP bằng **token riêng của job**: mang quyền người giao, chỉ ghi vào lần chạy đó, hết hạn cùng job.

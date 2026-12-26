@@ -1,5 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CirclePlay, FileInput, Plus } from 'lucide-react';
+import StartJob from '@/components/agents/start-job';
+import { assetUrl } from '@/components/asset-browser';
 import CodeText from '@/components/code-text';
 import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import ColumnMenu from '@/components/column-menu';
@@ -14,6 +16,8 @@ import {
     ResultBar,
     RunStatusPill,
 } from '@/components/runs/pills';
+import LatestBar from '@/components/runs/latest-bar';
+import type { LatestCounts } from '@/components/runs/latest-bar';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
@@ -24,7 +28,10 @@ import type { ModuleRef } from '@/types/ticket';
 import { useSearchBox } from '@/hooks/use-search-box';
 import { useSort } from '@/hooks/use-sort';
 
-type Filters = Record<'q' | 'platform' | 'status' | 'module', string>;
+type Filters = Record<
+    'q' | 'platform' | 'status' | 'module' | 'result',
+    string
+>;
 
 export default function RunIndex({
     project,
@@ -32,12 +39,17 @@ export default function RunIndex({
     runs,
     filters,
     modules,
+    latest,
+    workflows,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
     runs: Paginated<Run & { stats: RunStats }>;
     filters: Filters;
     modules: ModuleRef[];
+    latest: LatestCounts;
+    /** workflow chạy test => nền tảng chạy được; rỗng khi không có quyền giao việc */
+    workflows: Record<string, string[]>;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -124,6 +136,35 @@ export default function RunIndex({
             cell: (run) =>
                 formatDate(run.started_at ?? run.created_at ?? '', locale),
         },
+        {
+            id: 'actions',
+            label: t('common.actions'),
+            cell: (run) => {
+                const failed = run.stats.fail + run.stats.blocked;
+                const workflow = Object.keys(workflows).find((w) =>
+                    workflows[w].includes(run.platform),
+                );
+
+                return failed > 0 && workflow ? (
+                    <StartJob
+                        project={project.code}
+                        target={{ run: run.number }}
+                        name={run.key}
+                        help={t('jobs.start_run_help')}
+                        label={t('runs.rerun_failed', {
+                            count: formatNumber(failed, locale),
+                        })}
+                        variant="outline"
+                        size="sm"
+                        workflow={workflow}
+                        scopes={{ untested: 0, failed, all: 0 }}
+                        test={`rerun-${run.key}`}
+                    />
+                ) : (
+                    '-'
+                );
+            },
+        },
     ]);
 
     const create = can.manageRuns && (
@@ -185,6 +226,7 @@ export default function RunIndex({
                                     filters.status,
                                     filters.platform,
                                     filters.module,
+                                    filters.result,
                                 ].filter(Boolean).length
                             }
                             onClear={
@@ -195,6 +237,7 @@ export default function RunIndex({
                                               platform: '',
                                               status: '',
                                               module: '',
+                                              result: '',
                                           });
                                       }
                                     : undefined
@@ -240,7 +283,32 @@ export default function RunIndex({
                                 }))}
                                 onChange={(module) => apply({ module })}
                             />
+                            <FilterSelect
+                                id="run-result"
+                                label={t('runs.has_result')}
+                                value={filters.result}
+                                options={(
+                                    ['fail', 'blocked', 'untested'] as const
+                                ).map((value) => ({
+                                    value,
+                                    label: t(`runs.outcome.${value}`),
+                                }))}
+                                onChange={(result) => apply({ result })}
+                            />
                         </FilterBar>
+                        <LatestBar
+                            project={project.code}
+                            latest={latest}
+                            value=""
+                            canRun={can.manageRuns}
+                            href={(result) =>
+                                assetUrl(project.code, 'test-cases', {
+                                    result,
+                                    module: filters.module,
+                                    platform: filters.platform,
+                                })
+                            }
+                        />
                         <p className="muted" aria-live="polite">
                             {t('runs.total', {
                                 count: formatNumber(runs.total, locale),

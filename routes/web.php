@@ -38,6 +38,7 @@ use App\Http\Controllers\Projects\MilestoneController;
 use App\Http\Controllers\Projects\ModuleController;
 use App\Http\Controllers\Projects\NoteController;
 use App\Http\Controllers\Projects\ProjectController;
+use App\Http\Controllers\Projects\QuickRunController;
 use App\Http\Controllers\Projects\ReportController;
 use App\Http\Controllers\Projects\RequirementController;
 use App\Http\Controllers\Projects\RequirementEditController;
@@ -184,6 +185,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('runs', [RunController::class, 'index'])->name('runs.index');
         Route::get('runs/new', [RunController::class, 'create'])->name('runs.create');
         Route::get('runs/cases', [RunController::class, 'cases'])->name('runs.cases');
+        Route::get('runs/quick', [QuickRunController::class, 'options'])->name('runs.quick-options');
+        Route::post('runs/quick', [QuickRunController::class, 'store'])->name('runs.quick');
         Route::get('run/{number}/report.md', [RunController::class, 'export'])->where('number', ItemKey::PATTERN)->name('runs.export');
         Route::get('run/{number}', [RunController::class, 'show'])->where('number', ItemKey::PATTERN)->name('runs.show');
         Route::get('runs/{number}', [RunController::class, 'show'])->where('number', ItemKey::PATTERN)->name('runs.legacy'); // địa chỉ cũ: CanonicalItemKey chuyển sang /run/…

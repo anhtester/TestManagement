@@ -28,7 +28,18 @@ Press `Ctrl+C` to stop. If a job is in progress, the agent is stopped and the jo
 
 ## Assigning a job
 
-Open a test run → **Run with an agent** → choose the runner, agent, model, and options. The agent runs the test cases that have **no result yet**, records each result right after the test case, sends screenshots and videos, and opens bugs if allowed. Follow it in the **Agents** tab → **Jobs**; whoever assigned the job is notified when it finishes or fails.
+You need a runner that has connected at least once. Press **Run with AI** anywhere test cases are shown, then choose the runner, agent, model, and options:
+
+| Where | What AI runs |
+|---|---|
+| Test cases page, one test case | Creates a new run with that test case and runs it |
+| Test cases page, tick several rows → **Run** | Creates a new run; with several platforms or environments, one run per combination |
+| **Run … failed again** on Test cases and Test runs | Test cases whose latest result is Fail or Blocked |
+| Plans → Test suites | The whole suite |
+| Inside a run, the open test case | Runs just that test case again and replaces its result in place. A closed run works too, without reopening it |
+| Top of a run | Choose the scope: no result yet, Fail and Blocked, or the whole set |
+
+The agent opens the browser (web) or the app (mobile), follows each step, records each result right after the test case, sends screenshots and videos, and opens bugs if allowed. AI cannot run API test cases yet: the run is still created so you can record results by hand. Running only the chosen test cases needs `tm-runner` 1.2.0 or later. Follow it in the **Agents** tab → **Jobs**; whoever assigned the job is notified when it finishes or fails.
 
 | Situation | What the system does |
 |---|---|
@@ -39,13 +50,15 @@ Open a test run → **Run with an agent** → choose the runner, agent, model, a
 | The agent finishes a retest without recording it | The job is marked as failed and the bug is unchanged; the agent's summary is still there |
 | The agent finishes with test cases left | The job page shows how many are left, with a button to continue |
 
-A runner does one job at a time, and a test run has at most one active job.
+A runner does one job at a time; later jobs wait in line. A test case is never in two jobs at once.
+
+**Mobile devices**: the runner reads `capabilities.json` in the root of the skills repo and sends the system, version, device name, device type, and device cloud name (BrowserStack, Sauce Labs, LambdaTest, Applitools) so you can pick them when creating a run; device IDs and cloud accounts stay on the machine. Letting the runner itself run on a device cloud has not been tested.
 
 ## Three kinds of work
 
 | Workflow | Where to assign it | What the agent does | Platforms |
 |---|---|---|---|
-| `/execute-test-cases` | Test run → **Run with an agent** | Runs the test cases without a result, sends evidence, and opens bugs if allowed | `web`, `mobile` |
+| `/execute-test-cases` | **Run with AI** on Test cases, Test suites, or a test run | Runs the chosen test cases, sends evidence, and opens bugs if allowed | `web`, `mobile` |
 | `/retest-fixed-bugs` | Bug page → **Retest with agent** | Repeats the steps of the bug, sends evidence, and records one retest. A fixed bug is closed; otherwise it is reopened | `web`, `mobile` |
 | `/review-testcases` | Test cases → choose a module → **Agent review** | Checks quality and looks for unclear, duplicate, and missing cases. It **does not edit or approve** test cases; if something needs fixing it creates one task, when allowed | all three |
 
@@ -64,7 +77,7 @@ A bug needs a platform (or a linked test case) before it can be assigned for ret
 | Web → runner | Sends only the job key, the test run key (or bug key, or module prefix), and options from `config/runner.php`. **There is nowhere to type a prompt** |
 | Runner | Builds the command itself from its own list of workflows and checks every field again; anything unknown rejects the whole job |
 | Runner token | Can only ask for work and report progress; it cannot read project data or use MCP |
-| Job token | Issued per job with the access of whoever assigned it, and expires with the job. It can write only to **that one test run or bug**, with the few tools the workflow needs; a review job can only create a task |
+| Job token | Issued per job with the access of whoever assigned it, and expires with the job. It can write only to **that one test run, the chosen test cases, or that bug**, with the few tools the workflow needs; a review job can only create a task |
 | Agent permissions | Read files in the repo, write in `docs/executions/`, use Playwright or Appium, and one single shell command to send evidence. Everything else is denied |
 | MCP servers | Only the servers the job needs, taken from `.mcp.json`; the user's own servers are left out |
 | Evidence | Only images, videos, and logs in the results folder; `.env` cannot be sent |

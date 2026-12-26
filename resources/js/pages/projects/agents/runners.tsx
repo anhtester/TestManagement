@@ -421,6 +421,14 @@ export default function Runners({
                                                     .join(' · ') || '-'}
                                             </dd>
                                         </div>
+                                        {runner.devices.length > 0 && (
+                                            <div>
+                                                <dt>{t('devices.mobile')}</dt>
+                                                <dd>
+                                                    {runner.devices.join(', ')}
+                                                </dd>
+                                            </div>
+                                        )}
                                         <div>
                                             <dt>{t('runners.last_seen')}</dt>
                                             <dd>

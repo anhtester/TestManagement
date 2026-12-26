@@ -33,8 +33,10 @@ A [runner](RUNNER.md) token is a separate kind and can call only `/runner/*`.
 | `GET /projects/{code}/ticket-options` | Kanban columns, ticket types, members, and labels to use in tickets | |
 | `GET /projects/{code}/work-items` | Tickets | `q`, `type`, `status`, `priority`, `assignee` (`me`, `none`, a member id), `epic` (Epic number, `none`), `label` (label id), `module`, `severity`, `confirm=waiting` (bugs opened by AI that nobody has confirmed), `milestone` (release milestone slug, `none`), `state` (`open`, `closed`), `due=overdue` (past due and not done), `tc_id` (bugs of one test case, `none`), `req_id` (bugs of the test cases linked to a requirement, `none`), `platform`, `defect` (`real`, `old`, `not_fixed`), `found`, `resolved` (month, `2026-12`). Get the ids from `ticket-options` |
 | `GET /projects/{code}/work-items/{CRM-12}` | One ticket with its child tickets, links, and comments | |
-| `GET /projects/{code}/runs` | Test runs, newest first, with a count of each result | `q`, `platform`, `status` (`open`, `done`), `module` |
+| `GET /projects/{code}/runs` | Test runs, newest first, with a count of each result | `q`, `platform`, `status` (`open`, `done`), `module`, `result` (`fail`, `blocked`, `untested`: runs with at least one such result) |
 | `GET /projects/{code}/runs/{CRM-R12}` | One test run with the result of each test case | |
+| `GET /projects/{code}/runners` | Machines that can run tests with AI: online or not, agents, mobile devices | |
+| `GET /projects/{code}/jobs/{CRM-J5}` | One job given to AI: status, test cases left, closing note | |
 | `GET /projects/{code}/automation` | Automation (CI) runs, newest first | `q` `platform` `result=fail\|flaky` |
 | `GET /projects/{code}/automation/cases` | Automation status of each test case | `module` `platform` `kind=automated\|planned\|manual` `last` `flaky=yes` `q` |
 | `GET /projects/{code}/requirements` | Requirement list | `module` `platform` `status` `covered=yes\|no` `q` |
@@ -240,13 +242,22 @@ A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work
 
 | Call | What it does |
 |---|---|
-| `POST /projects/{code}/runs` | Create: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Replace `tc_ids` with `suite` (a saved suite of the same platform) or `filter` (`module`, `priority`, `tag`, `round`, `automation`). `milestone` (a release milestone code) makes the results count toward it |
+| `POST /projects/{code}/runs` | Create: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Replace `tc_ids` with `suite` (a saved suite of the same platform) or `filter` (`module`, `priority`, `tag`, `round`, `automation`, `result`: latest result, `fail` collects everything failing now). `milestone` (a release milestone code) makes the results count toward it |
 | `POST /projects/{code}/runs/{CRM-R12}/results` | Record up to 200 results: `{"results": [{"tc_id": "CRM_LOGIN_TC_001", "result": "fail", "failed_step": "4", "actual": "Blank page", "duration": 95}], "finish": true}`. `duration` (seconds, optional) is how long that test case took |
+| `POST /projects/{code}/jobs` | Give a run to AI on a runner machine: `{"run": "CRM-R12", "cases": "failed"}`. `cases`: `untested` (default), `failed`, `all`; or `tc_ids` to run exactly a few test cases. Also needs permission to use runners |
 | `POST /projects/{code}/uploads` | Ask for an upload link: `{"run": "CRM-R12", "tc_id": "CRM_LOGIN_TC_001", "name": "error.png", "size": 48213}`. To attach to a ticket, send `key` instead of `run` and `tc_id` |
 
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Recording the same test case again replaces its result; the old one stays in the history of the test run.
 - `finish` closes the test run only when no row was blocked. A closed test run accepts no more results.
 - To upload, send the raw content with `PUT` to the `url` in the result (`curl -T file "<url>"`); the link lasts 2 hours and takes up to 100 MB (an admin can change it in **General settings**). `.html` files with embedded images and videos are accepted too (they open in the app, in an isolated frame; resources loaded from other addresses are blocked). If the network or hosting limits the size of a request, split the file and add `&offset=<bytes already sent>`.
+
+### Let AI create and run a test run
+
+1. `POST /projects/CRM/runs` with `{"name": "Rerun failures", "platform": "web", "filter": {"result": "fail"}}`; the key `CRM-R12` is in `results[0].key`. For several platforms or environments, create one run each.
+2. `POST /projects/CRM/jobs` with `{"run": "CRM-R12"}` returns a key such as `CRM-J5`. Without `runner_id`, the token owner's online machine is used.
+3. Call `GET /projects/CRM/jobs/CRM-J5` once a minute until `status` is `done`, `failed`, or `cancelled`, then read the results at `GET /projects/CRM/runs/CRM-R12`.
+
+A job uses the AI account of the runner machine's owner. AI cannot run API test cases yet. A closed run can be run again with `cases: "failed"`, `"all"`, or `tc_ids`.
 
 ## Automation results from CI
 
@@ -262,7 +273,7 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
 ```
 
 - `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), a Playwright HTML report (`index.html`), or a `.zip` of an `allure-results` or `playwright-report` folder or several JUnit files. Up to 100 MB. If the server accepts less per request, send it in parts as described below.
-- Optional fields: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `ci_url`, `report_url` (link to a report hosted elsewhere), `milestone` (release milestone slug, such as `release-1-0`).
+- Optional fields: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `device` (browser or device, such as `Pixel 10 · Android 17 · Real Device · BrowserStack`; if empty, the Allure `device` label is used when the whole report ran on one device), `ci_url`, `report_url` (link to a report hosted elsewhere), `milestone` (release milestone slug, such as `release-1-0`).
 - Files with the same `run_id` are merged into one run (`CRM-A12`), which suits sharded CI jobs. If a test is already in the run, the later result replaces the earlier one; if they differ, the test is marked flaky.
 - Tests are linked to test cases by **TC ID**: an Allure `testId` label, JUnit `properties`, an annotation, a tag, or a TC ID in the test name. Tests without a TC ID are still accepted and listed under "Not linked".
 - The response has the run key, a link to open it, and the count of each result. An unreadable file returns `422`.
@@ -714,6 +725,7 @@ The ticket list returns 100 items per page by default, other lists 50. `code` is
       "commit": "a1b2c3d",
       "build": null,
       "environment": "Staging",
+      "device": "Chrome",
       "ci_url": null,
       "report_url": null,
       "has_report": true,

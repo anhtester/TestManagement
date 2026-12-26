@@ -2691,6 +2691,19 @@
             }
           },
           {
+            "name": "result",
+            "in": "query",
+            "description": "Chỉ lần chạy có ít nhất một mục như vậy",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fail",
+                "blocked",
+                "untested"
+              ]
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "description": "Từ khoá",
@@ -3115,6 +3128,231 @@
         }
       }
     },
+    "/projects/{project}/runners": {
+      "get": {
+        "tags": [
+          "Lần chạy"
+        ],
+        "summary": "Máy chạy được test bằng AI",
+        "operationId": "getRunners",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/project"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Runner"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": 1,
+                      "name": "QA-PC",
+                      "owner": "QA Demo",
+                      "mine": true,
+                      "shared": false,
+                      "state": "online",
+                      "agents": [
+                        "claude-code"
+                      ],
+                      "workflows": [
+                        "execute-test-cases"
+                      ],
+                      "devices": [
+                        "Pixel_10_Pro_XL · Android 17 · Emulator"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/projects/{project}/jobs": {
+      "post": {
+        "tags": [
+          "Lần chạy"
+        ],
+        "summary": "Giao lần chạy cho AI trên máy runner",
+        "operationId": "postJobs",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/project"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobCreate"
+              },
+              "example": {
+                "run": "CRM-R12",
+                "cases": "failed",
+                "model": "haiku"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Job"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "key": "CRM-J5",
+                    "status": "queued",
+                    "error": null,
+                    "message": null,
+                    "workflow": "execute-test-cases",
+                    "target": "CRM-R12",
+                    "agent": "claude-code",
+                    "model": "haiku",
+                    "runner": "QA-PC",
+                    "runner_state": "online",
+                    "left": [
+                      "CRM_LOGIN_TC_001"
+                    ],
+                    "summary": null,
+                    "created_at": "2026-12-26T09:30:00+00:00",
+                    "started_at": null,
+                    "finished_at": null,
+                    "url": "https://tm.example.com/projects/CRM/job/CRM-J5"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/projects/{project}/jobs/{key}": {
+      "get": {
+        "tags": [
+          "Lần chạy"
+        ],
+        "summary": "Một job giao cho AI: trạng thái, test case còn lại",
+        "operationId": "getJobsByKey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/project"
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "description": "Mã job",
+            "schema": {
+              "type": "string",
+              "example": "CRM-J5"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Job"
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "key": "CRM-J5",
+                    "status": "queued",
+                    "error": null,
+                    "message": null,
+                    "workflow": "execute-test-cases",
+                    "target": "CRM-R12",
+                    "agent": "claude-code",
+                    "model": "haiku",
+                    "runner": "QA-PC",
+                    "runner_state": "online",
+                    "left": [
+                      "CRM_LOGIN_TC_001"
+                    ],
+                    "summary": null,
+                    "created_at": "2026-12-26T09:30:00+00:00",
+                    "started_at": null,
+                    "finished_at": null,
+                    "url": "https://tm.example.com/projects/CRM/job/CRM-J5"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
     "/projects/{project}/uploads": {
       "post": {
         "tags": [
@@ -3402,6 +3640,7 @@
                       "commit": "a1b2c3d",
                       "build": null,
                       "environment": "Staging",
+                      "device": "Chrome",
                       "ci_url": null,
                       "duration_ms": 84200,
                       "source": "api",
@@ -3507,6 +3746,11 @@
                   "environment": {
                     "type": "string",
                     "maxLength": 500
+                  },
+                  "device": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Trình duyệt hoặc thiết bị, kể cả device cloud. Ví dụ: Pixel 10 · Android 17 · Real Device · BrowserStack"
                   },
                   "ci_url": {
                     "type": "string",
@@ -6240,6 +6484,7 @@
           "commit",
           "build",
           "environment",
+          "device",
           "ci_url",
           "duration_ms",
           "source",
@@ -6281,6 +6526,10 @@
             "nullable": true
           },
           "environment": {
+            "type": "string",
+            "nullable": true
+          },
+          "device": {
             "type": "string",
             "nullable": true
           },
@@ -7588,6 +7837,17 @@
                   "partial",
                   "no"
                 ]
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "blocked",
+                  "skipped",
+                  "untested"
+                ],
+                "description": "Kết quả gần nhất của test case"
               }
             },
             "nullable": true
@@ -7761,6 +8021,245 @@
             "type": "string",
             "nullable": true,
             "description": "Markdown"
+          }
+        }
+      },
+      "Runner": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "mine",
+          "shared",
+          "state",
+          "agents",
+          "workflows",
+          "devices"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "shared": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "online",
+              "offline"
+            ],
+            "description": "online: đang mở, nhận việc ngay; offline: việc sẽ chờ"
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workflows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Thiết bị mobile khai trong capabilities.json của máy"
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "key",
+          "status",
+          "error",
+          "message",
+          "workflow",
+          "target",
+          "agent",
+          "model",
+          "runner",
+          "runner_state",
+          "left",
+          "summary",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "url"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lý do khi failed, ví dụ usage_limit, runner_lost, no_result"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "workflow": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "nullable": true
+          },
+          "agent": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "runner": {
+            "type": "string"
+          },
+          "runner_state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "online",
+              "offline",
+              "revoked"
+            ]
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "TC ID còn phải chạy, tối đa 200"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lời kết của agent"
+          },
+          "created_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "started_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "finished_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "JobCreate": {
+        "type": "object",
+        "required": [
+          "run"
+        ],
+        "properties": {
+          "run": {
+            "type": "string"
+          },
+          "cases": {
+            "type": "string",
+            "enum": [
+              "untested",
+              "failed",
+              "all"
+            ],
+            "description": "untested: chưa có kết quả (mặc định); failed: Fail và Blocked; all: cả lần chạy"
+          },
+          "tc_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "description": "Đúng các test case này của lần chạy, kể cả đã có kết quả; thay cho cases"
+          },
+          "runner_id": {
+            "type": "integer",
+            "description": "Bỏ trống: máy đang mở của chính mình"
+          },
+          "agent": {
+            "type": "string",
+            "enum": [
+              "claude-code",
+              "codex",
+              "antigravity"
+            ],
+            "description": "Bỏ trống: agent đầu tiên trên máy đó"
+          },
+          "model": {
+            "type": "string",
+            "description": "Với claude-code: haiku, sonnet, opus"
+          },
+          "timeout_minutes": {
+            "type": "integer",
+            "enum": [
+              30,
+              60,
+              120,
+              240,
+              480
+            ]
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "shared_environment": {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no"
+                ]
+              },
+              "video": {
+                "type": "string",
+                "enum": [
+                  "fail_only",
+                  "yes",
+                  "no"
+                ]
+              },
+              "open_bugs": {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no"
+                ]
+              }
+            }
           }
         }
       }

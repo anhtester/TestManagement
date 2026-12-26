@@ -49,7 +49,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property CarbonInterface|null $purged_at
  */
 #[Fillable([
-    'project_id', 'milestone_id', 'number', 'external_code', 'name', 'platform', 'format', 'branch', 'commit', 'build', 'environment',
+    'project_id', 'milestone_id', 'number', 'external_code', 'name', 'platform', 'format', 'branch', 'commit', 'build', 'environment', 'device',
     'ci_url', 'report_url', 'started_at', 'duration_ms', 'source',
 ])]
 class AutomationRun extends Model

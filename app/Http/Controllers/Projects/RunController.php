@@ -14,6 +14,7 @@ use App\Models\ChangeRequest;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\RunEnvironment;
+use App\Models\Runner;
 use App\Models\TestCase;
 use App\Models\TestResult;
 use App\Models\TestRun;
@@ -27,6 +28,7 @@ use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
 use App\Runners\JobService;
 use App\Support\ListPage;
+use App\Support\MobileDevice;
 use App\Support\Preferences;
 use App\Support\Search;
 use App\Support\Sort;
@@ -40,8 +42,8 @@ use App\WorkItems\WorkItemAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -64,6 +66,8 @@ class RunController extends Controller
         return Inertia::render('projects/runs/index', [
             ...$this->shared($request, $project),
             'filters' => $filters,
+            'latest' => fn () => TestCaseQuery::latest($project, array_filter(['module' => $filters['module'], 'platform' => $filters['platform']])),
+            'workflows' => $request->user()->can('runJobs', $project) ? collect((array) config('runner.workflows'))->where('target', 'run')->map(fn (array $w) => $w['platforms'])->all() : [],
             'runs' => $page->through(fn (TestRun $r) => [...$this->runProps($r->setRelation('project', $project)), 'stats' => $stats[$r->id]]),
         ]);
     }
@@ -83,11 +87,14 @@ class RunController extends Controller
             'milestones' => fn () => PlanController::openMilestones($project),
             // tạo từ bộ test hoặc từ mốc release: điền sẵn
             'preset' => $this->preset($request, $project),
-            // môi trường, thiết bị thường lặp lại: gợi ý theo các lần chạy gần đây
+            // thiết bị mobile khai trong capabilities.json của các máy runner
+            'devices' => fn () => Runner::query()->where('project_id', $project->id)->whereNull('revoked_at')->get()
+                ->flatMap(fn (Runner $r) => array_map(MobileDevice::label(...), $r->devices ?? []))->unique()->values(),
             // danh sách môi trường, thiết bị của dự án: chọn nhanh, tích nhiều để tạo nhiều lần chạy
             'environments' => fn () => RunEnvironment::query()->where('project_id', $project->id)->orderBy('position')->orderBy('id')->get(['id', 'kind', 'name'])->all(),
+            // môi trường, thiết bị thường lặp lại: gợi ý theo các lần chạy gần đây
             'recent' => fn () => TestRun::query()->where('project_id', $project->id)->latest('id')->limit(30)->get(['environment', 'device', 'build'])
-                ->pipe(fn ($runs) => array_map(fn (string $field) => $runs->pluck($field)->filter()->unique()->take(5)->values()->all(), ['environment' => 'environment', 'device' => 'device', 'build' => 'build'])),
+                ->pipe(fn ($runs) => array_map(fn (string $field) => $runs->pluck($field)->filter()->unique()->take(10)->values()->all(), ['environment' => 'environment', 'device' => 'device', 'build' => 'build'])),
         ]);
     }
 
@@ -131,34 +138,35 @@ class RunController extends Controller
     {
         $this->authorize('manageRuns', $project);
         $data = $request->validate([
-            ...$this->rules(), 'platform' => ['required', Rule::enum(Platform::class)],
+            ...$this->rules(),
+            // platforms: chọn nhiều nền tảng, mỗi nền tảng thành một lần chạy
+            'platform' => ['required_without:platforms', 'nullable', Rule::enum(Platform::class)],
+            'platforms' => ['nullable', 'array', 'min:1'], 'platforms.*' => [Rule::enum(Platform::class)],
             'test_cases' => ['required', 'array', 'min:1', 'max:'.TestRunService::MAX_CASES], 'test_cases.*' => ['integer'],
             'assignee_id' => ['nullable', 'integer'],
             // nhiều cấu hình: mỗi tổ hợp môi trường × thiết bị một lần chạy, cùng bộ test case
             'configs' => ['nullable', 'array', 'max:'.self::MAX_CONFIGS],
             'configs.*.environment' => ['nullable', 'string', 'max:500'],
             'configs.*.device' => ['nullable', 'string', 'max:500'],
+            // cấu hình chỉ dành cho một nền tảng: trình duyệt cho web, thiết bị cho mobile
+            'configs.*.platform' => ['nullable', Rule::enum(Platform::class)],
         ]);
         $this->checkText($request, $data);
         $cases = array_values(array_map(intval(...), $data['test_cases']));
-        $configs = array_values($data['configs'] ?? []);
-        unset($data['configs']);
 
-        if ($configs === []) {
-            $run = $this->runs->create($project, $request->user(), $data, $cases);
-            Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $run->key()])]);
-
-            return redirect("/projects/{$project->code}/run/{$run->key()}");
+        if (TestCase::query()->whereIn('id', $cases)->whereNotIn('platform', $data['platforms'] ?? [$data['platform']])->exists()) {
+            throw ValidationException::withMessages(['test_cases' => __('runs.error.cases')]);
         }
 
-        $keys = DB::transaction(fn (): array => array_map(function (array $config) use ($project, $request, $data, $cases): string {
-            $parts = array_filter([trim((string) ($config['environment'] ?? '')), trim((string) ($config['device'] ?? ''))]);
-            $name = mb_substr(implode(' · ', [$data['name'], ...$parts]), 0, 255);
+        $runs = $this->runs->createMany($project, $request->user(), array_diff_key($data, ['configs' => 1, 'platforms' => 1, 'test_cases' => 1]), $cases, array_values($data['configs'] ?? []));
 
-            return $this->runs->create($project, $request->user(), [...$data, 'name' => $name, 'environment' => ($config['environment'] ?? null) ?: ($data['environment'] ?? null),
-                'device' => ($config['device'] ?? null) ?: ($data['device'] ?? null)], $cases)->key();
-        }, $configs));
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created_many', ['count' => count($keys), 'keys' => implode(', ', $keys)])]);
+        if (count($runs) === 1) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created', ['key' => $runs[0]->key()])]);
+
+            return redirect("/projects/{$project->code}/run/{$runs[0]->key()}");
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.created_many', ['count' => count($runs), 'keys' => implode(', ', array_map(fn (TestRun $r) => $r->key(), $runs))])]);
 
         return redirect("/projects/{$project->code}/runs");
     }
@@ -183,7 +191,7 @@ class RunController extends Controller
             'stats' => fn () => TestRunService::stats([$run->id])[$run->id],
             'results' => fn () => $this->results($run),
             'item' => fn () => $this->item($request->user(), $run, $open),
-            'job' => fn () => $this->activeJob($run),
+            'jobs' => fn () => $this->activeJobs($run),
             'workflow' => $request->user()->can('runJobs', $project)
                 ? collect((array) config('runner.workflows'))->search(fn (array $w) => $w['target'] === 'run' && in_array($run->platform->value, $w['platforms'], true)) ?: null : null,
         ]);
@@ -354,13 +362,33 @@ class RunController extends Controller
         ];
     }
 
-    /** @return array<string, mixed>|null */
-    private function activeJob(TestRun $run): ?array
+    /**
+     * Job đang chờ hoặc đang chạy trên lần chạy này, kèm các mục còn phải chạy.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function activeJobs(TestRun $run): array
     {
         app(JobService::class)->sweep();
-        $job = AgentJob::query()->where('test_run_id', $run->id)->whereIn('status', AgentJob::ACTIVE)->latest('id')->first();
 
-        return $job === null ? null : ['number' => $job->number, 'key' => "{$run->project->code}-J{$job->number}", 'status' => $job->status];
+        return array_values(AgentJob::query()->where('test_run_id', $run->id)->whereIn('status', AgentJob::ACTIVE)->with('runner')->orderBy('id')->get()
+            ->map(fn (AgentJob $j): array => [
+                'number' => $j->number, 'key' => "{$run->project->code}-J{$j->number}", 'status' => $j->status, 'agent' => $j->agent,
+                'runner' => $j->runner->name, 'runner_state' => $j->runner->state(), 'pending' => $j->pendingResultIds(),
+            ])->all());
+    }
+
+    /**
+     * Lần giao gần nhất cho đúng mục này mà không ra kết quả: hiện lý do ngay tại test case, khỏi phải đi tìm job.
+     *
+     * @return array{key: string, error: string|null}|null
+     */
+    private function failedJob(TestRun $run, TestResult $result): ?array
+    {
+        $job = AgentJob::query()->where('test_run_id', $run->id)->whereJsonContains('result_ids', $result->id)->latest('id')->first();
+
+        return $job === null || $job->status !== 'failed' || ($result->executed_at !== null && $job->created_at?->lessThan($result->executed_at)) ? null
+            : ['key' => "{$run->project->code}-J{$job->number}", 'error' => $job->error];
     }
 
     /** @return list<array<string, mixed>> */
@@ -409,6 +437,7 @@ class RunController extends Controller
                 'severity' => $b->bug?->severity?->value, 'closed' => $b->isClosed(), 'from_here' => $b->bug?->test_result_id === $r->id,
             ]),
             'history' => array_values(array_filter(LatestResults::history($project, $case->id, 6), fn (array $h) => $h['run'] !== $run->number)),
+            'failed_job' => $this->failedJob($run, $r),
             'can' => ['create_bug' => $access->create(WorkItemType::Bug), 'retest' => $access->has('bug.close')],
         ];
     }

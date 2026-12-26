@@ -232,6 +232,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
     const duration = useDuration(job);
     const [asking, setAsking] = useState(false);
     const [busy, setBusy] = useState(false);
+    const left = job.picks ? job.picks.left : (stats?.untested ?? 0);
     const ended = job.status !== 'queued' && job.status !== 'running';
     const post = (path: string, after?: () => void) => {
         setBusy(true);
@@ -269,7 +270,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                                 className="text-link"
                                 href={targetUrl(project.code, job.target)}
                             >
-                                {job.target.key}
+                                {job.target.case ?? job.target.key}
                             </Link>{' '}
                             {job.target.name}
                         </h2>
@@ -306,12 +307,23 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                             </span>
                         </div>
                     )}
-                    {ended && stats !== null && stats.untested > 0 && (
+                    {job.picks && (
+                        <p className="muted" data-test="job-picks">
+                            {t('jobs.picks', {
+                                done: formatNumber(
+                                    job.picks.total - job.picks.left,
+                                    locale,
+                                ),
+                                total: formatNumber(job.picks.total, locale),
+                            })}
+                        </p>
+                    )}
+                    {ended && left > 0 && (
                         <p className="callout callout-amber">
                             <ListChecks className="i" aria-hidden="true" />
                             <span>
                                 {t('jobs.left', {
-                                    count: formatNumber(stats.untested, locale),
+                                    count: formatNumber(left, locale),
                                 })}
                             </span>
                         </p>
@@ -393,7 +405,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                                 >
                                     <RotateCcw />
                                     {t(
-                                        job.target?.type === 'run'
+                                        job.target?.type === 'run' && left > 0
                                             ? 'jobs.again'
                                             : 'jobs.again_same',
                                     )}

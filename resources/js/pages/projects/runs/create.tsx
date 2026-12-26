@@ -2,9 +2,10 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { Globe, Smartphone, Webhook } from 'lucide-react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { PlatformLabel } from '@/components/asset-pills';
 import CasePicker from '@/components/runs/case-picker';
-import ConfigPicker, { configsOf } from '@/components/runs/config-picker';
-import type { RunEnvironment } from '@/components/runs/config-picker';
+import EnvironmentList from '@/components/runs/environment-list';
+import type { RunEnvironment } from '@/components/runs/environment-list';
 import RunFields from '@/components/runs/run-fields';
 import MilestoneSelect from '@/components/plans/milestone-select';
 import type { RunValues } from '@/components/runs/run-fields';
@@ -14,7 +15,9 @@ import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import ProjectLayout from '@/layouts/project-layout';
+import { deviceLabel, parseDevice } from '@/lib/device';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { cleanSuggestions, configsOf } from '@/lib/run-configs';
 import { useState } from 'react';
 import { personOption } from '@/lib/people';
 import type { Platform } from '@/types/asset';
@@ -29,11 +32,13 @@ const PLATFORMS = [
 ] as const;
 
 type Draft = RunValues & {
-    platform: Platform;
+    platforms: Platform[];
     assignee_id: number | null;
     milestone_id: number | null;
-    test_cases: number[];
 };
+
+/** Test case đã chọn, tách theo nền tảng: bỏ chọn một nền tảng thì phần của nó cũng bỏ */
+type Chosen = Partial<Record<Platform, number[]>>;
 
 export default function RunCreate({
     project,
@@ -47,6 +52,7 @@ export default function RunCreate({
     preset,
     environments,
     maxConfigs,
+    devices,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -58,17 +64,27 @@ export default function RunCreate({
     milestones: MilestoneRef[];
     environments: RunEnvironment[];
     maxConfigs: number;
+    /** Thiết bị mobile khai trong capabilities.json của máy runner */
+    devices: string[];
     /** Mở từ bộ test hoặc từ mốc release: điền sẵn */
     preset: Partial<
-        Pick<Draft, 'name' | 'platform' | 'test_cases' | 'milestone_id'>
+        Pick<Draft, 'name' | 'milestone_id'> & {
+            platform: Platform;
+            test_cases: number[];
+        }
     > | null;
 }) {
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/runs`;
+    const {
+        platform: presetPlatform = 'web',
+        test_cases: presetCases = [],
+        ...presetFields
+    } = preset ?? {};
     const form = useForm<Draft>({
         name: '',
-        platform: 'web',
+        platforms: [presetPlatform],
         module_id: null,
         environment: '',
         build: '',
@@ -76,19 +92,67 @@ export default function RunCreate({
         note: '',
         assignee_id: null,
         milestone_id: null,
-        test_cases: [],
-        ...preset,
+        ...presetFields,
+    });
+    const [chosen, setChosen] = useState<Chosen>({
+        [presetPlatform]: presetCases,
     });
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
-    const tooMany = data.test_cases.length > max;
+    const cases = data.platforms.flatMap((p) => chosen[p] ?? []);
+    const tooMany = cases.length > max;
     const [picked, setPicked] = useState<
-        Record<'environment' | 'device', string[]>
-    >({ environment: [], device: [] });
-    const configs = configsOf(picked);
+        Record<'environment' | 'browser' | 'mobile', string[]>
+    >({ environment: [], browser: [], mobile: [] });
+    // nền tảng chưa chọn test case nào thì không thành lần chạy
+    const platforms = data.platforms.filter((p) => chosen[p]?.length);
+    // web có trình duyệt, mobile có thiết bị, api chỉ có môi trường
+    const configs = platforms.flatMap((platform) =>
+        configsOf(
+            picked.environment,
+            platform === 'web'
+                ? picked.browser
+                : platform === 'mobile'
+                  ? picked.mobile
+                  : [],
+        ).map((config) => ({ ...config, platform })),
+    );
+    const count = platforms.reduce(
+        (sum, p) =>
+            sum + Math.max(1, configs.filter((c) => c.platform === p).length),
+        0,
+    );
+    const saved = (kind: RunEnvironment['kind']) =>
+        environments.filter((e) => e.kind === kind).map((e) => e.name);
+    const used = recent.device ?? [];
+    const unique = (list: string[]) => [...new Set(list)];
+    const suggestions = {
+        environment: unique([
+            ...saved('environment'),
+            ...cleanSuggestions('environment', recent.environment ?? []),
+        ]),
+        browser: unique([
+            ...saved('device').filter((d) => parseDevice(d) === null),
+            ...cleanSuggestions(
+                'device',
+                used.filter((d) => parseDevice(d) === null),
+            ),
+        ]),
+        mobile: unique([
+            ...devices,
+            ...saved('device').filter((d) => parseDevice(d) !== null),
+            ...used.flatMap((d) => {
+                const device = parseDevice(d);
+
+                return device ? [deviceLabel(device)] : [];
+            }),
+        ]),
+    };
     const submit = (accept = false) => {
         form.transform((draft) => ({
             ...draft,
+            platforms,
+            test_cases: cases,
             ...(configs.length > 0 ? { configs } : {}),
             ...(accept ? { accept_secret: true } : {}),
         }));
@@ -121,18 +185,26 @@ export default function RunCreate({
                                 {PLATFORMS.map(([value, Icon]) => (
                                     <label key={value} className="select-card">
                                         <input
-                                            type="radio"
-                                            name="platform"
+                                            type="checkbox"
+                                            name="platforms"
                                             value={value}
-                                            checked={data.platform === value}
+                                            checked={data.platforms.includes(
+                                                value,
+                                            )}
                                             data-test={`platform-${value}`}
                                             onChange={() =>
-                                                // test case của nền tảng cũ không chạy được ở nền tảng mới
-                                                setData({
-                                                    ...data,
-                                                    platform: value,
-                                                    test_cases: [],
-                                                })
+                                                setData(
+                                                    'platforms',
+                                                    PLATFORMS.map(
+                                                        ([p]) => p,
+                                                    ).filter(
+                                                        (p) =>
+                                                            data.platforms.includes(
+                                                                p,
+                                                            ) !==
+                                                            (p === value),
+                                                    ),
+                                                )
                                             }
                                         />
                                         <span
@@ -152,11 +224,41 @@ export default function RunCreate({
                             values={data}
                             errors={errors}
                             modules={modules}
-                            recent={recent}
+                            choices={Object.fromEntries(
+                                (['environment', 'browser', 'mobile'] as const)
+                                    .filter(
+                                        (kind) =>
+                                            kind === 'environment' ||
+                                            data.platforms.includes(
+                                                kind === 'browser'
+                                                    ? 'web'
+                                                    : 'mobile',
+                                            ),
+                                    )
+                                    .map((kind) => [
+                                        kind,
+                                        {
+                                            value: picked[kind],
+                                            suggestions: suggestions[kind],
+                                        },
+                                    ]),
+                            )}
+                            onChoose={(kind, value) =>
+                                setPicked((p) => ({ ...p, [kind]: value }))
+                            }
                             onChange={(next) =>
                                 setData((d) => ({ ...d, ...next }))
                             }
                         />
+                        <div className="flex flex-wrap items-center gap-3">
+                            <span className="help">
+                                {t('runs.configs_hint')}
+                            </span>
+                            <EnvironmentList
+                                project={project.code}
+                                environments={environments}
+                            />
+                        </div>
                         <div className="grid gap-5 sm:grid-cols-2">
                             <div className="field">
                                 <Label htmlFor="run-assignee">
@@ -192,35 +294,53 @@ export default function RunCreate({
                             />
                         </div>
                     </section>
-                    <ConfigPicker
-                        project={project.code}
-                        environments={environments}
-                        picked={picked}
-                        max={maxConfigs}
-                        onChange={setPicked}
-                    />
                     <section className="card grid gap-5">
                         <Heading
                             variant="small"
                             title={t('runs.choose_cases')}
                             description={t('runs.choose_cases_help')}
                         />
-                        <CasePicker
-                            key={data.platform}
-                            project={project.code}
-                            platform={data.platform}
-                            modules={modules}
-                            tags={tags}
-                            value={new Set(data.test_cases)}
-                            onChange={(ids) => setData('test_cases', [...ids])}
-                        />
+                        {data.platforms.map((platform) => (
+                            <div
+                                key={platform}
+                                className="grid gap-3"
+                                data-test={`cases-${platform}`}
+                            >
+                                {data.platforms.length > 1 && (
+                                    <h3 className="text-lg">
+                                        <PlatformLabel platform={platform} />
+                                    </h3>
+                                )}
+                                <CasePicker
+                                    project={project.code}
+                                    platform={platform}
+                                    modules={modules}
+                                    tags={tags}
+                                    value={new Set(chosen[platform])}
+                                    onChange={(ids) =>
+                                        setChosen((c) => ({
+                                            ...c,
+                                            [platform]: [...ids],
+                                        }))
+                                    }
+                                />
+                            </div>
+                        ))}
                         <InputError
                             message={
                                 tooMany
                                     ? t('runs.error.too_many', {
                                           max: formatNumber(max, locale),
                                       })
-                                    : errors.test_cases
+                                    : count > maxConfigs
+                                      ? t('runs.configs_too_many', {
+                                            count: formatNumber(count, locale),
+                                            max: formatNumber(
+                                                maxConfigs,
+                                                locale,
+                                            ),
+                                        })
+                                      : (errors.test_cases ?? errors.configs)
                             }
                         />
                         <SecretWarning
@@ -235,19 +355,16 @@ export default function RunCreate({
                             <Button
                                 disabled={
                                     form.processing ||
-                                    data.test_cases.length === 0 ||
+                                    cases.length === 0 ||
                                     tooMany ||
-                                    configs.length > maxConfigs
+                                    count > maxConfigs
                                 }
                                 data-test="save-run"
                             >
                                 {form.processing && <Spinner />}
-                                {configs.length > 1
+                                {count > 1
                                     ? t('runs.create_many', {
-                                          count: formatNumber(
-                                              configs.length,
-                                              locale,
-                                          ),
+                                          count: formatNumber(count, locale),
                                       })
                                     : t('runs.create')}
                             </Button>
