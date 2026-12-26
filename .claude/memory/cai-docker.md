@@ -23,6 +23,6 @@ Người dùng yêu cầu bộ cài macOS ngày 25-12-2026, rồi chọn Docker 
 - Bước Cài đặt từng mất 30 đến 58 giây vì tạo bảng, không phải vì dữ liệu mẫu (0,6 giây). Từ 26-12-2026 `MergedBlueprint` gộp lệnh, còn khoảng 7 giây trên MariaDB.
 - Thử bản Docker riêng mà không đè image `testmanagement` của cổng 8000: thêm file compose đổi `image` cho cả ba service, đặt `COMPOSE_PROJECT_NAME`, `COMPOSE_FILE`, `TM_PORT` rồi chạy `docker/smoke.sh`.
 - **Đồng hồ Docker chạy giờ Việt Nam** (người dùng yêu cầu 26-12-2026), biến `TM_TZ`. App vẫn ghi giờ UTC; `.env` trong volume có `DB_TIMEZONE=+00:00` để kết nối không theo giờ của MariaDB. Đừng bỏ biến đó: thiếu là mọi mốc giờ nhảy 7 tiếng.
-- Chưa thử: máy Mac thật.
+- Máy Mac thật (Apple silicon, 27-12-2026): dựng được, trang cài đặt mở được, mọi mục kiểm tra máy chủ đạt. Trên máy này cổng 8000 là `nginx-dev` của người dùng, đừng tắt; TestManagement chạy ở **8080**: `TM_PORT=8080 docker compose up -d --build` ở thư mục repo. Chưa thử trên Mac: các bước sau trang cài đặt, `docker/smoke.sh`.
 
 Liên quan: [[cai-dat-windows]].
