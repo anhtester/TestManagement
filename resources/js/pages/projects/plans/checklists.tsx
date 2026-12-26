@@ -105,7 +105,7 @@ export default function ChecklistIndex({
             label: t('checklists.created'),
             className: 'whitespace-nowrap',
             cell: (c) =>
-                c.created_at ? formatDate(c.created_at, locale) : '—',
+                c.created_at ? formatDate(c.created_at, locale) : '-',
         },
     ]);
     const create = can.managePlans && (

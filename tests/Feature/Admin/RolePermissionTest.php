@@ -235,6 +235,11 @@ class RolePermissionTest extends TestCase
             foreach ([...$shown, ...array_map(fn ($g) => "group.{$g}", array_keys(ProjectRole::GROUPS))] as $key) {
                 $this->assertArrayHasKey("perm.{$key}", Translations::for($locale));
             }
+
+            // màn Vai trò nói rõ quyền này mở những tính năng nào
+            foreach ($shown as $key) {
+                $this->assertArrayHasKey("perm.{$key}_help", Translations::for($locale));
+            }
         }
     }
 }

@@ -465,7 +465,7 @@ abstract class TableDocument extends Document
 
         foreach ($headings as $heading) {
             if (preg_match(self::STORY, $heading, $m)) {
-                $title = preg_replace(['/\(?`?'.preg_quote($m[0], '/').'`?\)?/', '/^\s*[\d.]+\s+/', '/^\s*—\s*/u'], '', $heading);
+                $title = preg_replace(['/\(?`?'.preg_quote($m[0], '/').'`?\)?/', '/^\s*[\d.]+\s+/', '/^\s*[—–-]\s*/u'], '', $heading);
                 $this->stories[$m[0]] ??= [
                     'code' => $m[0], 'title' => mb_substr(MarkdownTables::plain((string) $title), 0, 500), 'line' => $line, 'canonical' => false,
                 ];

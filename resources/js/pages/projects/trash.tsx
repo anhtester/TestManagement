@@ -174,7 +174,7 @@ export default function ProjectTrash({
                 <>
                     {item.deleted_at
                         ? formatDate(item.deleted_at, locale)
-                        : '—'}
+                        : '-'}
                     {item.deleted_by && (
                         <span className="block text-[var(--muted)]">
                             {item.deleted_by}
@@ -189,7 +189,7 @@ export default function ProjectTrash({
             label: t('trash.purge_at'),
             cell: (item) => (
                 <>
-                    {item.purge_at ? formatDate(item.purge_at, locale) : '—'}
+                    {item.purge_at ? formatDate(item.purge_at, locale) : '-'}
                     {left(item) !== null && (
                         <span
                             className={`block ${left(item)! <= 3 ? 'font-semibold text-[var(--fail)]' : 'text-[var(--muted)]'}`}

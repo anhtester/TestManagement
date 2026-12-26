@@ -1,5 +1,5 @@
 /*
-  TestManagement UI Kit — cài đặt giao diện của từng người dùng.
+  TestManagement UI Kit - cài đặt giao diện của từng người dùng.
   - Giao diện: light | dark | system (theo hệ điều hành, tự đổi khi hệ điều hành đổi).
   - Màu sidebar: 'default' (theo sáng / tối) hoặc một mã màu #RRGGBB.
   - Màu nút chính: blue (Xanh da trời, mặc định) và 10 màu khác, xem PRIMARIES.

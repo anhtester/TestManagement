@@ -50,7 +50,7 @@ final class RunMarkdown
         $row = fn (string $label, ?string $value) => $value === null || trim($value) === '' ? [] : ["| {$label} | ".self::cell($value).' |'];
 
         $L = [
-            '# Execution Report — '.self::line((string) ($run->name ?: $run->key())), '',
+            '# Execution Report - '.self::line((string) ($run->name ?: $run->key())), '',
             '| Thông tin | Nội dung |', '|---|---|',
             '| Run ID | '.self::code($run).' |',
             "| Lần chạy | {$project->code}-R{$run->number} |",
@@ -80,7 +80,7 @@ final class RunMarkdown
             $L = [...$L, '', '## 3. Chi tiết TC FAIL'];
 
             foreach ($failed as $i => $r) {
-                $L = [...$L, '', '### FAIL #'.($i + 1).' — '.$r->testCase?->tc_id.' · '.self::line((string) $r->testCase?->scenario), '', '| | |', '|---|---|',
+                $L = [...$L, '', '### FAIL #'.($i + 1).' - '.$r->testCase?->tc_id.' · '.self::line((string) $r->testCase?->scenario), '', '| | |', '|---|---|',
                     ...($r->failed_step ? ['| Bước fail | '.self::cell($r->failed_step).' |'] : []), '| **Actual** | '.self::cell($r->actual).' |'];
             }
         }
@@ -106,6 +106,6 @@ final class RunMarkdown
     {
         $value = trim((string) $value);
 
-        return $value === '' ? '—' : str_replace(['|', "\r\n", "\n"], ['\\|', '<br>', '<br>'], $value);
+        return $value === '' ? '-' : str_replace(['|', "\r\n", "\n"], ['\\|', '<br>', '<br>'], $value);
     }
 }

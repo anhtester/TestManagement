@@ -101,7 +101,7 @@ function Row({ item, project }: { item: Pick; project: string }) {
                         {t(`reports.why.${code}`, {
                             value:
                                 (code === 'risk' || code === 'priority') &&
-                                a !== '—'
+                                a !== '-'
                                     ? t(`assets.level.${a}`)
                                     : String(a ?? ''),
                             points: String(b ?? ''),

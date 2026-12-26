@@ -401,6 +401,9 @@ export default function AdminRoles({
                                                         )}
                                                     />
                                                 )}
+                                                <span className="help block">
+                                                    {t(`perm.${p}_help`)}
+                                                </span>
                                             </span>
                                         </label>
                                     ))}

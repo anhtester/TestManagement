@@ -57,12 +57,12 @@ export function TokenFactList({ token }: { token: TokenFacts }) {
             </div>
             <div>
                 <dt>{t('tokens.agent')}</dt>
-                <dd>{token.agent ?? '—'}</dd>
+                <dd>{token.agent ?? '-'}</dd>
             </div>
             {token.owner !== undefined && (
                 <div>
                     <dt>{t('tokens.owner')}</dt>
-                    <dd>{token.owner ?? '—'}</dd>
+                    <dd>{token.owner ?? '-'}</dd>
                 </div>
             )}
             <div>

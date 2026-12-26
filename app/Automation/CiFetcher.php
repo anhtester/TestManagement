@@ -418,7 +418,7 @@ class CiFetcher
             }
         }
 
-        throw ValidationException::withMessages(['workflow' => __('automation.github.error.workflow', ['name' => $wanted, 'list' => implode(', ', array_slice($files, 0, 10)) ?: '—'])]);
+        throw ValidationException::withMessages(['workflow' => __('automation.github.error.workflow', ['name' => $wanted, 'list' => implode(', ', array_slice($files, 0, 10)) ?: '-'])]);
     }
 
     /**

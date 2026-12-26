@@ -26,6 +26,20 @@ export function postJson<T>(
     return sent;
 }
 
+/** Lưu ngầm một cài đặt: không chuyển trang, không cần kết quả, vẫn gửi xong khi vừa đóng tab */
+export async function patchJson(url: string, body: unknown): Promise<void> {
+    await fetch(url, {
+        method: 'PATCH',
+        keepalive: true,
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-XSRF-TOKEN': xsrfToken(),
+        },
+        body: JSON.stringify(body),
+    });
+}
+
 async function send<T>(url: string, body: unknown): Promise<JsonResult<T>> {
     const res = await fetch(url, {
         method: 'POST',

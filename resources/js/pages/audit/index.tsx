@@ -214,7 +214,7 @@ function Time({ iso }: { iso: string | null }) {
     const locale = useLocale();
 
     if (!iso) {
-        return <>—</>;
+        return <>-</>;
     }
 
     return (
@@ -272,7 +272,7 @@ function Device({ device }: { device: LogRow['device'] }) {
     const t = useT();
 
     if (!device) {
-        return <span className="text-[var(--muted)]">—</span>;
+        return <span className="text-[var(--muted)]">-</span>;
     }
 
     const Icon = DEVICE_ICON[device.type];
@@ -416,7 +416,7 @@ export default function AuditIndex({
                         )}
                     </span>
                 ) : (
-                    <span className="text-[var(--muted)]">—</span>
+                    <span className="text-[var(--muted)]">-</span>
                 ),
         },
         {

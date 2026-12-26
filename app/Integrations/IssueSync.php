@@ -199,7 +199,7 @@ class IssueSync
             $used = $tracker->links()->where('external_id', $issue->id)->with('workItem')->first();
 
             if ($used !== null && $used->work_item_id !== null && $used->work_item_id !== $item->id) {
-                throw ValidationException::withMessages(['reference' => __('integrations.error.issue_used', ['key' => $issue->key, 'ticket' => $used->workItem?->setRelation('project', $item->project)->key() ?? '—'])]);
+                throw ValidationException::withMessages(['reference' => __('integrations.error.issue_used', ['key' => $issue->key, 'ticket' => $used->workItem?->setRelation('project', $item->project)->key() ?? '-'])]);
             }
 
             if ($tracker->links()->where('work_item_id', $item->id)->where('external_id', '!=', $issue->id)->exists()) {

@@ -58,7 +58,8 @@ export default function LeaveGuard() {
                 if (
                     visit.method !== 'get' ||
                     visit.prefetch ||
-                    visit.url.pathname === location.pathname
+                    // lọc, sắp xếp trên cùng trang thì form còn nguyên; tải lại cả trang (bấm logo) thì mất
+                    (visit.url.pathname === location.pathname && !visit.fresh)
                 ) {
                     return;
                 }

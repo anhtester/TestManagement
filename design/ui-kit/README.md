@@ -73,14 +73,14 @@ Rà soát 20-12-2026 trên toàn bộ class `at-*` của `at-ui.css`.
 | `at-empty` | `.empty` | Có |
 | `at-page-head` | `.page-head` | Có |
 | `at-filters`, `at-filter` | `.filterbar`, `.filterpanel` (nút Bộ lọc thu / mở) | Có |
-| — | `.colmenu` (tuỳ chỉnh cột: ẩn, ghim, kéo thứ tự), `.table [data-pin]` | Có |
-| — | `.tally` (cụm số liệu nhỏ trong thẻ dự án) | Chỉ trong app |
+| - | `.colmenu` (tuỳ chỉnh cột: ẩn, ghim, kéo thứ tự), `.table [data-pin]` | Có |
+| - | `.tally` (cụm số liệu nhỏ trong thẻ dự án) | Chỉ trong app |
 | `at-pager`, `at-page` | `.pager`, `.pager__page` | Có |
 | `at-table`, `--stack`, `at-th-sorts`, `at-table__check`, `at-actions` | `.table`, `.table--stack`, `.sort`, `.tick`, `.row-actions` | Có |
 | `at-bulkbar` | `.bulkbar` | Có |
 | `at-timeline` | `.timeline` | Có |
-| — | `.runlog` (nhật ký chạy của agent) | Có |
-| — | `.codebox` (khung mã, nút Sao chép trong khung), `.hljs-*` (tô màu) | Có |
+| - | `.runlog` (nhật ký chạy của agent) | Có |
+| - | `.codebox` (khung mã, nút Sao chép trong khung), `.hljs-*` (tô màu) | Có |
 | `at-accordion` | `details.accordion` | Có |
 | `at-progress`, `at-progress-list` | `.progress`, `.progress-list` | Có |
 | `at-row`, `at-cell`, `at-dl`, `at-kv` | `.detail-grid`, `.cell-title`, `.cell-meta` | Có ở mức cơ bản |

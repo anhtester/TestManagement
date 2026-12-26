@@ -149,7 +149,7 @@ function StartForm({
                     <Combobox
                         id="job-agent"
                         value={agent}
-                        placeholder="—"
+                        placeholder="-"
                         onChange={(value) => {
                             setPicked(value);
                             setModel('');

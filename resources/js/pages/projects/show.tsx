@@ -465,7 +465,7 @@ export default function ProjectShow({
                                             </td>
                                             <td>{m.name}</td>
                                             <td className="font-mono text-[var(--muted)]">
-                                                {m.folder ?? '—'}
+                                                {m.folder ?? '-'}
                                             </td>
                                             <td className="text-right">
                                                 <CountLink

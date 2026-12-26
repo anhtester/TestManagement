@@ -503,7 +503,7 @@ function PermissionsDialog({
                         return (
                             <div
                                 key={p}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 hover:bg-[var(--sunken)]"
+                                className="flex items-start justify-between gap-2 rounded-[8px] px-2 py-1.5 hover:bg-[var(--sunken)]"
                             >
                                 <Switch
                                     checked={state.effective}
@@ -511,7 +511,15 @@ function PermissionsDialog({
                                         !state.effective && !state.grantable
                                     }
                                     onChange={(v) => toggle(p, v)}
-                                    label={t(`perm.${p}`)}
+                                    className="flex-1 text-left"
+                                    label={
+                                        <>
+                                            {t(`perm.${p}`)}
+                                            <span className="help block">
+                                                {t(`perm.${p}_help`)}
+                                            </span>
+                                        </>
+                                    }
                                     data-test={`perm-${p}`}
                                 />
                                 {custom && (

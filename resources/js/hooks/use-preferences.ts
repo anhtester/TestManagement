@@ -33,7 +33,7 @@ export function usePreferences() {
     );
 
     const update = useCallback(
-        (patch: Partial<Preferences>) => {
+        (patch: Partial<Omit<Preferences, 'columns'>>) => {
             const next = { ...(local ?? server), ...patch };
             local = next;
             applyPreferences(next);
@@ -73,8 +73,12 @@ export function usePreferences() {
  */
 let latest: { locale?: string; preferences?: Preferences } | null = null;
 
+// tuỳ chỉnh cột có chỗ nhớ riêng (use-column-layout.ts): đổi cột không phải lý do để tải lại trang cũ
 const keyOf = (props: { locale?: string; preferences?: Preferences }) =>
-    JSON.stringify([props.locale, props.preferences]);
+    JSON.stringify([
+        props.locale,
+        { ...props.preferences, columns: undefined },
+    ]);
 
 /** Ghi nhận props server vừa trả (partial reload chỉ có một phần thì giữ phần còn lại). */
 const remember = (props: { locale?: string; preferences?: Preferences }) => {

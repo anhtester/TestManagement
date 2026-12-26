@@ -117,7 +117,7 @@ export default function AutomationIndex({
             sort: true,
             label: t('audit.field.platform'),
             cell: (run) =>
-                run.platform ? <PlatformLabel platform={run.platform} /> : '—',
+                run.platform ? <PlatformLabel platform={run.platform} /> : '-',
         },
         {
             id: 'duration',

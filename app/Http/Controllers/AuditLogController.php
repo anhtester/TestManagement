@@ -21,7 +21,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Xem audit log (chỉ đọc — không có route sửa / xoá). Toàn hệ thống: Admin. Theo project: PM (quyền audit.view).
+ * Xem audit log (chỉ đọc - không có route sửa / xoá). Toàn hệ thống: Admin. Theo project: PM (quyền audit.view).
  * Lịch sử của một requirement, test case, ticket: mọi thành viên (docs/PLAN.md mục 9.1).
  *
  * @phpstan-import-type AuditFilters from AuditTrail

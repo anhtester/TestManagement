@@ -257,6 +257,17 @@ function roadmap() {
   }
 }
 
+/** Dấu gạch dài (U+2014): không dùng ở đâu, trừ bộ đọc file phải nhận tài liệu cũ (rule ngon-ngu-va-tai-lieu) */
+function longDashes() {
+  try {
+    const out = execFileSync('git', ['grep', '-nI', '--untracked', String.fromCharCode(0x2014), '--', ':!public/trace-viewer', ':!tests', ':!app/Ingest', ':!resources/js/lib/markdown.ts'], { cwd: ROOT, encoding: 'utf8' });
+
+    return { code: 1, out: `Thay bằng "-":\n${out}` };
+  } catch (e) {
+    return { code: e.status === 1 ? 0 : 1, out: String(e.stderr ?? e.message) }; // git grep không thấy gì thì trả 1
+  }
+}
+
 /** Các bước kiểm mã của GitHub Actions, chạy cùng lúc */
 async function code(bin) {
   // npx trên Windows là file .cmd, phải gọi qua cmd
@@ -267,6 +278,7 @@ async function code(bin) {
     'TypeScript': node('tsc', ['--noEmit']),
     'Định dạng, lint giao diện (vp)': node('vp', ['check']),
     'Trang lộ trình': roadmap(),
+    'Không có dấu gạch dài': longDashes(),
   };
   let ok = true;
 

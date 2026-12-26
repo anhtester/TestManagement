@@ -435,7 +435,7 @@ function Fetches({
                         {f.run}
                     </Link>
                 ) : (
-                    '—'
+                    '-'
                 ),
         },
         {

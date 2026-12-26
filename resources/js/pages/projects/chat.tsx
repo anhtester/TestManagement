@@ -429,7 +429,7 @@ function Connections({
                                 text={t('ai_chat.connected_kind', {
                                     kind: t(`ai_chat.kind.${s.kind}`),
                                     repo: s.repo,
-                                    login: s.login ?? '—',
+                                    login: s.login ?? '-',
                                 })}
                             />
                         </span>

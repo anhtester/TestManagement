@@ -53,7 +53,8 @@ class UploadSecurityTest extends TestCase
             'windows exe renamed to pdf' => ['hop-dong.pdf', "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xFF\xFF".str_repeat("\x00", 64).'This program cannot be run in DOS mode'],
             'elf binary renamed to png' => ['anh.png', "\x7FELF\x02\x01\x01".str_repeat("\x00", 64)],
             'shell script renamed to txt' => ['ghi-chu.txt', "#!/bin/bash\nrm -rf /\n"],
-            'php renamed to csv' => ['data.csv', "<?php system(\$_GET['c']); ?>"],
+            // mẫu vô hại: viết như webshell thật thì Microsoft Defender báo có mã độc mỗi lần chạy test
+            'php renamed to csv' => ['data.csv', '<?php echo 1; ?>'],
             'html renamed to txt' => ['note.txt', '<!DOCTYPE html><html><body><script>alert(1)</script></body></html>'],
             'svg renamed to png' => ['logo.png', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
             'php inside image' => ['anh.jpg', "\xFF\xD8\xFF\xE0".str_repeat('A', 200).'<?php echo 1; ?>'],

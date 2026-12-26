@@ -103,7 +103,7 @@ export function SeverityDot({ severity }: { severity: Severity | null }) {
             {t(`bugs.severity.${severity}`)}
         </span>
     ) : (
-        <span className="text-[var(--muted)]">—</span>
+        <span className="text-[var(--muted)]">-</span>
     );
 }
 

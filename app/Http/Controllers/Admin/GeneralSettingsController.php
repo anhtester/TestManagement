@@ -54,7 +54,7 @@ class GeneralSettingsController extends Controller
             ...array_map(fn (array $rule): array => ['required', ...array_slice($rule, 1)], $rules),
         ]);
         $look = Preferences::sanitize(array_intersect_key($data, $rules));
-        unset($look['dashboard']); // bố cục Tổng quan là của từng người, không đặt chung
+        unset($look['dashboard'], $look['columns']); // của từng người, không đặt chung
 
         $changed = GeneralSettings::save([
             'name' => $data['name'], 'show_name' => $request->boolean('show_name'),

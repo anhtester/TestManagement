@@ -635,7 +635,7 @@ export default function RunItemPanel({
                 {item.executed_at && (
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--muted)]">
                         {t('runs.executed', {
-                            name: item.executed_by ?? '—',
+                            name: item.executed_by ?? '-',
                             time: formatDateTime(item.executed_at, locale),
                         })}
                         {item.duration !== null && (

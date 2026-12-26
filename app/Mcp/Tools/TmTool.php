@@ -96,7 +96,7 @@ abstract class TmTool extends Tool
 
         if ($token->kind === 'job' && $run !== null) {
             $own = $token->job?->testRun?->setRelation('project', $this->project());
-            abort_unless($own !== null && in_array($run, [$own->key(), $own->external_code], true), 403, __('mcp.other_run', ['run' => $own?->key() ?? '—']));
+            abort_unless($own !== null && in_array($run, [$own->key(), $own->external_code], true), 403, __('mcp.other_run', ['run' => $own?->key() ?? '-']));
         }
     }
 
@@ -105,7 +105,7 @@ abstract class TmTool extends Tool
     {
         $token = $this->token();
         $bug = $token->kind === 'job' ? $token->job?->workItem?->setRelation('project', $this->project()) : null;
-        abort_if($bug !== null && $key !== null && ! in_array($key, [$bug->key(), $bug->external_code], true), 403, __('mcp.other_bug', ['key' => $bug?->key() ?? '—']));
+        abort_if($bug !== null && $key !== null && ! in_array($key, [$bug->key(), $bug->external_code], true), 403, __('mcp.other_bug', ['key' => $bug?->key() ?? '-']));
     }
 
     /** Request cho các lớp App\Queries: chỉ mang số trang */

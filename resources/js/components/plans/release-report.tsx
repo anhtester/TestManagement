@@ -183,7 +183,7 @@ export default function ReleaseReport({
     const [waiving, setWaiving] = useState<CriterionResult | null>(null);
     const n = (value: number) => formatNumber(value, locale);
     const rate = (value: number | null) =>
-        value === null ? '—' : `${n(value)}%`;
+        value === null ? '-' : `${n(value)}%`;
     const [, tone, Icon] = RECOMMENDATION[report.recommendation];
     const untested = report.units.filter((u) => u.state !== 'run');
     const open = report.criteria.filter((c) =>
@@ -193,7 +193,7 @@ export default function ReleaseReport({
         router.post(url, { id, action }, { preserveScroll: true });
     const actual = (c: CriterionResult) =>
         c.kind === 'manual' || c.actual === null
-            ? '—'
+            ? '-'
             : c.unit === 'percent'
               ? rate(c.actual)
               : n(c.actual);
@@ -322,7 +322,7 @@ export default function ReleaseReport({
                                     </td>
                                     <td className="text-right whitespace-nowrap">
                                         {c.kind === 'manual'
-                                            ? '—'
+                                            ? '-'
                                             : `${c.kind === 'max' ? '≤' : '≥'} ${n(c.threshold ?? 0)}${c.unit === 'percent' ? '%' : ''}`}
                                     </td>
                                     <td className="text-right whitespace-nowrap">

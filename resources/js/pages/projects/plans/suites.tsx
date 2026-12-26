@@ -133,7 +133,7 @@ export default function SuiteIndex({
             wideOnly: true,
             className: 'whitespace-nowrap',
             cell: (s) =>
-                s.updated_at ? formatDate(s.updated_at, locale) : '—',
+                s.updated_at ? formatDate(s.updated_at, locale) : '-',
         },
         {
             id: 'actions',

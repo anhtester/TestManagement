@@ -130,7 +130,7 @@ function EditBug({
                         id="bug-platform"
                         value={form.data.platform}
                         options={[
-                            { value: '', label: '—' },
+                            { value: '', label: '-' },
                             ...['web', 'mobile', 'api'].map((value) => ({
                                 value,
                                 label: t(`assets.platform.${value}`),
@@ -262,7 +262,7 @@ export default function BugBlock({
                                 id="bug-severity"
                                 value={bug.severity ?? ''}
                                 options={[
-                                    { value: '', label: '—' },
+                                    { value: '', label: '-' },
                                     ...SEVERITIES.map((value) => ({
                                         value,
                                         label: t(`bugs.severity.${value}`),
@@ -341,7 +341,7 @@ export default function BugBlock({
                                             {bug.test_case.key}
                                         </Link>
                                     ) : (
-                                        '—'
+                                        '-'
                                     )}
                                     {edit && !bug.test_case && (
                                         <CandidatePicker

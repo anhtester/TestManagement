@@ -350,7 +350,7 @@ class TicketPushService extends BatchWriter
 
         foreach (array_unique($names) as $name) {
             $ids[] = (int) ($byName[mb_strtolower(trim($name))]
-                ?? $this->fail('tickets.error.label_unknown', ['name' => $name, 'names' => $labels->take(15)->implode(', ') ?: '—']));
+                ?? $this->fail('tickets.error.label_unknown', ['name' => $name, 'names' => $labels->take(15)->implode(', ') ?: '-']));
         }
 
         return $ids;

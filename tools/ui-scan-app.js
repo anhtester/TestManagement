@@ -1,5 +1,5 @@
 /*
-  Dò giao diện cả app TestManagement bằng tools/ui-scan.js — chạy ẩn, không bật cửa sổ:
+  Dò giao diện cả app TestManagement bằng tools/ui-scan.js - chạy ẩn, không bật cửa sổ:
     node tools/headless.cjs tools/ui-scan-app.js
   Cần app đang chạy ở BASE và có tài khoản mẫu của DatabaseSeeder (database/seeders/DatabaseSeeder.php, dùng qa@example.com).
   Dò mọi trang khách + trang đã đăng nhập (kể cả Bảo mật sau bước xác nhận mật khẩu), hộp thoại xoá tài khoản, menu người dùng,

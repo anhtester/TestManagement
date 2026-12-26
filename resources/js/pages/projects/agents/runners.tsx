@@ -391,7 +391,7 @@ export default function Runners({
                                             <dt>{t('runners.agents')}</dt>
                                             <dd>
                                                 {runner.state === 'new'
-                                                    ? '—'
+                                                    ? '-'
                                                     : runner.agents
                                                           .map((a) =>
                                                               [
@@ -418,7 +418,7 @@ export default function Runners({
                                             <dd>
                                                 {[runner.host, runner.os]
                                                     .filter(Boolean)
-                                                    .join(' · ') || '—'}
+                                                    .join(' · ') || '-'}
                                             </dd>
                                         </div>
                                         <div>

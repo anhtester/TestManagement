@@ -747,7 +747,7 @@ export default function Dashboard({
             <Stat
                 {...card('pass_rate')}
                 value={
-                    counted === 0 ? '—' : `${percent(sum(passed), counted)}%`
+                    counted === 0 ? '-' : `${percent(sum(passed), counted)}%`
                 }
                 parts={passed}
             >

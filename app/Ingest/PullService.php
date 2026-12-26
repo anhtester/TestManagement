@@ -104,7 +104,8 @@ class PullService
      */
     public function ack(Project $project, User $user, array $items): int
     {
-        $allowed = $this->types($project, $user);
+        // đánh dấu là ghi: chỉ người nhập được loại đó, người chỉ xem mà đánh dấu thì bản sửa trên web không về repo nữa
+        $allowed = array_filter($this->types($project, $user), fn (string $type): bool => $user->canInProject($project, $type === 'test_case' ? 'test_case.import' : 'requirement.import'));
         $count = 0;
 
         DB::transaction(function () use ($project, $items, $allowed, &$count) {
@@ -440,6 +441,6 @@ class PullService
     /** @return list<string> tiêu đề cho file mới */
     private function title(Project $project, string $type, string $path): array
     {
-        return ['# '.($type === 'test_case' ? 'Test Cases' : 'Đặc tả Yêu cầu').' — '.$project->code.' · '.basename($path, '.md'), ''];
+        return ['# '.($type === 'test_case' ? 'Test Cases' : 'Đặc tả Yêu cầu').' - '.$project->code.' · '.basename($path, '.md'), ''];
     }
 }

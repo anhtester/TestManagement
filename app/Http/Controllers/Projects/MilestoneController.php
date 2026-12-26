@@ -155,6 +155,7 @@ class MilestoneController extends PlanController
     /** Duyệt ngoại lệ cho một tiêu chí chưa đạt, hoặc chấm tiêu chí riêng của dự án */
     public function verdict(Request $request, Project $project, string $slug): RedirectResponse
     {
+        $this->authorize('viewRuns', $project);
         $m = $this->find($project, $slug);
         $data = $request->validate([
             'id' => ['required', Rule::in(array_column($m->criteria ?? ExitCriteria::defaults(), 'id'))],

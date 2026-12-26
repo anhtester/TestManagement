@@ -1,6 +1,6 @@
 ---
 name: chay-app
-description: Cách chạy và kiểm tra app Laravel trên máy này — PATH PHP hỏng, database MySQL testmanagement đã migrate, chạy thử bằng SQLite tạm, bộ dò cả app
+description: Cách chạy và kiểm tra app Laravel trên máy này - PATH PHP hỏng, database MySQL testmanagement đã migrate, chạy thử bằng SQLite tạm, bộ dò cả app
 metadata:
   type: project
 ---

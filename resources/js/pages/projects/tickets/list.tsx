@@ -278,7 +278,7 @@ export default function TicketList({
                 card.due_date ? (
                     <DueDate card={card} />
                 ) : (
-                    <span className="text-[var(--muted)]">—</span>
+                    <span className="text-[var(--muted)]">-</span>
                 ),
         },
     ]);

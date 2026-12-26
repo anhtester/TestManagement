@@ -15,6 +15,6 @@ Người dùng yêu cầu ngày 20-12-2026: có trang HTML liệt kê tiến đ�
 
 Hai việc là Claude tự xếp giai đoạn, plan chưa xếp (ghi "Tạm xếp" trên trang): gói cài đặt cPanel và sao lưu, đang đặt ở giai đoạn 1. Xem [[co-chu-trang-html]].
 
-**Kế hoạch mới phải vào lộ trình ngay** (người dùng hỏi 22-12-2026: "Các đợt này bạn có ghi vào roadmap không" — lúc đó kế hoạch đợt 1–5 lập bằng Fable chỉ nằm trong cuộc trò chuyện). Lập kế hoạch xong là thêm từng việc vào `ITEMS` (s:'todo', ghi số đợt trong `n`) trước khi bắt tay làm, để máy khác mở repo vẫn thấy việc còn lại.
+**Kế hoạch mới phải vào lộ trình ngay** (người dùng hỏi 22-12-2026: "Các đợt này bạn có ghi vào roadmap không" - lúc đó kế hoạch đợt 1–5 lập bằng Fable chỉ nằm trong cuộc trò chuyện). Lập kế hoạch xong là thêm từng việc vào `ITEMS` (s:'todo', ghi số đợt trong `n`) trước khi bắt tay làm, để máy khác mở repo vẫn thấy việc còn lại.
 
 **Trang này để chia sẻ cho người khác dựng lại hệ thống từ đầu** (người dùng yêu cầu 26-12-2026): việc nào cũng có ghi chú, xếp theo đúng thứ tự đã build, tính năng ngoài kế hoạch giai đoạn 1–7 vào giai đoạn 8, trang mặc định thu gọn hết. Repo đang riêng tư nên nội dung phải đủ trong chính trang, không dựa vào link; không ghi thông tin riêng.

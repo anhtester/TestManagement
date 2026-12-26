@@ -60,6 +60,7 @@ class RequirementController extends Controller
      */
     public function bulk(Request $request, Project $project, AssetEditor $editor): RedirectResponse
     {
+        $this->authorize('viewRequirements', $project);
         $data = $request->validate([
             'keys' => ['required', 'array', 'min:1', 'max:'.TestCaseController::BULK_MAX],
             'keys.*' => ['string', 'max:60'],

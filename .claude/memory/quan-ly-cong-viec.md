@@ -1,6 +1,6 @@
 ---
 name: quan-ly-cong-viec
-description: Quyết định 21-12-2026 — chạy đủ mà không cần Jira (nối Jira là tuỳ chọn từ 24-12-2026), hệ thống tự quản lý ticket kiểu Jira (Epic/Story/Task/Subtask/Bug, Kanban); Story là gốc; Admin hệ thống + thùng rác 30 ngày; audit log làm trước
+description: Quyết định 21-12-2026 - chạy đủ mà không cần Jira (nối Jira là tuỳ chọn từ 24-12-2026), hệ thống tự quản lý ticket kiểu Jira (Epic/Story/Task/Subtask/Bug, Kanban); Story là gốc; Admin hệ thống + thùng rác 30 ngày; audit log làm trước
 metadata:
   type: project
 ---

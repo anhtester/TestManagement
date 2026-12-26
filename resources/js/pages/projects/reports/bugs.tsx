@@ -54,7 +54,7 @@ function Severities({
     const parts = SEVERITIES.filter((s) => counts[s] > 0);
 
     return parts.length === 0 ? (
-        <span className="text-[var(--muted)]">—</span>
+        <span className="text-[var(--muted)]">-</span>
     ) : (
         <span className="flex flex-wrap gap-x-3 gap-y-1">
             {parts.map((s) => (

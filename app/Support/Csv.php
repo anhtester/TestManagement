@@ -39,7 +39,7 @@ class Csv
      */
     public static function safe(string $value): string
     {
-        return preg_match('/^[=+\-@\t\r\n]/', $value) ? "'".$value : $value;
+        return $value !== '-' && preg_match('/^[=+\-@\t\r\n]/', $value) ? "'".$value : $value;
     }
 
     /**

@@ -349,7 +349,7 @@ export default function MilestoneShow({
                                             rate:
                                                 m.decision_snapshot.rate ===
                                                 null
-                                                    ? '—'
+                                                    ? '-'
                                                     : `${formatNumber(m.decision_snapshot.rate, locale)}%`,
                                             bugs: m.decision_snapshot.bugs,
                                         })}

@@ -92,7 +92,7 @@ function Platforms({ platforms }: { platforms: Platform[] }) {
             ))}
         </span>
     ) : (
-        <span className="text-[var(--muted)]">—</span>
+        <span className="text-[var(--muted)]">-</span>
     );
 }
 

@@ -117,7 +117,7 @@ export default function AutomationCases({
                         </Link>
                     </span>
                 ) : (
-                    '—'
+                    '-'
                 ),
         },
         {
@@ -134,7 +134,7 @@ export default function AutomationCases({
                         {c.state.flaky && <FlakyPill />}
                     </span>
                 ) : (
-                    '—'
+                    '-'
                 ),
         },
         {

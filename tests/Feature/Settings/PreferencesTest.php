@@ -76,6 +76,7 @@ class PreferencesTest extends TestCase
             'per_page' => 100,
             'ticket_view' => 'list',
             'dashboard' => null,
+            'columns' => [],
         ], $user->fresh()->preferences);
 
         $this->actingAs($user->fresh())
@@ -259,5 +260,35 @@ class PreferencesTest extends TestCase
         $this->withCookie(Preferences::COOKIE, json_encode(['lang' => 'en']))
             ->post(route('login.store'), ['email' => '', 'password' => ''])
             ->assertSessionHasErrors(['email' => 'The email field is required.']);
+    }
+
+    public function test_table_columns_are_saved_to_the_account_one_table_at_a_time()
+    {
+        $user = User::factory()->create();
+        $audit = ['order' => ['actor', 'action', 'module'], 'hidden' => ['module'], 'pins' => ['actor' => 'left']];
+        $save = fn (array $columns) => $this->actingAs($user)->patchJson(route('preferences.update'), ['columns' => $columns]);
+
+        // lưu ngầm: không chuyển trang; không vào cookie vì là của riêng tài khoản
+        $response = $save(['audit' => $audit])->assertNoContent();
+        $this->assertArrayNotHasKey('columns', json_decode($response->getCookie(Preferences::COOKIE)->getValue() ?? '{}', true));
+
+        // bảng khác, cài đặt khác không đụng tới bảng đã lưu
+        $save(['runs' => ['order' => ['a'], 'hidden' => [], 'pins' => []]])->assertNoContent();
+        $this->patch(route('preferences.update'), ['theme' => 'dark']);
+        $this->assertEquals($audit, $user->fresh()->preferences['columns']['audit']);
+        $this->get(route('appearance.edit'))->assertInertia(fn (Assert $page) => $page
+            ->where('preferences.columns.audit.hidden', ['module'])->has('preferences.columns.runs')->where('preferences.theme', 'dark'));
+
+        // người khác không thấy
+        $this->actingAs(User::factory()->create())->get(route('appearance.edit'))->assertInertia(fn (Assert $page) => $page->where('preferences.columns', []));
+
+        // Đặt lại: bỏ riêng bảng đó
+        $save(['audit' => null])->assertNoContent();
+        $this->assertSame(['runs'], array_keys($user->fresh()->preferences['columns']));
+
+        $save(['audit' => ['order' => ['<script>']]])->assertJsonValidationErrors('columns.audit.order.0');
+        $save(['audit' => ['pins' => ['actor' => 'top']]])->assertJsonValidationErrors('columns.audit.pins.actor');
+        $save(['<b>' => $audit])->assertNoContent();
+        $this->assertSame(['runs'], array_keys($user->fresh()->preferences['columns']));
     }
 }

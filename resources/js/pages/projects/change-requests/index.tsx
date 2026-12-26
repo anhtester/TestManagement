@@ -117,7 +117,7 @@ export default function ChangeRequestIndex({
             label: t('changes.date'),
             className: 'whitespace-nowrap',
             cell: (c) =>
-                c.changed_on ? formatDate(c.changed_on, locale) : '—',
+                c.changed_on ? formatDate(c.changed_on, locale) : '-',
         },
     ]);
     const create = edit && (

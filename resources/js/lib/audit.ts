@@ -24,7 +24,7 @@ const HIDDEN = [
 /** Ngày giờ theo ngôn ngữ và múi giờ của máy người xem */
 export function formatDateTime(iso: string | null, locale: Locale): string {
     if (!iso) {
-        return '—';
+        return '-';
     }
 
     return new Date(iso).toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN', {

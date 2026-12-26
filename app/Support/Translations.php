@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\File;
 
 /**
  * Chữ giao diện đọc ở phía server (kiểm tra đủ bản dịch); React tải thẳng file, xem resources/js/lib/words.ts. lang/{locale}.json gộp lên trên lang/vi.json
- * (thiếu bản English thì hiện tiếng Việt, không hiện khoá — rule song-ngu).
+ * (thiếu bản English thì hiện tiếng Việt, không hiện khoá - rule song-ngu).
  */
 class Translations
 {

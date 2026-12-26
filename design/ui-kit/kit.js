@@ -1,5 +1,5 @@
 /*
-  TestManagement UI Kit — hành vi của component (không dùng control của hệ điều hành).
+  TestManagement UI Kit - hành vi của component (không dùng control của hệ điều hành).
   Nạp cuối <body>, sau theme.js. Giai đoạn 1 mỗi phần ở đây thay bằng component React:
   dropdown → Select / Combobox (shadcn), chọn ngày → Calendar + Popover, menu → DropdownMenu, hộp thoại → Dialog.
 

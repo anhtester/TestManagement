@@ -16,7 +16,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Vai trò và quyền theo từng vai trò — chỉ Admin hệ thống, áp dụng cho mọi project (docs/PLAN.md mục 9.1).
+ * Vai trò và quyền theo từng vai trò - chỉ Admin hệ thống, áp dụng cho mọi project (docs/PLAN.md mục 9.1).
  * 4 vai trò có sẵn: chỉnh quyền, không đổi tên hay xoá. Vai trò tự tạo: thêm, đổi tên, xoá khi không còn ai giữ.
  */
 class RoleController extends Controller

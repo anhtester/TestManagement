@@ -165,7 +165,7 @@ export default function ImportRows({ rows }: { rows: RowView[] }) {
                                 <td>
                                     <span className="flex flex-wrap items-center gap-2">
                                         <span className="code-chip">
-                                            {row.key || '—'}
+                                            {row.key || '-'}
                                         </span>
                                         <span className="text-[var(--muted)]">
                                             {t(`imports.type.${row.type}`)}

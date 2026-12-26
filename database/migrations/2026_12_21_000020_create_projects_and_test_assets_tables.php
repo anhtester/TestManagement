@@ -17,7 +17,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Admin: cao nhất toàn hệ thống (docs/PLAN.md mục 9.1) — cờ, không phải vai trò trong project
+            // Admin: cao nhất toàn hệ thống (docs/PLAN.md mục 9.1) - cờ, không phải vai trò trong project
             $table->boolean('is_admin')->default(false)->after('avatar_path');
             // tài khoản do Admin tạo, giao bằng email mời (không có đăng ký công khai)
             $table->foreignId('created_by')->nullable()->after('is_admin')->constrained('users')->nullOnDelete();
@@ -40,7 +40,7 @@ return new class extends Migration
 
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
-            $table->string('code', 20)->unique();            // CRM, BK — tiền tố hệ thống trong TC ID
+            $table->string('code', 20)->unique();            // CRM, BK - tiền tố hệ thống trong TC ID
             $table->string('name');
             $table->string('namespace', 100)->nullable();    // thư mục `_book-api` trong repo skills; null = gốc docs/
             $table->text('description')->nullable();
@@ -63,7 +63,7 @@ return new class extends Migration
         Schema::create('modules', function (Blueprint $table) {
             $table->id();
             $table->foreignId('project_id')->constrained()->cascadeOnDelete();
-            $table->string('prefix', 30);                    // LOGIN, USER — dùng trong REQ ID và TC ID
+            $table->string('prefix', 30);                    // LOGIN, USER - dùng trong REQ ID và TC ID
             $table->string('name');
             $table->string('folder', 100)->nullable();       // tên thư mục module trong repo skills
             $table->text('description')->nullable();
@@ -180,9 +180,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('project_id')->constrained()->cascadeOnDelete();
             $table->foreignId('module_id')->constrained()->cascadeOnDelete();
-            $table->string('tc_id', 60);                     // CRM_LOGIN_TC_001 — = testId của script automation
+            $table->string('tc_id', 60);                     // CRM_LOGIN_TC_001 - = testId của script automation
             $table->string('platform', 10);                  // web | mobile | api (Android / iOS là tag)
-            $table->string('group_code', 10)->nullable();    // A, B, C… ("Nhóm A — …")
+            $table->string('group_code', 10)->nullable();    // A, B, C… ("Nhóm A - …")
             $table->string('group_name')->nullable();
             // 13 cột của bảng test case trong repo skills
             $table->json('req_ids')->nullable();             // REQ ID ghi trong cột REQ ID, kể cả REQ chưa nhập

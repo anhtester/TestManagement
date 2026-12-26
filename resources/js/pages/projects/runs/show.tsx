@@ -714,7 +714,7 @@ export default function RunShow({
                                 ),
                         )}
                         <Fact label={t('runs.executor')}>
-                            {run.executor ?? run.creator ?? '—'}
+                            {run.executor ?? run.creator ?? '-'}
                         </Fact>
                         {run.started_at && (
                             <Fact label={t('runs.started_at')}>

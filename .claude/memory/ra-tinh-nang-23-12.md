@@ -1,6 +1,6 @@
 ---
 name: ra-tinh-nang-23-12
-description: Đợt rà tính năng 23-12-2026 (21 việc, người dùng giao làm hết) — các quyết định Claude tự chọn, chờ góp ý; phần chưa chạy thật; việc còn chờ người dùng
+description: Đợt rà tính năng 23-12-2026 (21 việc, người dùng giao làm hết) - các quyết định Claude tự chọn, chờ góp ý; phần chưa chạy thật; việc còn chờ người dùng
 metadata:
   type: project
 ---

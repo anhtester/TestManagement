@@ -40,6 +40,8 @@ export type Preferences = {
     ticket_view: TicketView;
     /** Bố cục trang Tổng quan (lib/dashboard-layout.ts); null = mặc định */
     dashboard: DashboardLayout | null;
+    /** Tuỳ chỉnh cột của từng bảng (hooks/use-columns.ts); chưa chỉnh bảng nào thì là mảng rỗng của PHP */
+    columns: Record<string, unknown> | never[];
 };
 
 /** Kết quả tính màu sidebar (window.TMPrefs.deriveSidebar, partials/preferences-boot.blade.php). */

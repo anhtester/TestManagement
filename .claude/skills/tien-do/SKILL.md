@@ -31,7 +31,7 @@ Bản cũ trên claude.ai (<https://claude.ai/artifact/VXg81Z2YLnGNiokg4h4yqA>) 
 4. Đưa link trang lộ trình để người dùng xem chi tiết.
 5. Nếu có việc đang chờ người dùng, kết thúc bằng một câu hỏi về đúng việc đó.
 
-## Cập nhật — làm đến đâu cập nhật đến đó
+## Cập nhật - làm đến đâu cập nhật đến đó
 
 Người dùng muốn trang luôn phản ánh đúng việc đang làm. Cập nhật **ngay khi bắt đầu một việc** (`s:'doing'`) và **ngay khi xong** (`s:'done'`, `d:` ngày hôm nay), không đợi cuối phiên.
 

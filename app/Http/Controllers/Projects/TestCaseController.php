@@ -138,6 +138,7 @@ class TestCaseController extends Controller
      */
     public function bulk(Request $request, Project $project, AssetEditor $editor): RedirectResponse
     {
+        $this->authorize('viewTestCases', $project);
         $data = $request->validate([
             'keys' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX],
             'keys.*' => ['string', 'max:60'],
@@ -292,7 +293,7 @@ class TestCaseController extends Controller
     }
 
     /**
-     * Module → nhóm ("Nhóm A — …"), theo thứ tự xuất hiện trong file. Các nền tảng của một module có thể trùng tên nhóm
+     * Module → nhóm ("Nhóm A - …"), theo thứ tự xuất hiện trong file. Các nền tảng của một module có thể trùng tên nhóm
      * ("Smoke"): gộp làm một, lọc thêm nền tảng khi cần tách.
      *
      * @return array<int, array<string, mixed>>

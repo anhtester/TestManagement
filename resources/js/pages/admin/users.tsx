@@ -460,7 +460,7 @@ export default function AdminUsers({
                                             <div className="grid gap-1">
                                                 {u.projects.length === 0 && (
                                                     <span className="text-[var(--muted)]">
-                                                        —
+                                                        -
                                                     </span>
                                                 )}
                                                 {u.projects.map((p) => (

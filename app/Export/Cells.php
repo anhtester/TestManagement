@@ -36,7 +36,7 @@ class Cells
     {
         return [
             $r->req_id, (string) $r->title, (string) $r->description, (string) $r->acceptance_criteria,
-            $text ? ucfirst($r->status->value) : $r->status->emoji(), $r->status_note ?? '—', (string) $r->source,
+            $text ? ucfirst($r->status->value) : $r->status->emoji(), $r->status_note ?? '-', (string) $r->source,
         ];
     }
 
@@ -47,8 +47,8 @@ class Cells
      */
     public static function ambiguity(ModuleNote $n, bool $text = false): array
     {
-        $dash = fn (?string $value): string => $value ?? '—';
-        $level = $n->level === null ? '—' : ($text ? ucfirst($n->level->value) : self::LEVEL[$n->level->value]);
+        $dash = fn (?string $value): string => $value ?? '-';
+        $level = $n->level === null ? '-' : ($text ? ucfirst($n->level->value) : self::LEVEL[$n->level->value]);
         $status = $text ? ucfirst(($n->status ?? NoteStatus::Open)->value) : self::NOTE_STATUS[($n->status ?? NoteStatus::Open)->value];
 
         return [$n->code, $dash($n->title), $dash($n->impact), $level, $dash($n->assumption), trim($status.' '.$n->status_note), $dash($n->conclusion)];
@@ -61,7 +61,7 @@ class Cells
      */
     public static function risk(ModuleNote $n): array
     {
-        $dash = fn (?string $value): string => $value ?? '—';
+        $dash = fn (?string $value): string => $value ?? '-';
 
         return [$n->code, $dash($n->title), $dash($n->description), $dash($n->mitigation)];
     }

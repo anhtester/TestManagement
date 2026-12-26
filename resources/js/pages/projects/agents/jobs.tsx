@@ -139,7 +139,7 @@ export default function JobIndex({
                         {formatDateTime(job.created_at, locale)}
                     </span>
                     <span className="block text-[var(--muted)]">
-                        {job.creator ?? '—'}
+                        {job.creator ?? '-'}
                     </span>
                 </>
             ),

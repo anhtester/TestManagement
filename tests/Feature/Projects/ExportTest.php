@@ -150,7 +150,7 @@ class ExportTest extends TestCase
         $this->assertSame(1, $this->totals($risks)['unchanged']);
 
         $csv = $this->get('/projects/CRM/requirements/ambiguities/export?format=csv')->streamedContent();
-        $this->assertStringContainsString('AMB-LOGIN-01,"Khoá sau mấy lần?",—,Elevated,—,"Answered Đã trả lời 19-09-2026","5 | 10"', $csv);
+        $this->assertStringContainsString('AMB-LOGIN-01,"Khoá sau mấy lần?",-,Elevated,-,"Answered Đã trả lời 19-09-2026","5 | 10"', $csv);
         $this->assertStringContainsString('RISK-LOGIN-01', $this->get('/projects/CRM/requirements/risks/export?format=csv')->streamedContent());
         $this->get('/projects/CRM/requirements/risks/export?format=md')->assertSessionHasErrors('format');
     }

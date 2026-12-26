@@ -140,7 +140,7 @@ class LargeUploadTest extends TestCase
         }
 
         // nội dung HTML mang tên khác, hoặc .html có mã PHP, vẫn bị chặn
-        foreach (['note.txt' => self::HTML, 'x.html' => '<html><?php system("id"); ?></html>'] as $name => $content) {
+        foreach (['note.txt' => self::HTML, 'x.html' => '<html><?php echo 1; ?></html>'] as $name => $content) {
             $this->post('/projects/CRM/ticket/CRM-1/attachments', ['files' => [UploadedFile::fake()->createWithContent($name, $content)]])->assertSessionHasErrors();
         }
 

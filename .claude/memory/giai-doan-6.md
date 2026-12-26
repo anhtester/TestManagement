@@ -1,6 +1,6 @@
 ---
 name: giai-doan-6
-description: Automation, kế hoạch release, change request, truy vết và báo cáo (giai đoạn 6) — quyết định của Claude chờ người dùng góp ý, cách dựng app thử với dữ liệu thật
+description: Automation, kế hoạch release, change request, truy vết và báo cáo (giai đoạn 6) - quyết định của Claude chờ người dùng góp ý, cách dựng app thử với dữ liệu thật
 metadata:
   type: project
 ---

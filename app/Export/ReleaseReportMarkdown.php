@@ -28,11 +28,11 @@ final class ReleaseReportMarkdown
     /** @param  array<string, mixed>  $r  ReleaseReport::build */
     public static function render(Project $project, Milestone $milestone, array $r): string
     {
-        $date = fn ($d) => $d?->format('d-m-Y') ?? '—';
-        $cell = fn (mixed $v): string => str_replace(['|', "\r\n", "\n"], ['\\|', '<br>', '<br>'], trim((string) $v)) ?: '—';
-        $rate = fn (?float $v): string => $v === null ? '—' : self::number($v).'%';
+        $date = fn ($d) => $d?->format('d-m-Y') ?? '-';
+        $cell = fn (mixed $v): string => str_replace(['|', "\r\n", "\n"], ['\\|', '<br>', '<br>'], trim((string) $v)) ?: '-';
+        $rate = fn (?float $v): string => $v === null ? '-' : self::number($v).'%';
         $L = [
-            "# Báo Cáo Tổng Hợp Kiểm Thử — {$project->name} · {$milestone->name}", '',
+            "# Báo Cáo Tổng Hợp Kiểm Thử - {$project->name} · {$milestone->name}", '',
             '| | |', '|---|---|',
             '| Dự án | '.$cell($project->code.' · '.$project->name).' |',
             '| Mốc | '.$cell($milestone->name.($milestone->version ? " ({$milestone->version})" : '')).' |',
@@ -47,7 +47,7 @@ final class ReleaseReportMarkdown
         if ($milestone->decision !== null) {
             $L[] = '>';
             $L[] = '> Quyết định của PM: **'.(self::VERDICT[$milestone->decision] ?? $milestone->decision).'**'.($milestone->decided_at ? ' ngày '.$milestone->decided_at->copy()->setTimezone((string) config('app.local_timezone'))->format('d-m-Y') : '')
-                .($milestone->decision_note ? ' — '.$cell($milestone->decision_note) : '');
+                .($milestone->decision_note ? ' - '.$cell($milestone->decision_note) : '');
         }
 
         $L = [...$L, '', '> ⚠️ Quyết định release thuộc về PM/PO. Báo cáo này cung cấp căn cứ, không thay thế quyết định đó.', '', '---', '',
@@ -55,7 +55,7 @@ final class ReleaseReportMarkdown
         $gaps = array_filter($r['units'], fn (array $u) => $u['state'] !== 'run');
         $L = [...$L, ...($gaps === [] ? ['Mọi module × nền tảng trong phạm vi đều đã có lần chạy.'] : [
             '| Module | Nền tảng | Trạng thái |', '|---|---|---|',
-            ...array_map(fn (array $u) => '| '.$cell($u['module']['name'] ?? '—').' | '.(self::PLATFORM[$u['platform']] ?? $u['platform']).' | '
+            ...array_map(fn (array $u) => '| '.$cell($u['module']['name'] ?? '-').' | '.(self::PLATFORM[$u['platform']] ?? $u['platform']).' | '
                 .($u['state'] === 'no_cases' ? 'Chưa có test case' : 'Chưa chạy').' |', $gaps),
         ])];
         $skipped = (int) $r['total']['skipped'];
@@ -68,15 +68,15 @@ final class ReleaseReportMarkdown
             // tiêu chí mặc định không lưu chữ: lấy câu tiếng Việt như mọi tài liệu của repo skills
             $text = $c['text'] ?? __("plans.criterion.{$c['id']}", [], 'vi');
             $waiver = is_array($c['waiver']) ? trim(($c['waiver']['note'] ?? '').(isset($c['waiver']['by']) ? " ({$c['waiver']['by']})" : '')) : null;
-            $L[] = '| '.($i + 1).' | '.$cell($text).' | '.($c['kind'] === 'manual' ? '—' : $sign.self::number((float) $c['threshold']).$unit).' | '
-                .($c['actual'] === null ? '—' : self::number((float) $c['actual']).$unit).' | '.(self::STATUS[$c['status']] ?? $c['status'])
-                .($waiver ? ' — '.$cell($waiver) : '').' |';
+            $L[] = '| '.($i + 1).' | '.$cell($text).' | '.($c['kind'] === 'manual' ? '-' : $sign.self::number((float) $c['threshold']).$unit).' | '
+                .($c['actual'] === null ? '-' : self::number((float) $c['actual']).$unit).' | '.(self::STATUS[$c['status']] ?? $c['status'])
+                .($waiver ? ' - '.$cell($waiver) : '').' |';
         }
 
         $t = $r['total'];
         $L = [...$L, '', '---', '', '## 4. Kết quả kiểm thử theo module', '',
             '| Module | Nền tảng | Tổng TC | ✅ PASS | ❌ FAIL | ⚠️ BLOCKED | ⏭️ SKIP | Chưa chạy | Pass rate |', '|---|---|---|---|---|---|---|---|---|',
-            ...array_map(fn (array $u) => '| '.$cell($u['module']['name'] ?? '—').' | '.(self::PLATFORM[$u['platform']] ?? $u['platform']).' | '
+            ...array_map(fn (array $u) => '| '.$cell($u['module']['name'] ?? '-').' | '.(self::PLATFORM[$u['platform']] ?? $u['platform']).' | '
                 .implode(' | ', array_map(fn ($k) => $u['counts'][$k], ['total', 'pass', 'fail', 'blocked', 'skipped', 'untested'])).' | '.$rate($u['rate']).' |', $r['units']),
             '| **Tổng** | | **'.$t['total'].'** | **'.$t['pass'].'** | **'.$t['fail'].'** | **'.$t['blocked'].'** | **'.$t['skipped'].'** | **'.$t['untested'].'** | **'.$rate($r['rate']).'** |',
             '', '> Pass rate = PASS / (PASS + FAIL + BLOCKED). SKIPPED không tính vào mẫu số nhưng vẫn là nợ kiểm thử ở mục 2.'];
@@ -106,7 +106,7 @@ final class ReleaseReportMarkdown
 
         if ($b['items'] !== []) {
             $L = [...$L, '', '**Bug đang mở, xếp theo mức ảnh hưởng:**', '', '| Bug | Severity | Module | Tóm tắt | Test case |', '|---|---|---|---|---|',
-                ...array_map(fn (array $i) => '| '.$i['key'].' | '.(self::SEVERITY[$i['severity'] ?? ''] ?? '—').' | '.$cell($i['module']).' | '.$cell($i['title']).' | '.($i['tc_id'] ?? '—').' |', $b['items'])];
+                ...array_map(fn (array $i) => '| '.$i['key'].' | '.(self::SEVERITY[$i['severity'] ?? ''] ?? '-').' | '.$cell($i['module']).' | '.$cell($i['title']).' | '.($i['tc_id'] ?? '-').' |', $b['items'])];
         }
 
         $cov = $r['coverage'];

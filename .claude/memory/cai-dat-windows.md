@@ -1,6 +1,6 @@
 ---
 name: cai-dat-windows
-description: Bộ cài Windows bằng install.bat (người dùng chọn 23-12-2026, không dùng exe) — thiếu PHP / MySQL thì tự cài, không được thì chỉ cảnh báo; cách thử lại, phần chưa thử
+description: Bộ cài Windows bằng install.bat (người dùng chọn 23-12-2026, không dùng exe) - thiếu PHP / MySQL thì tự cài, không được thì chỉ cảnh báo; cách thử lại, phần chưa thử
 metadata:
   type: project
 ---

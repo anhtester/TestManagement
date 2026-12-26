@@ -170,7 +170,7 @@ export default function Markdown({
     rich?: boolean;
 }) {
     if (!text || isBlank(text)) {
-        return <span className="text-[var(--muted)]">—</span>;
+        return <span className="text-[var(--muted)]">-</span>;
     }
 
     if (inline) {

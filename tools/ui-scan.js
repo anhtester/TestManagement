@@ -1,11 +1,11 @@
 /*
-  Bộ dò giao diện TestManagement — chạy trong trang qua Playwright MCP:
+  Bộ dò giao diện TestManagement - chạy trong trang qua Playwright MCP:
     // app có CSP: mở ngữ cảnh bằng newContext({ bypassCSP: true }), nếu không addScriptTag bị chặn
     await page.addScriptTag({ path: '<repo>/tools/ui-scan.js' });
     await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' }); // đo khi màu đang chuyển sẽ sai
     const r = await page.evaluate(() => window.__scan());
   Trả về: native (control HTML thuần còn hiện), small (chữ nhỏ hơn cỡ gốc --fs-base, mặc định 15px), stuck (hai đoạn chữ khác phần tử cách nhau < 2px trên cùng dòng; trừ trong khung mã, dấu câu của mã vốn đứng sát, và hai lớp nổi khác nhau), overlap (hai đoạn chữ đè lên nhau),
-  contrast (< 4.5:1; bỏ qua chữ trên nền gradient — đo riêng), cut (bị cắt / ellipsis, placeholder dài hơn ô), tight (dòng chữ chồng nhau), overflowX (trang rộng hơn màn hình),
+  contrast (< 4.5:1; bỏ qua chữ trên nền gradient - đo riêng), cut (bị cắt / ellipsis, placeholder dài hơn ô), tight (dòng chữ chồng nhau), overflowX (trang rộng hơn màn hình),
   spacing (nhãn – ô – gợi ý cách nhau > 16px), offCenter (nút mắt, icon tìm, mũi tên, icon lịch lệch tâm ô > 2px),
   font (chữ cái không có trong font web đã khai: trình duyệt lấy font hệ điều hành thay, nhìn lẫn hai kiểu chữ),
   touch (hai nút / ô có viền cách nhau < 3px),
@@ -134,7 +134,7 @@ window.__scan = function () {
     for (const ch of (own.match(/\p{L}/gu) || []).filter(c => /[\u0000-\u024F\u1E00-\u1EFF]/u.test(c))) if (!(ranges[family] || []).some(([a, b]) => ch.codePointAt(0) >= a && ch.codePointAt(0) <= b)) (missing[family] ||= new Set()).add(ch);
   });
   out.font = Object.entries(missing).map(([f, set]) => f + ' thiếu: ' + [...set].join(''));
-  // touch: hai nút / ô có viền nằm sát nhau (< 3px; khoảng 4px của hàng nút, menu là cố ý) — chữ cách xa nên mục stuck không bắt được (gặp 23-12-2026: nút GitHub dính
+  // touch: hai nút / ô có viền nằm sát nhau (< 3px; khoảng 4px của hàng nút, menu là cố ý) - chữ cách xa nên mục stuck không bắt được (gặp 23-12-2026: nút GitHub dính
   // nút passkey ở trang đăng nhập). Bỏ qua nhóm cố ý ghép liền (nhóm nút, tab, ô mật khẩu có nút mắt).
   const framed = el => { const cs = getComputedStyle(el); return cs.boxShadow !== 'none' || parseFloat(cs.borderTopWidth) > 0 || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent'); };
   const boxes = [...document.querySelectorAll('.btn, .input, .textarea, .check-card')]

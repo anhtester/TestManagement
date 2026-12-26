@@ -132,7 +132,7 @@ export default function AutomationHistory({
             className: 'whitespace-nowrap text-right',
             cell: (c) =>
                 c.pass + c.fail === 0
-                    ? '—'
+                    ? '-'
                     : `${percent(c.pass, c.pass + c.fail)}%`,
         },
         {

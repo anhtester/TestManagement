@@ -1,6 +1,6 @@
 ---
 name: ket-noi-jira-gitlab
-description: Kết nối Jira, GitLab, GitHub làm 24-12-2026 theo yêu cầu người dùng — đã chạy thật tới đâu, giới hạn khi thử, lựa chọn chờ góp ý, ý học từ Jira
+description: Kết nối Jira, GitLab, GitHub làm 24-12-2026 theo yêu cầu người dùng - đã chạy thật tới đâu, giới hạn khi thử, lựa chọn chờ góp ý, ý học từ Jira
 metadata:
   type: project
 ---

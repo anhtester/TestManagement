@@ -142,7 +142,7 @@ class PlanTest extends TestCase
         $md = $file->getContent();
         $this->assertStringContainsString('> ## 🟡 GO CÓ ĐIỀU KIỆN', $md);
         $this->assertStringContainsString('Quyết định của PM: **🟡 GO CÓ ĐIỀU KIỆN**', $md);
-        $this->assertStringContainsString('🟡 Ngoại lệ đã duyệt — Lỗi hiển thị, sửa ở bản sau', $md);
+        $this->assertStringContainsString('🟡 Ngoại lệ đã duyệt - Lỗi hiển thị, sửa ở bản sau', $md);
         $this->assertMatchesRegularExpression('/\| \*\*Tổng\*\* \| \| \*\*3\*\* \| \*\*2\*\* \| \*\*1\*\* \|/u', $md);
         $this->assertSame(1, DB::table('activity_log')->where('log_name', 'milestone')->where('event', 'exported')->count());
     }

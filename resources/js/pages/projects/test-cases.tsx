@@ -219,7 +219,7 @@ function ReviewNote({ item }: { item: Item }) {
     }
 
     const by = {
-        name: r.by ?? '—',
+        name: r.by ?? '-',
         date: formatDateTime(r.at, locale),
         version: r.approved_version ?? '',
     };
@@ -431,7 +431,7 @@ function Detail({
             ))}
             <dl className="facts">
                 <Fact label="Requirement" wide>
-                    {item.requirements.length === 0 && '—'}
+                    {item.requirements.length === 0 && '-'}
                     <ul className="grid gap-1">
                         {item.requirements.map((r) => (
                             <li
@@ -486,7 +486,7 @@ function Detail({
                         {item.auto_type && <span>· {item.auto_type}</span>}
                     </span>
                 </Fact>
-                <Fact label={t('audit.field.round')}>{item.round ?? '—'}</Fact>
+                <Fact label={t('audit.field.round')}>{item.round ?? '-'}</Fact>
                 <Fact label={t('assets.module')}>{item.module.name}</Fact>
                 {item.group && (
                     <Fact label={t('assets.group')} wide>

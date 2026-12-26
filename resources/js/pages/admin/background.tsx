@@ -70,7 +70,7 @@ function TaskTable({ tasks }: { tasks: Task[] }) {
                         <td className="whitespace-nowrap">
                             {task.ran_at
                                 ? formatDateTime(task.ran_at, locale)
-                                : '—'}
+                                : '-'}
                         </td>
                         <td>
                             {task.ok === null ? (

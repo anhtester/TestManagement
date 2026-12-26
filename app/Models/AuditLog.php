@@ -8,7 +8,7 @@ use LogicException;
 use Spatie\Activitylog\Models\Activity;
 
 /**
- * Audit log (bảng activity_log của spatie/laravel-activitylog) — KHÔNG sửa, KHÔNG xoá được (rule bao-mat).
+ * Audit log (bảng activity_log của spatie/laravel-activitylog) - KHÔNG sửa, KHÔNG xoá được (rule bao-mat).
  * - Chặn update / delete ở tầng model; app không có route nào sửa hay xoá nhật ký.
  * - Mỗi bản ghi tự kèm IP và trình duyệt của người thao tác.
  * - Không chạy lệnh activitylog:clean: nhật ký giữ vĩnh viễn.

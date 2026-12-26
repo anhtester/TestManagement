@@ -18,7 +18,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Quản lý tài khoản — chỉ Admin hệ thống (docs/PLAN.md mục 9.1): tạo tài khoản theo từng project, đặt sẵn mật khẩu để
+ * Quản lý tài khoản - chỉ Admin hệ thống (docs/PLAN.md mục 9.1): tạo tài khoản theo từng project, đặt sẵn mật khẩu để
  * dùng ngay hoặc để trống và gửi email mời,
  * gửi lại lời mời, khoá / mở khoá (khoá thay cho xoá), cấp / gỡ Admin (luôn còn ít nhất một Admin).
  */

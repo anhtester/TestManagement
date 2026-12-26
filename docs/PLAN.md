@@ -66,8 +66,8 @@ Requirement và test case vào hệ thống bằng ba đường, **cùng một b
 
 | Đường | Định dạng | Ghi chú |
 |---|---|---|
-| Tải file Markdown — **định dạng chính** | `test_cases_*.md`, `requirements_*.md`, `REQUIREMENTS_<MODULE>_SUMMARY.md` đúng như repo skills sinh ra | Tối đa 10 MB / file. Làm trước |
-| Tải file Excel — phụ | `.xlsx` theo mẫu tải được từ hệ thống. Không nhận `.xls`, `.xlsm` (macro) | Tối đa 10 MB / file. Làm sau Markdown |
+| Tải file Markdown - **định dạng chính** | `test_cases_*.md`, `requirements_*.md`, `REQUIREMENTS_<MODULE>_SUMMARY.md` đúng như repo skills sinh ra | Tối đa 10 MB / file. Làm trước |
+| Tải file Excel - phụ | `.xlsx` theo mẫu tải được từ hệ thống. Không nhận `.xls`, `.xlsm` (macro) | Tối đa 10 MB / file. Làm sau Markdown |
 | AI / CLI đẩy | JSON theo lô qua REST API (`tm sync push`) hoặc MCP | Ghi thẳng, hoàn tác được theo lô; thao tác nguy hiểm chờ duyệt (mục 6.2) |
 
 **Quy tắc khi nhập Markdown** (mã ở `app/Ingest/`):
@@ -103,7 +103,7 @@ Requirement và test case vào hệ thống bằng ba đường, **cùng một b
 | `TestCases` (13 cột) | TC ID · REQ ID · Module · Risk Level · Test Scenario · Pre-Condition · Test Steps · Test Data · Expected Result · Priority · Automation · Auto Type · Tags |
 | `Requirements` (7 cột) | REQ ID · Tên yêu cầu · Mô tả · Acceptance Criteria · Trạng thái · Cập nhật lần cuối · Nguồn |
 
-Thông tin Markdown mang ngoài bảng (nền tảng ở tên file, nhóm "Nhóm A — …", Story ở tiêu đề mục) thì Excel không có cột: **nền tảng chọn ở màn tải lên; nhóm và Story gắn trên web sau khi nhập**, hoặc nhập bằng Markdown để có đủ. Test case đã có thì nhập Excel giữ nguyên nền tảng, nhóm, vòng, Story đang có. Xuất Excel dùng đúng mẫu này để nhập lại được; mỗi nền tảng một file, tên file nói nền tảng.
+Thông tin Markdown mang ngoài bảng (nền tảng ở tên file, nhóm "Nhóm A - …", Story ở tiêu đề mục) thì Excel không có cột: **nền tảng chọn ở màn tải lên; nhóm và Story gắn trên web sau khi nhập**, hoặc nhập bằng Markdown để có đủ. Test case đã có thì nhập Excel giữ nguyên nền tảng, nhóm, vòng, Story đang có. Xuất Excel dùng đúng mẫu này để nhập lại được; mỗi nền tảng một file, tên file nói nền tảng.
 
 ## 3. Kiến trúc tổng thể
 
@@ -264,18 +264,18 @@ Người dùng chốt 23-12-2026: nối repo một lần, sau đó kết quả t
 | Kết quả automation | `automation_runs` + `automation_results` | Mã hiển thị `<PROJECT>-A<số>`; nối về TC theo mã (`tc_key` = `testId`), không theo id, nên TC nhập sau vẫn khớp. Tách khỏi `test_runs`: số automation không cộng vào số chạy tay |
 | Nối GitHub Actions, GitLab CI | `automation_sources` + `automation_fetches` | Mỗi dự án một repo (`provider` · `base_url` cho GitLab tự dựng), token mã hoá; `automation_fetches` ghi từng lượt chạy đã xét và lý do bỏ qua (mục 4.4) |
 | Ticket, impact, delta | `change_requests` + `change_request_requirements`, `change_request_cases` | Mỗi module một dòng như `impact_<TICKET>.md`. Test case bị ảnh hưởng tính từ requirement đổi hoặc lấy từ impact report; việc còn mở thì test case hiện cờ "Cần xem lại". Nối theo REQ ID, TC ID |
-| RTM, báo cáo | — | Tính trực tiếp, không lưu (`app/Reports/`): truy vết và mức độ phủ, go / no-go theo mốc, rủi ro release, xu hướng lỗi. Thang và ngưỡng lấy đúng `skills-coverage-traceability`, `skills-test-summary-reporter`, `skills-quality-insights` |
-| — | `work_items`, `work_item_comments`, `work_item_links`, `work_item_watchers`, `labels` | Quản lý công việc (mục 5.1) |
-| — | `ingest_batches` + `ingest_batch_items` | Lô ghi: mỗi lần tải file, gọi REST hay MCP là một lô. Cũng là **hàng chờ duyệt** (lô ở trạng thái `pending_review`). Mục 5.4 |
-| — | `runners`, `agent_jobs`, `agent_job_events` | Hàng đợi giao việc cho agent, mã job `<PROJECT>-J<số>`; nhật ký chạy giữ 90 ngày (`jobs` là bảng hàng đợi của Laravel) |
-| — | `api_tokens`, `activity_log` | Bảo mật và audit log (spatie/laravel-activitylog) |
-| — | `roles`, `permissions`, `model_has_roles`, `model_has_permissions` (spatie, team = project), `member_permission_denials` | Vai trò theo project là bộ quyền mặc định; quyền bật thêm và tắt bớt theo từng người (mục 9.1) |
-| — | `notifications` | Thông báo trong app (bảng chuẩn của Laravel) |
-| — | `system_settings`, `user_channels` | Kênh thông báo Admin bật cho hệ thống, máy chủ SMTP, token Telegram bot (mật khẩu, token mã hoá); chat Telegram, Slack webhook của từng người (mã hoá) |
+| RTM, báo cáo | - | Tính trực tiếp, không lưu (`app/Reports/`): truy vết và mức độ phủ, go / no-go theo mốc, rủi ro release, xu hướng lỗi. Thang và ngưỡng lấy đúng `skills-coverage-traceability`, `skills-test-summary-reporter`, `skills-quality-insights` |
+| - | `work_items`, `work_item_comments`, `work_item_links`, `work_item_watchers`, `labels` | Quản lý công việc (mục 5.1) |
+| - | `ingest_batches` + `ingest_batch_items` | Lô ghi: mỗi lần tải file, gọi REST hay MCP là một lô. Cũng là **hàng chờ duyệt** (lô ở trạng thái `pending_review`). Mục 5.4 |
+| - | `runners`, `agent_jobs`, `agent_job_events` | Hàng đợi giao việc cho agent, mã job `<PROJECT>-J<số>`; nhật ký chạy giữ 90 ngày (`jobs` là bảng hàng đợi của Laravel) |
+| - | `api_tokens`, `activity_log` | Bảo mật và audit log (spatie/laravel-activitylog) |
+| - | `roles`, `permissions`, `model_has_roles`, `model_has_permissions` (spatie, team = project), `member_permission_denials` | Vai trò theo project là bộ quyền mặc định; quyền bật thêm và tắt bớt theo từng người (mục 9.1) |
+| - | `notifications` | Thông báo trong app (bảng chuẩn của Laravel) |
+| - | `system_settings`, `user_channels` | Kênh thông báo Admin bật cho hệ thống, máy chủ SMTP, token Telegram bot (mật khẩu, token mã hoá); chat Telegram, Slack webhook của từng người (mã hoá) |
 
 ### 5.1. Bảng của mảng quản lý công việc
 
-**`work_items`** — một bảng cho cả năm loại ticket:
+**`work_items`** - một bảng cho cả năm loại ticket:
 
 | Cột | Kiểu | Ghi chú |
 |---|---|---|
@@ -343,7 +343,7 @@ Migration `2026_12_21_000020_create_projects_and_test_assets_tables.php` chưa c
 | `*_versions.import_id` | FK `imports` | Đổi thành `ingest_batch_id` FK `ingest_batches`; thêm chỉ mục để hoàn tác theo lô |
 | `*_versions.change_source` | `import` · `web` · `ai` | `upload` · `api` · `mcp` · `web` · `revert` (khớp `ingest_batches.source`; AI hay người thì xem ở lô) |
 | `requirements`, `test_cases` | `deleted_by` | Thêm `deleted_via_token_id` (null) để biết mục do AI xoá và ai là chủ token; `work_items` cũng có cột này |
-| `api_tokens` (chưa có) | — | Bảng token của Sanctum thêm `project_id`, `is_trusted`, `trusted_by`, `trusted_at`, `agent` |
+| `api_tokens` (chưa có) | - | Bảng token của Sanctum thêm `project_id`, `is_trusted`, `trusted_by`, `trusted_at`, `agent` |
 | Quyền phục hồi | Chỉ Super Admin (ghi chú trong `HasTrash`, migration) | Theo mục 9.3: người đã xoá, chủ token, Project Manager của project, Admin. Kiểm ở policy `restore` |
 | `users.is_super_admin` | Cờ "Super Admin" | Đổi tên thành `users.is_admin`: **Admin** là tên chính thức của quyền cao nhất toàn hệ thống. Sửa `Gate::before` trong `AuditServiceProvider` |
 | Model `Story` | `App\Models\Story` | Bỏ, thay bằng `WorkItem` (scope `stories()`); `Requirement::story()` trỏ `WorkItem` |
@@ -360,7 +360,7 @@ Giữ nguyên: `projects`, `modules`, `test_cases`, `requirement_test_case`, c�
 
 ### 5.4. Lô ghi và hàng chờ duyệt
 
-**`ingest_batches`** — mỗi lần tải file, gọi REST hoặc MCP để ghi là một dòng:
+**`ingest_batches`** - mỗi lần tải file, gọi REST hoặc MCP để ghi là một dòng:
 
 | Cột | Ghi chú |
 |---|---|
@@ -382,7 +382,7 @@ Giữ nguyên: `projects`, `modules`, `test_cases`, `requirement_test_case`, c�
 | `reverted_by`, `reverted_at` | Người hoàn tác |
 | timestamps | |
 
-**`ingest_batch_items`** — từng dòng của lô:
+**`ingest_batch_items`** - từng dòng của lô:
 
 | Cột | Ghi chú |
 |---|---|
@@ -656,59 +656,61 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | **Developer** | Từng project | Ticket được giao (task, subtask, bug): đổi trạng thái, comment; xem REQ / TC |
 | **BA** | Từng project | Epic, Story, requirement |
 
-**Ma trận dưới đây người dùng đã duyệt ngày 21-12-2026.** Ký hiệu: ✔ được · ◐ chỉ mục **mình tạo hoặc được giao** · — không. Admin được mọi thứ ở mọi project nên không lặp lại từng dòng.
+Bộ quyền mặc định khai ở `App\Enums\ProjectRole`, nạp sẵn cho 4 vai trò lúc cài. Mỗi quyền gồm những tính năng nào ghi ở `perm.<quyền>_help`; `PermissionCoverageTest` gọi thử mọi route để không tính năng nào thiếu quyền.
+
+**Ma trận dưới đây người dùng đã duyệt ngày 21-12-2026.** Ký hiệu: ✔ được · ◐ chỉ mục **mình tạo hoặc được giao** · - không. Admin được mọi thứ ở mọi project nên không lặp lại từng dòng.
 
 | Nhóm | Hành động | PM | QA | Developer | BA |
 |---|---|---|---|---|---|
 | Project | Xem project, board, backlog | ✔ | ✔ | ✔ | ✔ |
-| Project | Tạo, xoá project; quản lý người dùng hệ thống | — (chỉ Admin) | — | — | — |
-| Project | Sửa thông tin project | ✔ | — | — | — |
-| Module | Tạo, sửa module và prefix; quản lý nhãn | ✔ | — | — | — |
-| Thành viên | Thêm người đã có tài khoản vào project, gỡ thành viên; đổi vai trò | ✔ | — | — | — |
-| Thành viên | Bật / tắt từng quyền riêng cho từng thành viên (ghi đè vai trò) | ✔ | — | — | — |
-| Thành viên | Mời người đã có tài khoản vào project qua email | ✔ | — | — | — |
-| Thành viên | Tạo tài khoản mới, gửi lời mời | — (chỉ Admin; PM mời được qua email khi Admin bật ở Cài đặt chung) | — | — | — |
-| Thành viên | Chỉ định, đổi Project Manager | — (chỉ Admin) | — | — | — |
-| Epic / Story | Tạo, sửa | ✔ | — | — | ✔ |
+| Project | Tạo, xoá project; quản lý người dùng hệ thống | - (chỉ Admin) | - | - | - |
+| Project | Sửa thông tin project | ✔ | - | - | - |
+| Module | Tạo, sửa module và prefix; quản lý nhãn | ✔ | - | - | - |
+| Thành viên | Thêm người đã có tài khoản vào project, gỡ thành viên; đổi vai trò | ✔ | - | - | - |
+| Thành viên | Bật / tắt từng quyền riêng cho từng thành viên (ghi đè vai trò) | ✔ | - | - | - |
+| Thành viên | Mời người đã có tài khoản vào project qua email | ✔ | - | - | - |
+| Thành viên | Tạo tài khoản mới, gửi lời mời | - (chỉ Admin; PM mời được qua email khi Admin bật ở Cài đặt chung) | - | - | - |
+| Thành viên | Chỉ định, đổi Project Manager | - (chỉ Admin) | - | - | - |
+| Epic / Story | Tạo, sửa | ✔ | - | - | ✔ |
 | Epic / Story | Đổi trạng thái, kéo Kanban | ✔ | ✔ | ◐ | ✔ |
-| Epic / Story | Xoá (vào thùng rác) | ✔ | — | — | ◐ |
+| Epic / Story | Xoá (vào thùng rác) | ✔ | - | - | ◐ |
 | Task / Subtask | Tạo | ✔ | ✔ | ✔ | ✔ |
 | Task / Subtask | Sửa, đổi trạng thái, giao lại | ✔ | ◐ | ◐ | ◐ |
 | Task / Subtask | Xoá (vào thùng rác) | ✔ | ◐ | ◐ | ◐ |
 | Bug | Tạo | ✔ | ✔ | ✔ | ✔ |
-| Bug | Sửa nội dung, severity, liên kết TC / run | ✔ | ✔ | — | — |
-| Bug | Đổi trạng thái, ghi kết luận xử lý | ✔ | ✔ | ◐ | — |
-| Bug | Retest và đóng (Done) | ✔ | ✔ | — | — |
-| Bug | Xoá (vào thùng rác) | ✔ | ◐ | — | — |
+| Bug | Sửa nội dung, severity, liên kết TC / run | ✔ | ✔ | - | - |
+| Bug | Đổi trạng thái, ghi kết luận xử lý | ✔ | ✔ | ◐ | - |
+| Bug | Retest và đóng (Done) | ✔ | ✔ | - | - |
+| Bug | Xoá (vào thùng rác) | ✔ | ◐ | - | - |
 | Comment | Viết, đính kèm; sửa / xoá comment của mình | ✔ | ✔ | ✔ | ✔ |
-| Comment | Xoá comment của người khác | ✔ | — | — | — |
+| Comment | Xoá comment của người khác | ✔ | - | - | - |
 | Requirement | Xem | ✔ | ✔ | ✔ | ✔ |
-| Requirement | Sửa, gắn Story | ✔ | ✔ | — | ✔ |
-| Requirement | Nhập (file, API / MCP) | ✔ | ✔ | — | ✔ |
-| Requirement | Xoá (vào thùng rác) | ✔ | ✔ | — | ✔ |
+| Requirement | Sửa, gắn Story | ✔ | ✔ | - | ✔ |
+| Requirement | Nhập (file, API / MCP) | ✔ | ✔ | - | ✔ |
+| Requirement | Xoá (vào thùng rác) | ✔ | ✔ | - | ✔ |
 | Test case | Xem | ✔ | ✔ | ✔ | ✔ |
-| Test case | Sửa, gắn Story | ✔ | ✔ | — | — |
-| Test case | Nhập (file, API / MCP) | ✔ | ✔ | — | — |
-| Test case | Xoá (vào thùng rác) | ✔ | ✔ | — | — |
-| Test case | Review (duyệt) | ✔ | ✔ | — | ✔ |
+| Test case | Sửa, gắn Story | ✔ | ✔ | - | - |
+| Test case | Nhập (file, API / MCP) | ✔ | ✔ | - | - |
+| Test case | Xoá (vào thùng rác) | ✔ | ✔ | - | - |
+| Test case | Review (duyệt) | ✔ | ✔ | - | ✔ |
 | Test run | Xem kết quả, evidence | ✔ | ✔ | ✔ | ✔ |
-| Test run | Tạo, phân công, chấm kết quả, tải evidence | ✔ | ✔ | — | — |
-| Kế hoạch | Tạo, sửa mốc release, tiêu chí exit, bộ test, checklist; chấm tiêu chí riêng | ✔ | ✔ | — | — |
-| Kế hoạch | Quyết định go / no-go, duyệt ngoại lệ tiêu chí | ✔ | — | — | — |
-| Runner | Đăng ký runner của mình; giao job cho agent (cần cả quyền chấm kết quả); xem job và nhật ký chạy thì theo quyền xem test case | ✔ | ✔ | — | — |
-| Chat AI | Ra lệnh cho Claude làm trên repo skills, repo code qua GitHub (mục 6.5); xem hội thoại theo quyền xem test case; nối repo GitHub là việc của Project Manager | ✔ | ✔ | — | ✔ |
-| Runner | Gỡ runner, dừng job của người khác (theo quyền quản lý token) | ✔ | — | — | — |
+| Test run | Tạo, phân công, chấm kết quả, tải evidence | ✔ | ✔ | - | - |
+| Kế hoạch | Tạo, sửa mốc release, tiêu chí exit, bộ test, checklist; chấm tiêu chí riêng | ✔ | ✔ | - | - |
+| Kế hoạch | Quyết định go / no-go, duyệt ngoại lệ tiêu chí | ✔ | - | - | - |
+| Runner | Đăng ký runner của mình; giao job cho agent (cần cả quyền chấm kết quả); xem job và nhật ký chạy thì theo quyền xem test case | ✔ | ✔ | - | - |
+| Chat AI | Ra lệnh cho Claude làm trên repo skills, repo code qua GitHub (mục 6.5); xem hội thoại theo quyền xem test case; nối repo GitHub là việc của Project Manager | ✔ | ✔ | - | ✔ |
+| Runner | Gỡ runner, dừng job của người khác (theo quyền quản lý token) | ✔ | - | - | - |
 | Token API / MCP | Tạo, thu hồi token của mình (quyền không vượt vai trò của mình) | ✔ | ✔ | ✔ | ✔ |
-| Token API / MCP | Đánh dấu "tin cậy"; thu hồi token của người khác | ✔ | — | — | — |
+| Token API / MCP | Đánh dấu "tin cậy"; thu hồi token của người khác | ✔ | - | - | - |
 | Hàng chờ duyệt | Xem lô của mình | ✔ | ✔ | ✔ | ✔ |
-| Hàng chờ duyệt | Duyệt, từ chối lô | ✔ | — | — | — |
+| Hàng chờ duyệt | Duyệt, từ chối lô | ✔ | - | - | - |
 | Lô ghi | Hoàn tác | ✔ | ◐ lô của token mình | ◐ | ◐ |
 | Audit log | Xem lịch sử trên từng ticket, REQ, TC | ✔ | ✔ | ✔ | ✔ |
-| Audit log | Xem, lọc, xuất audit log của project | ✔ | — | — | — |
-| Audit log | Xem toàn hệ thống; **sửa, xoá: không ai** | — (chỉ Admin xem) | — | — | — |
+| Audit log | Xem, lọc, xuất audit log của project | ✔ | - | - | - |
+| Audit log | Xem toàn hệ thống; **sửa, xoá: không ai** | - (chỉ Admin xem) | - | - | - |
 | Thùng rác | Phục hồi mục mình xoá, hoặc do token của mình xoá | ✔ | ✔ | ✔ | ✔ |
-| Thùng rác | Xem cả thùng rác của project, phục hồi mọi mục | ✔ | — | — | — |
-| Thùng rác | Xoá vĩnh viễn trước hạn 30 ngày, dọn sạch thùng rác (chỉ trên web) | ✔ | — | — | — |
+| Thùng rác | Xem cả thùng rác của project, phục hồi mọi mục | ✔ | - | - | - |
+| Thùng rác | Xoá vĩnh viễn trước hạn 30 ngày, dọn sạch thùng rác (chỉ trên web) | ✔ | - | - | - |
 
 - **Admin** là cờ trên `users` (hiện là `is_super_admin`, đổi tên thành `is_admin`), vượt mọi kiểm tra quyền (`Gate::before`). Cấp và gỡ cờ chỉ bằng lệnh console hoặc bởi Admin khác, có ghi audit log. Hệ thống luôn còn ít nhất một Admin.
 - **Vai trò và quyền chỉnh được trên web** (người dùng chốt 21-12-2026): ma trận trên là **mặc định**. Admin vào Quản trị → Vai trò và quyền để đổi quyền của từng vai trò và **tạo thêm vai trò** (Reviewer, Người duyệt, Chỉ xem…), tạo trống hoặc nhân bản; áp dụng cho mọi project. Bốn vai trò có sẵn không đổi tên, không xoá; vai trò tự tạo chỉ xoá được khi không còn ai giữ. Mọi thay đổi vào audit log.
@@ -730,9 +732,9 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Mời vào project qua email | Project Manager, Admin | Trang Thành viên → **Mời qua email** (người dùng yêu cầu 26-12-2026): nhiều email một lần, chọn vai trò. Đã có tài khoản thì vào project ngay và nhận email báo; chưa có thì hệ thống tạo tài khoản và gửi link đặt mật khẩu. Mời người chưa có tài khoản chỉ Admin làm được, trừ khi Admin bật **Project Manager được mời người mới** ở Cài đặt chung |
 | Gán thành viên | Project Manager | Thêm **người đã có tài khoản** vào project của mình với vai trò Developer, BA, QA |
 | Phân quyền chi tiết | Project Manager | **Vai trò là bộ quyền mặc định.** PM bật thêm hoặc tắt bớt **từng quyền** cho từng thành viên trong project của mình; ghi đè theo người, chỉ có hiệu lực trong project đó |
-| Giới hạn của PM | — | Không nâng ai lên Admin; không gán vai trò PM; **không cấp quyền mà chính PM không có**; không sửa quyền của mình; không đụng project khác |
+| Giới hạn của PM | - | Không nâng ai lên Admin; không gán vai trò PM; **không cấp quyền mà chính PM không có**; không sửa quyền của mình; không đụng project khác |
 | Khoá tài khoản | Admin | Khoá thay cho xoá: người bị khoá không đăng nhập được, token hết tác dụng, lịch sử giữ nguyên |
-| Audit log | — | Mọi thao tác tạo tài khoản, gửi và gửi lại lời mời, nhận lời mời, khoá tài khoản, đổi vai trò, bật / tắt quyền đều ghi: ai làm, cho ai, project nào, quyền nào, trước và sau |
+| Audit log | - | Mọi thao tác tạo tài khoản, gửi và gửi lại lời mời, nhận lời mời, khoá tài khoản, đổi vai trò, bật / tắt quyền đều ghi: ai làm, cho ai, project nào, quyền nào, trước và sau |
 
 Thứ tự tính quyền của một người trong một project: Admin → được hết; quyền bị **tắt** riêng → không; quyền được **bật** riêng → được; còn lại theo vai trò. Trang thành viên hiện rõ quyền nào khác mặc định của vai trò và nút "về mặc định".
 
@@ -819,9 +821,9 @@ Lý do của thứ tự:
 | 3. Cổng AI | 2 (API, token, MCP, hàng chờ duyệt) + 5 (runner) |
 | 4. Automation & báo cáo | 6 |
 | 5. Mở rộng | 7 |
-| — (mới) | 3 (quản lý công việc) |
+| - (mới) | 3 (quản lý công việc) |
 
-Đồng bộ vẫn đi một chiều (repo skills → hệ thống); kéo ngược về Markdown (`tm sync pull`) để giai đoạn 7. **Từ 22-12-2026 sửa được REQ / TC / AMB / RISK ngay trên web** (người dùng yêu cầu): bản sửa trên web không bị file / API ghi đè âm thầm — file không đổi so với lần nhập trước thì giữ bản web, cả hai cùng đổi thì báo xung đột để người nhập chọn (`HasVersions::webConflict`). Muốn đưa bản web về repo thì chạy **`tm sync pull`** (22-12-2026): bản sửa, mục tạo, mục xoá trên web về đúng dòng của file Markdown, chỉ thay ô đổi; dòng sửa ở cả hai bên báo xung đột, `--theirs` lấy bản web. Kéo xong thì đẩy lại không còn là xung đột (`pulled_version`).
+Đồng bộ vẫn đi một chiều (repo skills → hệ thống); kéo ngược về Markdown (`tm sync pull`) để giai đoạn 7. **Từ 22-12-2026 sửa được REQ / TC / AMB / RISK ngay trên web** (người dùng yêu cầu): bản sửa trên web không bị file / API ghi đè âm thầm - file không đổi so với lần nhập trước thì giữ bản web, cả hai cùng đổi thì báo xung đột để người nhập chọn (`HasVersions::webConflict`). Muốn đưa bản web về repo thì chạy **`tm sync pull`** (22-12-2026): bản sửa, mục tạo, mục xoá trên web về đúng dòng của file Markdown, chỉ thay ô đổi; dòng sửa ở cả hai bên báo xung đột, `--theirs` lấy bản web. Kéo xong thì đẩy lại không còn là xung đột (`pulled_version`).
 
 ## 11. Điểm cần chốt và cần xác minh
 
@@ -877,8 +879,8 @@ Các quyết định khác chốt cùng ngày 21-12-2026:
 
 ## 12. Tham khảo
 
-- Claude Agent SDK — tổng quan và quy định xác thực: <https://code.claude.com/docs/en/agent-sdk/overview>
-- Claude Code — pháp lý và tuân thủ: <https://code.claude.com/docs/en/legal-and-compliance>
-- Claude Code — chế độ headless: <https://code.claude.com/docs/en/headless>
-- Codex CLI — tham chiếu lệnh: <https://developers.openai.com/codex/cli/reference>
-- Antigravity — MCP: <https://antigravity.google/docs/mcp>
+- Claude Agent SDK - tổng quan và quy định xác thực: <https://code.claude.com/docs/en/agent-sdk/overview>
+- Claude Code - pháp lý và tuân thủ: <https://code.claude.com/docs/en/legal-and-compliance>
+- Claude Code - chế độ headless: <https://code.claude.com/docs/en/headless>
+- Codex CLI - tham chiếu lệnh: <https://developers.openai.com/codex/cli/reference>
+- Antigravity - MCP: <https://antigravity.google/docs/mcp>

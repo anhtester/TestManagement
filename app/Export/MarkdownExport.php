@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Xuất lại Markdown đúng định dạng và đúng chỗ của file trong repo skills. Nhập lại các file này phải báo "không đổi"
- * (AssetExportTest). Ô trống để trống; ô vốn ghi "—" thì vẫn là "—".
+ * (AssetExportTest). Ô trống để trống; ô vốn ghi "-" thì vẫn là "-".
  */
 class MarkdownExport
 {
@@ -37,7 +37,7 @@ class MarkdownExport
         foreach ($cases->groupBy(fn (TestCase $t) => $t->module_id.'|'.$t->platform->value) as $group) {
             $first = $group->firstOrFail();
             $platform = $first->platform->value;
-            $lines = ["# Test Cases — Module {$first->module->name} (`{$first->module->prefix}`) · ".self::PLATFORM[$platform]." — {$group->count()} TC", ''];
+            $lines = ["# Test Cases - Module {$first->module->name} (`{$first->module->prefix}`) · ".self::PLATFORM[$platform]." - {$group->count()} TC", ''];
             // chưa chia nhóm đứng trước: đặt sau một tiêu đề nhóm thì sẽ thành của nhóm đó
             $sections = $group->groupBy(fn (TestCase $t) => (string) json_encode([$t->round, $t->group_code, $t->group_name]))
                 ->sortBy(fn (Collection $rows) => $rows->first()?->group_name === null ? [0, 0] : [1, 0]);
@@ -45,7 +45,7 @@ class MarkdownExport
 
             foreach ($sections as $rows) {
                 $t = $rows->firstOrFail();
-                $heading = $t->group_code === null ? (string) $t->group_name : "Nhóm {$t->group_code} — {$t->group_name}";
+                $heading = $t->group_code === null ? (string) $t->group_name : "Nhóm {$t->group_code} - {$t->group_name}";
                 $inName = $t->round !== null && str_contains($heading, 'Vòng '.substr($t->round, 1));
 
                 // vòng không nằm trong tên nhóm thì là mục cha, để không đổi tên nhóm
@@ -99,7 +99,7 @@ class MarkdownExport
                 }
 
                 $files[$this->requirementPath($module, $platform)] = implode("\n", [
-                    "# Đặc tả Yêu cầu — Module {$module->name} (`{$module->prefix}`) · Nền tảng **".self::PLATFORM[$platform].'**', '',
+                    "# Đặc tả Yêu cầu - Module {$module->name} (`{$module->prefix}`) · Nền tảng **".self::PLATFORM[$platform].'**', '',
                     ...$this->sections($group, withPlatforms: false),
                 ]);
             }
@@ -108,7 +108,7 @@ class MarkdownExport
 
             if ($shared !== [] || $extra !== []) {
                 $files[$this->requirementPath($module)] = implode("\n", [
-                    "# Đặc tả Yêu cầu — Module {$module->name} (`{$module->prefix}`)", '', ...$shared, ...$extra,
+                    "# Đặc tả Yêu cầu - Module {$module->name} (`{$module->prefix}`)", '', ...$shared, ...$extra,
                 ]);
             }
         }
@@ -185,7 +185,7 @@ class MarkdownExport
     private function changes(Module $module): array
     {
         $changes = RequirementChange::query()->where('module_id', $module->id)->orderBy('changed_on')->orderBy('id')->get();
-        $dash = fn (?string $text): string => $text ?? '—';
+        $dash = fn (?string $text): string => $text ?? '-';
 
         return $changes->isEmpty() ? [] : ['## Nhật ký Thay đổi', '', ...$this->table(TableDocument::CHANGE_COLUMNS, $changes->map(fn (RequirementChange $c) => [
             $c->changed_on->format('d-m-Y'), $dash($c->source), $dash($c->affected_requirements), $dash($c->type), $c->summary, $dash($c->affected_test_cases),

@@ -1,6 +1,6 @@
 ---
 name: runner-va-job
-description: Runner và job giao cho agent (giai đoạn 5) — quyết định của Claude chờ người dùng góp ý, cách thử lại từ đầu đến cuối, việc còn thiếu
+description: Runner và job giao cho agent (giai đoạn 5) - quyết định của Claude chờ người dùng góp ý, cách thử lại từ đầu đến cuối, việc còn thiếu
 metadata:
   type: project
 ---

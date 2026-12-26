@@ -104,7 +104,7 @@ class DemoData extends Command
             $this->line("<info>{$code}</info> · {$name} · thư mục ".($namespace ?? 'gốc docs/'));
         }
 
-        EnvFile::set("{$root}/.env", $env, 'TestManagement — tm sync, tm-runner (tạo bởi php artisan tm:demo-data)');
+        EnvFile::set("{$root}/.env", $env, 'TestManagement - tm sync, tm-runner (tạo bởi php artisan tm:demo-data)');
         $this->info("Đã ghi TM_URL và token vào {$root}/.env (token của {$owner->email}, tin cậy, 90 ngày).");
         $this->line('Tiếp theo, ở repo skills: node scripts/test-management/tm.mjs sync push');
 

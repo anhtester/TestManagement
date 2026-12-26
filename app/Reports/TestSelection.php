@@ -98,10 +98,10 @@ class TestSelection
 
             $risk = $t->risk_level?->value;
             $score += self::LEVEL[$risk] ?? 8;
-            $why[] = ['risk', $risk ?? '—', self::LEVEL[$risk] ?? 8];
+            $why[] = ['risk', $risk ?? '-', self::LEVEL[$risk] ?? 8];
             $priority = $t->priority?->value;
             $score += self::PRIORITY[$priority] ?? 5;
-            $why[] = ['priority', $priority ?? '—', self::PRIORITY[$priority] ?? 5];
+            $why[] = ['priority', $priority ?? '-', self::PRIORITY[$priority] ?? 5];
 
             if (in_array('@Smoke', $tags, true)) {
                 [$score, $tier] = [$score + 10, min($tier, 1)];

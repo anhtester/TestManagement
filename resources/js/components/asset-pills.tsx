@@ -117,7 +117,7 @@ export function NoteLevelDot({ level }: { level: NoteLevel | null }) {
             {t(`notes.level.${level}`)}
         </span>
     ) : (
-        <span className="text-[var(--muted)]">—</span>
+        <span className="text-[var(--muted)]">-</span>
     );
 }
 
@@ -138,7 +138,7 @@ export function LevelDot({ level }: { level: Level | null }) {
             {t(`assets.level.${level}`)}
         </span>
     ) : (
-        <span className="text-[var(--muted)]">—</span>
+        <span className="text-[var(--muted)]">-</span>
     );
 }
 
@@ -214,7 +214,7 @@ export function AutomationLabel({ value }: { value: AutomationValue | null }) {
             {t(`assets.automation.${value}`)}
         </span>
     ) : (
-        <span className="text-[var(--muted)]">—</span>
+        <span className="text-[var(--muted)]">-</span>
     );
 }
 
@@ -228,6 +228,6 @@ export function Tags({ tags }: { tags: string[] }) {
             ))}
         </span>
     ) : (
-        <span className="text-[var(--muted)]">—</span>
+        <span className="text-[var(--muted)]">-</span>
     );
 }

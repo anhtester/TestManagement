@@ -53,7 +53,7 @@ final class BugMarkdown
         return MarkdownExport::branch($project, 'bugs').self::folder($bug)."/{$platform}/".self::code($bug).'.md';
     }
 
-    /** Ô "Retest report" của một lần retest: mã lần chạy (nếu có), không thì "—" */
+    /** Ô "Retest report" của một lần retest: mã lần chạy (nếu có), không thì "-" */
     public static function report(BugRetest $retest): string
     {
         $run = $retest->testResult?->run;
@@ -64,7 +64,7 @@ final class BugMarkdown
     /**
      * Cùng công thức với BugDocument khi nhập, để xuất rồi nhập lại không sinh lần retest mới. Lần retest nhập từ file có hai
      * dấu: của file gốc, và của file xuất ra (ô "Retest report" gốc không được giữ nên file xuất ghi khác). File xuất trước
-     * 24-12-2026 ghi "—" khi lần chạy tạo trên web: vẫn nhận ra.
+     * 24-12-2026 ghi "-" khi lần chạy tạo trên web: vẫn nhận ra.
      *
      * @return list<string>
      */
@@ -126,7 +126,7 @@ final class BugMarkdown
 
         foreach ($bugs as $b) {
             $state = $b->isClosed() ? 'Đã đóng' : ($b->status === 'testing' || $b->bug?->resolution?->value === 'fixed' ? 'Đã fix, chờ retest' : 'Đang mở');
-            $L[] = '| '.self::code($b).' | '.self::cell($b->title).' | '.(self::SEVERITY[$b->bug?->severity->value ?? ''] ?? '—').' | '.($b->bug?->platform->value ?? '—').' | '.$state.' |';
+            $L[] = '| '.self::code($b).' | '.self::cell($b->title).' | '.(self::SEVERITY[$b->bug?->severity->value ?? ''] ?? '-').' | '.($b->bug?->platform->value ?? '-').' | '.$state.' |';
         }
 
         return implode("\n", $L)."\n";
@@ -180,6 +180,6 @@ final class BugMarkdown
     {
         $value = self::oneLine((string) $value);
 
-        return $value === '' ? '—' : str_replace('|', '\\|', $value);
+        return $value === '' ? '-' : str_replace('|', '\\|', $value);
     }
 }

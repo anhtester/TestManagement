@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSyncExternalStore } from 'react';
+import { useColumnLayout } from '@/hooks/use-column-layout';
 import type { SortDir, SortValue } from '@/hooks/use-sort';
-import { useStored } from '@/hooks/use-stored';
 
 export type Pin = 'left' | 'right';
 
@@ -66,11 +66,11 @@ function sanitize(saved: unknown, ids: string[], hidden: string[]): Layout {
 }
 
 /**
- * Cột của một bảng theo ý từng người: thứ tự, ẩn / hiện, ghim trái / phải.
+ * Cột của một bảng theo ý từng người: thứ tự, ẩn / hiện, ghim trái / phải. Lưu vào tài khoản, máy nào đăng nhập cũng thấy.
  * Cột đầu là tên dòng: luôn hiện, luôn đứng đầu, không nằm trong menu.
  */
 export function useColumns<T>(table: string, columns: Column<T>[]) {
-    const [saved, save] = useStored(`columns:${table}`);
+    const [saved, save] = useColumnLayout(table);
     const veryWide = useSyncExternalStore(
         subscribe,
         () => window.matchMedia(VERY_WIDE).matches,

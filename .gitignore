@@ -28,7 +28,7 @@
 .phpunit.result.cache
 
 # Cấu hình Claude Code riêng của từng máy
-# (.claude/, CLAUDE.md đi theo repo — KHÔNG thêm dòng bỏ qua chúng như .gitignore mặc định của starter kit)
+# (.claude/, CLAUDE.md đi theo repo - KHÔNG thêm dòng bỏ qua chúng như .gitignore mặc định của starter kit)
 .claude/settings.local.json
 CLAUDE.local.md
 

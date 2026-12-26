@@ -279,7 +279,7 @@ export default function Cleanup({
                                                     <span className="ml-auto grid justify-items-end whitespace-nowrap">
                                                         <strong>
                                                             {usage.count === 0
-                                                                ? '—'
+                                                                ? '-'
                                                                 : fileSize(
                                                                       usage.size,
                                                                       locale,

@@ -28,7 +28,7 @@ final class ChecklistMarkdown
             $L[] = '**Scope:** '.self::line($checklist->scope);
         }
 
-        $L = [...$L, "**Mã checklist:** `{$checklist->code}` — mã mục khi chạy = `{$checklist->code}-<số mục 2 chữ số>`"];
+        $L = [...$L, "**Mã checklist:** `{$checklist->code}` - mã mục khi chạy = `{$checklist->code}-<số mục 2 chữ số>`"];
         $head = ['| # | Trạng thái | Hạng mục kiểm tra | Kết quả kỳ vọng | Priority | REQ ID | TC ID liên quan | Execution ID |', '|---|---|---|---|---|---|---|---|'];
         $group = false;
 
@@ -50,7 +50,7 @@ final class ChecklistMarkdown
         $cell = fn (?string $v) => str_replace(['|', "\r\n", "\n"], ['\\|', ' ', ' '], trim((string) $v));
 
         return '| '.$item->no.' | ☐ | '.$cell($item->title).' | '.$cell($item->expected).' | '.$cell($item->priority).' | '
-            .implode(', ', $item->req_ids ?? []).' | '.implode(', ', $item->tc_ids ?? []).' | — |';
+            .implode(', ', $item->req_ids ?? []).' | '.implode(', ', $item->tc_ids ?? []).' | - |';
     }
 
     private static function line(string $value): string

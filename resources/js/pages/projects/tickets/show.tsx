@@ -465,10 +465,10 @@ function Side({
                         <LevelDot level={ticket.priority} />
                     </Fact>
                     <Fact label={t('audit.field.due_date')}>
-                        {ticket.due_date ? <DueDate card={ticket} /> : '—'}
+                        {ticket.due_date ? <DueDate card={ticket} /> : '-'}
                     </Fact>
                     <Fact label={t('assets.module')} wide>
-                        {ticket.module?.name ?? '—'}
+                        {ticket.module?.name ?? '-'}
                     </Fact>
                     {ticket.milestone && (
                         <Fact label={t('audit.field.milestone_id')} wide>
@@ -534,7 +534,7 @@ function Side({
                     wide
                 >
                     <span className="grid gap-2">
-                        <span>{ticket.watchers.join(', ') || '—'}</span>
+                        <span>{ticket.watchers.join(', ') || '-'}</span>
                         <Button
                             variant="outline"
                             size="sm"

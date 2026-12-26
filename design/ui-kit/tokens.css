@@ -1,10 +1,10 @@
 /*
-  TestManagement UI Kit — design token.
+  TestManagement UI Kit - design token.
   Cùng hệ với AT UI kit của AnhTester LMS (anhtester_lms: public/build/css/at-ui.css):
-    • CAM        — hành động chính của màn hình. Mỗi màn hình chỉ 1 nút cam.
-    • XANH DƯƠNG — màu "đang chọn": hành động phụ, bộ lọc, tab, mục menu (người dùng chốt 20-12-2026, thay xanh lá logo của LMS).
+    • CAM        - hành động chính của màn hình. Mỗi màn hình chỉ 1 nút cam.
+    • XANH DƯƠNG - màu "đang chọn": hành động phụ, bộ lọc, tab, mục menu (người dùng chốt 20-12-2026, thay xanh lá logo của LMS).
       Người dùng đổi được sang Xanh lá logo, Teal, Chàm, Tím.
-    • Đỏ / Slate — theo nghĩa: xoá, huỷ / trung tính tối. Xanh lá logo còn ở logo và vạch thương hiệu.
+    • Đỏ / Slate - theo nghĩa: xoá, huỷ / trung tính tối. Xanh lá logo còn ở logo và vạch thương hiệu.
     • Mảng lớn (nền, khung, thanh) để trung tính. Màu thương hiệu chỉ cho điểm nhấn nhỏ và thứ bấm được.
   Khác LMS có chủ đích:
     • Chữ nhỏ nhất bằng cỡ gốc, mặc định 16px (ô nhập trên điện thoại không bao giờ dưới 16px nên không bị tự phóng to).
@@ -131,7 +131,7 @@
   --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 14px rgba(15, 23, 42, .06);
   --shadow-lg: 0 12px 32px rgba(15, 23, 42, .14);
 
-  /* Màu đang chọn — mặc định Xanh dương */
+  /* Màu đang chọn - mặc định Xanh dương */
   --accent: #1565C0;        /* chữ, link, icon nhấn */
   --accent-bg: #EAF2FD;     /* nền nhạt: mục menu, dòng đang chọn */
   --accent-line: #BBD5F7;   /* viền nhạt */

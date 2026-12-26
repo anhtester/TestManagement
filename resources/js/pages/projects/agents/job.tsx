@@ -334,7 +334,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                             <span className="code-inline">/{job.workflow}</span>
                         </Fact>
                         <Fact label={t('jobs.creator')}>
-                            {job.creator ?? '—'}
+                            {job.creator ?? '-'}
                         </Fact>
                         <Fact label={t('jobs.created_at')}>
                             {formatDateTime(job.created_at, locale)}

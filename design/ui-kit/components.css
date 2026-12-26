@@ -1,5 +1,5 @@
 /*
-  TestManagement UI Kit — component chuẩn, cùng kiểu AT UI kit của AnhTester LMS.
+  TestManagement UI Kit - component chuẩn, cùng kiểu AT UI kit của AnhTester LMS.
   Chỉ dùng biến trong tokens.css, không đặt mã màu hay cỡ chữ cứng.
   Giai đoạn 1 mỗi khối ở đây thành một component React (shadcn/ui).
 */
@@ -513,6 +513,10 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
    Không khai scrollbar-width / scrollbar-color cho Chrome, Edge, Safari: có là trình duyệt vẽ thanh cuộn hệ thống kèm mũi tên và bỏ qua phần dưới. */
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; } }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
+/* Trang không giật ngang: luôn chừa chỗ cho thanh cuộn (lọc còn ít dòng, thanh cuộn biến mất), và khi mở dropdown, hộp thoại thì
+   Radix không được giấu thanh cuộn rồi bù lề. Cuộn nền vẫn bị chặn vì Radix chặn sự kiện lăn chuột. */
+html { scrollbar-gutter: stable; }
+html body[data-scroll-locked] { overflow: visible !important; margin-right: 0 !important; }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
@@ -535,7 +539,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .hscroll__rail::-webkit-scrollbar-thumb { border-width: 4px; background-color: color-mix(in srgb, var(--muted) 45%, transparent); }
 .hscroll__rail::-webkit-scrollbar-thumb:is(:hover, :active) { border-width: 3px; background-color: var(--muted); }
 
-/* ---------- Dropdown (thay <select> của hệ điều hành) — kit.js: select[data-tm-select] ---------- */
+/* ---------- Dropdown (thay <select> của hệ điều hành) - kit.js: select[data-tm-select] ---------- */
 .dropdown { position: relative; }
 .dropdown__native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .dropdown__trigger { display: flex; align-items: center; gap: var(--space-2); height: auto; min-height: var(--control-md); padding-block: calc((var(--control-md) - var(--lh-body) - 4px) / 2); text-align: left; cursor: var(--cur-pointer); }   /* giá trị dài thì ô cao thêm, không tràn ra ngoài */
@@ -570,7 +574,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .person__note--inline { display: inline; margin-left: var(--space-2); }   /* gợi ý @: cùng dòng với tên */
 .dropdown__value .person { gap: var(--space-2); }
 
-/* ---------- Chọn ngày — kit.js: input[data-tm-date] ---------- */
+/* ---------- Chọn ngày - kit.js: input[data-tm-date] ---------- */
 .date-trigger { display: flex; align-items: center; gap: var(--space-2); text-align: left; cursor: var(--cur-pointer); }
 .date-trigger .dropdown__value { font-variant-numeric: tabular-nums; }
 .dropdown.is-open .date-trigger { border-color: var(--accent); box-shadow: var(--ring-field); }
@@ -599,7 +603,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .calendar__day[aria-selected="true"] { background: linear-gradient(135deg, var(--sel-1), var(--sel-2)); color: #FFFFFF; font-weight: var(--fw-bold); }
 .calendar__foot { display: flex; justify-content: space-between; margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--border); }
 
-/* ---------- Mật khẩu có nút mắt — kit.js: .password ---------- */
+/* ---------- Mật khẩu có nút mắt - kit.js: .password ---------- */
 .password { position: relative; align-self: start; }
 .password .input { padding-right: 48px; }
 .password__toggle {
@@ -610,7 +614,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .password__toggle:hover { filter: brightness(.8); }
 .password input::-ms-reveal { display: none; }
 
-/* ---------- Chọn file (theo AT .at-file) — kit.js: .file ---------- */
+/* ---------- Chọn file (theo AT .at-file) - kit.js: .file ---------- */
 .file {
   position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
   padding: var(--space-4); border: 1.5px dashed var(--border-strong); border-radius: 12px;
@@ -639,7 +643,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .media-card a:focus-visible .media-card__view { box-shadow: inset 0 0 0 2px var(--accent); }
 .media-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
 
-/* ---------- Menu thao tác (nút "Khác") — kit.js: [data-tm-menu] ---------- */
+/* ---------- Menu thao tác (nút "Khác") - kit.js: [data-tm-menu] ---------- */
 .menu { min-width: 220px; display: grid; gap: 2px; }
 .menu__item {
   display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-md); padding: 6px 12px;
@@ -672,7 +676,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .palette__note { margin: 0; padding: 10px 12px; color: var(--muted); }
 .palette__foot { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); color: var(--muted); }
 
-/* ---------- Hộp thoại, hộp xác nhận (theo AT .at-confirm) — <dialog class="modal"> ---------- */
+/* ---------- Hộp thoại, hộp xác nhận (theo AT .at-confirm) - <dialog class="modal"> ---------- */
 .modal {
   width: min(480px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg);
   background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg);
@@ -697,7 +701,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 @media (max-width: 480px) { .modal__foot .btn { flex: 1 1 100%; } }
 .modal .stat__icon { width: 60px; height: 60px; border-radius: 18px; }
 
-/* ---------- Tooltip (thay title của trình duyệt) — [data-tip] ---------- */
+/* ---------- Tooltip (thay title của trình duyệt) - [data-tip] ---------- */
 /* Chỉ dựng khi rê chuột / focus, để tooltip ẩn không làm trang rộng ra ở mép màn hình */
 [data-tip] { position: relative; }
 [data-tip]:is(:hover, :focus-visible)::after {
@@ -864,7 +868,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 .timeline__title { font-weight: var(--fw-semibold); }
 .timeline__meta { color: var(--muted); }
 
-/* ---------- Accordion (theo AT .at-accordion) — <details class="accordion"> ---------- */
+/* ---------- Accordion (theo AT .at-accordion) - <details class="accordion"> ---------- */
 .accordion { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .accordion + .accordion { margin-top: var(--space-2); }
 .accordion > summary { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-lg); padding: 0 var(--space-4); list-style: none; cursor: var(--cur-pointer); font-weight: var(--fw-semibold); }

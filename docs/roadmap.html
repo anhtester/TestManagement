@@ -222,7 +222,7 @@ const ITEMS=[
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Lịch sử từng mục đang mở được ở Thùng rác; trang chi tiết requirement, test case, ticket làm sau sẽ dùng lại',t:'Màn xem audit log: lọc theo người, đối tượng, thao tác, ngày; xuất CSV; tab Lịch sử dùng chung'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Khoảng 35 quyền chia 7 nhóm: dự án, ticket, requirement, test case, thực thi, AI, kiểm soát. Mã kiểm theo quyền, không theo tên vai trò. Quyền quản lý dự án và thành viên khoá riêng cho Project Manager',t:'Màn Vai trò và quyền: Admin chỉnh quyền theo từng vai trò, thêm / nhân bản / đổi tên / xoá vai trò tự tạo, chọn tất cả theo nhóm; mọi thay đổi vào audit log'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Mặc định #0078CF, có 11 màu; mỗi màn hình một nút chính',t:'Nút chính xanh da trời; chọn màu nút chính trong trang Giao diện; tô màu thao tác nguy hiểm trong Audit log'},
-{p:1,g:1,s:'done',d:'22-12-2026',n:'Một component bảng dùng chung; cột đầu là tên dòng, không ẩn được',t:'Bảng có bộ lọc: nút Bộ lọc thu / mở, tuỳ chỉnh cột (ẩn, ghim trái / phải, kéo đổi thứ tự), nhớ theo từng người trên trình duyệt'},
+{p:1,g:1,s:'done',d:'22-12-2026',n:'Một component bảng dùng chung; cột đầu là tên dòng, không ẩn được',t:'Bảng có bộ lọc: nút Bộ lọc thu / mở, tuỳ chỉnh cột (ẩn, ghim trái / phải, kéo đổi thứ tự), nhớ theo từng người'},
 {p:1,g:1,s:'done',d:'22-12-2026',n:'Câu lỗi nêu quy tắc, ví dụ và đúng tên trường trên màn hình',t:'Thông báo lỗi nói rõ cách nhập đúng kèm ví dụ, đủ tên trường VI / EN; bỏ bong bóng báo lỗi của trình duyệt ở mọi form'},
 {p:2,g:11,s:'done',d:'22-12-2026',n:'Nội dung là chính các file docs/API.md, MCP.md, RUNNER.md và bản English; test canh hai bản không lệch nhau',t:'Trang Hướng dẫn kết nối trong app: REST API, MCP, Runner; song ngữ, địa chỉ thật, nút sao chép'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Từ 8 lựa chọn, hoặc danh sách tăng theo dữ liệu, là có ô tìm',t:'Dropdown dài có ô tìm (gõ không dấu cũng ra) và ô chọn ngày theo UI Kit, dùng chung cho mọi màn'},
@@ -425,6 +425,10 @@ const ITEMS=[
 {p:8,g:1,s:'done',d:'26-12-2026',n:'reCAPTCHA v2 Checkbox, bật ở Quản trị → Đăng nhập SSO, phải tick thử mới bật được. Google không trả lời thì vẫn cho qua; RECAPTCHA_OFF=true tắt hẳn. Chưa thử với khoá thật',t:'reCAPTCHA cho đăng nhập và Quên mật khẩu, một công tắc chung, mặc định tắt'},
 {p:8,g:1,s:'done',d:'26-12-2026',n:'SSO, reCAPTCHA, email, Telegram, Slack, Jira, GitLab, GitHub, CI, Chat AI',t:'Nút info hiện từng bước lấy khoá ở mọi chỗ cấu hình dịch vụ ngoài'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Quản lý ở Cài đặt → Bảo mật, đăng nhập một chạm ở trang đăng nhập; là chữ ký số nên không dò được',t:'Đăng nhập bằng passkey (vân tay, khuôn mặt, khoá bảo mật)'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Ẩn, ghim, thứ tự cột của mọi bảng nằm trong users.preferences, đăng nhập máy khác vẫn thấy. Lưu ngầm lần lượt từng yêu cầu để lần đổi cũ không đè lần mới',t:'Tuỳ chỉnh cột lưu theo tài khoản từng người'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Đang nhập dở thì hỏi trước',t:'Bấm logo tải lại trang đang xem'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Gọi thử mọi đường dẫn web, REST bằng từng vai trò. 36 quyền, mỗi quyền có mô tả gồm những tính năng nào ở màn Vai trò và màn Thành viên. Test PermissionCoverageTest hỏng khi thêm route mà quên kiểm quyền; cài mới có sẵn quyền cho 4 vai trò',t:'Rà phân quyền của mọi tính năng'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Luôn chừa chỗ cho thanh cuộn (scrollbar-gutter) và không để Radix giấu thanh cuộn khi mở dropdown, menu, hộp thoại',t:'Đổi dropdown, mở menu, hộp thoại không làm trang xê dịch'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -712,6 +716,8 @@ const LOG=[
 {d:'26-12-2026',t:'reCAPTCHA cho đăng nhập bằng mật khẩu và trang Quên mật khẩu, một công tắc chung, mặc định tắt, bật ở Quản trị → Đăng nhập SSO. Đã chạy thật bằng khoá thử của Google, chưa thử với khoá thật.'},
 {d:'26-12-2026',t:'Nút info cạnh tên dịch vụ, bấm hiện từng bước lấy khoá: SSO, reCAPTCHA, email, Telegram, Slack, Jira, GitLab, GitHub, kết quả CI, Chat AI. Đối chiếu tài liệu chính thức của từng nơi.'},
 {d:'26-12-2026',t:'Thêm giai đoạn 8 cho tính năng làm ngoài kế hoạch: chuyển 84 việc từ giai đoạn 7 sang, bổ sung 19 việc chưa có trong danh sách. Mọi giai đoạn xếp lại theo đúng thứ tự đã build (lấy từ lịch sử commit), mã # của việc cũ giữ nguyên. Thêm phần Dựng lại từ đầu và ghi chú cho các việc còn trống để chia sẻ cho người khác. Trang mặc định thu gọn hết.'},
+{d:'26-12-2026',t:'Tuỳ chỉnh cột của mọi bảng lưu vào tài khoản, không còn nằm ở trình duyệt. Bấm logo là tải lại trang đang xem.'},
+{d:'26-12-2026',t:'Rà phân quyền mọi tính năng, thêm mô tả cho 36 quyền và test canh mọi đường dẫn. Trang không còn giật khi đổi dropdown. Bỏ dấu gạch dài trong cả dự án, có bước kiểm tự động.'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
