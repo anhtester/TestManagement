@@ -1431,6 +1431,8 @@ a.outcome-icon { min-height: 24px; }
 .runlog__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); color: var(--muted); font-variant-numeric: tabular-nums; }
 .runlog__meta strong { color: var(--l); font-weight: var(--fw-semibold); }
 .runlog__text { overflow-wrap: anywhere; white-space: pre-wrap; }
+.runlog__text.md { white-space: normal; }
+.runlog__text.md :is(code, pre) { background: var(--surface); }
 .runlog__line.is-tool .runlog__text { font-family: var(--font-mono); color: var(--muted); }
 @media (max-width: 720px) { .runlog__line { grid-template-columns: minmax(0, 1fr); } }
 

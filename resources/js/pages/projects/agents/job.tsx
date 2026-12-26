@@ -6,7 +6,7 @@ import {
     OctagonX,
     RotateCcw,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import CopyKey from '@/components/copy-key';
 import { agentName, JobStatusPill, targetUrl } from '@/components/agents/pills';
 import { Fact } from '@/components/asset-browser';
@@ -131,6 +131,11 @@ function useDuration(job: JobDetail): string | null {
         : t('jobs.minutes', { count: formatNumber(minutes, locale) });
 }
 
+/** Lời của agent viết bằng Markdown (người dùng yêu cầu 26-12-2026). Nhớ lại: nhật ký dài, cứ 3 giây lại có dòng mới. */
+const AgentText = memo(function AgentText({ text }: { text: string }) {
+    return <Markdown rich text={text} className="runlog__text" />;
+});
+
 function RunLog({
     events,
     ready,
@@ -210,7 +215,11 @@ function RunLog({
                                     </time>
                                 )}
                             </span>
-                            <span className="runlog__text">{e.text}</span>
+                            {e.type === 'text' ? (
+                                <AgentText text={e.text} />
+                            ) : (
+                                <span className="runlog__text">{e.text}</span>
+                            )}
                         </li>
                     ))}
                 </ol>
@@ -417,7 +426,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                 {job.summary && (
                     <section className="card grid gap-4">
                         <Heading variant="small" title={t('jobs.summary')} />
-                        <Markdown text={job.summary} />
+                        <Markdown rich text={job.summary} />
                     </section>
                 )}
                 <RunLog

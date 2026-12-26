@@ -407,6 +407,7 @@ async (page) => {
     if (body.error || body.result.isError) throw new Error(JSON.stringify(body).slice(0, 300));
   }, { token, run, result });
   let aiRun = '';
+  let aiJob = '';
 
   await step('Chưa có runner: hộp chạy báo phải nối máy, vẫn tạo được lần chạy để tự chấm', async () => {
     await go(`${P}/test-cases?open=CRM_LOGIN_TC_001`);
@@ -437,9 +438,22 @@ async (page) => {
     const job = await call('jobs/next');
     if (job.run.key !== aiRun || job.run.cases !== 'untested') throw new Error(`job sai: ${JSON.stringify(job.run)}`);
     await report(job.mcp.token, aiRun, { tc_id: 'CRM_LOGIN_TC_001', result: 'fail', actual: 'Trang trắng', failed_step: '2' });
+    const said = 'Lần chạy đã xong: **0 pass, 1 fail**.\n\n**Kết quả**\n- **CRM_LOGIN_TC_001: FAIL ở bước 2.** Tab ghi `CRM - Login`, mong đợi `Perfex CRM | Login`.\n- Đã gửi ảnh.\n\n**Việc cần làm tiếp**\n1. Đối chiếu tiêu đề.\n2. Sửa test case bằng `/review-testcases`.';
+    await call(`jobs/${job.number}/events`, { events: [{ seq: 1, type: 'info', text: 'Claude Code · haiku' }, { seq: 2, type: 'text', text: 'Tôi mở trang đăng nhập.' }, { seq: 3, type: 'tool', text: 'playwright · browser_navigate · url=https://staging.example.com' }, { seq: 4, type: 'text', text: said }] });
     await call(`jobs/${job.number}/finish`, { status: 'done', summary: 'Xong' });
+    aiJob = job.key;
     await test('run-item').getByText('Fail', { exact: true }).first().waitFor({ timeout: 15000 });
     await test('item-job').waitFor({ state: 'detached', timeout: 15000 });
+  });
+
+  await step('Nhật ký chạy: lời của agent hiện đúng định dạng, không lộ dấu Markdown', async () => {
+    await go(`${P}/job/${aiJob}`);
+    const log = test('job-log');
+    await log.locator('strong', { hasText: 'Việc cần làm tiếp' }).waitFor();
+    if (/\*\*|`/.test(await log.innerText())) throw new Error('còn dấu ** hoặc `');
+    if (await log.locator('ol li, ul li').count() < 4) throw new Error('danh sách chưa thành dòng riêng');
+    await log.scrollIntoViewIfNeeded();
+    await shot('job-log');
   });
 
   await step('Lọc test case Fail để chạy lại: ở trang Test case và trang Chạy test', async () => {
