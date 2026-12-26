@@ -20,6 +20,8 @@ Khi mở giao diện (mockup, UI Kit, trang HTML, màn hình thật), dùng Play
 - Máy Mac: file cấu hình ở `~/Library/Application Support/Claude/playwright-mcp-config.json`, nối bằng `--config` trong `claude_desktop_config.json`, làm ngày 27-12-2026; có hiệu lực sau khi khởi động lại Claude. Máy Windows chưa thêm mục này.
 - Sau khi khởi động lại (20-12-2026): viewport đã đi theo cửa sổ, nhưng cửa sổ vẫn mở ở 900×976 vì `--start-maximized` không được áp dụng trên máy này. Vì vậy **mỗi phiên, sau lần mở trang đầu tiên, luôn maximize qua CDP** bằng `browser_run_code_unsafe`: `Browser.getWindowForTarget` rồi `Browser.setWindowBounds` với `windowState: 'maximized'`. Kiểm tra lại bằng `innerWidth` gần bằng `screen.availWidth`.
 - **Thử xong là đóng trình duyệt** bằng `browser_close` (người dùng hỏi 23-12-2026 "Sao lúc nào cũng có chrome bật lên không tắt vậy"). Các ngữ cảnh phụ (`newContext`) đóng ngay trong lần chạy; cửa sổ chính đóng khi xong phần thử, không để treo qua lượt chờ người dùng.
+- Đi qua các trang bằng tài khoản thật của người dùng thì chặn `**/onboarding` (`page.route`): mỗi trang mở lần đầu tự ghi "đã xem tour", người dùng sẽ không thấy tour nữa (gặp 27-12-2026).
+- `page.goto` treo mà không gửi yêu cầu nào thường là hộp hỏi rời trang (`beforeunload`) đang chờ: tìm ô bị Chrome tự điền (`input:autofill`) ở trang trước đó.
 - Thử bề rộng điện thoại trong một tab riêng (`page.context().newPage()` rồi `setViewportSize`), đóng tab sau khi xong, để cửa sổ chính giữ maximize.
 - Playwright chặn `file://`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
 - Kiểm tra cả sáng và tối. Xem [[huong-giao-dien]], [[co-chu-trang-html]].

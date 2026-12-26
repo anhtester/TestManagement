@@ -371,7 +371,7 @@ export default function NotificationChannels(props: Props) {
                             </Label>
                             <PasswordInput
                                 id="telegram-token"
-                                autoComplete="off"
+                                autoComplete="new-password"
                                 spellCheck={false}
                                 value={form.data.telegram_token}
                                 data-test="telegram-token"

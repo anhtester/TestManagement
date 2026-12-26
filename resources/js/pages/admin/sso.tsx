@@ -256,7 +256,7 @@ export default function SsoSettings({ providers, domains, recaptcha }: Props) {
                                     </Label>
                                     <PasswordInput
                                         id={`${p}-secret`}
-                                        autoComplete="off"
+                                        autoComplete="new-password"
                                         spellCheck={false}
                                         value={form.data[p].secret}
                                         data-test={`${p}-secret`}

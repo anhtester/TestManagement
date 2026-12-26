@@ -130,7 +130,7 @@ export default function RecaptchaSettings({
                     </Label>
                     <PasswordInput
                         id="recaptcha-secret"
-                        autoComplete="off"
+                        autoComplete="new-password"
                         spellCheck={false}
                         value={secret}
                         aria-invalid={form.errors.secret ? true : undefined}

@@ -328,8 +328,9 @@ export default function CommandPalette() {
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
+            // Chrome tự điền mật khẩu thì phát keydown không có key
             if (
-                e.key.toLowerCase() !== 'k' ||
+                e.key?.toLowerCase() !== 'k' ||
                 !(e.ctrlKey || e.metaKey) ||
                 e.altKey ||
                 e.shiftKey

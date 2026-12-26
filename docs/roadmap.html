@@ -442,7 +442,8 @@ const ITEMS=[
 {p:8,g:8,s:'done',d:'27-12-2026',n:'Nút Sửa test case mở form ngay ở mục đang chấm, lưu xong vẫn ở đó; nút Mở test case sang trang chi tiết',t:'Sửa nhanh test case từ trang Chạy test'},
 {p:8,g:1,s:'done',d:'27-12-2026',n:'Mục Liên quan ở requirement, test case, ticket, lần chạy: Story, bug, bộ test, change request, AMB, RISK, automation, job. Mã REQ, TC, AMB, RISK, ticket, lần chạy viết trong nội dung, comment tự thành link. Audit log, hoạt động của agent, báo cáo, mốc release cũng bấm sang được. Mã không có trong dự án thì báo rõ',t:'Link qua lại giữa Story, requirement, test case, lần chạy, bug'},
 {p:8,g:1,s:'done',d:'27-12-2026',n:'Nhật ký thay đổi của requirement hiện lúc ghi vào hệ thống; đọc được giờ nếu tài liệu ghi sau ngày (21-09-2026 14:30). Từ 27-12-2026 cả bốn repo skills (Claude, Claude bản mới, Codex, Antigravity) ghi dòng mới kèm giờ phút giây, dòng cũ giữ nguyên. Lần chạy, bộ test, checklist, thùng rác, mốc release hiện đủ giờ phút giây',t:'Nhật ký và danh sách có giờ'},
-{p:8,g:1,s:'done',d:'27-12-2026',n:'Mọi lượt thử giao diện mở cửa sổ thật, phóng to, tối đa 5 luồng, mỗi luồng một profile; bước kiểm mã báo lỗi nếu có lệnh chạy ẩn. Đo thêm 33 trang trên dữ liệu CRM thật',t:'Thử giao diện bằng Chrome thật, không chạy ẩn'}
+{p:8,g:1,s:'done',d:'27-12-2026',n:'Mọi lượt thử giao diện mở cửa sổ thật, phóng to, tối đa 5 luồng, mỗi luồng một profile; bước kiểm mã báo lỗi nếu có lệnh chạy ẩn. Đo thêm 33 trang trên dữ liệu CRM thật',t:'Thử giao diện bằng Chrome thật, không chạy ẩn'},
+{p:8,g:1,s:'done',d:'27-12-2026',n:'L-79. Gặp khi chạy bản Docker trên máy Mac: Chrome bỏ qua autocomplete off ở ô mật khẩu',t:'Chrome không còn tự điền tài khoản đăng nhập vào ô khoá của SSO, reCAPTCHA, Telegram'}
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -737,7 +738,8 @@ const LOG=[
 {d:'26-12-2026',t:'Chạy test case bằng AI ngay trên web: từng mục đang mở, nhóm đã chọn, các mục Fail hay cả bộ; nhiều nền tảng, môi trường, thiết bị trong một lần. AI cũng tự tạo và tự giao chạy được qua API, MCP. Duyệt test case đồng loạt, phân trang có số trang. Nhật ký chạy hiện lời của agent đúng định dạng.'},
 {d:'26-12-2026',t:'Sửa khung chi tiết bị bóp còn một dải hẹp ở Requirement, Test case, AMB, RISK, Tài liệu khi cây module đang thu gọn và cửa sổ rộng 1280 đến 1639px; hàng chờ của trang chạy test không còn rộng hơn phần chấm ở cửa sổ hẹp. Smoke giao diện thêm bước đo mọi trang chia cột ở 7 bề rộng, với từng kiểu thu gọn.'},
 {d:'27-12-2026',t:'Nút Back của trình duyệt không còn làm mất nội dung đang nhập, cả ở form lẫn hộp thoại (phần còn lại của L-72). Skill kiem-tra-ui, rule và bộ dò bổ sung các lỗi người dùng vừa báo: cột bị bóp khi thu gọn, chữ bẻ dọc, nút cuối thẻ lệch, cuộn chậm. Nút Chạy lại mục Fail nay chỉ chạy mục trong bộ lọc đang chọn; module chưa có dữ liệu không còn hiện trong cây và ô lọc. Danh sách lỗi đã biết không còn lỗi mở. Trang này: sửa trạng thái một việc bị ghi sai nên không hiện ở phần còn lại.'},
-{d:'27-12-2026',t:'Các trang nối với nhau hai chiều: từ requirement, test case, ticket, lần chạy bấm thẳng sang mục liên quan; mã viết trong nội dung và comment tự thành link. Sửa test case ngay tại trang Chạy test. Nhật ký và danh sách hiện đủ giờ.'}
+{d:'27-12-2026',t:'Các trang nối với nhau hai chiều: từ requirement, test case, ticket, lần chạy bấm thẳng sang mục liên quan; mã viết trong nội dung và comment tự thành link. Sửa test case ngay tại trang Chạy test. Nhật ký và danh sách hiện đủ giờ.'},
+{d:'27-12-2026',t:'Chạy bản Docker trên máy Mac thật (Apple silicon): cài đặt, tạo Admin, các trang chung và Quản trị đều mở được, build lại dữ liệu còn nguyên. Sửa lỗi Chrome tự điền tài khoản đăng nhập vào ô khoá reCAPTCHA (L-79).'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
