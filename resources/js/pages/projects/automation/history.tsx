@@ -89,7 +89,7 @@ export default function AutomationHistory({
             id: 'case',
             sort: true,
             label: t('audit.type.test_case'),
-            headClass: 'w-[34%]',
+            headClass: 'w-full min-w-[260px]',
             cell: (c) => (
                 <>
                     <span className="flex flex-wrap items-center gap-2">

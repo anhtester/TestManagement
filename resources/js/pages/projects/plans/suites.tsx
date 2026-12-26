@@ -65,7 +65,7 @@ export default function SuiteIndex({
             id: 'suite',
             sort: (s) => s.name,
             label: t('audit.type.test_suite'),
-            headClass: 'w-[32%]',
+            headClass: 'w-[40%]',
             cell: (s) => (
                 <span className="grid gap-1">
                     <strong className="[overflow-wrap:anywhere]">
@@ -92,7 +92,7 @@ export default function SuiteIndex({
                 return judged ? s.stats.pass / judged : null;
             },
             label: t('runs.last_result'),
-            headClass: 'w-[30%]',
+            headClass: 'w-[22%]',
             cell: (s) => (
                 <span className="grid gap-2">
                     <ResultBar stats={s.stats} />

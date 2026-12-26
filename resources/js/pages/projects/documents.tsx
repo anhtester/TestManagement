@@ -202,6 +202,7 @@ export default function Documents({
                             id: 'module',
                             sort: true,
                             label: t('documents.module'),
+                            className: 'whitespace-nowrap',
                             cell: (row) =>
                                 row.module ? (
                                     <span className="code-chip">

@@ -75,7 +75,7 @@ export default function AutomationCases({
             id: 'case',
             sort: true,
             label: t('audit.type.test_case'),
-            headClass: 'w-[38%]',
+            headClass: 'w-full min-w-[260px]',
             cell: (c) => (
                 <>
                     <span className="flex flex-wrap items-center gap-2">

@@ -14,6 +14,17 @@ class GuideTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_short_table_columns_fit_their_text()
+    {
+        foreach (['vi', 'en'] as $locale) {
+            $html = Guide::render('chat', $locale)['html'];
+
+            // bảng "Cách chạy": số bước và nơi chạy ngắn, cột việc dài
+            $this->assertStringContainsString('<td class="col-short">1</td>', $html);
+            $this->assertMatchesRegularExpression('~<td class="col-short">1</td>\s*<td class="col-short">[^<]+</td>\s*<td class="col-long">~', $html);
+        }
+    }
+
     public function test_signed_in_users_read_the_guides()
     {
         $this->get('/guides/api')->assertRedirect('/login');

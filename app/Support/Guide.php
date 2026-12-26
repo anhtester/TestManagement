@@ -19,6 +19,9 @@ class Guide
     /** Tên hiện ở đầu khung mã; ngôn ngữ khác thì viết hoa (JSON, TOML). Giống languageLabel() trong resources/js/lib/highlight.ts */
     private const LABELS = ['' => '', 'bash' => 'Bash', 'ini' => '.env'];
 
+    /** Số chữ của ô dài nhất để coi là cột ngắn */
+    private const SHORT_COLUMN = 24;
+
     /** Địa chỉ mẫu viết trong tài liệu, thay bằng địa chỉ thật của hệ thống để chép là chạy được */
     private const SAMPLE_URLS = ['https://tm.example.com', '&lt;địa chỉ hệ thống&gt;', '&lt;system address&gt;'];
 
@@ -85,12 +88,42 @@ class Guide
         );
 
         return [
-            'html' => strtr($html, [
+            'html' => strtr(self::fitColumns($html), [
                 '<table>' => '<div class="table-wrap" tabindex="0"><table class="table">',
                 '</table>' => '</table></div>',
                 '</pre>' => '</pre></div>',
             ]),
             'sections' => $sections,
         ];
+    }
+
+    /** Cột toàn chữ ngắn thì ôm sát chữ, cột chữ dài giữ chỗ đủ đọc; cùng ngưỡng với resources/js/lib/markdown-table.ts */
+    private static function fitColumns(string $html): string
+    {
+        return (string) preg_replace_callback('~<table>.*?</table>~s', function (array $table): string {
+            preg_match_all('~<tr>(.*?)</tr>~s', $table[0], $rows);
+            $longest = [];
+
+            foreach ($rows[1] as $row) {
+                preg_match_all('~<t[hd][^>]*>(.*?)</t[hd]>~s', $row, $cells);
+
+                foreach ($cells[1] as $i => $cell) {
+                    $longest[$i] = max($longest[$i] ?? 0, mb_strlen(html_entity_decode(strip_tags($cell), ENT_QUOTES)));
+                }
+            }
+
+            // cột nào cũng ngắn thì để trình duyệt tự chia
+            if ($longest === [] || max($longest) <= self::SHORT_COLUMN) {
+                return $table[0];
+            }
+
+            return (string) preg_replace_callback('~<tr>.*?</tr>~s', function (array $row) use ($longest): string {
+                $i = 0;
+
+                return (string) preg_replace_callback('~<(t[hd])\b~', function (array $cell) use ($longest, &$i): string {
+                    return '<'.$cell[1].' class="'.($longest[$i++] <= self::SHORT_COLUMN ? 'col-short' : 'col-long').'"';
+                }, $row[0]);
+            }, $table[0]);
+        }, $html);
     }
 }

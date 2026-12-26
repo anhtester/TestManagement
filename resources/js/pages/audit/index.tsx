@@ -377,25 +377,27 @@ export default function AuditIndex({
             id: 'actor',
             sort: true,
             label: t('audit.actor'),
-            className: 'min-w-52',
+            className: 'min-w-44',
             cell: (row) => <Actor causer={row.causer} />,
         },
         {
             id: 'group',
             sort: true,
             label: t('audit.group'),
+            className: 'whitespace-nowrap',
             cell: (row) => <AuditGroup log={row.log} />,
         },
         {
             id: 'action',
             sort: true,
             label: t('audit.action'),
+            className: 'whitespace-nowrap',
             cell: (row) => <AuditEvent {...row} />,
         },
         {
             id: 'description',
             label: t('audit.description'),
-            headClass: 'w-[38%]',
+            headClass: 'w-full min-w-[260px]',
             cell: (row) => <Description row={row} />,
         },
         {
@@ -559,7 +561,7 @@ export default function AuditIndex({
                     </strong>
                 </div>
             ) : (
-                <DataTable columns={columns} rows={logs.data} minWidth={1360} />
+                <DataTable columns={columns} rows={logs.data} minWidth={1140} />
             )}
 
             <Pager page={logs} />

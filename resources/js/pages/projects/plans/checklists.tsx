@@ -50,7 +50,7 @@ export default function ChecklistIndex({
             sort: (c) => c.code,
             sortFirst: 'desc',
             label: 'Checklist',
-            headClass: 'w-[36%]',
+            headClass: 'w-[44%]',
             cell: (c) => (
                 <>
                     <span className="code-chip">{c.code}</span>
@@ -74,7 +74,7 @@ export default function ChecklistIndex({
                     : null,
             sortFirst: 'desc',
             label: t('checklists.state'),
-            headClass: 'w-[32%]',
+            headClass: 'w-[26%]',
             cell: (c) => (
                 <span className="grid gap-2">
                     <ResultBar stats={c.stats} />

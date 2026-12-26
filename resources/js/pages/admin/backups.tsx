@@ -37,7 +37,7 @@ function BackupTable({
     });
 
     return (
-        <table className="table" style={{ minWidth: tableWidth(1000) }}>
+        <table className="table" style={{ minWidth: tableWidth(900) }}>
             <thead>
                 <tr>
                     <SortTh column="file" local>
@@ -63,7 +63,9 @@ function BackupTable({
                 {sorted.map((b, i) => (
                     <tr key={b.name}>
                         <td>
-                            <span className="code-chip">{b.name}</span>
+                            <span className="code-chip code-chip--wrap">
+                                {b.name}
+                            </span>
                         </td>
                         <td className="text-right whitespace-nowrap">
                             {fileSize(b.size, locale)}

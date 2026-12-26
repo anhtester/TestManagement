@@ -1,0 +1,56 @@
+/** Số chữ của ô dài nhất để coi là cột ngắn; cùng ngưỡng với App\Support\Guide */
+const SHORT = 24;
+
+export type Node = {
+    type: string;
+    tagName?: string;
+    value?: string;
+    properties?: Record<string, unknown>;
+    children?: Node[];
+};
+
+const textOf = (node: Node): string =>
+    node.value ?? (node.children ?? []).map(textOf).join('');
+
+const find = (node: Node, ...tags: string[]): Node[] =>
+    (node.children ?? []).flatMap((child) =>
+        tags.includes(child.tagName ?? '') ? [child] : find(child, ...tags),
+    );
+
+/**
+ * Bảng Markdown: cột toàn chữ ngắn (số thứ tự, mã, trạng thái) ôm sát chữ, chỗ còn lại dành cho cột chữ dài.
+ * Chạy sau rehype-sanitize, vì bước đó bỏ hết class.
+ */
+export function rehypeFitColumns() {
+    return (tree: Node) => {
+        for (const table of find(tree, 'table')) {
+            const rows = find(table, 'tr').map((tr) => find(tr, 'th', 'td'));
+            const longest: number[] = [];
+
+            for (const cells of rows) {
+                cells.forEach((cell, i) => {
+                    longest[i] = Math.max(
+                        longest[i] ?? 0,
+                        textOf(cell).trim().length,
+                    );
+                });
+            }
+
+            // cột nào cũng ngắn thì để trình duyệt tự chia
+            if (longest.every((length) => length <= SHORT)) {
+                continue;
+            }
+
+            for (const cells of rows) {
+                cells.forEach((cell, i) => {
+                    cell.properties = {
+                        ...cell.properties,
+                        className: [
+                            longest[i] <= SHORT ? 'col-short' : 'col-long',
+                        ],
+                    };
+                });
+            }
+        }
+    };
+}

@@ -492,7 +492,7 @@ export default function AssetBrowser<T extends Row>({
                                 columns={columns}
                                 rows={items.data}
                                 minWidth={
-                                    hasDetail ? 0 : 380 + extra.length * 130
+                                    hasDetail ? 0 : 380 + extra.length * 120
                                 }
                                 compact
                                 // chỉ bắt phím mũi tên để đi giữa các link bên trong

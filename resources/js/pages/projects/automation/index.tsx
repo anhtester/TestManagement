@@ -93,7 +93,7 @@ export default function AutomationIndex({
         {
             id: 'result',
             label: t('runs.result'),
-            headClass: 'w-[36%]',
+            headClass: 'w-[30%]',
             cell: (run) => (
                 <span className="grid gap-2">
                     <ResultBar stats={run.stats} />

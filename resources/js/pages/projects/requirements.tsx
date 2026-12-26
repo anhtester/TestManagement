@@ -435,6 +435,7 @@ export default function Requirements({
                         {
                             id: 'platforms',
                             label: t('audit.field.platforms'),
+                            className: '2xl:min-w-[230px]',
                             wide: true,
                             cell: (row) => (
                                 <Platforms platforms={row.platforms} />

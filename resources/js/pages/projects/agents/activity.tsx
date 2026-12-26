@@ -81,6 +81,7 @@ export default function AgentActivity({
             id: 'agent',
             sort: true,
             label: t('activity.by'),
+            headClass: 'min-w-[200px]',
             cell: (b) => (
                 <>
                     <strong className="block">{name(b.agent)}</strong>
@@ -106,7 +107,7 @@ export default function AgentActivity({
         {
             id: 'wrote',
             label: t('activity.wrote'),
-            headClass: 'w-[42%]',
+            headClass: 'w-full min-w-[280px]',
             cell: (b) => (
                 <>
                     <span className="mb-2 block text-[var(--muted)]">
@@ -116,7 +117,10 @@ export default function AgentActivity({
                         {b.items
                             .filter((i) => i.key !== '')
                             .map((i, n) => (
-                                <span key={n} className="code-chip">
+                                <span
+                                    key={n}
+                                    className="code-chip code-chip--wrap"
+                                >
                                     {i.key}
                                 </span>
                             ))}
@@ -132,6 +136,7 @@ export default function AgentActivity({
         {
             id: 'result',
             label: t('imports.result'),
+            headClass: 'min-w-[220px]',
             cell: (b) => (
                 <span className="grid justify-items-start gap-2">
                     <StatPills stats={b.stats} />

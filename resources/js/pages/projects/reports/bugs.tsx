@@ -207,7 +207,7 @@ export default function BugsPage({
                                         <th scope="col">
                                             {t('reports.bugs_severity')}
                                         </th>
-                                        <th scope="col" className="w-full">
+                                        <th scope="col" className="w-[45%]">
                                             Bug
                                         </th>
                                     </tr>

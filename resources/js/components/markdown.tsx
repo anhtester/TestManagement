@@ -6,6 +6,7 @@ import type { PluggableList } from 'unified';
 import { toEditor as keepTags } from '@/lib/editor-markdown';
 import { highlight } from '@/lib/highlight';
 import { cellToMarkdown, isBlank } from '@/lib/markdown';
+import { rehypeFitColumns } from '@/lib/markdown-table';
 import { cn } from '@/lib/utils';
 
 /** Bảng, ô tick, ~~gạch ngang~~; một dấu ~ vẫn là chữ thường */
@@ -194,7 +195,7 @@ export default function Markdown({
         <div className={cn('md', className)}>
             <ReactMarkdown
                 remarkPlugins={GFM}
-                rehypePlugins={[rehypeSanitize]}
+                rehypePlugins={[rehypeSanitize, rehypeFitColumns]}
                 components={rich ? RICH : BLOCK}
             >
                 {rich

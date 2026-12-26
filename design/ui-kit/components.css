@@ -814,6 +814,13 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 
 /* ---------- Bảng: cột chọn, sắp xếp, thao tác, dạng thẻ trên điện thoại ---------- */
 .table .col-check { width: 1%; }
+/* Bảng trong nội dung Markdown (trang Hướng dẫn, tài liệu, ticket): cột toàn chữ ngắn (số thứ tự, mã, tên nơi chạy) ôm sát chữ,
+   chỗ còn lại dành cho cột chữ dài. Class do App\Support\Guide và lib/markdown-table.ts gắn theo ô dài nhất của cột. */
+:is(.table, .md) :is(th, td).col-short { width: 1%; min-width: 0; white-space: nowrap; }
+:is(.table, .md) :is(th, td).col-long { min-width: 200px; }
+:is(.table, .md) :is(th, td).col-long:first-child:nth-last-child(2) { min-width: 240px; }
+:is(.table, .md) tr:has(> :nth-child(4)) > .col-long { min-width: 160px; }
+:is(.table, .md) .col-long code { overflow-wrap: anywhere; }   /* đường dẫn, lệnh dài không đẩy bảng tràn ngang */
 /* tiêu đề cột bấm được để sắp xếp: mũi tên mờ báo là bấm được, cột đang sắp đậm màu đang chọn */
 .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; cursor: var(--cur-pointer); text-transform: none; }
 .sort svg { width: var(--icon-sm); height: var(--icon-sm); flex: none; opacity: .55; }
@@ -1397,9 +1404,7 @@ button.dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px;
 .doc strong { font-weight: var(--fw-semibold); }
 .doc p a, .doc li a, .doc td a { color: var(--accent); font-weight: var(--fw-semibold); }
 .doc :not(pre) > code { padding: 1px 6px; border-radius: 6px; background: var(--sunken); font: var(--fs-body)/var(--lh-body) var(--font-mono); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.doc .table { min-width: 680px; font-size: var(--fs-body); line-height: var(--lh-body); overflow-wrap: break-word; }
-.doc .table td { min-width: 150px; }
-.doc .table td:first-child:nth-last-child(2) { width: 38%; }
+.doc .table { font-size: var(--fs-body); line-height: var(--lh-body); overflow-wrap: break-word; }
 .doc-toc { display: grid; gap: var(--space-2); }
 .doc-toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px var(--space-1); }
 .doc-toc a { display: block; padding: 6px 10px; border-radius: var(--radius-sm); color: var(--muted); font-weight: var(--fw-medium); }

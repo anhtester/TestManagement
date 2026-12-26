@@ -56,7 +56,7 @@ export default function ChangeRequestIndex({
             sort: (c) => c.code,
             sortFirst: 'desc',
             label: t('audit.type.change_request'),
-            headClass: 'w-[44%]',
+            headClass: 'w-[54%]',
             cell: (c) => (
                 <>
                     <span className="code-chip">{c.code}</span>
@@ -79,6 +79,7 @@ export default function ChangeRequestIndex({
             sort: (c) => Object.values(c.kinds).reduce((sum, v) => sum + v, 0),
             sortFirst: 'desc',
             label: 'Requirement',
+            headClass: 'min-w-[240px]',
             cell: (c) => (
                 <span className="flex flex-wrap gap-2">
                     {CHANGE_KINDS.filter((kind) => c.kinds[kind]).map(
