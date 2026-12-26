@@ -9,6 +9,7 @@ import ConfirmDialog from '@/components/confirm-dialog';
 import ExternalLink from '@/components/external-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import SetupGuide from '@/components/setup-guide';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -253,7 +254,12 @@ function SlackConnect() {
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor="slack-webhook">{t('notify.slack.webhook')}</Label>
+            <div className="guide-head">
+                <Label htmlFor="slack-webhook">
+                    {t('notify.slack.webhook')}
+                </Label>
+                <SetupGuide name="slack" />
+            </div>
             <div className="flex flex-wrap gap-2">
                 <Input
                     id="slack-webhook"

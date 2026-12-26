@@ -3,6 +3,7 @@
 namespace App\Auth;
 
 use App\Models\SystemSetting;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -33,9 +34,17 @@ final class Recaptcha
     /** Khoá để hiện ô captcha; null là không dùng captcha */
     public static function siteKey(): ?string
     {
-        $on = ! config('services.recaptcha.off') && SystemSetting::flag('recaptcha.on') && SystemSetting::get('recaptcha.secret') !== null;
+        if (config('services.recaptcha.off')) {
+            return null;
+        }
 
-        return $on ? SystemSetting::get('recaptcha.site_key') : null;
+        try {
+            $on = SystemSetting::flag('recaptcha.on') && SystemSetting::get('recaptcha.secret') !== null;
+
+            return $on ? SystemSetting::get('recaptcha.site_key') : null;
+        } catch (QueryException) {
+            return null; // chưa có bảng cài đặt (bản cài cũ, đang nâng cấp): trang vẫn phải mở được
+        }
     }
 
     public static function verify(string $token, string $secret): string

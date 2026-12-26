@@ -27,6 +27,7 @@ import type { Paginated } from '@/components/pager';
 import PasswordInput from '@/components/password-input';
 import SubTabs from '@/components/sub-tabs';
 import TextLink from '@/components/text-link';
+import SetupGuide from '@/components/setup-guide';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -543,7 +544,14 @@ function SourceForm({
                     'md:col-span-2',
                 )}
                 <div className="field md:col-span-2">
-                    <Label htmlFor="github-token">{ci('token')}</Label>
+                    <div className="guide-head">
+                        <Label htmlFor="github-token">{ci('token')}</Label>
+                        <SetupGuide
+                            name={`${provider}_token`}
+                            href={CI_TOKEN_LINK[provider]}
+                            need={`${provider}_ci`}
+                        />
+                    </div>
                     <PasswordInput
                         id="github-token"
                         required={!source}

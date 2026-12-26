@@ -1255,6 +1255,12 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .chat-steps { list-style: decimal; margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-2); }
 .chat-steps li { padding-left: var(--space-1); }
 
+/* Nút info mở các bước lấy khoá ở dịch vụ ngoài (components/setup-guide.tsx): khung bước chiếm trọn hàng dưới tên */
+.guide-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.setup-guide { flex: 1 1 100%; display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--blue-ink) 25%, transparent); border-radius: var(--radius-md); background: var(--blue-bg); font-weight: var(--fw-regular); }
+.setup-guide li { max-width: 80ch; }
+.grid > .field:has(.setup-guide) { grid-column: 1 / -1; }   /* ô nửa hàng: mở hướng dẫn thì rộng hết hàng */
+
 /* Link ra trang ngoài trong câu hướng dẫn: icon mũi tên nhỏ theo cỡ chữ, không tách khỏi chữ cuối khi xuống dòng */
 .external-link { white-space: normal; }
 .external-link__icon { display: inline-block; width: .9em; height: .9em; margin-left: .2em; vertical-align: -0.1em; }

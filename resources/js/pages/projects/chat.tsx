@@ -30,6 +30,7 @@ import GuideLink from '@/components/guide-link';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
 import PasswordInput from '@/components/password-input';
+import SetupGuide from '@/components/setup-guide';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -1127,7 +1128,14 @@ function SettingsForm({
                 </div>
             </div>
             <div className="field">
-                <Label htmlFor="chat-token">{t('ai_chat.token')}</Label>
+                <div className="guide-head">
+                    <Label htmlFor="chat-token">{t('ai_chat.token')}</Label>
+                    <SetupGuide
+                        name="github_token"
+                        href={githubTokenLink('issues=write&contents=read')}
+                        need="github_chat"
+                    />
+                </div>
                 <PasswordInput
                     id="chat-token"
                     required={!setting}

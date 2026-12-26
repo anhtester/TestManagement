@@ -7,6 +7,7 @@ import ExternalLink from '@/components/external-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import SetupGuide from '@/components/setup-guide';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -149,6 +150,7 @@ export default function NotificationChannels(props: Props) {
                             <h2 className="text-xl">
                                 {t('notify.channel.email')}
                             </h2>
+                            <SetupGuide name="mail" />
                         </div>
                         <Switch
                             checked={form.data.email}
@@ -355,6 +357,7 @@ export default function NotificationChannels(props: Props) {
                                     @{telegram.bot}
                                 </span>
                             )}
+                            <SetupGuide name="telegram" />
                         </div>
                         <Switch
                             checked={form.data.telegram}

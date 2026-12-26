@@ -12,6 +12,7 @@ import RecaptchaSettings from '@/components/recaptcha-settings';
 import type { RecaptchaConfig } from '@/components/recaptcha-settings';
 import { ProviderLogo, SSO_PROVIDERS } from '@/components/sso-buttons';
 import type { SsoProvider } from '@/components/sso-buttons';
+import SetupGuide from '@/components/setup-guide';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '@/lib/i18n';
+import { OAUTH_LINK } from '@/lib/setup-guides';
 
 type Provider = {
     on: boolean;
@@ -40,13 +42,6 @@ type Props = {
 
 const URL = '/admin/sso';
 // nơi tạo OAuth app của từng nhà cung cấp
-const LINKS: Record<SsoProvider, string> = {
-    google: 'https://console.cloud.google.com/apis/credentials',
-    microsoft:
-        'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
-    github: 'https://github.com/settings/developers',
-    gitlab: 'https://gitlab.com/-/user_settings/applications',
-};
 const LINK_TEXT: Record<SsoProvider, string> = {
     google: 'link.google_console',
     microsoft: 'link.microsoft_entra',
@@ -122,6 +117,10 @@ export default function SsoSettings({ providers, domains, recaptcha }: Props) {
                     {SSO_PROVIDERS.map((p) => {
                         const cfg = providers[p];
                         const name = t(`sso.provider.${p}`);
+                        const keysUrl =
+                            p === 'gitlab' && cfg.host
+                                ? `${cfg.host}/-/user_settings/applications`
+                                : OAUTH_LINK[p];
 
                         return (
                             <section
@@ -138,6 +137,10 @@ export default function SsoSettings({ providers, domains, recaptcha }: Props) {
                                             {t('sso.admin.active')}
                                         </span>
                                     )}
+                                    <SetupGuide
+                                        name={`sso_${p}`}
+                                        href={keysUrl}
+                                    />
                                 </div>
                                 <Switch
                                     checked={form.data[p].on}
@@ -158,11 +161,7 @@ export default function SsoSettings({ providers, domains, recaptcha }: Props) {
                                             text={t(`sso.admin.${p}_help`)}
                                         />{' '}
                                         <ExternalLink
-                                            href={
-                                                p === 'gitlab' && cfg.host
-                                                    ? `${cfg.host}/-/user_settings/applications`
-                                                    : LINKS[p]
-                                            }
+                                            href={keysUrl}
                                             test={`link-${p}`}
                                         >
                                             {t(LINK_TEXT[p])}

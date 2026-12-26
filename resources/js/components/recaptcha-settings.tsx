@@ -7,12 +7,14 @@ import ExternalLink from '@/components/external-link';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import Recaptcha, { openedDirectly } from '@/components/recaptcha';
+import SetupGuide from '@/components/setup-guide';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '@/lib/i18n';
+import { SETUP_GUIDES } from '@/lib/setup-guides';
 
 export type RecaptchaConfig = {
     on: boolean;
@@ -87,10 +89,11 @@ export default function RecaptchaSettings({
                             {t('sso.admin.active')}
                         </span>
                     )}
+                    <SetupGuide name="recaptcha" />
                 </div>
                 <span className="help">
                     <CodeText text={t('recaptcha.help')} />{' '}
-                    <ExternalLink href="https://www.google.com/recaptcha/admin/create">
+                    <ExternalLink href={SETUP_GUIDES.recaptcha.href}>
                         {t('recaptcha.link')}
                     </ExternalLink>
                 </span>

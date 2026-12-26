@@ -26,6 +26,7 @@ import {
     TRACKERS,
 } from '@/components/service-meta';
 import type { TrackerName } from '@/components/service-meta';
+import SetupGuide from '@/components/setup-guide';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import {
@@ -436,9 +437,16 @@ function TrackerDialog({
                         {name === 'jira' &&
                             text('account', 'account', 'name@company.com')}
                         <div className="field">
-                            <Label htmlFor="tracker-token">
-                                {t('integrations.token')}
-                            </Label>
+                            <div className="guide-head">
+                                <Label htmlFor="tracker-token">
+                                    {t('integrations.token')}
+                                </Label>
+                                <SetupGuide
+                                    name={`${name}_token`}
+                                    href={TOKEN_LINK[name]}
+                                    need={`${name}_issues`}
+                                />
+                            </div>
                             <PasswordInput
                                 id="tracker-token"
                                 required={!tracker}
