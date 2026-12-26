@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
+import { FoldHead, useFold } from '@/components/fold';
 import Heading from '@/components/heading';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
@@ -13,6 +14,7 @@ import { cn, toUrl } from '@/lib/utils';
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const t = useT();
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const fold = useFold('settings');
 
     return (
         <div className="p-4 md:p-6">
@@ -21,11 +23,12 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 description={t('settings.description')}
             />
 
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+            <div className={cn('settings-split', fold.folded && 'is-folded')}>
                 <nav
-                    className="flex flex-wrap gap-2 lg:w-60 lg:flex-none lg:flex-col lg:gap-1"
+                    className="fold flex flex-wrap gap-2 lg:flex-col lg:gap-1"
                     aria-label={t('settings.title')}
                 >
+                    <FoldHead fold={fold} name={t('settings.menu')} />
                     {settingsPages.map((item) => {
                         const active = isCurrentOrParentUrl(item.href);
 
@@ -47,7 +50,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     })}
                 </nav>
 
-                <div className="grid min-w-0 flex-1 gap-6 lg:max-w-4xl">
+                <div className="grid min-w-0 gap-6 lg:max-w-4xl">
                     {children}
                 </div>
             </div>

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
+import { FoldHead, useFold } from '@/components/fold';
 import Heading from '@/components/heading';
 import RoleFormDialog, { roleInUrl } from '@/components/role-form-dialog';
 import RolePill from '@/components/role-pill';
@@ -191,6 +192,7 @@ export default function AdminRoles({
         });
     };
 
+    const fold = useFold('roles');
     const count = (r: RoleRow) =>
         t('admin.roles.granted_count', {
             count: permissionsOf(r).length,
@@ -215,7 +217,7 @@ export default function AdminRoles({
                         </Button>
                     }
                 />
-                <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+                <div className={cn('roles', fold.folded && 'is-folded')}>
                     <div className="field lg:hidden">
                         <Label htmlFor="role-shown">
                             {t('admin.roles.list')}
@@ -233,9 +235,14 @@ export default function AdminRoles({
                         />
                     </div>
                     <nav
-                        className="card hidden gap-1 !p-3 lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:grid lg:max-h-[calc(100svh-var(--topbar-h)-32px)] lg:overflow-y-auto"
+                        className="card fold hidden gap-1 !p-3 lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:grid lg:max-h-[calc(100svh-var(--topbar-h)-32px)] lg:overflow-y-auto"
                         aria-label={t('admin.roles.list')}
                     >
+                        <FoldHead
+                            fold={fold}
+                            name={t('admin.roles.list')}
+                            title
+                        />
                         {roles.map((r) => (
                             <button
                                 key={r.name}

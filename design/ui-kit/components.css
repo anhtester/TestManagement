@@ -511,7 +511,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 /* ---------- Thanh cuộn ---------- */
 /* Thanh cuộn: mảnh, không mũi tên hai đầu (người dùng yêu cầu 22-12-2026).
    Không khai scrollbar-width / scrollbar-color cho Chrome, Edge, Safari: có là trình duyệt vẽ thanh cuộn hệ thống kèm mũi tên và bỏ qua phần dưới. */
-@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; } }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; } }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 /* Trang không giật ngang: luôn chừa chỗ cho thanh cuộn (lọc còn ít dòng, thanh cuộn biến mất), và khi mở dropdown, hộp thoại thì
    Radix không được giấu thanh cuộn rồi bù lề. Cuộn nền vẫn bị chặn vì Radix chặn sự kiện lăn chuột. */
@@ -519,8 +519,16 @@ html { scrollbar-gutter: stable; }
 html body[data-scroll-locked] { overflow: visible !important; margin-right: 0 !important; }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+/* Bình thường ẩn, rê chuột vào vùng cuộn hoặc đang cuộn mới hiện (người dùng yêu cầu 26-12-2026). Chỗ của thanh vẫn chừa sẵn nên không giật.
+   Màu đi qua biến --scroll-thumb của từng khung: viết thẳng :hover::-webkit-scrollbar-thumb thì Chrome không vẽ lại thanh khi rê chuột vào.
+   Chuột lúc nào cũng nằm trên trang, nên thanh của cả trang chỉ hiện khi chuột tới gần mép phải: lib/scrollbars.ts (bản UI Kit ở kit.js)
+   gắn data-scrollbar, data-scrolling, data-scroll-near; trang không có script đó thì thanh của trang hiện như thường.
+   Thanh của trang khai cho cả html lẫn body vì Chrome lấy kiểu từ body. */
+* { --scroll-thumb: transparent; }   /* đặt ở mọi phần tử để khung con không thừa hưởng màu của khung cha đang được rê chuột */
+html, body, :is(:hover, [data-scrolling]) { --scroll-thumb: var(--border-strong); }
+html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]), html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]) > body { --scroll-thumb: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: var(--muted); }
 /* khung bo góc: thanh cuộn dừng trước góc bo, không đè lên đường cong */
 :is([role="dialog"], .modal, .card, .popover)::-webkit-scrollbar-track { margin-block: 14px; }
 .table-wrap::-webkit-scrollbar-track { margin-inline: 14px; }
@@ -1261,6 +1269,7 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 
 /* Nút info mở các bước lấy khoá ở dịch vụ ngoài (components/setup-guide.tsx): khung bước chiếm trọn hàng dưới tên */
 .guide-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.guide-head > .btn { margin-block: calc((var(--lh-body) - var(--control-sm)) / 2); }   /* nút cao hơn nhãn: không đẩy ô nhập thấp hơn ô bên cạnh */
 .setup-guide { flex: 1 1 100%; display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--blue-ink) 25%, transparent); border-radius: var(--radius-md); background: var(--blue-bg); font-weight: var(--fw-regular); }
 .setup-guide li { max-width: 80ch; }
 .grid > .field:has(.setup-guide) { grid-column: 1 / -1; }   /* ô nửa hàng: mở hướng dẫn thì rộng hết hàng */
@@ -1715,4 +1724,40 @@ a.run-chart__report:hover { background: var(--accent-bg); }
   .agenda__item[data-done] { background: var(--sunken); color: var(--muted); }
   .agenda__item[data-late] { background: var(--fail-bg); color: var(--fail); }
   .agenda__more { display: block; color: var(--muted); }
+}
+
+/* ---------- Thu gọn cột bên (người dùng yêu cầu 26-12-2026) ----------
+   Trang chia cột nào cũng có nút thu gọn (components/fold.tsx): khung thêm .is-folded thì cột .fold còn dải hẹp có nút mở lại, phần còn lại
+   rộng hết trang. Mỗi khung một mốc bề rộng, trùng mốc nó bắt đầu chia cột; hẹp hơn thì các cột xếp chồng, không có nút, cột luôn mở. */
+.roles, .settings-split { display: grid; gap: var(--space-6); align-items: start; grid-template-columns: minmax(0, 1fr); }
+.fold__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.fold__head--right { flex-direction: row-reverse; justify-content: flex-end; }
+.fold__head--bare { justify-content: flex-end; }
+.split .fold__head--bare { margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0; }
+.chat-list > .fold__head { padding: var(--space-1) var(--space-1) var(--space-2) var(--space-3); }
+.roles > .fold > .fold__head { padding-left: var(--space-3); }
+@media (max-width: 1023px) { :is(.chat, .run, .roles, .settings-split) :is(.fold__btn, .fold__head--bare) { display: none !important; } }
+@media (max-width: 1179px) { .doc-layout .fold__btn { display: none !important; } }
+@media (max-width: 1279px) { :is(.ticket, .split) :is(.fold__btn, .fold__head--bare) { display: none !important; } }
+.split:not(.has-detail) .fold__head { display: none; }   /* chưa mở chi tiết: danh sách là phần chính, không thu gọn */
+@media (min-width: 1024px) {
+  .roles { grid-template-columns: 300px minmax(0, 1fr); }
+  .settings-split { grid-template-columns: 240px minmax(0, 1fr); }
+  :is(.chat, .run, .roles, .settings-split).is-folded { grid-template-columns: auto minmax(0, 1fr); }
+  :is(.chat, .run, .roles).is-folded .fold { padding: var(--space-2) !important; }
+  :is(.chat, .run, .roles, .settings-split).is-folded :is(.fold > :not(.fold__head), .fold__head > :not(.fold__btn)) { display: none !important; }
+  .is-folded > .fold > .fold__head { padding: 0; }
+}
+@media (min-width: 1180px) {
+  .doc-layout.is-folded { grid-template-columns: minmax(0, 1fr) auto; }
+  .doc-layout.is-folded .fold { padding: var(--space-2) !important; }
+  .doc-layout.is-folded :is(.fold > :not(.fold__head), .fold__head > :not(.fold__btn)) { display: none !important; }
+}
+@media (min-width: 1280px) {
+  .ticket.is-folded { grid-template-columns: minmax(0, 1fr) auto; }
+  .split.has-detail.is-folded { grid-template-columns: auto minmax(0, 1fr); }
+  .split.has-detail.is-folded .split__tree { display: none; }
+  :is(.ticket, .split).is-folded .fold { padding: var(--space-2) !important; }
+  :is(.ticket, .split).is-folded :is(.fold > :not(.fold__head), .fold__head > :not(.fold__btn)) { display: none !important; }
+  .split.is-folded .fold__head--bare { margin: 0; }
 }

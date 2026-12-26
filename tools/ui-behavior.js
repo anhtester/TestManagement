@@ -89,7 +89,7 @@ async (page) => {
       for (let i = 0; i < 3 && await p.locator('[data-test=tour]').count(); i++) { await p.keyboard.press('Escape'); await pause(120); }
     };
     // tên của nút: tải lại trang thì tìm lại theo tên và lần gặp thứ mấy, không theo số thứ tự (thanh trên cùng, danh sách tải sau)
-    const TOGGLE = /^(export|tour-help|fullscreen|lang|theme|header-|Thu gọn|Toggle|Chuyển sang giao diện|tree-toggle|VI$|EN$)/; // đổi cách hiện của cả app, nhớ qua lần tải sau; xuất file do smoke-ui.js thử
+    const TOGGLE = /^(export|tour-help|fullscreen|lang|theme|header-|Thu gọn|Toggle|Chuyển sang giao diện|tree-toggle|fold-|VI$|EN$)/; // đổi cách hiện của cả app, nhớ qua lần tải sau; xuất file do smoke-ui.js thử
     const nameOf = `(b) => (b.dataset.test || b.getAttribute('aria-label') || b.innerText.trim().slice(0, 40) || 'icon ' + b.className.slice(0, 40))`;
     const OPENERS = 'main button, header button';
     const pick = async (name) => {

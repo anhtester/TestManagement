@@ -26,6 +26,8 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import CodeText from '@/components/code-text';
 import ExternalTextLink from '@/components/external-link';
 import ConfirmDialog from '@/components/confirm-dialog';
+import { FoldHead, useFold } from '@/components/fold';
+import type { Fold } from '@/components/fold';
 import GuideLink from '@/components/guide-link';
 import InputError from '@/components/input-error';
 import Markdown from '@/components/markdown';
@@ -264,6 +266,7 @@ export default function Chat({
     const base = `/projects/${project.code}/chat`;
     /** repo đang sửa, hoặc loại repo đang thêm */
     const [configuring, setConfiguring] = useState<Setting | Kind | null>(null);
+    const fold = useFold('chat-list');
     const { thread, busy, refresh } = useThread(base, chat);
 
     const action =
@@ -300,13 +303,17 @@ export default function Chat({
                             canConfigure={can.configureChat}
                             onEdit={setConfiguring}
                         />
-                        <div className="chat" data-tour="chat-layout">
+                        <div
+                            className={cn('chat', fold.folded && 'is-folded')}
+                            data-tour="chat-layout"
+                        >
                             <ChatList
                                 base={base}
                                 chats={chats}
                                 showRepo={settings.length > 1}
                                 current={thread?.id ?? null}
                                 live={thread}
+                                fold={fold}
                             />
                             {thread ? (
                                 <ThreadView
@@ -536,6 +543,7 @@ function ChatList({
     showRepo,
     current,
     live,
+    fold,
 }: {
     base: string;
     chats: ChatItem[];
@@ -543,12 +551,14 @@ function ChatList({
     showRepo: boolean;
     current: number | null;
     live: Thread | null;
+    fold: Fold;
 }) {
     const t = useT();
     const locale = useLocale();
 
     return (
-        <nav className="chat-list" aria-label={t('ai_chat.list')}>
+        <nav className="chat-list fold" aria-label={t('ai_chat.list')}>
+            <FoldHead fold={fold} name={t('ai_chat.list')} title />
             {chats.length === 0 ? (
                 <p className="chat-list__empty">{t('ai_chat.list_empty')}</p>
             ) : (

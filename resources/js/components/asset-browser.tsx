@@ -14,6 +14,7 @@ import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
 import ExportMenu from '@/components/export-menu';
 import FilterBar from '@/components/filter-bar';
+import { FoldHead, useFold } from '@/components/fold';
 import { HistoryList } from '@/components/history-list';
 import type { HistoryType } from '@/components/history-list';
 import Markdown from '@/components/markdown';
@@ -137,6 +138,9 @@ export default function AssetBrowser<T extends Row>({
     // thu gọn cột cây module để danh sách, chi tiết rộng hơn (người dùng yêu cầu 22-12-2026); nhớ trên trình duyệt
     const [treeStored, setTreeStored] = useStored('asset-tree-collapsed');
     const treeCollapsed = treeStored === true;
+    // đang xem chi tiết: thu gọn luôn danh sách (và cây) để chi tiết rộng hết trang
+    const fold = useFold('asset-list');
+    const listFolded = hasDetail && fold.folded;
     const [picked, setPicked] = useState<Set<string>>(() => new Set());
     const clearPicked = () => setPicked(new Set());
     const pick = (keys: string[], on: boolean) =>
@@ -203,7 +207,7 @@ export default function AssetBrowser<T extends Row>({
         }, 100);
 
         return () => clearTimeout(timer);
-    }, [filters.open]);
+    }, [filters.open, listFolded]);
 
     const openUrl = (key: string) =>
         `${url}?${new URLSearchParams(
@@ -365,6 +369,7 @@ export default function AssetBrowser<T extends Row>({
                 'split',
                 hasDetail && 'has-detail',
                 treeCollapsed && 'tree-collapsed',
+                listFolded && 'is-folded',
             )}
         >
             <aside className="card split__tree">
@@ -408,7 +413,8 @@ export default function AssetBrowser<T extends Row>({
 
             {/* khung ngoài lo ẩn / hiện: class grid của Tailwind đè được display: none của .split__list */}
             <div className="split__list">
-                <section className="card grid gap-4">
+                <section className="card fold grid gap-4">
+                    <FoldHead fold={fold} name={t('assets.list')} />
                     <FilterBar
                         id={table}
                         search={{

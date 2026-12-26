@@ -612,6 +612,21 @@
     });
   }
 
+  /* ================= Thanh cuộn: ẩn, đang cuộn hoặc chuột tới gần mới hiện (app: lib/scrollbars.ts) ================= */
+  var html = document.documentElement;
+  var timers = new WeakMap();
+  html.setAttribute('data-scrollbar', 'auto');
+  document.addEventListener('scroll', function (e) {
+    var el = e.target === document ? html : e.target;
+    el.setAttribute('data-scrolling', '');
+    clearTimeout(timers.get(el));
+    timers.set(el, setTimeout(function () { el.removeAttribute('data-scrolling'); }, 900));
+  }, { capture: true, passive: true });
+  document.addEventListener('pointermove', function (e) {
+    html.toggleAttribute('data-scroll-near', e.pointerType === 'mouse' && e.clientX >= window.innerWidth - 32);
+  }, { passive: true });
+  html.addEventListener('pointerleave', function () { html.removeAttribute('data-scroll-near'); });
+
   /* ================= Khởi động ================= */
   function init(root) {
     $$('select[data-tm-select]', root).forEach(enhanceSelect);

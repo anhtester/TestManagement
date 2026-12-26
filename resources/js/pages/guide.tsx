@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { useMemo } from 'react';
 import type { MouseEvent } from 'react';
+import { FoldHead, useFold } from '@/components/fold';
 import GuideTabs from '@/components/guide-tabs';
 import type { GuideTab } from '@/components/guide-tabs';
 import Heading from '@/components/heading';
@@ -8,6 +9,7 @@ import { useClipboard } from '@/hooks/use-clipboard';
 import { useScrollSpy } from '@/hooks/use-scroll-spy';
 import { highlightHtml } from '@/lib/highlight';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 /** Hướng dẫn kết nối, xem ngay trong app. Nội dung là các file docs/*.md, server đổi sang HTML (App\Support\Guide). */
 export default function Guide({
@@ -21,6 +23,7 @@ export default function Guide({
 }) {
     const t = useT();
     const [, copy] = useClipboard();
+    const fold = useFold('guide-toc');
     const [reading, pick] = useScrollSpy(sections.map((s) => s.id));
     const content = useMemo(() => ({ __html: highlightHtml(html) }), [html]);
 
@@ -62,12 +65,19 @@ export default function Guide({
                 />
                 <div className="grid gap-4">
                     <GuideTabs current={guide} />
-                    <div className="doc-layout">
+                    <div
+                        className={cn('doc-layout', fold.folded && 'is-folded')}
+                    >
                         <nav
-                            className="card doc-toc"
+                            className="card doc-toc fold"
                             aria-label={t('guide.contents')}
                         >
-                            <strong>{t('guide.contents')}</strong>
+                            <FoldHead
+                                fold={fold}
+                                name={t('guide.contents')}
+                                title
+                                side="right"
+                            />
                             <ul>
                                 {sections.map(({ id, title }) => (
                                     <li key={id}>

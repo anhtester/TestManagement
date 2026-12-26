@@ -22,6 +22,9 @@ import {
     levelIcon,
 } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
+import { FoldHead, useFold } from '@/components/fold';
+import type { Fold } from '@/components/fold';
+import { cn } from '@/lib/utils';
 import { HistoryList } from '@/components/history-list';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
@@ -245,7 +248,8 @@ function Side({
     ticket,
     context,
     parentOptions,
-}: Props & { parentOptions: EpicRef[] }) {
+    fold,
+}: Props & { parentOptions: EpicRef[]; fold: Fold }) {
     const t = useT();
     const locale = useLocale();
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -270,7 +274,12 @@ function Side({
     const toId = (value: string) => (value === '' ? null : Number(value));
 
     return (
-        <aside className="card grid content-start gap-5" data-test="side">
+        <aside
+            className="card fold grid content-start gap-5"
+            aria-label={t('tickets.side')}
+            data-test="side"
+        >
+            <FoldHead fold={fold} name={t('tickets.side')} title side="right" />
             <div className="field">
                 <Label htmlFor="s-status">{t('audit.field.status')}</Label>
                 {ticket.can_move ? (
@@ -984,6 +993,7 @@ export default function TicketShow({
 }) {
     const t = useT();
     const [tab, setTab] = useState<'comments' | 'history'>('comments');
+    const fold = useFold('ticket-side');
     const { preferences } = usePreferences();
     const [deleting, setDeleting] = useState(false);
     const subtasks = ticket.type === 'epic' ? 0 : ticket.children.length;
@@ -996,7 +1006,7 @@ export default function TicketShow({
                 can={can}
                 back={ticketStart(project.code, preferences.ticket_view)}
             >
-                <div className="ticket">
+                <div className={cn('ticket', fold.folded && 'is-folded')}>
                     <article className="grid content-start gap-5">
                         <div className="card grid gap-6">
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -1141,6 +1151,7 @@ export default function TicketShow({
                         </section>
                     </article>
                     <Side
+                        fold={fold}
                         project={project}
                         ticket={ticket}
                         context={context}

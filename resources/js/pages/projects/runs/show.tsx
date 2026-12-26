@@ -28,6 +28,8 @@ import { Fact } from '@/components/asset-browser';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
 import DownloadButton from '@/components/download-button';
+import { FoldHead, useFold } from '@/components/fold';
+import type { Fold } from '@/components/fold';
 import { HistoryList } from '@/components/history-list';
 import LoadState from '@/components/load-state';
 import Markdown from '@/components/markdown';
@@ -63,6 +65,7 @@ import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import { matches } from '@/lib/search';
+import { cn } from '@/lib/utils';
 import type { Job } from '@/types/job';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import { OUTCOMES } from '@/types/run';
@@ -285,6 +288,7 @@ function Queue({
     assignable,
     onAssign,
     onOpen,
+    fold,
 }: {
     rows: ResultRow[];
     all: ResultRow[];
@@ -298,6 +302,7 @@ function Queue({
     assignable: boolean;
     onAssign: (ids: number[], assignee: number | null) => void;
     onOpen: (key: string) => void;
+    fold: Fold;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -318,14 +323,15 @@ function Queue({
         const [b, r] = [box, row].map((el) => el.getBoundingClientRect());
         box.scrollTop +=
             r.top < b.top ? r.top - b.top : Math.max(0, r.bottom - b.bottom);
-    }, [open]);
+    }, [open, fold.folded]);
 
     const visible = rows.map((r) => r.id);
     const allPicked =
         visible.length > 0 && visible.every((id) => picked.has(id));
 
     return (
-        <aside className="card run__queue" aria-label={t('runs.queue')}>
+        <aside className="card run__queue fold" aria-label={t('runs.queue')}>
+            <FoldHead fold={fold} name={t('runs.queue')} title />
             <div className="input-icon">
                 <Search className="i" aria-hidden="true" />
                 <Input
@@ -538,6 +544,7 @@ export default function RunShow({
     const [saving, setSaving] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
+    const fold = useFold('run-queue');
     const isOpen = run.status === 'open';
     const rows = results.filter(
         (r) =>
@@ -924,7 +931,7 @@ export default function RunShow({
                         <div className="empty">{t('runs.no_cases')}</div>
                     </section>
                 ) : (
-                    <div className="run">
+                    <div className={cn('run', fold.folded && 'is-folded')}>
                         <Queue
                             rows={rows}
                             all={results}
@@ -947,6 +954,7 @@ export default function RunShow({
                                 )
                             }
                             onOpen={(key) => openItem(key)}
+                            fold={fold}
                         />
                         {target !== null && target !== item?.key ? (
                             <section className="card">
