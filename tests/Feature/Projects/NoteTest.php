@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Projects;
 
+use App\Export\MarkdownExport;
 use App\Models\IngestBatch;
 use App\Models\ModuleNote;
 use App\Models\Project;
+use App\Models\Requirement;
 use App\Models\RequirementChange;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,6 +59,23 @@ class NoteTest extends TestCase
     {
         $this->actingAs($user ?? $this->pm)->post('/projects/CRM/imports', ['files' => [['path' => 'docs/requirements/login/REQUIREMENTS_LOGIN_SUMMARY.md', 'content' => $markdown]]])
             ->assertSessionHasNoErrors()->assertRedirect();
+    }
+
+    public function test_change_log_keeps_the_time_when_the_document_has_one()
+    {
+        $this->import($this->summary());
+        $this->assertSame([null, null], RequirementChange::pluck('changed_time')->all());
+
+        // thêm giờ vào dòng cũ: vẫn là dòng đó, không thành dòng mới
+        $timed = str_replace('| 19-09-2026 | PO |', '| 19-09-2026 14:30 | PO |', $this->summary());
+        $this->import($timed);
+        $this->assertSame(2, RequirementChange::count());
+        $this->assertSame('14:30', RequirementChange::where('changed_on', 'like', '2026-09-19%')->sole()->changed_time);
+
+        $row = $this->actingAs($this->pm)->get('/projects/CRM/requirements/changes')->viewData('page')['props']['items']['data'][0];
+        $this->assertSame(['2026-09-19', '14:30'], [$row['date'], $row['time']]);
+        $this->assertNotNull($row['recorded_at']);
+        $this->assertStringContainsString('| 19-09-2026 14:30 | PO |', (string) json_encode((new MarkdownExport($this->project->fresh()))->requirements(Requirement::all(), true), JSON_UNESCAPED_UNICODE));
     }
 
     public function test_reads_notes_and_change_log_from_the_module_index()

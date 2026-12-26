@@ -1,3 +1,4 @@
+import DateTime from '@/components/date-time';
 import { Head, Link } from '@inertiajs/react';
 import { ClipboardCheck, FileInput, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -12,7 +13,7 @@ import SubTabs from '@/components/sub-tabs';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
-import { formatDate, useLocale, useT } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { planPages } from '@/lib/project-tabs';
 import { matches } from '@/lib/search';
 import { CHECKLIST_TYPES } from '@/types/plan';
@@ -32,7 +33,6 @@ export default function ChecklistIndex({
     checklists: Row[];
 }) {
     const t = useT();
-    const locale = useLocale();
     const root = `/projects/${project.code}`;
     const base = `${root}/plans/checklists`;
     const [q, setQ] = useState('');
@@ -104,8 +104,7 @@ export default function ChecklistIndex({
             sortFirst: 'desc',
             label: t('checklists.created'),
             className: 'whitespace-nowrap',
-            cell: (c) =>
-                c.created_at ? formatDate(c.created_at, locale) : '-',
+            cell: (c) => <DateTime iso={c.created_at} />,
         },
     ]);
     const create = can.managePlans && (

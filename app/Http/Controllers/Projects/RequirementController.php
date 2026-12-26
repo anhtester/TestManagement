@@ -13,6 +13,7 @@ use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Queries\RelatedItems;
 use App\Queries\RequirementQuery;
 use App\Support\BulkResult;
 use App\Support\ListPage;
@@ -255,6 +256,7 @@ class RequirementController extends Controller
             'updated_at' => $r->updated_at?->toIso8601String(),
             'module' => ['prefix' => $r->module->prefix, 'name' => $r->module->name],
             'story' => $r->story ? ['id' => $r->story->id, 'code' => $r->story->external_code, 'title' => $r->story->title] : null,
+            'related' => (new RelatedItems($project, $user))->requirement($r),
             'test_cases' => $cases?->map(fn (TestCase $t) => [
                 'key' => $t->tc_id,
                 'title' => $t->scenario,

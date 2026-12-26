@@ -1,6 +1,6 @@
 ---
 name: chay-test
-description: Chạy test của hệ thống TestManagement theo nhóm, sửa lỗi tìm thấy. Nhóm smoke đi qua các luồng chính của cả app (test PHP và giao diện bằng Chrome ẩn); nhóm phụ chạy sâu từng tính năng (ticket, nhập dữ liệu, agent, báo cáo…). Dùng khi người dùng nói "chạy test", "test lại", "smoke", "test tính năng X", "chạy test fix bug", khi vừa sửa xong một phần, trước khi push, hoặc khi GitHub Actions báo hỏng.
+description: Chạy test của hệ thống TestManagement theo nhóm, sửa lỗi tìm thấy. Nhóm smoke đi qua các luồng chính của cả app (test PHP và giao diện bằng Chrome thật, có cửa sổ); nhóm phụ chạy sâu từng tính năng (ticket, nhập dữ liệu, agent, báo cáo…). Dùng khi người dùng nói "chạy test", "test lại", "smoke", "test tính năng X", "chạy test fix bug", khi vừa sửa xong một phần, trước khi push, hoặc khi GitHub Actions báo hỏng.
 argument-hint: "[smoke | tên nhóm… | changed | all | code]"
 ---
 
@@ -28,7 +28,7 @@ node tools/test.cjs all        # toàn bộ test PHP
 | Người dùng nêu tính năng | Nhóm phụ có trong bảng của `node tools/test.cjs`; nói rõ đã chạy nhóm nào |
 | GitHub Actions hỏng | `gh run view <id> --log-failed`, sửa, rồi `code all` (đúng những bước CI chạy) |
 
-- Phần giao diện của `smoke` cần bản dựng mới: đã sửa `resources/` thì `npm run build` trước. Lệnh dựng app riêng trên SQLite tạm và Chrome ẩn, không đụng dữ liệu và cửa sổ của người dùng.
+- Phần giao diện của `smoke` cần bản dựng mới: đã sửa `resources/` thì `npm run build` trước. Lệnh dựng app riêng trên SQLite tạm và mở cửa sổ Chrome thật, phóng to để người dùng xem; không đụng dữ liệu của họ.
 - Không chạy `all` mỗi lần sửa một dòng (memory `chay-test-theo-pham-vi`).
 - Bố cục, màu, tràn chữ không thuộc nhóm nào: dùng `tools/ui-scan.js` (memory `kiem-tra-giao-dien`).
 

@@ -1,6 +1,7 @@
+import { formatDateTime } from '@/lib/audit';
 import { Head, Link, router } from '@inertiajs/react';
 import { FileClock, FileInput, SearchX } from 'lucide-react';
-import { Fact } from '@/components/asset-browser';
+import { assetUrl, Fact } from '@/components/asset-browser';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import Markdown from '@/components/markdown';
@@ -23,6 +24,11 @@ type Change = {
     summary: string;
     affected_requirements: string | null;
     affected_test_cases: string | null;
+    /** giờ ghi trong tài liệu, nếu có */
+    time: string | null;
+    /** lúc dòng này được nhập vào hệ thống */
+    recorded_at: string | null;
+    project: string;
 };
 
 /** Các cột đi kèm mỗi thay đổi; ô trống thì không hiện */
@@ -41,18 +47,32 @@ function ChangeEntry({ change }: { change: Change }) {
         <li className="grid gap-3 border-l-2 border-[var(--border-strong)] pl-4">
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <time dateTime={change.date} className="font-semibold">
-                    {formatDate(change.date, locale)}
+                    {[change.time, formatDate(change.date, locale)]
+                        .filter(Boolean)
+                        .join(' ')}
                 </time>
-                <span className="code-chip">{change.module}</span>
+                <Link
+                    className="code-chip"
+                    href={assetUrl(change.project, 'requirements', {
+                        module: change.module,
+                    })}
+                >
+                    {change.module}
+                </Link>
                 {change.type && <span>{change.type}</span>}
             </span>
             <Markdown text={change.summary} />
             <dl className="facts facts-roomy">
                 {FACTS.filter((field) => change[field]).map((field) => (
                     <Fact key={field} label={t(`audit.field.${field}`)}>
-                        <Markdown inline text={change[field]} />
+                        <Markdown inline linked text={change[field]} />
                     </Fact>
                 ))}
+                {change.recorded_at && (
+                    <Fact label={t('changes.recorded_at')}>
+                        {formatDateTime(change.recorded_at, locale)}
+                    </Fact>
+                )}
             </dl>
         </li>
     );

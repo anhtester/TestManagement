@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/audit';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Bot,
@@ -373,11 +374,13 @@ function RecentRuns({ runs }: { runs: Run[] }) {
                         return (
                             <li key={r.key} className="grid gap-2">
                                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <span className="code-chip">{r.key}</span>
+                                    <Link className="code-chip" href={url}>
+                                        {r.key}
+                                    </Link>
                                     <RunStatusPill status={r.status} />
                                     {r.date && (
                                         <span className="text-[var(--muted)]">
-                                            {formatDate(r.date, locale)}
+                                            {formatDateTime(r.date, locale)}
                                         </span>
                                     )}
                                 </span>

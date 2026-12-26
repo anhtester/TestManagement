@@ -5,6 +5,7 @@ import {
     PanelLeftOpen,
     SearchX,
     X,
+    TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
@@ -297,7 +298,13 @@ export default function AssetBrowser<T extends Row>({
                         className="grid gap-1 text-[var(--text)] no-underline"
                     >
                         <span className="flex flex-wrap items-center gap-2">
-                            <span className="code-chip code-chip--wrap">
+                            <span
+                                // REQ ID, TC ID nằm trọn một dòng; đường dẫn tài liệu dài thì được xuống dòng
+                                className={cn(
+                                    'code-chip',
+                                    row.key.length > 24 && 'code-chip--wrap',
+                                )}
+                            >
                                 {row.key}
                             </span>
                             {badges?.(row)}
@@ -417,6 +424,19 @@ export default function AssetBrowser<T extends Row>({
 
             {/* khung ngoài lo ẩn / hiện: class grid của Tailwind đè được display: none của .split__list */}
             <div className="split__list">
+                {filters.open && !hasDetail && (
+                    // mở từ một mã nhắc trong nội dung mà mục đó không có ở đây
+                    <div
+                        className="callout callout-amber mb-4"
+                        role="status"
+                        data-test="open-missing"
+                    >
+                        <TriangleAlert className="i" aria-hidden="true" />
+                        <span>
+                            {t('related.missing', { key: filters.open })}
+                        </span>
+                    </div>
+                )}
                 <section className="card fold grid gap-4">
                     <FoldHead fold={fold} name={t('assets.list')} />
                     <FilterBar

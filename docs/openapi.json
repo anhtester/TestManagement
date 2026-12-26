@@ -1232,6 +1232,7 @@
                     {
                       "module": "LOGIN",
                       "date": "2026-12-21",
+                      "time": null,
                       "type": "Sửa",
                       "source": "PO",
                       "summary": "Khoá sau 3 lần sai",
@@ -5621,6 +5622,7 @@
         "required": [
           "module",
           "date",
+          "time",
           "type",
           "source",
           "summary",
@@ -5634,6 +5636,12 @@
           "date": {
             "type": "string",
             "format": "date"
+          },
+          "time": {
+            "type": "string",
+            "nullable": true,
+            "description": "Giờ ghi trong tài liệu, HH:MM hoặc HH:MM:SS; null khi tài liệu chỉ ghi ngày",
+            "example": "14:30"
           },
           "type": {
             "type": "string",
@@ -7454,6 +7462,12 @@
                 "date": {
                   "type": "string",
                   "format": "date"
+                },
+                "time": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Giờ ghi trong tài liệu, HH:MM hoặc HH:MM:SS; null khi tài liệu chỉ ghi ngày",
+                  "example": "14:30"
                 },
                 "type": {
                   "type": "string",

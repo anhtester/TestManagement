@@ -1,4 +1,5 @@
-import { Head, router } from '@inertiajs/react';
+import DateTime from '@/components/date-time';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ChevronDown,
     History,
@@ -27,7 +28,7 @@ import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
 import { changeLines, propertyLines } from '@/lib/audit';
 import type { AuditChanges } from '@/lib/audit';
-import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import { useSearchBox } from '@/hooks/use-search-box';
@@ -39,6 +40,8 @@ type LogRow = {
     event: string;
     subject_type: string | null;
     subject: string | null;
+    /** trang của mục đó; null khi đã xoá hoặc không có trang riêng */
+    url: string | null;
     causer: {
         name: string;
         email: string;
@@ -153,7 +156,17 @@ function Sentence({ row }: { row: LogRow }) {
             {event}
             {PLAIN.includes(row.event) ? ' ' : ': '}
             {lowerFirst(t(`audit.type.${row.subject_type}`))}{' '}
-            <strong className="font-semibold">«{row.subject}»</strong>
+            <strong className="font-semibold">
+                «
+                {row.url ? (
+                    <Link className="text-link" href={row.url}>
+                        {row.subject}
+                    </Link>
+                ) : (
+                    row.subject
+                )}
+                »
+            </strong>
         </span>
     );
 }
@@ -206,29 +219,6 @@ function Description({ row }: { row: LogRow }) {
                 </details>
             )}
         </div>
-    );
-}
-
-/** Ngày ở trên, giờ ở dưới */
-function Time({ iso }: { iso: string | null }) {
-    const locale = useLocale();
-
-    if (!iso) {
-        return <>-</>;
-    }
-
-    return (
-        <time dateTime={iso}>
-            <span className="block font-semibold">
-                {formatDate(iso, locale)}
-            </span>
-            <span className="block text-[var(--muted)]">
-                {new Date(iso).toLocaleTimeString(
-                    locale === 'en' ? 'en-US' : 'vi-VN',
-                    { hour: '2-digit', minute: '2-digit', second: '2-digit' },
-                )}
-            </span>
-        </time>
     );
 }
 
@@ -371,7 +361,7 @@ export default function AuditIndex({
                 isDangerous(row)
                     ? 'shadow-[inset_3px_0_0_var(--fail)]'
                     : undefined,
-            cell: (row) => <Time iso={row.created_at} />,
+            cell: (row) => <DateTime iso={row.created_at} />,
         },
         {
             id: 'actor',

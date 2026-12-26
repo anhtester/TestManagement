@@ -49,13 +49,13 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `app/Background/` | Việc chạy nền (thông báo, GitHub, thùng rác…): cron chạy, hoặc trình duyệt đang mở gọi thay khi không có cron (trang Quản trị → Chạy nền). Thêm việc nền thì khai ở `BackgroundTasks::TASKS` |
 | `app/Backup/` | Sao lưu cơ sở dữ liệu ra `.sql` bằng PHP thuần, khôi phục (trang Quản trị → Sao lưu dữ liệu) và nâng cấp trên web (`/upgrade`); `EnsureDatabaseReady` giữ mọi yêu cầu lại khi đang khôi phục hoặc còn migration chưa chạy |
 | `app/Export/` | Xuất Markdown, Excel, CSV; file xuất ra phải nhập lại được mà không đổi gì |
-| `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API |
+| `app/Queries/` | Lọc, tìm, phân trang requirement và test case, dùng chung cho web và API; `RelatedItems` là mục Liên quan ở các trang chi tiết |
 | `resources/js/lib/dashboard-layout.ts` | Bố cục trang Tổng quan của từng người: các hàng 1 đến 4 cột, danh sách widget, bố cục mặc định. Thêm widget: khai ở đây, dựng ở `pages/dashboard.tsx`, thêm chữ `dashboard.about.<mã>`. Màn sắp xếp ở `components/dashboard/layout-editor.tsx`, chỗ thả tính ở `drop-hint.ts`; số liệu tải riêng (lịch, lần chạy) ở `DashboardWidgetController` |
 | `resources/js/` | Frontend React 19 + TypeScript; component dùng class của UI Kit, chữ qua `useT()` |
 | `lang/` | Ngôn ngữ: `vi.json` / `en.json` cho giao diện React, `vi/*.php` / `en/*.php` cho validate, email |
 | `design/ui-kit/` | UI Kit cùng hệ AT UI kit của LMS: `tokens.css`, `components.css`, `theme.js`, `kit.js`, trang `index.html`; chuẩn cho mọi màn hình |
 | `tools/test.cjs` | Chạy test theo nhóm: `smoke`, từng tính năng, `changed`, `all`, `code`; nhóm khai ở `tools/test-groups.json`, phần giao diện ở `tools/smoke-ui.js` |
-| `tools/headless.cjs` | Chạy script thử giao diện bằng Chrome ẩn, không bật cửa sổ lên màn hình người dùng |
+| `tools/browser.cjs` | Chạy script thử giao diện bằng Chrome thật, cửa sổ hiện ra và phóng to; không bao giờ chạy ẩn |
 | `tools/ui-scan.js` | Bộ dò giao diện chạy qua Playwright: control thuần, chữ nhỏ, chữ dính, tương phản, tràn |
 | `tools/ui-behavior.js` | Bộ dò hành vi: tự bấm mọi nút, thử bấm đúp, bấm ra ngoài, Esc, rời trang. Chạy bằng `node tools/test.cjs hanh-vi`; cách dùng ở skill `kiem-tra-ui` |
 | `design/logo/` | Logo mẫu: `mark` (vuông) và `horizontal` (ngang), để tải lên ở Quản trị → Cài đặt chung |

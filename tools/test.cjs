@@ -2,7 +2,7 @@
 /*
   Chạy test của TestManagement theo nhóm, chia đều ra nhiều tiến trình chạy cùng lúc:
     node tools/test.cjs                 xem các nhóm
-    node tools/test.cjs smoke           luồng chính: test PHP + đi qua giao diện bằng Chrome ẩn
+    node tools/test.cjs smoke           luồng chính: test PHP + đi qua giao diện bằng Chrome thật, có cửa sổ
     node tools/test.cjs ticket quyen    nhóm phụ theo tính năng (tools/test-groups.json)
     node tools/test.cjs changed         nhóm ứng với file đang sửa (so với origin/main, tính cả file chưa commit)
     node tools/test.cjs all             toàn bộ test PHP
@@ -125,7 +125,7 @@ const freePort = () => new Promise((done) => {
  */
 async function behavior(servers) {
   const parts = Math.min(4, WORKERS);
-  const results = await Promise.all(Array.from({ length: parts }, (_, k) => run(process.execPath, ['tools/headless.cjs', 'tools/ui-behavior.js'], {
+  const results = await Promise.all(Array.from({ length: parts }, (_, k) => run(process.execPath, ['tools/browser.cjs', 'tools/ui-behavior.js'], {
     TM_BASE: [...servers.slice(k * 2), ...servers.slice(0, k * 2)].join(','), TM_PART: `${k + 1}/${parts}`, TM_PROJECT: 'DEMO',
   })));
   const total = { pages: 0, dialogs: 0, forms: 0, submits: 0 };
@@ -153,7 +153,7 @@ async function behavior(servers) {
   return issues.length === 0;
 }
 
-/** Dựng app riêng trên SQLite và thư mục storage tạm, đi qua các luồng chính bằng Chrome ẩn, xong thì xoá */
+/** Dựng app riêng trên SQLite và thư mục storage tạm, đi qua các luồng chính bằng Chrome thật, có cửa sổ, xong thì xoá */
 async function ui(bin, tmp, scan = false) {
   if (!existsSync(join(ROOT, 'public/build/manifest.json'))) {
     console.log('✗ Giao diện: chưa có bản dựng. Chạy npm run build trước.');
@@ -218,7 +218,7 @@ async function ui(bin, tmp, scan = false) {
 
     if (scan) return await behavior(ports.map((p) => `http://127.0.0.1:${p}`));
 
-    const { code, out } = await run(process.execPath, ['tools/headless.cjs', 'tools/smoke-ui.js'], { TM_BASE: env.APP_URL });
+    const { code, out } = await run(process.execPath, ['tools/browser.cjs', 'tools/smoke-ui.js'], { TM_BASE: env.APP_URL });
     let steps = null;
     try { steps = JSON.parse(out); } catch { /* in nguyên văn ở dưới */ }
 

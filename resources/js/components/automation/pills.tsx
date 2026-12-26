@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/audit';
 import { Link } from '@inertiajs/react';
 import {
     Bot,
@@ -9,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { OutcomeIcon } from '@/components/runs/pills';
-import { formatDate, useLocale, useT } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/i18n';
 import type { AutomationKind, AutomationState } from '@/types/automation';
 import type { Outcome } from '@/types/run';
 
@@ -77,7 +78,7 @@ export function RunCells({ cells }: { cells: RunCell[] }) {
             {cells.map(({ key, href, result, flaky, at }) => {
                 const tip = [
                     key,
-                    at && formatDate(at, locale),
+                    at && formatDateTime(at, locale),
                     t(
                         result
                             ? `runs.outcome.${result}`

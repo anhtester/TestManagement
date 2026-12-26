@@ -180,7 +180,7 @@ The same batch can also carry these three lists:
 |---|---|
 | `level` of an AMB | `high` 🔴 · `elevated` 🟠 · `medium` 🟡 · `low` 🟢 |
 | `status` of an AMB | `open` ❓ · `answered` ✅ · `skipped` ⏭️; a new one without a status is `open` |
-| `changes` | Needs `module`, `date`, `summary`. There is no ID: entries with the same `module`, `date`, `type`, `source`, and `affected_requirements` are the same entry, so sending it again updates `summary` and `affected_test_cases` |
+| `changes` | Needs `module`, `date`, `summary`. There is no ID: entries with the same `module`, `date`, `type`, `source`, and `affected_requirements` are the same entry, so sending it again updates `time`, `summary`, and `affected_test_cases`. `time` (`HH:MM`) is optional |
 
 **Rules**
 
@@ -522,6 +522,7 @@ Each list shows a single sample item with made-up values. Fields without a value
     {
       "module": "LOGIN",
       "date": "2026-12-21",
+      "time": null,
       "type": "Edit",
       "source": "PO",
       "summary": "Lock after 3 failures",

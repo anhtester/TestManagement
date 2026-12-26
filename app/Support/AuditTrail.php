@@ -300,6 +300,44 @@ class AuditTrail
         };
     }
 
+    /**
+     * Trang của mục nói tới trong một dòng nhật ký; null khi mục đã xoá, ở thùng rác, hoặc không có trang riêng.
+     *
+     * @param  array<int, string>  $codes  id dự án => mã
+     */
+    public static function subjectUrl(AuditLog $log, array $codes): ?string
+    {
+        /** @var Model|null $subject */
+        $subject = $log->subject;
+
+        if ($subject === null || $subject->getAttribute('deleted_at') !== null) {
+            return null;
+        }
+
+        $code = $codes[(int) ($subject instanceof Project ? $subject->id : $subject->getAttribute('project_id'))] ?? null;
+        $open = fn (string $page, string $key): string => "{$page}?open=".rawurlencode($key);
+        $page = match (true) {
+            $subject instanceof Project => '',
+            $subject instanceof Module => 'test-cases?module='.rawurlencode($subject->prefix),
+            $subject instanceof Requirement => $open('requirements', $subject->req_id),
+            $subject instanceof TestCase => $open('test-cases', $subject->tc_id),
+            $subject instanceof ModuleNote => $open('requirements/'.($subject->kind === 'risk' ? 'risks' : 'ambiguities'), $subject->code),
+            $subject instanceof ProjectDocument => $open('requirements/documents', $subject->path),
+            $subject instanceof WorkItem => 'ticket/'.$subject->key(),
+            $subject instanceof TestRun => 'run/'.$subject->key(),
+            $subject instanceof AutomationRun => 'automation/'.$subject->key(),
+            $subject instanceof AgentJob => 'job/'.$subject->key(),
+            $subject instanceof Milestone => 'plans/'.$subject->slug,
+            $subject instanceof TestSuite => "test-cases?suite={$subject->id}",
+            $subject instanceof Checklist => "plans/checklists/{$subject->id}",
+            $subject instanceof ChangeRequest => "requirements/change-requests/{$subject->id}",
+            $subject instanceof IngestBatch => 'imports/'.$subject->code,
+            default => null,
+        };
+
+        return $code === null || $page === null ? null : rtrim("/projects/{$code}/{$page}", '/');
+    }
+
     /** Mã người đọc nhận ra được: TC ID, REQ ID, CRM-12, prefix, mã project, tên người */
     public static function subjectLabel(AuditLog $log): ?string
     {

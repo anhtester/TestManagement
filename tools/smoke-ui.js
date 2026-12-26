@@ -1,5 +1,5 @@
 /*
-  Đi qua các luồng chính của app như người dùng thật, bằng Chrome ẩn. Chạy qua: node tools/test.cjs smoke (hoặc ui), lệnh đó
+  Đi qua các luồng chính của app như người dùng thật, bằng Chrome thật, có cửa sổ. Chạy qua: node tools/test.cjs smoke (hoặc ui), lệnh đó
   dựng app riêng trên SQLite tạm nên không đụng dữ liệu của ai. Mỗi bước trả { step, error? }.
   Bước nào cũng bắt lỗi JavaScript và trang trả từ 500 trở lên.
 */
@@ -530,6 +530,24 @@ async (page) => {
     await test('run-open-case').click();
     await page.waitForURL('**/test-cases?open=CRM_LOGIN_TC_001');
     await page.locator('.split__detail', { hasText: 'sửa từ lần chạy' }).waitFor();
+  });
+
+  await step('Đi qua lại giữa requirement, test case, lần chạy, ticket bằng link; mã viết trong comment cũng bấm được', async () => {
+    const jump = async (from, to) => { await from.first().click(); await page.waitForURL(to); await page.locator('h1').first().waitFor(); };
+    await go(`${P}/requirements?open=REQ-LOGIN-01`);
+    await jump(page.locator('.split__detail a', { hasText: 'CRM_LOGIN_TC_001' }), '**/test-cases?open=CRM_LOGIN_TC_001');
+    await jump(page.locator('.split__detail a[href*="/run/"]'), /\/run\/CRM-R\d+\?open=CRM_LOGIN_TC_001/);
+    await jump(page.locator('[data-test=run-item] a', { hasText: 'REQ-LOGIN-01' }), '**/requirements?open=REQ-LOGIN-01');
+    // mã không có trong dự án: nói rõ, không để trang trống
+    await go(`${P}/requirements?open=REQ-LOGIN-99`);
+    await test('open-missing').waitFor();
+    await go(`${P}/tickets/list`);
+    await jump(page.locator('main a[href*="/ticket/CRM-"]'), '**/ticket/CRM-*');
+    await page.locator('#comments [contenteditable=true], #comments textarea').first().click();
+    await page.keyboard.type('Xem CRM_LOGIN_TC_001 trước');
+    await test('send-comment').click();
+    await jump(page.locator('#comments .md a', { hasText: 'CRM_LOGIN_TC_001' }), '**/test-cases?open=CRM_LOGIN_TC_001');
+    await shot('lien-quan');
   });
 
   await step('Tạo lần chạy: nhiều nền tảng, thiết bị mobile lấy từ runner và khai tay', async () => {

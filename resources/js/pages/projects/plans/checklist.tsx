@@ -1,3 +1,5 @@
+import ItemText from '@/components/item-text';
+import { formatDateTime } from '@/lib/audit';
 import { Head, Link, router } from '@inertiajs/react';
 import { ClipboardCheck, Flag, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -31,7 +33,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useSending } from '@/hooks/use-sending';
 import ProjectLayout from '@/layouts/project-layout';
-import { formatDate, useLocale, useT } from '@/lib/i18n';
+import { useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type {
     Checklist,
@@ -305,7 +307,7 @@ export default function ChecklistShow({
                                         t('checklists.whole_system'),
                                     checklist.creator,
                                     checklist.created_at &&
-                                        formatDate(
+                                        formatDateTime(
                                             checklist.created_at,
                                             locale,
                                         ),
@@ -380,7 +382,10 @@ export default function ChecklistShow({
                                         run.build,
                                         run.environment,
                                         run.started_at &&
-                                            formatDate(run.started_at, locale),
+                                            formatDateTime(
+                                                run.started_at,
+                                                locale,
+                                            ),
                                     ]
                                         .filter(Boolean)
                                         .join(' · ')}
@@ -441,12 +446,14 @@ export default function ChecklistShow({
                                                         state.from ===
                                                             'test_case' && (
                                                             <span className="text-[var(--muted)]">
-                                                                {t(
-                                                                    'checklists.from_cases',
-                                                                    {
-                                                                        run: `${project.code}-R${state.run}`,
-                                                                    },
-                                                                )}
+                                                                <ItemText
+                                                                    text={t(
+                                                                        'checklists.from_cases',
+                                                                        {
+                                                                            run: `${project.code}-R${state.run}`,
+                                                                        },
+                                                                    )}
+                                                                />
                                                             </span>
                                                         )}
                                                 </span>
@@ -522,7 +529,7 @@ export default function ChecklistShow({
                                         >
                                             {[
                                                 r.started_at &&
-                                                    formatDate(
+                                                    formatDateTime(
                                                         r.started_at,
                                                         locale,
                                                     ),
@@ -539,7 +546,16 @@ export default function ChecklistShow({
                                                     className="size-4"
                                                     aria-hidden="true"
                                                 />
-                                                {r.milestone}
+                                                {r.milestone.slug ? (
+                                                    <Link
+                                                        className="text-link"
+                                                        href={`/projects/${project.code}/plans/${r.milestone.slug}`}
+                                                    >
+                                                        {r.milestone.name}
+                                                    </Link>
+                                                ) : (
+                                                    r.milestone.name
+                                                )}
                                             </span>
                                         )}
                                     </span>

@@ -84,7 +84,9 @@ class ChecklistController extends PlanController
         $runs = $c->runs()->with(['creator', 'results.executor'])->orderByDesc('started_at')->orderByDesc('id')->limit(30)->get();
         $wanted = (int) ($request->validate(['run' => ['nullable', 'integer']])['run'] ?? 0);
         $open = $runs->firstWhere('id', $wanted) ?? $runs->firstWhere('status', 'open');
-        $names = Milestone::withTrashed()->whereIn('id', $runs->pluck('milestone_id')->filter())->pluck('name', 'id');
+        $names = Milestone::withTrashed()->whereIn('id', $runs->pluck('milestone_id')->filter())->get()
+            // mốc ở thùng rác: còn tên, không còn trang để mở
+            ->mapWithKeys(fn (Milestone $m) => [$m->id => ['name' => $m->name, 'slug' => $m->trashed() ? null : $m->slug]]);
 
         return Inertia::render('projects/plans/checklist', [
             ...$this->shared($request, $project),
@@ -170,7 +172,7 @@ class ChecklistController extends PlanController
     }
 
     /**
-     * @param  Collection<int, string>  $milestones
+     * @param  Collection<int, array{name: string, slug: string|null}>  $milestones
      * @return array<string, mixed>
      */
     private function runProps(ChecklistRun $r, Checklist $c, Collection $milestones): array

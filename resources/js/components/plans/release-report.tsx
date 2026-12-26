@@ -1,3 +1,5 @@
+import ItemText from '@/components/item-text';
+import { formatDateTime } from '@/lib/audit';
 import { Link, router } from '@inertiajs/react';
 import HScroll from '@/components/h-scroll';
 import { listUrl } from '@/lib/list-url';
@@ -537,18 +539,23 @@ export default function ReleaseReport({
                                     className="grid gap-1 border-t border-[var(--border)] py-3 first:border-t-0"
                                 >
                                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                        <span className="code-chip">
+                                        <Link
+                                            className="code-chip"
+                                            href={`${root}/ticket/${b.key}`}
+                                        >
                                             {b.key}
-                                        </span>
+                                        </Link>
                                         <SeverityDot severity={b.severity} />
                                         <TicketStatusPill
                                             status={b.status}
                                             info={b.status_info}
                                         />
                                         <span className="text-[var(--muted)]">
-                                            {[b.module, b.tc_id]
-                                                .filter(Boolean)
-                                                .join(' · ')}
+                                            <ItemText
+                                                text={[b.module, b.tc_id]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            />
                                         </span>
                                     </span>
                                     <Link
@@ -644,7 +651,12 @@ export default function ReleaseReport({
                         {report.checklists.map((c) => (
                             <li key={c.id} className="grid gap-2">
                                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <span className="code-chip">{c.code}</span>
+                                    <Link
+                                        className="code-chip"
+                                        href={`${root}/plans/checklists/${c.id}`}
+                                    >
+                                        {c.code}
+                                    </Link>
                                     <PlatformLabel platform={c.platform} />
                                     {c.p1_failed > 0 && (
                                         <span className="pill pill-no-dot pill-red">
@@ -657,7 +669,7 @@ export default function ReleaseReport({
                                         {[
                                             c.build,
                                             c.date &&
-                                                formatDate(c.date, locale),
+                                                formatDateTime(c.date, locale),
                                         ]
                                             .filter(Boolean)
                                             .join(' · ')}

@@ -1,7 +1,7 @@
 /*
   Bộ dò HÀNH VI giao diện: tự bấm từng nút trên từng trang, mở được hộp thoại hay form nào thì thử như người dùng lỡ tay.
     node tools/test.cjs hanh-vi                       dựng app thử riêng có dự án mẫu rồi dò
-    TM_BASE=http://127.0.0.1:8010 node tools/headless.cjs tools/ui-behavior.js    dò app đang chạy (nhiều địa chỉ cách nhau bằng dấu phẩy thì chia việc)
+    TM_BASE=http://127.0.0.1:8010 node tools/browser.cjs tools/ui-behavior.js    dò app đang chạy (nhiều địa chỉ cách nhau bằng dấu phẩy thì chia việc)
   Mọi yêu cầu ghi (POST, PUT, PATCH, DELETE) bị chặn ở trình duyệt nên không đổi dữ liệu. Không chạy vào app người khác đang dùng.
   Trả về { pages, dialogs, forms, submits, errors, issues }, mỗi mục của issues là [loại, trang, nút mở, chi tiết]:
     outside / escape / close   đang nhập dở mà bấm ra ngoài / Esc / nút X thì mất nội dung, không hỏi
@@ -47,6 +47,8 @@ async (page) => {
   for (let k = 0; ; k++) {
     try {
       await first.goto(`${bases[0]}/login`);
+      // lần thử trước vào được nhưng trang chủ tải lâu: /login đưa thẳng về trang chủ
+      if (first.url().endsWith('/dashboard')) break;
       await first.fill('#email', LOGIN[0]);
       await first.fill('#password', LOGIN[1]);
       await first.click('[data-test=login-button]');
@@ -58,9 +60,11 @@ async (page) => {
   for (const [list, pattern] of [['/runs', `/projects/${P}/run/`], ['/tickets/list', `/projects/${P}/ticket/`], ['/plans', `/projects/${P}/plans/(?!new|suites|checklists)`], ['/plans/checklists', `/plans/checklists/\\d+$`], ['/requirements/change-requests', `/change-requests/\\d+$`], ['/automation', `/automation/${P}-A\\d+$`], ['/imports', `/imports/(?!new|templates)[^/]+$`], ['/requirements', '[?&]open='], ['/test-cases', '[?&]open=']]) {
     await first.goto(`${bases[0]}/projects/${P}${list}`);
     await first.waitForSelector('main h1').catch(() => {});
-    await first.waitForTimeout(150);
+    // danh sách tải xong muộn hơn tiêu đề khi máy bận
+    await first.waitForFunction((p) => [...document.querySelectorAll('main a[href]')].some((x) => new RegExp(p).test(x.getAttribute('href'))), pattern, { timeout: 5000 }).catch(() => {});
     const href = await first.$$eval('main a[href]', (a, p) => a.map((x) => x.getAttribute('href')).find((h) => new RegExp(p).test(h)), pattern);
     if (href) urls.push(href.replace(/^https?:\/\/[^/]+/, '').replace(/#.*/, ''));
+    else errors.push([list, '', `không thấy link tới trang chi tiết (${pattern})`]); // im lặng bỏ qua là mất cả một trang không được dò
   }
   // trang nhiều nút nhất chạy trước, để cuối giờ không còn một tab làm một mình
   const heavy = /dashboard|appearance|release|ticket|run\/|requirements\?|test-cases/;

@@ -1,3 +1,5 @@
+import Related from '@/components/related';
+import type { RelatedGroup } from '@/components/related';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Archive,
@@ -54,7 +56,6 @@ import type {
     Level,
     Platform,
     ReviewStatus,
-    StoryRef,
     TreeModule,
 } from '@/types/asset';
 import type { CaseAction } from '@/types/change';
@@ -103,7 +104,7 @@ type Item = Row & {
         known: boolean;
         link: boolean;
     }[];
-    stories: StoryRef[];
+    related: RelatedGroup[];
     runs: CaseRun[];
     /** change request đang chờ xử lý test case này */
     changes: {
@@ -472,15 +473,6 @@ function Detail({
                         ))}
                     </ul>
                 </Fact>
-                {item.stories.length > 0 && (
-                    <Fact label={t('audit.field.story_id')} wide>
-                        {item.stories.map((s) => (
-                            <span key={s.id} className="block">
-                                {[s.code, s.title].filter(Boolean).join(' · ')}
-                            </span>
-                        ))}
-                    </Fact>
-                )}
                 <Fact label="Priority">
                     <LevelDot level={item.priority} />
                 </Fact>
@@ -497,7 +489,16 @@ function Detail({
                     </span>
                 </Fact>
                 <Fact label={t('audit.field.round')}>{item.round ?? '-'}</Fact>
-                <Fact label={t('assets.module')}>{item.module.name}</Fact>
+                <Fact label={t('assets.module')}>
+                    <Link
+                        className="text-link"
+                        href={assetUrl(project, 'test-cases', {
+                            module: item.module.prefix,
+                        })}
+                    >
+                        {item.module.name}
+                    </Link>
+                </Fact>
                 {item.group && (
                     <Fact label={t('assets.group')} wide>
                         {[item.group.code, item.group.name]
@@ -509,6 +510,7 @@ function Detail({
                     <Tags tags={item.tags} />
                 </Fact>
             </dl>
+            <Related groups={item.related} />
             <ContentSection
                 label={t('audit.field.pre_condition')}
                 text={item.pre_condition}
@@ -524,7 +526,11 @@ function Detail({
             />
             <ExtraSections extra={item.extra} />
             {item.runs.length > 0 && (
-                <CaseHistory project={project} items={item.runs} />
+                <CaseHistory
+                    project={project}
+                    items={item.runs}
+                    open={item.key}
+                />
             )}
             <dl className="facts border-t border-[var(--border)] pt-4">
                 <Fact label={t('assets.updated_at')}>

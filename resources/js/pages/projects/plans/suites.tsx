@@ -1,3 +1,4 @@
+import DateTime from '@/components/date-time';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     CirclePlay,
@@ -21,7 +22,7 @@ import SubTabs from '@/components/sub-tabs';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
-import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { planPages } from '@/lib/project-tabs';
 import { matches } from '@/lib/search';
 import type { Platform } from '@/types/asset';
@@ -133,8 +134,7 @@ export default function SuiteIndex({
             label: t('suites.updated'),
             wideOnly: true,
             className: 'whitespace-nowrap',
-            cell: (s) =>
-                s.updated_at ? formatDate(s.updated_at, locale) : '-',
+            cell: (s) => <DateTime iso={s.updated_at} />,
         },
         {
             id: 'actions',

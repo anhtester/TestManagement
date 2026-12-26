@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Bug, ChevronDown, ExternalLink, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -117,12 +118,22 @@ export default function AutomationShow({
         ['runs.build', run.build],
         ['runs.environment', run.environment],
         ['runs.device', run.device],
-        ['plans.milestone', run.milestone?.name],
+        [
+            'plans.milestone',
+            run.milestone && (
+                <Link
+                    className="text-link"
+                    href={`/projects/${project.code}/plans/${run.milestone.slug}`}
+                >
+                    {run.milestone.name}
+                </Link>
+            ),
+        ],
         ['automation.run_id', run.external_code],
         ['automation.duration', formatDuration(run.duration_ms)],
         ['runs.date', formatDateTime(run.started_at, locale)],
         ['automation.sent_by', run.creator],
-    ].filter(([, value]) => value) as [string, string][];
+    ].filter(([, value]) => value) as [string, ReactNode][];
 
     return (
         <>

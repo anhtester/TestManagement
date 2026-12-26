@@ -18,6 +18,7 @@ use App\Models\TestCase;
 use App\Models\TestSuite;
 use App\Models\User;
 use App\Queries\LatestResults;
+use App\Queries\RelatedItems;
 use App\Queries\ResultScopes;
 use App\Queries\TestCaseQuery;
 use App\Support\BulkResult;
@@ -368,7 +369,7 @@ class TestCaseController extends Controller
     private function item(Project $project, User $user, string $key): ?array
     {
         $t = $key === '' ? null : TestCase::query()->where('project_id', $project->id)->where('tc_id', $key)
-            ->with(['module', 'requirements.story', 'reviewer'])->first();
+            ->with(['module', 'requirements', 'reviewer'])->first();
 
         if ($t === null) {
             return null;
@@ -417,10 +418,7 @@ class TestCaseController extends Controller
                     'link' => $seesRequirements && $r !== null,
                 ];
             })->all(),
-            'stories' => $seesRequirements
-                ? $t->requirements->map(fn (Requirement $r) => $r->story)->filter()->unique('id')
-                    ->map(fn ($s) => ['id' => $s->id, 'code' => $s->external_code, 'title' => $s->title])->values()->all()
-                : [],
+            'related' => (new RelatedItems($project, $user))->testCase($t),
         ];
     }
 }

@@ -13,10 +13,11 @@ Hai lớp: **bộ dò** bắt những gì đo được, **danh sách kiểm tay*
 ```bash
 npm run build                                          # bộ dò xem bản đã dựng
 node tools/test.cjs hanh-vi                            # cả app, trên dự án mẫu dựng riêng, khoảng 3 phút
-TM_ONLY="tickets|members" node tools/test.cjs hanh-vi  # chỉ vài trang, dùng khi đang sửa
+TM_ONLY="tickets|members" node tools/test.cjs hanh-vi  # chỉ vài trang, dùng khi đang sửa (đừng bắt đầu bằng /: Git Bash đổi thành đường dẫn)
 ```
 
 - Mọi lệnh ghi bị chặn ở trình duyệt, app thử dựng riêng nên không đụng dữ liệu của ai. **Không trỏ vào cổng 8000.**
+- Mở cửa sổ Chrome thật (4 cửa sổ), không chạy ẩn. Báo người dùng trước khi mở.
 - Chạy một mình. Chạy cùng lúc với `smoke` thì máy quá tải, báo hỏng giả (gặp 26-12-2026).
 - Mỗi trang được dò ở 400px và 1313px. Trang có nút thu gọn cột (`fold-…`, `tree-toggle`) thì dò thêm **mọi tổ hợp thu gọn** ở 1030, 1313, 1500, 1700px.
 - Dòng "chưa thử được" có `Timeout` hay `không thấy lại nút` thường do máy đang bận: chạy lại riêng trang đó bằng `TM_ONLY` rồi mới kết luận. Lần nào cũng đúng những nút đó thì một nút bấm trước đã nhớ trạng thái lên trình duyệt và che chúng đi (thu gọn cột Kanban, 27-12-2026): thêm nút đó vào `TOGGLE` trong `tools/ui-behavior.js`.
@@ -44,7 +45,7 @@ Dòng "chưa thử được" không phải lỗi, nhưng phải tự mở nút �
 
 ## 2. Kiểm tay
 
-Mở bằng Playwright MCP, cửa sổ maximize (rule `giao-dien`). Xem ở cỡ cửa sổ thật và 400px, VI và EN, sáng và tối.
+Mở bằng Playwright MCP, cửa sổ maximize (rule `giao-dien`), **trên dữ liệu thật ở cổng 8000**, chỉ xem, không ghi. Xem ở cỡ cửa sổ thật và 400px, VI và EN, sáng và tối.
 
 **Form và hộp thoại**
 - [ ] Lỗi hiện ngay dưới ô, nói nhập thế nào mới đúng; gửi lỗi thì chữ đã nhập còn nguyên, cuộn tới ô sai.
@@ -71,6 +72,9 @@ Mở bằng Playwright MCP, cửa sổ maximize (rule `giao-dien`). Xem ở cỡ
 - [ ] Gợi ý điền sẵn lấy từ dữ liệu thật phải được làm sạch: gộp trùng, bỏ câu mô tả dài, mỗi ô một loại thông tin.
 
 **Đi lại**
+- [ ] Từ mỗi mục bấm sang được mọi mục nó nhắc tới và quay ngược lại: Story, REQ, TC, lần chạy, bug. Không phải chép mã đi tìm. Mã không có trong dự án thì trang báo rõ, không để trống.
+- [ ] Đang làm dở ở một mục (chấm lần chạy) mà cần sửa mục liên quan thì sửa được ngay tại chỗ.
+- [ ] Nhật ký, lịch sử, danh sách có giờ, không chỉ có ngày.
 - [ ] Nút Back của trình duyệt về đúng chỗ, bộ lọc và trang đang xem còn nguyên. Đang nhập dở (form hay hộp thoại) mà bấm Back thì phải hỏi, chữ còn nguyên.
 - [ ] Tải lại trang (F5) vẫn ở đúng tab, đúng mục.
 - [ ] Đi hết trang bằng Tab, thấy rõ đang đứng ở đâu.

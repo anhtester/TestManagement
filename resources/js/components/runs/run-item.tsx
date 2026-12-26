@@ -905,7 +905,11 @@ export default function RunItemPanel({
             )}
 
             {item.history.length > 0 && (
-                <CaseHistory project={project} items={item.history} />
+                <CaseHistory
+                    project={project}
+                    items={item.history}
+                    open={item.key}
+                />
             )}
 
             {editable && (
@@ -941,8 +945,11 @@ export default function RunItemPanel({
 export function CaseHistory({
     project,
     items,
+    open,
 }: {
     project: string;
+    /** TC ID: mở đúng mục đó trong lần chạy */
+    open: string;
     items: RunItem['history'];
 }) {
     const t = useT();
@@ -959,7 +966,7 @@ export function CaseHistory({
                         <OutcomeBadge result={h.result} />
                         <Link
                             className="text-link font-mono"
-                            href={`/projects/${project}/run/${project}-R${h.run}`}
+                            href={`/projects/${project}/run/${project}-R${h.run}?open=${open}`}
                         >
                             {h.key}
                         </Link>

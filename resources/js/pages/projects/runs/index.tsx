@@ -1,3 +1,4 @@
+import DateTime from '@/components/date-time';
 import { Head, Link, router } from '@inertiajs/react';
 import { CirclePlay, FileInput, Plus } from 'lucide-react';
 import StartJob from '@/components/agents/start-job';
@@ -21,7 +22,7 @@ import type { LatestCounts } from '@/components/runs/latest-bar';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
-import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { Run, RunStats } from '@/types/run';
 import type { ModuleRef } from '@/types/ticket';
@@ -133,8 +134,7 @@ export default function RunIndex({
             sortFirst: 'desc',
             label: t('runs.date'),
             className: 'whitespace-nowrap',
-            cell: (run) =>
-                formatDate(run.started_at ?? run.created_at ?? '', locale),
+            cell: (run) => <DateTime iso={run.started_at ?? run.created_at} />,
         },
         {
             id: 'actions',

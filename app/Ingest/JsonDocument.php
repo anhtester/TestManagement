@@ -276,6 +276,7 @@ class JsonDocument extends Document
         $error = $this->problem($row, [
             'module' => ['required', 'string', 'max:30', 'regex:/^[A-Z][A-Z0-9]*$/'],
             'date' => ['required', 'string', 'date_format:Y-m-d'],
+            'time' => ['nullable', 'string', 'date_format:H:i,H:i:s'],
             'summary' => ['required', 'string', 'max:20000'],
             'type' => ['nullable', 'string', 'max:100'],
             'source' => self::TEXT,
@@ -289,7 +290,7 @@ class JsonDocument extends Document
             'module' => is_string($row['module'] ?? null) ? mb_substr($row['module'], 0, 30) : null,
             'title' => is_string($row['summary'] ?? null) ? mb_substr(MarkdownTables::plain($row['summary']), 0, 200) : '',
             'attributes' => $error !== null ? [] : [
-                'changed_on' => $row['date'], 'type' => null, 'source' => null, 'affected_requirements' => null, 'affected_test_cases' => null,
+                'changed_on' => $row['date'], ...(array_key_exists('time', $row) ? ['changed_time' => $row['time']] : []), 'type' => null, 'source' => null, 'affected_requirements' => null, 'affected_test_cases' => null,
                 ...$this->texts($row, ['type', 'source', 'affected_requirements', 'affected_test_cases', 'summary']),
             ],
             'error' => $error,

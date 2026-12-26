@@ -154,7 +154,8 @@ export type ChecklistRun = {
     status: 'open' | 'done';
     external_code: string | null;
     creator: string | null;
-    milestone: string | null;
+    /** slug null: mốc đang ở thùng rác */
+    milestone: { slug: string | null; name: string } | null;
     started_at: string | null;
     finished_at: string | null;
     stats: RunStats;

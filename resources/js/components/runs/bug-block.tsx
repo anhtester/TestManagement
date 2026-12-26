@@ -495,7 +495,7 @@ export default function BugBlock({
                                     {r.run && (
                                         <Link
                                             className="text-link font-mono"
-                                            href={`/projects/${project}/run/${project}-R${r.run.number}`}
+                                            href={`/projects/${project}/run/${project}-R${r.run.number}${bug.test_case ? `?open=${bug.test_case.key}` : ''}`}
                                         >
                                             {r.run.key}
                                         </Link>

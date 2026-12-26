@@ -1,3 +1,5 @@
+import Related from '@/components/related';
+import type { RelatedGroup } from '@/components/related';
 import { Head, Link, router } from '@inertiajs/react';
 import { Bookmark, CircleDot, Trash2, TriangleAlert } from 'lucide-react';
 import BulkActions from '@/components/bulk-actions';
@@ -69,6 +71,7 @@ type Item = Omit<Row, 'test_cases'> & {
     updated_at: string | null;
     module: { prefix: string; name: string };
     story: StoryRef | null;
+    related: RelatedGroup[];
     /** null: vai trò không được xem test case */
     test_cases: LinkedCase[] | null;
 };
@@ -181,20 +184,21 @@ function Detail({
                 <StorySelect project={project} item={item} stories={stories} />
             )}
             <dl className="facts">
-                {!stories && (
-                    <Fact label={t('audit.field.story_id')} wide>
-                        {item.story
-                            ? [item.story.code, item.story.title]
-                                  .filter(Boolean)
-                                  .join(' · ')
-                            : t('assets.no_story')}
-                    </Fact>
-                )}
-                <Fact label={t('assets.module')}>{item.module.name}</Fact>
+                <Fact label={t('assets.module')}>
+                    <Link
+                        className="text-link"
+                        href={assetUrl(project, 'requirements', {
+                            module: item.module.prefix,
+                        })}
+                    >
+                        {item.module.name}
+                    </Link>
+                </Fact>
                 <Fact label={t('audit.field.platforms')}>
                     <Platforms platforms={item.platforms} />
                 </Fact>
             </dl>
+            <Related groups={item.related} />
             <ContentSection
                 label={t('audit.field.description')}
                 text={item.description}
@@ -427,7 +431,20 @@ export default function Requirements({
                             wide: true,
                             cell: (row) =>
                                 row.test_cases > 0 ? (
-                                    formatNumber(row.test_cases, locale)
+                                    <Link
+                                        className="text-link"
+                                        aria-label={t(
+                                            'assets.linked_test_cases',
+                                            { count: row.test_cases },
+                                        )}
+                                        href={assetUrl(
+                                            project.code,
+                                            'test-cases',
+                                            { req_id: row.key },
+                                        )}
+                                    >
+                                        {formatNumber(row.test_cases, locale)}
+                                    </Link>
                                 ) : (
                                     <NoTestCase />
                                 ),

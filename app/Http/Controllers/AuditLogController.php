@@ -128,6 +128,8 @@ class AuditLogController extends Controller
             'actor' => Sort::blankLast('activity_log.causer_id', User::query()->select('name')->whereColumn('users.id', 'activity_log.causer_id')),
         ])->paginate(Preferences::perPage($request))->withQueryString();
         $changes = AuditTrail::readableChanges($logs->items());
+        // mục nhắc tới bấm được, khi người xem mở được dự án của nó
+        $codes = $project !== null ? [$project->id => $project->code] : $request->user()->accessibleProjects()->pluck('code', 'projects.id')->all();
         $roles = $this->roles(collect($logs->items())->pluck('causer')->filter(fn ($c) => $c instanceof User)->unique('id')->values()->all(), $project);
         // số dòng của từng nhóm, theo đúng các bộ lọc còn lại
         $counts = AuditTrail::filter(AuditTrail::query($project), [...$filters, 'log' => ''])->toBase()
@@ -150,6 +152,7 @@ class AuditLogController extends Controller
                 'event' => $l->event ?? $l->description,
                 'subject_type' => AuditTrail::subjectType($l),
                 'subject' => AuditTrail::subjectLabel($l),
+                'url' => AuditTrail::subjectUrl($l, $codes),
                 'causer' => $l->causer instanceof User ? [
                     'name' => $l->causer->name, 'email' => $l->causer->email, 'is_admin' => $l->causer->is_admin, 'roles' => $roles[$l->causer->id] ?? [],
                 ] : null,

@@ -1,3 +1,5 @@
+import Related from '@/components/related';
+import type { RelatedGroup } from '@/components/related';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Bell,
@@ -462,6 +464,15 @@ function Side({
                                     save({ milestone_id: toId(id) })
                                 }
                             />
+                            {ticket.milestone && (
+                                <Link
+                                    className="text-link justify-self-start"
+                                    href={`/projects/${project.code}/plans/${ticket.milestone.slug}`}
+                                    data-test="open-milestone"
+                                >
+                                    {t('related.open_milestone')}
+                                </Link>
+                            )}
                         </div>
                     )}
                 </>
@@ -481,7 +492,12 @@ function Side({
                     </Fact>
                     {ticket.milestone && (
                         <Fact label={t('audit.field.milestone_id')} wide>
-                            {ticket.milestone.name}
+                            <Link
+                                className="text-link"
+                                href={`/projects/${project.code}/plans/${ticket.milestone.slug}`}
+                            >
+                                {ticket.milestone.name}
+                            </Link>
                         </Fact>
                     )}
                 </dl>
@@ -978,8 +994,10 @@ export default function TicketShow({
     parentOptions,
     issues,
     trackers,
+    related,
     ...context
 }: TicketContext & {
+    related: RelatedGroup[];
     project: ProjectSummary;
     can: ProjectAbilities;
     ticket: TicketDetail;
@@ -1062,6 +1080,7 @@ export default function TicketShow({
                                     canRunJobs={can.runJobs}
                                 />
                             )}
+                            <Related groups={related} />
                             <Children
                                 project={project}
                                 ticket={ticket}

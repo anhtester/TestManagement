@@ -181,6 +181,7 @@ class Payload
         return [
             'module' => $c->module->prefix,
             'date' => $c->changed_on->format('Y-m-d'),
+            'time' => $c->changed_time,
             'type' => $c->type,
             'source' => $c->source,
             'summary' => $c->summary,

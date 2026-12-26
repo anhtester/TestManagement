@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AssetBrowser, {
     AssetDetail,
     assetUrl,
@@ -147,7 +147,16 @@ function Detail({
                 />
             ))}
             <dl className="facts border-t border-[var(--border)] pt-4">
-                <Fact label={t('assets.module')}>{item.module.name}</Fact>
+                <Fact label={t('assets.module')}>
+                    <Link
+                        className="text-link"
+                        href={assetUrl(project, 'requirements', {
+                            module: item.module.prefix,
+                        })}
+                    >
+                        {item.module.name}
+                    </Link>
+                </Fact>
                 {item.status_note && (
                     <Fact label={t('audit.field.status_note')}>
                         {item.status_note}

@@ -2,7 +2,7 @@ import { Head, Link, router, usePoll } from '@inertiajs/react';
 import { Bot } from 'lucide-react';
 import { useEffect } from 'react';
 import AgentTabs from '@/components/agents/agent-tabs';
-import { agentName, JobStatusPill } from '@/components/agents/pills';
+import { agentName, JobStatusPill, targetUrl } from '@/components/agents/pills';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
 import FilterBar from '@/components/filter-bar';
@@ -88,11 +88,14 @@ export default function JobIndex({
                         {job.key}
                     </Link>
                     {job.target && (
-                        <span className="mt-1 block">
+                        <Link
+                            className="text-link mt-1 block"
+                            href={targetUrl(project.code, job.target)}
+                        >
                             {job.target.type === 'run'
                                 ? job.target.name
                                 : `${job.target.key} · ${job.target.name ?? ''}`}
-                        </span>
+                        </Link>
                     )}
                 </>
             ),

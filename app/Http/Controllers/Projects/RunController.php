@@ -24,6 +24,7 @@ use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
 use App\Queries\AssetQuery;
 use App\Queries\LatestResults;
+use App\Queries\RelatedItems;
 use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
 use App\Runners\JobService;
@@ -194,6 +195,7 @@ class RunController extends Controller
             // sửa test case ngay ở mục đang chấm: gợi ý cho form
             'caseOptions' => fn () => $request->user()->can('editTestCases', $project)
                 ? ['tags' => TestCaseController::tags($project), 'requirements' => TestCaseController::requirementOptions($project, $request->user())] : null,
+            'related' => fn () => (new RelatedItems($project, $request->user()))->run($run),
             'jobs' => fn () => $this->activeJobs($run),
             'workflow' => $request->user()->can('runJobs', $project)
                 ? collect((array) config('runner.workflows'))->search(fn (array $w) => $w['target'] === 'run' && in_array($run->platform->value, $w['platforms'], true)) ?: null : null,

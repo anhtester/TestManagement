@@ -188,7 +188,7 @@ class MarkdownExport
         $dash = fn (?string $text): string => $text ?? '-';
 
         return $changes->isEmpty() ? [] : ['## Nhật ký Thay đổi', '', ...$this->table(TableDocument::CHANGE_COLUMNS, $changes->map(fn (RequirementChange $c) => [
-            $c->changed_on->format('d-m-Y'), $dash($c->source), $dash($c->affected_requirements), $dash($c->type), $c->summary, $dash($c->affected_test_cases),
+            trim($c->changed_on->format('d-m-Y').' '.$c->changed_time), $dash($c->source), $dash($c->affected_requirements), $dash($c->type), $c->summary, $dash($c->affected_test_cases),
         ])->all()), ''];
     }
 

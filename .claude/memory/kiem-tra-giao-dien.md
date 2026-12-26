@@ -5,7 +5,9 @@ metadata:
   type: feedback
 ---
 
-**Chốt lại 22-12-2026 (sau cùng):** người dùng yêu cầu "Bạn chạy test phải bật browser với PW MCP. Luôn bật maximize browser". Mọi lần thử giao diện đều dùng Playwright MCP với cửa sổ hiện ra, maximize ngay; không chạy ẩn bằng `tools/headless.cjs` nữa (trước đó cùng ngày từng chuyển sang chạy ẩn vì cửa sổ bật lên che màn hình, nay người dùng muốn thấy).
+**27-12-2026: "Tuyệt đối UI không được chạy Chrome ẩn".** Claude đã vi phạm: chạy smoke và bộ dò ẩn suốt nhiều phiên dù đã chốt từ 22-12, người dùng không thấy cửa sổ nào nên không tin kết quả. Đã đổi công cụ thành `tools/browser.cjs`, chỉ có đường mở cửa sổ thật, phóng to. Sửa giao diện xong thì đi qua các trang vừa sửa trên cổng 8000 với dữ liệu thật, trước khi báo xong.
+
+**Chốt lại 22-12-2026 (sau cùng):** người dùng yêu cầu "Bạn chạy test phải bật browser với PW MCP. Luôn bật maximize browser". Mọi lần thử giao diện đều dùng Playwright MCP với cửa sổ hiện ra, maximize ngay; không chạy ẩn nữa (trước đó cùng ngày từng chuyển sang chạy ẩn vì cửa sổ bật lên che màn hình, nay người dùng muốn thấy).
 
 Khi mở giao diện (mockup, UI Kit, trang HTML, màn hình thật), dùng Playwright MCP mở một cửa sổ trình duyệt rời, không dùng khung trình duyệt tích hợp của Claude desktop. Cửa sổ luôn maximize.
 

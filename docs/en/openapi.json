@@ -1232,6 +1232,7 @@
                     {
                       "module": "LOGIN",
                       "date": "2026-12-21",
+                      "time": null,
                       "type": "Edit",
                       "source": "PO",
                       "summary": "Lock after 3 failures",
@@ -5621,6 +5622,7 @@
         "required": [
           "module",
           "date",
+          "time",
           "type",
           "source",
           "summary",
@@ -5634,6 +5636,12 @@
           "date": {
             "type": "string",
             "format": "date"
+          },
+          "time": {
+            "type": "string",
+            "nullable": true,
+            "description": "Time written in the document, HH:MM or HH:MM:SS; null when only the date is given",
+            "example": "14:30"
           },
           "type": {
             "type": "string",
@@ -7454,6 +7462,12 @@
                 "date": {
                   "type": "string",
                   "format": "date"
+                },
+                "time": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Time written in the document, HH:MM or HH:MM:SS; null when only the date is given",
+                  "example": "14:30"
                 },
                 "type": {
                   "type": "string",

@@ -1,10 +1,13 @@
+import { Link } from '@inertiajs/react';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 import type { PluggableList } from 'unified';
+import { useLinkContext } from '@/hooks/use-link-context';
 import { toEditor as keepTags } from '@/lib/editor-markdown';
 import { highlight } from '@/lib/highlight';
+import { rehypeItemLinks } from '@/lib/item-links';
 import { cellToMarkdown, isBlank } from '@/lib/markdown';
 import { rehypeFitColumns } from '@/lib/markdown-table';
 import { cn } from '@/lib/utils';
@@ -13,6 +16,9 @@ import { cn } from '@/lib/utils';
 const GFM: PluggableList = [[remarkGfm, { singleTilde: false }]];
 
 const EXTERNAL = /^(https?:|mailto:)/i;
+
+/** Trang của dự án: mã đã đổi thành link, hoặc link hệ thống tự ghi vào nội dung (bug tạo từ kết quả automation) */
+const OWN_PAGE = /^\/projects\/[^/]+\/(?!attachments\/)/;
 
 /** Ảnh dán vào comment: file đính kèm của hệ thống, mở qua URL ký (InlineImages) */
 const OWN_IMAGE = /^\/projects\/[^/]+\/attachments\/\d+\?/;
@@ -120,6 +126,10 @@ const BLOCK: Components = {
             >
                 {children}
             </a>
+        ) : href && OWN_PAGE.test(href) ? (
+            <Link href={href} className="text-link text-link--inline">
+                {children}
+            </Link>
         ) : (
             <span className={href === MENTION ? 'mention' : undefined}>
                 {children}
@@ -149,6 +159,9 @@ const INLINE: Components = {
     a: ({ children }) => <>{children}</>,
 };
 
+/** Một dòng không nằm trong link khác: mã REQ, TC, ticket bấm được */
+const INLINE_LINKED: Components = { ...INLINE, a: BLOCK.a };
+
 /**
  * Nội dung Markdown lấy từ requirement, test case. HTML trong dữ liệu hiện ra như chữ, không bao giờ chạy
  * (react-markdown không đọc HTML thô, rehype-sanitize lọc thêm một lớp).
@@ -159,6 +172,7 @@ export default function Markdown({
     inline,
     className,
     mentions,
+    linked = !inline,
     rich = mentions !== undefined,
 }: {
     text: string | null | undefined;
@@ -166,9 +180,17 @@ export default function Markdown({
     className?: string;
     /** Chữ viết trong ticket, comment: họ tên các thành viên nhắc được bằng @ */
     mentions?: string[];
+    /**
+     * Mã REQ, TC, AMB, RISK, ticket, lần chạy thành link (lib/item-links.ts). Khối nội dung thì mặc định có; inline phải bật,
+     * vì tiêu đề hay nằm sẵn trong một link hoặc nút.
+     */
+    linked?: boolean;
     /** Trường soạn bằng RichText: hiện cả tiêu đề, và link gõ trần */
     rich?: boolean;
 }) {
+    const context = useLinkContext();
+    const at = linked ? context : null;
+
     if (!text || isBlank(text)) {
         return <span className="text-[var(--muted)]">-</span>;
     }
@@ -177,8 +199,8 @@ export default function Markdown({
         return (
             <span className={cn('md', className)}>
                 <ReactMarkdown
-                    rehypePlugins={[rehypeSanitize]}
-                    components={INLINE}
+                    rehypePlugins={[rehypeSanitize, [rehypeItemLinks, at]]}
+                    components={linked ? INLINE_LINKED : INLINE}
                     allowedElements={['p', 'code', 'strong', 'em', 'a']}
                     unwrapDisallowed
                 >
@@ -195,7 +217,11 @@ export default function Markdown({
         <div className={cn('md', className)}>
             <ReactMarkdown
                 remarkPlugins={GFM}
-                rehypePlugins={[rehypeSanitize, rehypeFitColumns]}
+                rehypePlugins={[
+                    rehypeSanitize,
+                    [rehypeItemLinks, at],
+                    rehypeFitColumns,
+                ]}
                 components={rich ? RICH : BLOCK}
             >
                 {rich

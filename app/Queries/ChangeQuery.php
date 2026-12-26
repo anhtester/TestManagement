@@ -22,7 +22,7 @@ class ChangeQuery
 
         $rows = RequirementChange::query()->where('project_id', $project->id)
             ->when($module !== '', fn ($q) => $q->whereIn('module_id', $project->modules()->reorder()->where('prefix', $module)->select('id')))
-            ->with('module')->orderByDesc('changed_on')->orderBy('id')->get();
+            ->with('module')->orderByDesc('changed_on')->orderByDesc('changed_time')->orderBy('id')->get();
 
         if ($words !== []) {
             $rows = $rows->filter(fn (RequirementChange $c) => Search::matches(

@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/audit';
 import { Link } from '@inertiajs/react';
 import { Bug, FileText, ListChecks, Play } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -8,7 +9,7 @@ import {
     RunStatusPill,
     SeverityDot,
 } from '@/components/runs/pills';
-import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { listUrl } from '@/lib/list-url';
 import { percent } from '@/lib/percent';
 import NumberLink from '@/components/number-link';
@@ -245,7 +246,10 @@ export default function Progress({
                                             <RunStatusPill status={r.status} />
                                             {r.date && (
                                                 <span className="text-[var(--muted)]">
-                                                    {formatDate(r.date, locale)}
+                                                    {formatDateTime(
+                                                        r.date,
+                                                        locale,
+                                                    )}
                                                 </span>
                                             )}
                                         </span>

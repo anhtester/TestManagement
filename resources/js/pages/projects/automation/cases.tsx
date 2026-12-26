@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/audit';
 import { Head, Link } from '@inertiajs/react';
 import { Bot, CalendarClock, CircleX, Shuffle } from 'lucide-react';
 import {
@@ -24,7 +25,7 @@ import SubTabs from '@/components/sub-tabs';
 import { useColumns } from '@/hooks/use-columns';
 import { useFilters } from '@/hooks/use-filters';
 import ProjectLayout from '@/layouts/project-layout';
-import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
+import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { percent } from '@/lib/percent';
 import { automationPages } from '@/lib/project-tabs';
 import type { AutomationCase } from '@/types/automation';
@@ -113,7 +114,7 @@ export default function AutomationCases({
                             href={`${root}/automation/${c.state.run}`}
                         >
                             {project.code}-A{c.state.run} ·{' '}
-                            {formatDate(c.state.at, locale)}
+                            {formatDateTime(c.state.at, locale)}
                         </Link>
                     </span>
                 ) : (

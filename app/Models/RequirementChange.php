@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $project_id
  * @property int $module_id
  * @property CarbonInterface $changed_on
+ * @property string|null $changed_time giờ ghi trong tài liệu, dạng HH:MM hoặc HH:MM:SS
+ * @property CarbonInterface|null $created_at
  * @property string|null $type
  * @property string|null $source
  * @property string|null $affected_requirements
@@ -23,11 +25,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $fingerprint
  * @property int|null $ingest_batch_id
  */
-#[Fillable(['project_id', 'module_id', 'changed_on', 'type', 'source', 'affected_requirements', 'affected_test_cases', 'summary', 'fingerprint', 'ingest_batch_id'])]
+#[Fillable(['project_id', 'module_id', 'changed_on', 'changed_time', 'type', 'source', 'affected_requirements', 'affected_test_cases', 'summary', 'fingerprint', 'ingest_batch_id'])]
 class RequirementChange extends Model
 {
     /** Các cột sửa được sau khi đã có dòng; những cột còn lại nằm trong vân tay */
-    public const EDITABLE = ['summary', 'affected_test_cases'];
+    public const EDITABLE = ['changed_time', 'summary', 'affected_test_cases'];
 
     protected function casts(): array
     {

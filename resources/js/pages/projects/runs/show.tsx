@@ -1,3 +1,5 @@
+import Related from '@/components/related';
+import type { RelatedGroup } from '@/components/related';
 import {
     Head,
     Link,
@@ -99,6 +101,7 @@ type Props = {
     workflow: string | null;
     /** gợi ý cho form sửa test case; null khi không có quyền sửa */
     caseOptions: CaseOptions | null;
+    related: RelatedGroup[];
 };
 
 type Filter = Outcome | 'untested' | '';
@@ -536,6 +539,7 @@ export default function RunShow({
     jobs,
     workflow,
     caseOptions,
+    related,
 }: Props) {
     const t = useT();
     const locale = useLocale();
@@ -720,7 +724,12 @@ export default function RunShow({
                     <dl className="facts facts-roomy">
                         {run.module && (
                             <Fact label={t('assets.module')}>
-                                {run.module.name}
+                                <Link
+                                    className="text-link"
+                                    href={`/projects/${project.code}/test-cases?module=${run.module.prefix}`}
+                                >
+                                    {run.module.name}
+                                </Link>
                             </Fact>
                         )}
                         {run.milestone && (
@@ -802,6 +811,7 @@ export default function RunShow({
                             </Fact>
                         )}
                     </dl>
+                    <Related groups={related} />
                     <div className="flex flex-wrap gap-3">
                         {can.manageRuns && (
                             <Button

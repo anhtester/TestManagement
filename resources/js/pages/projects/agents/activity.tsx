@@ -1,3 +1,4 @@
+import ItemText from '@/components/item-text';
 import { Head, Link, router } from '@inertiajs/react';
 import { Activity, X } from 'lucide-react';
 import AgentTabs from '@/components/agents/agent-tabs';
@@ -121,7 +122,7 @@ export default function AgentActivity({
                                     key={n}
                                     className="code-chip code-chip--wrap"
                                 >
-                                    {i.key}
+                                    <ItemText text={i.key} />
                                 </span>
                             ))}
                         {b.more > 0 && (

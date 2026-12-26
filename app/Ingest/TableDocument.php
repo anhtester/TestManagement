@@ -406,9 +406,10 @@ abstract class TableDocument extends Document
             $attributes = [];
 
             if ($error === null) {
-                $valid = preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', MarkdownTables::plain($c['Ngày']), $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3]);
+                $valid = preg_match('/^(\d{2})-(\d{2})-(\d{4})(?:[ ,]+((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?))?$/', MarkdownTables::plain($c['Ngày']), $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3]);
                 $attributes = [
                     'changed_on' => $valid ? "{$m[3]}-{$m[2]}-{$m[1]}" : null,
+                    'changed_time' => $m[4] ?? null,
                     'type' => self::text(mb_substr(MarkdownTables::plain($c['Loại'] ?? ''), 0, 100)),
                     'source' => self::text($c['Nguồn'] ?? ''),
                     'affected_requirements' => self::text($c['REQ ảnh hưởng'] ?? ''),

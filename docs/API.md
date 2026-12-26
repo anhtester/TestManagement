@@ -180,7 +180,7 @@ Cùng một lô còn nhận ba danh sách sau:
 |---|---|
 | `level` của AMB | `high` 🔴 · `elevated` 🟠 · `medium` 🟡 · `low` 🟢 |
 | `status` của AMB | `open` ❓ · `answered` ✅ · `skipped` ⏭️; tạo mới mà không gửi thì là `open` |
-| `changes` | Cần `module`, `date`, `summary`. Không có mã: dòng trùng `module`, `date`, `type`, `source`, `affected_requirements` là cùng một dòng, gửi lại thì cập nhật `summary` và `affected_test_cases` |
+| `changes` | Cần `module`, `date`, `summary`. Không có mã: dòng trùng `module`, `date`, `type`, `source`, `affected_requirements` là cùng một dòng, gửi lại thì cập nhật `time`, `summary` và `affected_test_cases`. `time` (`HH:MM`) không bắt buộc |
 
 **Quy tắc**
 
@@ -522,6 +522,7 @@ Kết quả của `GET …/batches/{mã lô}` giống mục Ghi theo lô. Lỗi 
     {
       "module": "LOGIN",
       "date": "2026-12-21",
+      "time": null,
       "type": "Sửa",
       "source": "PO",
       "summary": "Khoá sau 3 lần sai",

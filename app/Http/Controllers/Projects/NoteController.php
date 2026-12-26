@@ -89,7 +89,7 @@ class NoteController extends Controller
             'filters' => $filters,
             'modules' => $project->modules()->whereIn('id', RequirementChange::query()->where('project_id', $project->id)->select('module_id'))
                 ->get()->map(fn (Module $m) => ['prefix' => $m->prefix, 'name' => $m->name]),
-            'items' => $page->through(fn (RequirementChange $c) => ['id' => $c->id, 'module_name' => $c->module->name, ...Payload::change($c)]),
+            'items' => $page->through(fn (RequirementChange $c) => ['id' => $c->id, 'module_name' => $c->module->name, 'project' => $project->code, 'recorded_at' => $c->created_at?->toIso8601String(), ...Payload::change($c)]),
         ]);
     }
 

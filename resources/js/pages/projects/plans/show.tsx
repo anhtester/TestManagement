@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/audit';
 import { Head, Link, router } from '@inertiajs/react';
 import { CirclePlay, Gavel, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -425,9 +426,12 @@ export default function MilestoneShow({
                                                 type={w.type}
                                                 info={w.type_info}
                                             />
-                                            <span className="code-chip">
+                                            <Link
+                                                className="code-chip"
+                                                href={`${root}/ticket/${w.key}`}
+                                            >
                                                 {w.key}
-                                            </span>
+                                            </Link>
                                             <TicketStatusPill
                                                 status={w.status}
                                                 info={w.status_info}
@@ -461,14 +465,17 @@ export default function MilestoneShow({
                             {runs.map((r) => (
                                 <li key={r.number} className="grid gap-2">
                                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                        <span className="code-chip">
+                                        <Link
+                                            className="code-chip"
+                                            href={`${root}/run/${r.key}`}
+                                        >
                                             {r.key}
-                                        </span>
+                                        </Link>
                                         <RunStatusPill status={r.status} />
                                         <PlatformLabel platform={r.platform} />
                                         {r.date && (
                                             <span className="text-[var(--muted)]">
-                                                {formatDate(r.date, locale)}
+                                                {formatDateTime(r.date, locale)}
                                             </span>
                                         )}
                                     </span>
@@ -497,11 +504,14 @@ export default function MilestoneShow({
                             {automation.map((r) => (
                                 <li key={r.key} className="grid gap-2">
                                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                        <span className="code-chip">
+                                        <Link
+                                            className="code-chip"
+                                            href={`${root}/automation/${r.key}`}
+                                        >
                                             {r.key}
-                                        </span>
+                                        </Link>
                                         <span className="text-[var(--muted)]">
-                                            {formatDate(r.date, locale)}
+                                            {formatDateTime(r.date, locale)}
                                         </span>
                                         {r.has_report && (
                                             <Link

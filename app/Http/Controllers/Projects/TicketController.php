@@ -32,6 +32,7 @@ use App\Models\WorkItemComment;
 use App\Models\WorkItemLink;
 use App\Notify\NoticePresenter;
 use App\Queries\LatestResults;
+use App\Queries\RelatedItems;
 use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
 use App\Support\ListPage;
@@ -162,6 +163,7 @@ class TicketController extends Controller
                 ],
             ],
             'links' => fn () => $this->links($item),
+            'related' => fn () => (new RelatedItems($project, $access->user))->ticket($item),
             'issues' => fn () => $this->issues($item),
             // nơi quản lý issue đang nối: chỉ người sửa được ticket mới cần, để tạo hay nối issue
             'trackers' => fn () => $canEdit ? IssueTracker::query()->where('project_id', $project->id)->where('is_active', true)->orderBy('id')->get()

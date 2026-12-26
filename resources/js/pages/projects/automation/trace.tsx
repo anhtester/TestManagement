@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Head } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import CodeText from '@/components/code-text';
@@ -54,7 +55,14 @@ export default function AutomationTrace({
                 <section className="card grid gap-4">
                     <header className="grid min-w-0 gap-1">
                         <span className="flex flex-wrap items-center gap-3">
-                            {tc && <span className="code-chip">{tc}</span>}
+                            {tc && (
+                                <Link
+                                    className="code-chip"
+                                    href={`/projects/${project.code}/test-cases?open=${tc}`}
+                                >
+                                    {tc}
+                                </Link>
+                            )}
                             <span className="muted">{file}</span>
                         </span>
                         <h2 className="min-w-0 [overflow-wrap:anywhere]">

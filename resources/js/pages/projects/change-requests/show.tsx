@@ -1,3 +1,5 @@
+import ItemText from '@/components/item-text';
+import { formatDateTime } from '@/lib/audit';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Check,
@@ -283,7 +285,7 @@ export default function ChangeRequestShow({
                                     )}
                                     {c.requirements && (
                                         <span className="[overflow-wrap:anywhere] text-[var(--muted)]">
-                                            {c.requirements}
+                                            <ItemText text={c.requirements} />
                                         </span>
                                     )}
                                     {c.reason && <Markdown text={c.reason} />}
@@ -291,7 +293,7 @@ export default function ChangeRequestShow({
                                         <span className="text-[var(--muted)]">
                                             {t('changes.resolved_by', {
                                                 name: c.resolved_by,
-                                                date: formatDate(
+                                                date: formatDateTime(
                                                     c.resolved_at ?? '',
                                                     locale,
                                                 ),

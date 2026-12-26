@@ -39,6 +39,7 @@ class PushNotes extends TmWriteTool
             'changes' => $schema->array()->items($schema->object([
                 'module' => $schema->string()->description('Module prefix.')->required(),
                 'date' => $schema->string()->description('YYYY-MM-DD.')->required(),
+                'time' => $schema->string()->description('HH:MM, when known.')->nullable(),
                 'summary' => $schema->string()->required(),
                 'type' => $schema->string()->nullable(),
                 'source' => $schema->string()->nullable(),

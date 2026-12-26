@@ -229,12 +229,30 @@ export default function ComparePage({
                                             <th scope="col" className="w-full">
                                                 Test case
                                             </th>
-                                            <th scope="col">{a?.key}</th>
+                                            <th scope="col">
+                                                {a && (
+                                                    <Link
+                                                        className="text-link"
+                                                        href={`${root}/run/${a.key}`}
+                                                    >
+                                                        {a.key}
+                                                    </Link>
+                                                )}
+                                            </th>
                                             <th
                                                 scope="col"
                                                 aria-hidden="true"
                                             />
-                                            <th scope="col">{b?.key}</th>
+                                            <th scope="col">
+                                                {b && (
+                                                    <Link
+                                                        className="text-link"
+                                                        href={`${root}/run/${b.key}`}
+                                                    >
+                                                        {b.key}
+                                                    </Link>
+                                                )}
+                                            </th>
                                             <th scope="col">
                                                 {t('reports.compare_change')}
                                             </th>
@@ -261,7 +279,18 @@ export default function ComparePage({
                                                     </span>
                                                 </td>
                                                 <td className="whitespace-nowrap">
-                                                    <Result value={r.a} />
+                                                    {a && r.a ? (
+                                                        <Link
+                                                            className="text-link"
+                                                            href={`${root}/run/${a.key}?open=${r.key}`}
+                                                        >
+                                                            <Result
+                                                                value={r.a}
+                                                            />
+                                                        </Link>
+                                                    ) : (
+                                                        <Result value={r.a} />
+                                                    )}
                                                 </td>
                                                 <td aria-hidden="true">
                                                     {/* cao bằng một dòng chữ để mũi tên thẳng hàng với kết quả hai bên */}
@@ -270,7 +299,18 @@ export default function ComparePage({
                                                     </span>
                                                 </td>
                                                 <td className="whitespace-nowrap">
-                                                    <Result value={r.b} />
+                                                    {b && r.b ? (
+                                                        <Link
+                                                            className="text-link"
+                                                            href={`${root}/run/${b.key}?open=${r.key}`}
+                                                        >
+                                                            <Result
+                                                                value={r.b}
+                                                            />
+                                                        </Link>
+                                                    ) : (
+                                                        <Result value={r.b} />
+                                                    )}
                                                 </td>
                                                 <td className="whitespace-nowrap">
                                                     <span

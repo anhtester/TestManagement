@@ -1,3 +1,4 @@
+import DateTime from '@/components/date-time';
 import { Head, router } from '@inertiajs/react';
 import { ArchiveRestore, SearchX, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -172,9 +173,7 @@ export default function ProjectTrash({
             label: t('trash.deleted'),
             cell: (item) => (
                 <>
-                    {item.deleted_at
-                        ? formatDate(item.deleted_at, locale)
-                        : '-'}
+                    <DateTime iso={item.deleted_at} />
                     {item.deleted_by && (
                         <span className="block text-[var(--muted)]">
                             {item.deleted_by}

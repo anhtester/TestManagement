@@ -3,10 +3,14 @@
 namespace Tests\Feature\Projects;
 
 use App\Enums\RequirementStatus;
+use App\Models\ChangeRequest;
 use App\Models\Module;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase as TestCaseModel;
+use App\Models\TestRun;
+use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\Search;
@@ -136,7 +140,50 @@ class AssetViewTest extends TestCase
 
         $item = $this->props('test-cases', ['open' => 'CRM_LOGIN_TC_001'])['item'];
         $this->assertSame([['REQ-LOGIN-01', true], ['REQ-LOGIN-77', false]], array_map(fn ($x) => [$x['key'], $x['link']], $item['requirements']));
-        $this->assertSame('STORY-LOGIN-01', $item['stories'][0]['code']);
+        $this->assertSame(['story' => ['CRM-1']], $this->related($item));
+        $this->assertSame('/projects/CRM/ticket/CRM-1', $item['related'][0]['items'][0]['url']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     * @return array<string, list<string>>
+     */
+    private function related(array $item): array
+    {
+        return array_map(fn (array $g) => array_column($g['items'], 'key'), array_column($item['related'], null, 'kind'));
+    }
+
+    public function test_related_items_link_stories_requirements_test_cases_runs_and_bugs_both_ways()
+    {
+        $story = WorkItem::create(['project_id' => $this->project->id, 'number' => 1, 'type' => 'story', 'title' => 'Giao diện']);
+        $r = $this->req('REQ-LOGIN-01', ['story_id' => $story->id]);
+        $t = $this->tc('CRM_LOGIN_TC_001', ['req_ids' => ['REQ-LOGIN-01']]);
+        $t->requirements()->attach($r);
+        $run = TestRun::create(['project_id' => $this->project->id, 'number' => 1, 'name' => 'Đợt 1', 'platform' => 'web', 'status' => 'open', 'source' => 'web']);
+        $bug = WorkItem::create(['project_id' => $this->project->id, 'number' => 2, 'type' => 'bug', 'title' => 'Sai tiêu đề']);
+        $bug->bug()->create(['test_case_id' => $t->id, 'test_run_id' => $run->id]);
+        TestSuite::create(['project_id' => $this->project->id, 'name' => 'Smoke', 'platform' => 'web'])->testCases()->attach($t);
+        $change = ChangeRequest::create(['project_id' => $this->project->id, 'code' => 'CR-1', 'title' => 'Đổi luật', 'source' => 'web', 'work_item_id' => $story->id]);
+        $change->requirements()->create(['req_key' => 'REQ-LOGIN-01', 'kind' => 'changed']);
+
+        foreach (['AMB-LOGIN-01' => 'Xem REQ-LOGIN-01 với PO', 'AMB-LOGIN-02' => 'Chỉ nói tới REQ-LOGIN-011'] as $code => $text) {
+            (new ModuleNote(['project_id' => $this->project->id, 'module_id' => $this->login->id, 'kind' => 'ambiguity', 'code' => $code]))->applyVersioned(['title' => $text, 'status' => 'open'], 'upload', $this->qa);
+        }
+
+        $this->assertSame(['story' => ['CRM-1'], 'bug' => ['CRM-2'], 'change_request' => ['CR-1'], 'ambiguity' => ['AMB-LOGIN-01']], $this->related($this->props('requirements', ['open' => 'REQ-LOGIN-01'])['item']));
+        $this->assertSame(['story' => ['CRM-1'], 'bug' => ['CRM-2'], 'suite' => ['Smoke']], $this->related($this->props('test-cases', ['open' => 'CRM_LOGIN_TC_001'])['item']));
+        $page = fn (string $url): array => $this->related($this->actingAs($this->qa)->get("/projects/CRM/{$url}")->assertOk()->viewData('page')['props']);
+        $this->assertSame(['bug' => ['CRM-2'], 'change_request' => ['CR-1']], $page('ticket/CRM-1'));
+        $this->assertSame(['story' => ['CRM-1']], $page('ticket/CRM-2'));
+        $this->assertSame(['bug' => ['CRM-2']], $page('run/CRM-R1'));
+
+        // nhật ký hoạt động cũng bấm sang được, trừ mục đã xoá
+        activity('test_case')->causedBy($this->qa)->performedOn($t)->event('updated')->log('updated');
+        activity('requirement')->causedBy($this->qa)->performedOn($r)->event('deleted')->log('deleted');
+        $r->delete();
+        $logs = collect($this->actingAs($this->admin())->get('/projects/CRM/audit')->assertOk()->viewData('page')['props']['logs']['data']);
+        $this->assertSame('/projects/CRM/test-cases?open=CRM_LOGIN_TC_001', $logs->firstWhere('subject', 'CRM_LOGIN_TC_001')['url']);
+        $this->assertNull($logs->firstWhere('subject', 'REQ-LOGIN-01')['url']);
     }
 
     public function test_requirements_show_stories_and_coverage_without_deprecated_test_cases()
@@ -201,7 +248,7 @@ class AssetViewTest extends TestCase
         $props = $this->props('test-cases', ['open' => 'CRM_LOGIN_TC_001']);
         $this->assertFalse($props['can']['viewRequirements']);
         $this->assertSame([['key' => 'REQ-LOGIN-01', 'title' => null, 'known' => true, 'link' => false]], $props['item']['requirements']);
-        $this->assertSame([], $props['item']['stories']);
+        $this->assertSame([], $this->related($props['item']));
     }
 
     public function test_versions_return_each_snapshot_with_readable_story()
