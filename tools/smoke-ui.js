@@ -655,6 +655,67 @@ async (page) => {
     await see('Thùng rác trống');
   });
 
+  await step('Trang chia cột: thu gọn cột nào, cửa sổ rộng bao nhiêu thì phần chính vẫn rộng nhất', async () => {
+    const size = page.viewportSize();
+    const bad = [];
+    const user = await page.evaluate(() => Object.keys(localStorage).map((k) => /^tm:(\d+):/.exec(k)?.[1]).find(Boolean) ?? '1');
+    const store = (values) => page.evaluate(([user, values]) => {
+      for (const [k, v] of Object.entries(values)) {
+        if (v) localStorage.setItem(`tm:${user}:${k}`, 'true');
+        else localStorage.removeItem(`tm:${user}:${k}`);
+      }
+    }, [user, values]);
+    // phần chính: chi tiết đang mở, hoặc cột không có nút thu gọn
+    const check = async (label, box, main) => {
+      for (const width of [1030, 1200, 1290, 1366, 1500, 1650, 1920]) {
+        await page.setViewportSize({ width, height: 800 });
+        const got = await page.evaluate(([box, main]) => {
+          const e = document.querySelector(box);
+          const m = e && [...e.querySelectorAll(main)].find((x) => x.getBoundingClientRect().width > 0);
+          if (!m) return null;
+          const others = [...e.children].filter((c) => c !== m && !c.contains(m)).map((c) => c.getBoundingClientRect()).filter((r) => r.width);
+          const r = m.getBoundingClientRect();
+          return { main: Math.round(r.width), all: Math.round(e.getBoundingClientRect().width), side: Math.round(Math.max(0, ...others.filter((o) => o.top < r.bottom && o.bottom > r.top && (o.right <= r.left + 1 || o.left >= r.right - 1)).map((o) => o.width))) };
+        }, [box, main]);
+        if (!got) bad.push(`${label} ${width}px: không thấy phần chính`);
+        else if (got.main < got.side || got.main < got.all * 0.4) bad.push(`${label} ${width}px: phần chính ${got.main}px, cột bên ${got.side}px, cả khung ${got.all}px`);
+      }
+    };
+    for (const tree of [false, true]) {
+      for (const list of [false, true]) {
+        await store({ 'asset-tree-collapsed': tree, 'fold-asset-list': list });
+        const state = `${tree ? 'cây thu gọn' : 'cây mở'}, ${list ? 'danh sách thu gọn' : 'danh sách mở'}`;
+        for (const open of ['test-cases?open=CRM_LOGIN_TC_001', 'requirements?open=REQ-LOGIN-01']) {
+          await go(`${P}/${open}`);
+          await page.locator('.split.has-detail .split__detail').waitFor();
+          await check(`${open} (${state})`, '.split', '.split__detail');
+        }
+      }
+      await go(`${P}/test-cases`);
+      await check(`test-cases chưa mở chi tiết (${tree ? 'cây thu gọn' : 'cây mở'})`, '.split', '.split__list');
+    }
+    await go(`${P}/tickets`);
+    const ticket = await page.locator('a[href*="/ticket/CRM-"]').first().evaluate((a) => new URL(a.href).pathname);
+    for (const [path, fold, box] of [['/settings/profile', 'settings', '.settings-split'], ['/admin/roles', 'roles', '.roles'], ['/guides/api', 'guide-toc', '.doc-layout'], [ticket, 'ticket-side', '.ticket'], [`${P}/run/${aiRun}`, 'run-queue', '.run']]) {
+      for (const folded of [false, true]) {
+        await store({ [`fold-${fold}`]: folded });
+        await go(path);
+        await check(`${path} (${folded ? 'thu gọn' : 'mở'})`, box, ':scope > :not(.fold)');
+        if (fold !== 'guide-toc') continue;
+        // Chat AI chỉ chia cột khi đã nối GitHub: dựng khung cùng class để đo
+        await page.locator(box).evaluate((e, folded) => {
+          e.outerHTML = `<div class="chat${folded ? ' is-folded' : ''}"><aside class="chat-list fold"><div class="fold__head"><strong>Hội thoại</strong><button class="btn fold__btn">x</button></div><ul><li>${'Nội dung dài '.repeat(9)}</li></ul></aside><section class="chat-main">${'Nội dung '.repeat(300)}</section></div>`;
+        }, folded);
+        await check(`Chat AI (${folded ? 'thu gọn' : 'mở'})`, '.chat', ':scope > :not(.fold)');
+      }
+      await store({ [`fold-${fold}`]: false });
+    }
+    await store({ 'asset-tree-collapsed': false, 'fold-asset-list': false });
+    await page.setViewportSize(size);
+    await go(`${P}/tickets`);
+    if (bad.length) throw new Error(bad.join('; '));
+  });
+
   // mọi trang còn lại mở được, có tiêu đề, không lỗi
   const pages = ['/dashboard', '/projects', P, `${P}/members`, `${P}/tickets/backlog`, `${P}/requirements/ambiguities`, `${P}/requirements/risks`, `${P}/requirements/changes`, `${P}/requirements/change-requests`,
     `${P}/plans`, `${P}/plans/suites`, `${P}/plans/checklists`, `${P}/runs`, `${P}/automation`, `${P}/automation/cases`, `${P}/automation/history`, `${P}/automation/github`, `${P}/reports`, `${P}/reports/risk`, `${P}/reports/trends`, `${P}/reports/select`,

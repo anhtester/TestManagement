@@ -1054,7 +1054,8 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 /* Cột cây thu gọn: còn dải hẹp có nút mở lại; chọn module bằng dropdown ở đầu danh sách */
 .split__tree-head { display: flex; justify-content: flex-end; margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0 0; }
 @media (min-width: 1280px) {
-  .split.tree-collapsed { grid-template-columns: auto minmax(0, 1fr); }
+  /* chỉ khi chưa mở chi tiết: mở chi tiết ở màn dưới 1640px thì cây đã ẩn, hai cột là danh sách và chi tiết */
+  .split.tree-collapsed:not(.has-detail) { grid-template-columns: auto minmax(0, 1fr); }
   .split.tree-collapsed .split__tree { padding: var(--space-2); }
   .split.tree-collapsed:not(.has-detail) .split__compact { display: grid; }
 }
@@ -1388,7 +1389,7 @@ a.outcome-icon { min-height: 24px; }
 .run__row[aria-current="true"] { background: var(--accent-bg); border-left-color: var(--accent); }
 .run__row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (min-width: 1024px) {
-  .run { grid-template-columns: 380px minmax(0, 1fr); }
+  .run { grid-template-columns: min(380px, 40%) minmax(0, 1fr); }   /* cửa sổ hẹp: phần chấm vẫn rộng hơn hàng chờ */
   .run__queue { position: sticky; top: 92px; }
   .run__list { max-height: calc(100vh - 420px); min-height: 240px; }
 }
