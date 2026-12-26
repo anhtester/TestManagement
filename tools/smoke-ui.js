@@ -219,16 +219,45 @@ async (page) => {
     await go(`${P}/tickets`);
   });
 
-  await step('Kanban hẹp: thanh cuộn ngang luôn thấy ở đáy màn hình', async () => {
+  await step('Kanban hẹp: thanh cuộn ngang ẩn, rê chuột vào khung thì hiện ở đáy màn hình', async () => {
     const size = page.viewportSize();
     await page.setViewportSize({ width: 1000, height: 600 });
     await go(`${P}/tickets`);
     const rail = await page.locator('.hscroll__rail').boundingBox();
     if (!rail || rail.y + rail.height > 600) throw new Error(`thanh cuộn nằm ngoài màn hình: ${JSON.stringify(rail)}`);
+    const thumb = () => page.locator('.hscroll__rail').evaluate((e) => getComputedStyle(e, '::-webkit-scrollbar-thumb').backgroundColor);
+    await page.mouse.move(500, 5);
+    await page.waitForTimeout(1000);
+    if (await thumb() !== 'rgba(0, 0, 0, 0)') throw new Error(`chưa rê chuột mà thanh đã hiện: ${await thumb()}`);
+    await page.locator('.kanban').hover({ position: { x: 300, y: 40 } });
+    if (await thumb() === 'rgba(0, 0, 0, 0)') throw new Error('rê chuột vào Kanban mà thanh không hiện');
     await page.locator('.hscroll__rail').evaluate((e) => { e.scrollLeft = 200; });
     await page.waitForTimeout(200);
     const left = await page.locator('.kanban').evaluate((e) => e.scrollLeft);
     if (Math.abs(left - 200) > 1) throw new Error(`Kanban không cuộn theo: ${left}`);
+    await page.setViewportSize(size);
+    await go(`${P}/tickets`);
+  });
+
+  await step('Danh sách ngắn, chi tiết dài: lăn chuột ngoài khung chi tiết thì trang cuộn đủ quãng', async () => {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 1500, height: 800 });
+    await go(`${P}/test-cases`);
+    // dựng lại đúng cảnh đó bằng nội dung giả: một khung chia cột chỉ có chi tiết dài
+    await page.locator('.split').first().evaluate((e) => {
+      const box = document.createElement('div');
+      box.className = 'split has-detail';
+      box.innerHTML = '<div></div><div class="split__detail"><div style="height:5000px"></div></div>';
+      e.style.display = 'none';
+      e.after(box);
+    });
+    await page.waitForTimeout(400);
+    const box = await page.locator('.split__detail').last().boundingBox();
+    await page.mouse.move(box.x - 60, 600);
+    await page.mouse.wheel(0, 80);
+    await page.waitForTimeout(500);
+    const y = await page.evaluate(() => window.scrollY);
+    if (y < 70) throw new Error(`lăn 80px mà trang chỉ đi ${y}px`);
     await page.setViewportSize(size);
     await go(`${P}/tickets`);
   });

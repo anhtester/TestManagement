@@ -19,6 +19,7 @@ const find = (node: Node, ...tags: string[]): Node[] =>
 
 /**
  * Bảng Markdown: cột toàn chữ ngắn (số thứ tự, mã, trạng thái) ôm sát chữ, chỗ còn lại dành cho cột chữ dài.
+ * `Mã` ngắn (TC ID, tên trường) ở cột nào cũng gắn is-id để không bị cắt giữa chừng.
  * Chạy sau rehype-sanitize, vì bước đó bỏ hết class.
  */
 export function rehypeFitColumns() {
@@ -26,6 +27,15 @@ export function rehypeFitColumns() {
         for (const table of find(tree, 'table')) {
             const rows = find(table, 'tr').map((tr) => find(tr, 'th', 'td'));
             const longest: number[] = [];
+
+            for (const code of find(table, 'code')) {
+                if (textOf(code).trim().length <= SHORT) {
+                    code.properties = {
+                        ...code.properties,
+                        className: ['is-id'],
+                    };
+                }
+            }
 
             for (const cells of rows) {
                 cells.forEach((cell, i) => {

@@ -34,6 +34,18 @@ describe('chia cột bảng Markdown', () => {
         ]);
     });
 
+    it('mã ngắn trong ô được giữ trên một dòng, mã dài vẫn xuống dòng được', () => {
+        const code = (value: string) => el('code', { type: 'text', value });
+        const id = code('CRM_CUST_TC_022');
+        const path = code('docs/testcases/customer/README.md');
+        rehypeFitColumns()(
+            el('div', el('table', el('tr', el('td', id, path)))),
+        );
+
+        expect(id.properties?.className).toEqual(['is-id']);
+        expect(path.properties?.className).toBeUndefined();
+    });
+
     it('bảng toàn cột ngắn thì để nguyên', () => {
         expect(classes(el('div', table(['1', 'Đạt'])))).toEqual([]);
     });

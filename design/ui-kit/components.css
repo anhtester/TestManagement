@@ -511,7 +511,11 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 /* ---------- Thanh cuộn ---------- */
 /* Thanh cuộn: mảnh, không mũi tên hai đầu (người dùng yêu cầu 22-12-2026).
    Không khai scrollbar-width / scrollbar-color cho Chrome, Edge, Safari: có là trình duyệt vẽ thanh cuộn hệ thống kèm mũi tên và bỏ qua phần dưới. */
-@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; } }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  html, body, :is(:hover, [data-scrolling]) { scrollbar-color: var(--border-strong) transparent; }
+  html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]), html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]) > body { scrollbar-color: transparent transparent; }
+}
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 /* Trang không giật ngang: luôn chừa chỗ cho thanh cuộn (lọc còn ít dòng, thanh cuộn biến mất), và khi mở dropdown, hộp thoại thì
    Radix không được giấu thanh cuộn rồi bù lề. Cuộn nền vẫn bị chặn vì Radix chặn sự kiện lăn chuột. */
@@ -520,22 +524,27 @@ html body[data-scroll-locked] { overflow: visible !important; margin-right: 0 !i
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 /* Bình thường ẩn, rê chuột vào vùng cuộn hoặc đang cuộn mới hiện (người dùng yêu cầu 26-12-2026). Chỗ của thanh vẫn chừa sẵn nên không giật.
-   Màu đi qua biến --scroll-thumb của từng khung: viết thẳng :hover::-webkit-scrollbar-thumb thì Chrome không vẽ lại thanh khi rê chuột vào.
+   Biến --scroll-on chỉ để báo Chrome vẽ lại thanh: khung không đổi gì mà chỉ khớp :hover::-webkit-scrollbar-thumb thì thanh đứng yên.
+   Biến phải khai không kế thừa: nếu kế thừa, mỗi lần rê chuột trình duyệt tính lại kiểu của mọi phần tử bên trong, trang dài bị lag
+   (người dùng báo 26-12-2026).
    Chuột lúc nào cũng nằm trên trang, nên thanh của cả trang chỉ hiện khi chuột tới gần mép phải: lib/scrollbars.ts (bản UI Kit ở kit.js)
    gắn data-scrollbar, data-scrolling, data-scroll-near; trang không có script đó thì thanh của trang hiện như thường.
    Thanh của trang khai cho cả html lẫn body vì Chrome lấy kiểu từ body. */
-* { --scroll-thumb: transparent; }   /* đặt ở mọi phần tử để khung con không thừa hưởng màu của khung cha đang được rê chuột */
-html, body, :is(:hover, [data-scrolling]) { --scroll-thumb: var(--border-strong); }
-html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]), html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]) > body { --scroll-thumb: transparent; }
-::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: var(--muted); }
+@property --scroll-on { syntax: "*"; inherits: false; initial-value: 0; }
+:is(:hover, [data-scrolling]) { --scroll-on: 1; }
+html:is([data-scrolling], [data-scroll-near]), html:is([data-scrolling], [data-scroll-near]) > body, .hscroll:hover > .hscroll__rail, .hscroll__rail[data-scrolling] { --scroll-on: 2; }
+::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+:is(html, body, :hover, [data-scrolling])::-webkit-scrollbar-thumb { background-color: var(--border-strong); }
+html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near])::-webkit-scrollbar-thumb, html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]) > body::-webkit-scrollbar-thumb { background-color: transparent; }
+:is(html, body, :hover, [data-scrolling])::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: var(--muted); }
 /* khung bo góc: thanh cuộn dừng trước góc bo, không đè lên đường cong */
 :is([role="dialog"], .modal, .card, .popover)::-webkit-scrollbar-track { margin-block: 14px; }
 .table-wrap::-webkit-scrollbar-track { margin-inline: 14px; }
 /* Menu trái thu gọn chỉ còn icon: vẫn cuộn được khi nhiều mục, thanh cuộn mảnh để icon không lệch (người dùng báo 25-12-2026: không cuộn lên đầu được) */
 [data-collapsible="icon"] [data-sidebar="content"]::-webkit-scrollbar { width: 4px; }
 [data-collapsible="icon"] [data-sidebar="content"]::-webkit-scrollbar-thumb { border-width: 0; }
-/* Khung cuộn ngang (Kanban, bảng rộng): thanh mỏng dính đáy màn hình để thấy ngay bên phải còn nội dung (người dùng yêu cầu 25-12-2026).
+/* Khung cuộn ngang (Kanban, bảng rộng): thanh mỏng dính đáy màn hình, khỏi phải cuộn xuống tận cùng (người dùng yêu cầu 25-12-2026);
+   ẩn như các thanh khác, rê chuột vào bất cứ đâu trong khung hoặc đang cuộn mới hiện (26-12-2026).
    Khung nằm trong .hscroll, thanh là .hscroll__rail; app dùng components/h-scroll.tsx */
 .hscroll { min-width: 0; }
 .hscroll > :first-child { scrollbar-width: none; }
@@ -544,8 +553,9 @@ html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]), html[data
 .hscroll__rail > div { height: 1px; }
 .hscroll__rail::-webkit-scrollbar { height: 12px; }
 .hscroll__rail::-webkit-scrollbar-track { margin-inline: 4px; }
-.hscroll__rail::-webkit-scrollbar-thumb { border-width: 4px; background-color: color-mix(in srgb, var(--muted) 45%, transparent); }
-.hscroll__rail::-webkit-scrollbar-thumb:is(:hover, :active) { border-width: 3px; background-color: var(--muted); }
+.hscroll__rail::-webkit-scrollbar-thumb { border-width: 4px; }
+:is(.hscroll:hover > .hscroll__rail, .hscroll__rail[data-scrolling])::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--muted) 45%, transparent); }
+.hscroll > .hscroll__rail::-webkit-scrollbar-thumb:is(:hover, :active) { border-width: 3px; background-color: var(--muted); }
 
 /* ---------- Dropdown (thay <select> của hệ điều hành) - kit.js: select[data-tm-select] ---------- */
 .dropdown { position: relative; }
@@ -831,7 +841,7 @@ html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near]), html[data
 :is(.table, .md) :is(th, td).col-short { width: 1%; min-width: 0; white-space: nowrap; }
 :is(.table, .md) :is(th, td).col-long { min-width: 200px; }
 :is(.table, .md) :is(th, td).col-long:first-child:nth-last-child(2) { min-width: 240px; }
-:is(.table, .md) tr:has(> :nth-child(4)) > .col-long { min-width: 160px; }
+:is(.table, .md) tr:has(> :nth-child(4)) > .col-long { min-width: 190px; }   /* đủ cho một TC ID viết trần */
 :is(.table, .md) .col-long code { overflow-wrap: anywhere; }   /* đường dẫn, lệnh dài không đẩy bảng tràn ngang */
 /* tiêu đề cột bấm được để sắp xếp: mũi tên mờ báo là bấm được, cột đang sắp đậm màu đang chọn */
 .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; cursor: var(--cur-pointer); text-transform: none; }
@@ -1016,6 +1026,9 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 /* ---------- Khung xem: cây – danh sách – chi tiết (requirement, test case) ----------
    Chưa mở mục nào: cây + danh sách. Mở một mục (.has-detail): danh sách + chi tiết; màn rất rộng có đủ cả ba.
    Màn hẹp: cây đổi thành dropdown (.split__compact), chi tiết thay chỗ danh sách. */
+/* Hai biến do hooks/use-sticky-fit.ts đặt; không kế thừa để đổi giá trị lúc cuộn không phải tính lại kiểu của cả nội dung bên trong */
+@property --fit-top { syntax: "*"; inherits: false; }
+@property --fit-need { syntax: "*"; inherits: false; }
 .split { display: grid; gap: var(--space-5); align-items: start; grid-template-columns: minmax(0, 1fr); }
 .split__tree { display: none; }
 .split__compact { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
@@ -1026,8 +1039,11 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
   .split:not(.has-detail) .split__tree { display: block; }
   .split:not(.has-detail) .split__compact { display: none; }
   .split.has-detail { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  /* --fit-need: trang dài sẵn đủ để cột cuộn tới chỗ dính. Thiếu nó mà cột bên ngắn hoặc thu gọn thì trang chỉ dài thêm theo từng nấc
+     lăn chuột, mỗi nấc đi được vài px (người dùng báo 26-12-2026: lăn chuột ngoài khung bị chậm) */
+  .split { min-height: min(var(--fit-need, 0px), calc(100vh - var(--topbar-h) - 32px)); }
   /* --fit-top: chỗ cột đang đứng (hooks/use-sticky-fit.ts); trang chưa cuộn thì cột nằm thấp hơn mức dính, đáy cột vẫn phải trong màn hình */
-  .split__tree, .split__detail { position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - var(--fit-top, calc(var(--topbar-h) + 16px)) - 16px); overflow-y: auto; }
+  .split__tree, .split__detail { position: sticky; top: calc(var(--topbar-h) + 16px); max-height: calc(100vh - max(var(--fit-top, 0px), var(--topbar-h) + 16px) - 16px); overflow-y: auto; }
 }
 @media (min-width: 1640px) {
   .split.has-detail { grid-template-columns: 270px minmax(0, 2fr) minmax(0, 3fr); }
@@ -1094,6 +1110,10 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .md :is(.md__table, .tableWrapper) { overflow-x: auto; }
 .md table { border-collapse: collapse; min-width: 50%; }
 .md :is(th, td) { min-width: 90px; height: 41px; padding: 8px 12px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+/* Trong bảng không cắt chữ hay mã ở giữa: "ngắt ở đâu cũng được" làm cột co còn đúng một ký tự, TC ID đọc theo chiều dọc
+   (người dùng báo 26-12-2026). Mã ngắn (.is-id, lib/markdown-table.ts) luôn nằm trên một dòng; bảng rộng quá khung thì cuộn ngang. */
+.md :is(th, td):not(.col-long), .md :is(th, td):not(.col-long) code { overflow-wrap: break-word; }
+.md .col-short code, .md :is(th, td) code.is-id { white-space: nowrap; }
 .md th { background: var(--sunken); font-weight: var(--fw-semibold); }
 .md :is(th, td) > p { margin: 0; }
 .md ul[data-type="taskList"] { list-style: none; padding-left: 0; }
@@ -1237,7 +1257,7 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .chat-repo__text { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 18rem; overflow-wrap: anywhere; }
 .chat-repo__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
 .chat-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-2); }
-@media (min-width: 1024px) { .chat-list { position: sticky; top: calc(var(--topbar-h) + 24px); max-height: calc(100vh - var(--fit-top, calc(var(--topbar-h) + 24px)) - 32px); overflow-y: auto; } }
+@media (min-width: 1024px) { .chat { min-height: min(var(--fit-need, 0px), calc(100vh - var(--topbar-h) - 56px)); } .chat-list { position: sticky; top: calc(var(--topbar-h) + 24px); max-height: calc(100vh - max(var(--fit-top, 0px), var(--topbar-h) + 24px) - 32px); overflow-y: auto; } }
 .chat-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .chat-list__item { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-sm); color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
 .chat-list__item:hover { background: var(--sunken); }
@@ -1286,7 +1306,9 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 
 /* Kênh thông báo (Cài đặt → Thông báo, Quản trị → Kênh thông báo) */
 .notify-channels { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: stretch; }
-.notify-channel { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); min-width: 0; }
+/* xếp dọc bằng flex để hàng nút (mt-auto) nằm sát đáy: các thẻ cùng hàng cao bằng nhau thì nút ngang nhau dù chữ dài ngắn khác nhau (người dùng báo 26-12-2026) */
+.notify-channel > .justify-self-start { align-self: flex-start; }
+.notify-channel { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); min-width: 0; }
 .notify-channel__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .notify-channel__head .i { width: var(--icon-md); height: var(--icon-md); color: var(--accent); flex: none; }
 .notify-channel .code-chip { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
@@ -1434,8 +1456,8 @@ a.outcome-icon { min-height: 24px; }
 .doc-toc a:hover { color: var(--text); background: var(--sunken); }
 .doc-toc a[aria-current] { background: var(--accent-bg); color: var(--accent); font-weight: var(--fw-semibold); }   /* mục đang đọc, sáng theo khi cuộn */
 @media (min-width: 1180px) {
-  .doc-layout { grid-template-columns: minmax(0, 1fr) 280px; }
-  .doc-toc { order: 2; position: sticky; top: calc(var(--topbar-h) + 24px); max-height: calc(100vh - var(--fit-top, calc(var(--topbar-h) + 24px)) - 24px); overflow-y: auto; }
+  .doc-layout { grid-template-columns: minmax(0, 1fr) 280px; min-height: min(var(--fit-need, 0px), calc(100vh - var(--topbar-h) - 48px)); }
+  .doc-toc { order: 2; position: sticky; top: calc(var(--topbar-h) + 24px); max-height: calc(100vh - max(var(--fit-top, 0px), var(--topbar-h) + 24px) - 24px); overflow-y: auto; }
   .doc-toc ul { display: grid; }
 }
 

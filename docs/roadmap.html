@@ -429,7 +429,8 @@ const ITEMS=[
 {p:8,g:1,s:'done',d:'26-12-2026',n:'Đang nhập dở thì hỏi trước',t:'Bấm logo tải lại trang đang xem'},
 {p:8,g:1,s:'done',d:'26-12-2026',n:'Gọi thử mọi đường dẫn web, REST bằng từng vai trò. 36 quyền, mỗi quyền có mô tả gồm những tính năng nào ở màn Vai trò và màn Thành viên. Test PermissionCoverageTest hỏng khi thêm route mà quên kiểm quyền; cài mới có sẵn quyền cho 4 vai trò',t:'Rà phân quyền của mọi tính năng'},
 {p:8,g:1,s:'done',d:'26-12-2026',n:'Luôn chừa chỗ cho thanh cuộn (scrollbar-gutter) và không để Radix giấu thanh cuộn khi mở dropdown, menu, hộp thoại',t:'Đổi dropdown, mở menu, hộp thoại không làm trang xê dịch'},
-{p:8,g:1,s:'done',d:'26-12-2026',n:'Khung bên trong hiện thanh khi rê chuột vào hoặc đang cuộn; thanh của cả trang hiện khi chuột tới gần mép phải. Màu đi qua biến CSS --scroll-thumb vì Chrome không vẽ lại thanh khi chỉ đổi :hover. Thanh ngang của Kanban, bảng rộng vẫn luôn hiện',t:'Thanh cuộn ẩn, rê chuột mới hiện'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Khung bên trong hiện thanh khi rê chuột vào hoặc đang cuộn; thanh của cả trang hiện khi chuột tới gần mép phải. Khung đổi thêm biến CSS --scroll-on vì Chrome không vẽ lại thanh khi chỉ đổi :hover; biến không kế thừa để trang dài không lag. Thanh ngang của Kanban, bảng rộng cũng ẩn, rê chuột vào khung là hiện',t:'Thanh cuộn ẩn, rê chuột mới hiện'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Mã ngắn (TC ID, REQ ID) luôn nằm trọn một dòng; đường dẫn dài vẫn xuống dòng; bảng rộng quá khung thì cuộn ngang trong bảng',t:'Bảng trong file Markdown: cột mã không bị bẻ dọc từng chữ'},
 {p:8,g:1,s:'done',d:'26-12-2026',n:'Requirement, Test case, AMB, RISK, Tài liệu (khi đang mở chi tiết), Ticket, Chạy test, Chat AI, Vai trò, Hướng dẫn, Cài đặt. Một component chung (components/fold.tsx), nhớ theo từng người trên trình duyệt; màn hẹp thì cột luôn mở',t:'Nút thu gọn cột bên ở mọi trang chia cột'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
@@ -720,7 +721,8 @@ const LOG=[
 {d:'26-12-2026',t:'Thêm giai đoạn 8 cho tính năng làm ngoài kế hoạch: chuyển 84 việc từ giai đoạn 7 sang, bổ sung 19 việc chưa có trong danh sách. Mọi giai đoạn xếp lại theo đúng thứ tự đã build (lấy từ lịch sử commit), mã # của việc cũ giữ nguyên. Thêm phần Dựng lại từ đầu và ghi chú cho các việc còn trống để chia sẻ cho người khác. Trang mặc định thu gọn hết.'},
 {d:'26-12-2026',t:'Tuỳ chỉnh cột của mọi bảng lưu vào tài khoản, không còn nằm ở trình duyệt. Bấm logo là tải lại trang đang xem.'},
 {d:'26-12-2026',t:'Rà phân quyền mọi tính năng, thêm mô tả cho 36 quyền và test canh mọi đường dẫn. Trang không còn giật khi đổi dropdown. Bỏ dấu gạch dài trong cả dự án, có bước kiểm tự động.'},
-{d:'26-12-2026',t:'Thanh cuộn bình thường ẩn, rê chuột hoặc đang cuộn mới hiện. Mọi trang chia cột có nút thu gọn cột bên.'},
+{d:'26-12-2026',t:'Thanh cuộn bình thường ẩn, rê chuột hoặc đang cuộn mới hiện. Thanh ngang của Kanban, bảng rộng cũng vậy. Mọi trang chia cột có nút thu gọn cột bên. Sửa lỗi: thu gọn danh sách rồi lăn chuột ngoài khung chi tiết thì trang đi rất chậm, mỗi nấc chỉ vài px.'},
+{d:'26-12-2026',t:'Bảng trong file Markdown: TC ID, REQ ID nằm trọn một dòng, không còn bị bẻ dọc từng chữ. Trang Kết nối: nút của các thẻ cùng hàng nằm ngang nhau.'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

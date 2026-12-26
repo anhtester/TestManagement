@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 
 /**
- * Khung cuộn ngang có thanh cuộn mỏng dính đáy màn hình: khung cao hơn màn hình vẫn thấy ngay là bên phải còn nội dung,
- * không phải cuộn xuống tận cùng (người dùng yêu cầu 25-12-2026 ở Kanban). Thanh của trình duyệt ở đáy khung được ẩn đi;
+ * Khung cuộn ngang có thanh cuộn mỏng dính đáy màn hình: khung cao hơn màn hình vẫn kéo ngang được ngay, không phải
+ * cuộn xuống tận cùng (người dùng yêu cầu 25-12-2026 ở Kanban). Thanh ẩn, rê chuột vào khung hoặc đang cuộn mới hiện. Thanh của trình duyệt ở đáy khung được ẩn đi;
  * nội dung vừa khung thì không có thanh nào. Thuộc tính truyền vào là của khung cuộn.
  */
 export default function HScroll({ children, ...props }: ComponentProps<'div'>) {

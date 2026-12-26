@@ -104,7 +104,7 @@ const BLOCK: Components = {
                 : null;
 
         return html === null ? (
-            <code>{children}</code>
+            <code className={className}>{children}</code>
         ) : (
             <code dangerouslySetInnerHTML={{ __html: html }} />
         );
