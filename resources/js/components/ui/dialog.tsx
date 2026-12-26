@@ -107,6 +107,19 @@ function DialogContent({
     !!start.current &&
     draftChanged(box.current, start.current)
 
+  const hasDraft = React.useRef(dirty)
+  React.useEffect(() => {
+    hasDraft.current = dirty
+  })
+  // nút Back của trình duyệt, F5: components/leave-guard.tsx hỏi hộp thoại có gì để mất không
+  React.useEffect(() => {
+    const answer = (e: Event) => {
+      if (hasDraft.current()) e.preventDefault()
+    }
+    window.addEventListener("tm:has-draft", answer)
+    return () => window.removeEventListener("tm:has-draft", answer)
+  }, [])
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />

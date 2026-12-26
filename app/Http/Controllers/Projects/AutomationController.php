@@ -66,7 +66,7 @@ class AutomationController extends Controller
 
         return Inertia::render('projects/automation/cases', [
             ...$this->shared($request, $project), 'filters' => $filters, 'summary' => $found['summary'], 'window' => AutomationStatus::WINDOW,
-            'modules' => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+            'modules' => $project->modules()->has('testCases')->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
             'cases' => AutomationQuery::paginate(
                 Sort::rows($found['rows'], $request, AutomationQuery::caseSortColumns()), $request->integer('page', 1), Preferences::perPage($request), $request->url(),
                 array_filter([...$filters, ...$request->only(['sort', 'dir'])]),
@@ -95,7 +95,7 @@ class AutomationController extends Controller
                 Sort::rows($found['rows'], $request, RunHistory::sortColumns()), $request->integer('page', 1), Preferences::perPage($request), $request->url(),
                 array_filter([...$filters, ...$request->only(['sort', 'dir'])]),
             ),
-            'modules' => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+            'modules' => $project->modules()->has('testCases')->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
             'branches' => $all()->whereNotNull('branch')->distinct()->orderBy('branch')->limit(200)->pluck('branch'),
             'milestones' => Milestone::query()->where('project_id', $project->id)->whereIn('id', $all()->whereNotNull('milestone_id')->select('milestone_id'))->orderBy('name')->get(['slug', 'name']),
         ]);

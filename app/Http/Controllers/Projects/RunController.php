@@ -191,6 +191,9 @@ class RunController extends Controller
             'stats' => fn () => TestRunService::stats([$run->id])[$run->id],
             'results' => fn () => $this->results($run),
             'item' => fn () => $this->item($request->user(), $run, $open),
+            // sửa test case ngay ở mục đang chấm: gợi ý cho form
+            'caseOptions' => fn () => $request->user()->can('editTestCases', $project)
+                ? ['tags' => TestCaseController::tags($project), 'requirements' => TestCaseController::requirementOptions($project, $request->user())] : null,
             'jobs' => fn () => $this->activeJobs($run),
             'workflow' => $request->user()->can('runJobs', $project)
                 ? collect((array) config('runner.workflows'))->search(fn (array $w) => $w['target'] === 'run' && in_array($run->platform->value, $w['platforms'], true)) ?: null : null,
@@ -345,7 +348,7 @@ class RunController extends Controller
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($request->user(), $project),
             'members' => fn () => Mentions::options($project),
-            'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+            'modules' => fn () => $project->modules()->withExists('testCases')->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name, 'has_cases' => (bool) $m->getAttribute('test_cases_exists')]),
         ];
     }
 
@@ -407,7 +410,7 @@ class RunController extends Controller
     /** @return array<string, mixed>|null */
     private function item(User $user, TestRun $run, string $key): ?array
     {
-        $case = $key === '' ? null : TestCase::withTrashed()->where('project_id', $run->project_id)->where('tc_id', $key)->with('requirements')->first();
+        $case = $key === '' ? null : TestCase::withTrashed()->where('project_id', $run->project_id)->where('tc_id', $key)->with(['requirements', 'module'])->first();
         $r = $case === null ? null : $run->results()->where('test_case_id', $case->id)->with(['executor', 'assignee', 'attachments'])->first();
 
         if ($case === null || $r === null) {
@@ -424,6 +427,13 @@ class RunController extends Controller
             'id' => $r->id, 'key' => $case->tc_id, 'title' => $case->scenario, 'priority' => $case->priority?->value, 'deprecated' => $case->is_deprecated,
             'pre_condition' => $case->pre_condition, 'steps' => $case->steps, 'test_data' => $case->test_data, 'expected_result' => $case->expected_result,
             'requirements' => $case->req_ids ?? [], 'tags' => $case->tags ?? [],
+            // phần còn lại của form sửa test case; test case đang ở thùng rác thì không mở, không sửa được
+            'trashed' => $case->trashed(),
+            'edit' => $case->trashed() || ! $user->can('editTestCases', $project) ? null : [
+                'module' => $case->module->prefix, 'platform' => $case->platform->value, 'risk_level' => $case->risk_level?->value, 'automation' => $case->automation?->value,
+                'auto_type' => $case->auto_type, 'round' => $case->round, 'group' => $case->group_code || $case->group_name ? ['code' => $case->group_code, 'name' => $case->group_name] : null,
+                'requirements' => collect($case->req_ids ?? [])->merge($case->requirements->pluck('req_id'))->unique()->values()->map(fn (string $id) => ['key' => $id])->all(),
+            ],
             // điền sẵn khi mở bug từ kết quả này
             'bug_defaults' => ['assignee_id' => ($defaults = new BugDefaults($project))->assignee($case->module_id), 'priority' => $defaults->priority($case->priority)],
             // nội dung test case đã đổi sau lúc chấm: kết quả có thể không còn đúng

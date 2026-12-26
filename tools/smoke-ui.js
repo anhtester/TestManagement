@@ -12,7 +12,10 @@ async (page) => {
   page.on('pageerror', (e) => problems.push(`JavaScript: ${e.message}`));
   page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url().replace(BASE, '')}`); });
 
+  // TM_STEP="Back|Mời": chỉ chạy bước có tên khớp, dùng khi đang sửa một bước không cần dữ liệu của bước trước
+  const wanted = globalThis.process?.env.TM_STEP ? new RegExp(`^Đăng nhập$|${globalThis.process.env.TM_STEP}`) : null;
   const step = async (name, run) => {
+    if (wanted && !wanted.test(name)) return;
     problems = [];
     let error = null;
     const started = Date.now();
@@ -43,6 +46,7 @@ async (page) => {
     if (!page.url().endsWith('/login')) throw new Error('đã vào được');
   });
   await step('Đăng nhập', async () => {
+    if (wanted) await go('/login');
     await page.fill('#email', 'admin@example.com');
     await page.fill('#password', '123456');
     await page.click('[data-test=login-button]');
@@ -514,6 +518,20 @@ async (page) => {
     await page.keyboard.press('Escape');
   });
 
+  await step('Chạy test: sửa test case ngay tại mục đang chấm, mở được sang trang test case', async () => {
+    await go(`${P}/run/${aiRun}?open=CRM_LOGIN_TC_001`);
+    await test('run-edit-case').click();
+    await page.fill('#c-scenario', 'Đăng nhập bằng tài khoản đúng, sửa từ lần chạy');
+    await test('save-case').click();
+    await test('case-form').waitFor({ state: 'detached' });
+    await page.locator('#item-title', { hasText: 'sửa từ lần chạy' }).waitFor();
+    if (!page.url().includes(`/run/${aiRun}`)) throw new Error('lưu xong bị đưa khỏi lần chạy');
+    await shot('sua-tu-lan-chay');
+    await test('run-open-case').click();
+    await page.waitForURL('**/test-cases?open=CRM_LOGIN_TC_001');
+    await page.locator('.split__detail', { hasText: 'sửa từ lần chạy' }).waitFor();
+  });
+
   await step('Tạo lần chạy: nhiều nền tảng, thiết bị mobile lấy từ runner và khai tay', async () => {
     await go(`${P}/runs/new`);
     await test('platform-mobile').check({ force: true });
@@ -606,9 +624,12 @@ async (page) => {
     await page.fill('#invite-emails', 'khong-phai-email');
     await test('invite-send').click();
     await see('Email chưa đúng');
+    // người thật không sửa xong trong vài mili giây: gõ đúng lúc lỗi vừa về thì máy bấm trượt (hỏng một lần 26-12-2026)
+    await page.waitForLoadState('networkidle');
     await page.fill('#invite-emails', 'lan.tran@example.com');
     await shot('moi');
-    await test('invite-send').click();
+    // giữ chuột như người bấm: dòng lỗi biến mất không được đẩy nút đi khỏi con trỏ
+    await test('invite-send').click({ delay: 120 });
     await page.locator('#invite-emails').waitFor({ state: 'detached' });
     await see('lan.tran@example.com');
     await see('Chờ nhận lời mời');
@@ -653,6 +674,45 @@ async (page) => {
     await test('trash-clear').click();
     await test('confirm').click();
     await see('Thùng rác trống');
+  });
+
+  await step('Nút Back của trình duyệt không làm mất nội dung đang nhập', async () => {
+    const asked = page.getByRole('dialog').last();
+    // form cả trang
+    await go(`${P}/plans`);
+    await page.locator(`main a[href$="/plans/new"]`).first().click();
+    await page.waitForURL('**/plans/new');
+    const name = page.locator('main form input[type=text]:visible, main form input:not([type]):visible').first();
+    await name.fill('Mốc đang gõ dở');
+    await page.goBack();
+    await page.getByRole('dialog').waitFor();
+    if (!page.url().endsWith('/plans/new')) throw new Error('Back đã rời trang trước khi hỏi');
+    await asked.getByRole('button', { name: 'Nhập tiếp' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    if (await name.inputValue() !== 'Mốc đang gõ dở') throw new Error('mất nội dung trong form');
+    await page.goBack();
+    await asked.locator('[data-test=confirm]').click();
+    await page.waitForURL('**/plans');
+    // chưa nhập gì thì Back đi luôn; Forward cũng vậy
+    await page.goForward();
+    await page.waitForURL('**/plans/new');
+    await page.goBack();
+    await page.waitForURL('**/plans');
+    if (await page.getByRole('dialog').count()) throw new Error('chưa nhập gì mà vẫn hỏi');
+    // hộp thoại
+    await page.locator(`[data-sidebar=sidebar] a[href$="${P}/members"]`).first().click();
+    await page.waitForURL('**/members');
+    await test('invite-members').click();
+    await page.fill('#invite-emails', 'dang-go@example.com');
+    await page.goBack();
+    await page.waitForFunction(() => document.querySelectorAll('[role=dialog]').length === 2);
+    if (!page.url().endsWith('/members')) throw new Error('Back đã rời trang khi hộp thoại đang mở');
+    await asked.getByRole('button', { name: 'Nhập tiếp' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('[role=dialog]').length === 1);
+    if (await page.inputValue('#invite-emails') !== 'dang-go@example.com') throw new Error('mất nội dung trong hộp thoại');
+    await page.goBack();
+    await asked.locator('[data-test=confirm]').click();
+    await page.waitForURL('**/plans');
   });
 
   await step('Trang chia cột: thu gọn cột nào, cửa sổ rộng bao nhiêu thì phần chính vẫn rộng nhất', async () => {
@@ -714,6 +774,31 @@ async (page) => {
     await page.setViewportSize(size);
     await go(`${P}/tickets`);
     if (bad.length) throw new Error(bad.join('; '));
+  });
+
+  await step('Module chưa có test case không hiện ở trang Test case; hàng Kết quả gần nhất theo đúng bộ lọc', async () => {
+    await go(`${P}/imports/new`);
+    await page.locator('input[type=file]').first().setInputFiles([
+      { name: 'requirements_empty_web.md', mimeType: 'text/markdown', buffer: Buffer.from('# Đặc tả\n\n| REQ ID | Tên yêu cầu | Mô tả | Acceptance Criteria | Trạng thái |\n|---|---|---|---|---|\n| REQ-EMPTY-01 | Module chỉ có requirement | Chưa viết test case | Có mặt ở trang Requirement | 🟢 |\n') },
+    ]);
+    await test('import-preview').click();
+    await test('import-save').click();
+    await page.waitForURL(/\/imports(\/|$|\?)(?!new)/);
+    const names = () => page.locator('[data-test=tree] .tree__name').allInnerTexts();
+    const rows = () => page.locator('[data-test=tree] > ul > li').count();
+    await go(`${P}/requirements`);
+    const all = await rows();
+    await go(`${P}/test-cases`);
+    if (await rows() >= all) throw new Error(`cây ở trang Test case vẫn liệt kê module trống: ${(await names()).join(', ')}`);
+    // đang chọn nó thì vẫn thấy
+    await go(`${P}/test-cases?module=EMPTY`);
+    if (await page.locator('[data-test=tree] [aria-current]').count() !== 1) throw new Error('mở từ link tới module trống mà cây không cho biết đang ở đâu');
+    if (await test('latest-bar').count()) throw new Error('module không có test case mà vẫn đếm kết quả');
+    // lọc tại chỗ: số ở hàng kết quả đổi theo, không giữ số cũ
+    await go(`${P}/test-cases`);
+    await test('latest-bar').waitFor();
+    await page.fill('#asset-q', 'khong-co-muc-nao-khop');
+    await test('latest-bar').waitFor({ state: 'detached' });
   });
 
   // mọi trang còn lại mở được, có tiêu đề, không lỗi

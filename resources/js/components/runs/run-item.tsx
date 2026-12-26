@@ -5,6 +5,8 @@ import {
     Check,
     ChevronLeft,
     ChevronRight,
+    ListChecks,
+    Pencil,
     RotateCcw,
     Trash2,
     TriangleAlert,
@@ -12,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import StartJob from '@/components/agents/start-job';
+import TestCaseDialog from '@/components/assets/test-case-dialog';
 import CodeText from '@/components/code-text';
 import CopyKey from '@/components/copy-key';
 import { assetUrl } from '@/components/asset-browser';
@@ -41,8 +44,14 @@ import { personOption } from '@/lib/people';
 import { isBlank } from '@/lib/markdown';
 import { pairSteps } from '@/lib/steps';
 import { OUTCOMES } from '@/types/run';
-import type { Outcome, RunDetail, RunItem, RunJob } from '@/types/run';
-import type { Member } from '@/types/ticket';
+import type {
+    CaseOptions,
+    Outcome,
+    RunDetail,
+    RunItem,
+    RunJob,
+} from '@/types/run';
+import type { Member, ModuleRef } from '@/types/ticket';
 import { formatDuration } from '@/lib/duration';
 
 /** Phím chấm nhanh (docs/PLAN.md mục 7.3) */
@@ -220,6 +229,8 @@ export default function RunItemPanel({
     onSaving,
     job,
     workflow,
+    modules,
+    caseOptions,
 }: {
     project: string;
     run: RunDetail;
@@ -234,6 +245,9 @@ export default function RunItemPanel({
     job: RunJob | null;
     /** Giao AI chạy được không; null khi không có quyền hoặc nền tảng chưa hỗ trợ */
     workflow: string | null;
+    modules: ModuleRef[];
+    /** null khi không có quyền sửa test case */
+    caseOptions: CaseOptions | null;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -414,6 +428,41 @@ export default function RunItemPanel({
                                 workflow={workflow}
                                 test="run-item-ai"
                             />
+                        )}
+                        {item.edit && caseOptions && (
+                            // lưu xong vẫn ở mục đang chấm, nội dung mới hiện ngay
+                            <TestCaseDialog
+                                project={project}
+                                item={{ ...item, ...item.edit }}
+                                modules={modules}
+                                module={item.edit.module}
+                                tags={caseOptions.tags}
+                                requirements={caseOptions.requirements}
+                                trigger={
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        data-tip={t('runs.edit_case_help')}
+                                        data-test="run-edit-case"
+                                    >
+                                        <Pencil />
+                                        {t('runs.edit_case')}
+                                    </Button>
+                                }
+                            />
+                        )}
+                        {!item.trashed && (
+                            <Button asChild variant="outline" size="sm">
+                                <Link
+                                    href={assetUrl(project, 'test-cases', {
+                                        open: item.key,
+                                    })}
+                                    data-test="run-open-case"
+                                >
+                                    <ListChecks />
+                                    {t('runs.open_case')}
+                                </Link>
+                            </Button>
                         )}
                         <Button
                             variant="outline"

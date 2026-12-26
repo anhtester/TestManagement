@@ -249,7 +249,11 @@ async function ui(bin, tmp, scan = false) {
 /** docs/roadmap.html sửa tay mỗi ngày: thiếu một dấu phẩy là cả trang trắng */
 function roadmap() {
   try {
-    [...readFileSync(join(ROOT, 'docs/roadmap.html'), 'utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].forEach((m) => new (require('node:vm').Script)(m[1]));
+    const html = readFileSync(join(ROOT, 'docs/roadmap.html'), 'utf8');
+    // trạng thái lạ thì trang không báo gì, việc đó chỉ biến mất khỏi mọi số đếm (gặp 27-12-2026)
+    const odd = html.match(/\{p:\d+,g:\d+,s:'(?!done'|doing'|todo'|drop')[^']*'/);
+    if (odd) return { code: 1, out: `Trạng thái không có: ${odd[0]}` };
+    [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].forEach((m) => new (require('node:vm').Script)(m[1]));
 
     return { code: 0, out: '' };
   } catch (e) {

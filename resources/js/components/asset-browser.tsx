@@ -159,7 +159,8 @@ export default function AssetBrowser<T extends Row>({
     const sort = useSort();
     const visit = (next: Record<string, string>) =>
         router.get(url, query({ ...filters, ...sort.params, ...next }), {
-            only: ['filters', 'items', 'item', 'coverage', 'waiting'],
+            // mọi thứ tính theo bộ lọc; thiếu latest thì nút Chạy lại mục Fail chạy cả mục ngoài bộ lọc (L-77)
+            only: ['filters', 'items', 'item', 'coverage', 'waiting', 'latest'],
             preserveState: true,
             preserveScroll: true,
             replace: true,

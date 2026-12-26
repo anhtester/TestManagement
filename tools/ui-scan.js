@@ -13,7 +13,10 @@
   near (nút, ô nhập, nhãn, chữ đứng quá sát nhau: < 6px theo chiều ngang, < 4px theo chiều dọc; chữ sát mép thẻ, khung < 8px),
   target (nút, link icon nhỏ hơn 24×24px mà không có khoảng trống quanh nó, theo WCAG 2.5.8),
   name (nút, link, ô nhập, hộp thoại không có tên cho trình đọc màn hình),
-  key (mã dịch lộ ra màn hình, vd activity.type.checklist: thiếu chữ trong lang/*.json).
+  key (mã dịch lộ ra màn hình, vd activity.type.checklist: thiếu chữ trong lang/*.json),
+  squeezed (chữ bị bẻ dọc từng ký tự vì cột quá hẹp: một từ, một mã nằm trên 3 dòng trở lên, mỗi dòng chưa tới 5 ký tự),
+  column (trang chia cột mà phần chính hẹp hơn cột bên cạnh, vd chi tiết hẹp hơn danh sách),
+  uneven (thẻ cùng hàng, cùng chiều cao mà hàng nút cuối thẻ không ngang nhau).
   Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
 */
 window.__scan = function () {
@@ -45,6 +48,7 @@ window.__scan = function () {
   // người dùng chọn cỡ chữ gốc nhỏ hơn 16 thì ngưỡng theo cỡ đó
   const minFs = Math.min(16, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs-base')) || 16);
   const texts = [];
+  const squeezed = out.squeezed = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
   while ((n = walker.nextNode())) {
@@ -56,6 +60,12 @@ window.__scan = function () {
     const start = txt.search(/\S/), end = txt.trimEnd().length;
     const rg = document.createRange(); rg.setStart(n, start); rg.setEnd(n, end);
     const rects = [...rg.getClientRects()].filter(r => r.width > 0 && inView(el, r));
+    // một từ dài hơn 5 ký tự trải ra nhiều dòng: đo từng từ, vì đoạn văn nhiều dòng là bình thường
+    if (rects.length > 2 && !el.closest('pre')) for (const m of txt.matchAll(/\S{6,}/g)) {
+      rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+      const lines = new Set([...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size;
+      if (lines > 2 && m[0].length / lines < 5) { squeezed.push('"' + m[0].slice(0, 30) + '" bẻ thành ' + lines + ' dòng'); break; }
+    }
     if (rects.length) texts.push({ el, first: rects[0], last: rects[rects.length - 1], txt: txt.trim().slice(0, 24) });
   }
   for (let i = 0; i < texts.length; i++) for (let j = 0; j < texts.length; j++) {
@@ -189,6 +199,25 @@ window.__scan = function () {
     }
   });
   out.near = [...new Set(out.near)];
+  /* column: phần chính là chi tiết đang mở, hoặc cột không có nút thu gọn. Cột xếp chồng (màn hẹp) thì không so */
+  out.column = [];
+  document.querySelectorAll('.split.has-detail, .chat, .run, .roles, .settings-split, .doc-layout, .ticket').forEach(box => {
+    const kids = [...box.children].filter(vis), main = box.matches('.split') ? kids.find(k => k.matches('.split__detail')) : kids.find(k => !k.matches('.fold'));
+    if (!main) return; const m = main.getBoundingClientRect();
+    for (const k of kids) { const r = k.getBoundingClientRect(); if (k !== main && (r.right <= m.left + 1 || r.left >= m.right - 1) && r.width > m.width + 1) out.column.push(box.className + ': phần chính ' + Math.round(m.width) + 'px, cột bên ' + Math.round(r.width) + 'px'); }
+  });
+  /* uneven: chỉ so nút nằm ở đáy thẻ (dưới nó không còn chữ nào), giữa các thẻ thật sự nằm cùng hàng và cao bằng nhau */
+  out.uneven = [];
+  const foot = [...document.querySelectorAll('.card')].filter(c => vis(c) && !c.closest('table')).map(c => {
+    const own = [...c.querySelectorAll('.btn')].filter(b => vis(b) && b.closest('.card') === c);
+    const low = Math.max(...own.map(b => b.getBoundingClientRect().bottom));
+    return own.length && !texts.some(t => c.contains(t.el) && t.last.top > low) ? { c, r: c.getBoundingClientRect(), low, txt: label(own[own.length - 1]) } : null;
+  }).filter(Boolean);
+  for (let i = 0; i < foot.length; i++) for (let j = i + 1; j < foot.length; j++) {
+    const a = foot[i], b = foot[j];
+    if (a.c.contains(b.c) || b.c.contains(a.c) || Math.abs(a.r.top - b.r.top) > 1 || Math.abs(a.r.height - b.r.height) > 1) continue;
+    if (Math.abs(a.low - b.low) > 2) out.uneven.push('"' + a.txt + '" | "' + b.txt + '" lệch ' + Math.round(Math.abs(a.low - b.low)) + 'px');
+  }
   /* target: vùng bấm nhỏ hơn 24px và không đủ chỗ trống quanh tâm (vòng tròn 24px chạm vùng bấm khác) */
   const hit = [...document.querySelectorAll('button, a[href], [role=button], [role=checkbox], [role=switch], input:not([type=hidden])')].filter(el => vis(el) && !srOnly(el) && !el.closest('[aria-hidden=true]')).map(el => ({ el, r: el.getBoundingClientRect() }));
   out.target = hit.filter(({ el, r }) => {

@@ -1,3 +1,4 @@
+import type { EditableCase } from '@/components/assets/test-case-dialog';
 import type { Level, Platform } from '@/types/asset';
 import type {
     Member,
@@ -107,6 +108,21 @@ export type RunItem = {
     expected_result: string | null;
     requirements: string[];
     tags: string[];
+    trashed: boolean;
+    /** Phần còn lại của form sửa test case; null khi không được sửa */
+    edit:
+        | (Omit<
+              EditableCase,
+              | 'key'
+              | 'title'
+              | 'pre_condition'
+              | 'steps'
+              | 'test_data'
+              | 'expected_result'
+              | 'priority'
+              | 'tags'
+          > & { module: string })
+        | null;
     /** Điền sẵn khi mở bug từ kết quả này: theo module và mặc định của dự án */
     bug_defaults: { assignee_id: number | null; priority: string | null };
     changed_since: boolean;
@@ -128,6 +144,12 @@ export type RunItem = {
     /** Lần giao AI gần nhất cho mục này không ra kết quả */
     failed_job: { key: string; error: string | null } | null;
     can: { create_bug: boolean; retest: boolean };
+};
+
+/** Dữ liệu cho form sửa test case mở ngay ở trang Chạy test */
+export type CaseOptions = {
+    tags: string[];
+    requirements: { key: string; title: string | null }[];
 };
 
 /** Job AI đang chờ hoặc đang chạy trên lần chạy; pending: các mục còn phải chạy */

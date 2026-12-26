@@ -17,6 +17,13 @@ function groupLabel(group: TreeGroup, noGroup: string): string {
     return [group.code, group.name].filter(Boolean).join(' · ') || noGroup;
 }
 
+/**
+ * Module chưa có mục nào thì không liệt kê (người dùng báo 27-12-2026); đang chọn nó (mở từ link) thì vẫn hiện để biết đang ở
+ * đâu. Form tạo mới lấy danh sách module riêng nên vẫn chọn được module trống.
+ */
+const filled = (tree: TreeModule[], module: string) =>
+    tree.filter((m) => m.count > 0 || m.prefix === module);
+
 /** Cây module → nhóm (hoặc User Story) ở màn rộng */
 export function ModuleTree({
     tree,
@@ -56,7 +63,7 @@ export function ModuleTree({
                         onSelect('', ''),
                     )}
                 </li>
-                {tree.map((m) => {
+                {filled(tree, module).map((m) => {
                     const open = toggled[m.prefix] ?? m.prefix === module;
 
                     return (
@@ -139,7 +146,7 @@ export function ModuleSelects({
                 searchable
                 label={t('assets.module')}
                 value={module}
-                options={tree.map((m) => ({
+                options={filled(tree, module).map((m) => ({
                     value: m.prefix,
                     label: `${m.name} (${m.count})`,
                 }))}

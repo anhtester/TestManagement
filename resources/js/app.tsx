@@ -6,6 +6,7 @@ import { installPreferencesSync } from '@/hooks/use-preferences';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { installBackGuard } from '@/lib/back-guard';
 import { installDuplicateGuard } from '@/lib/duplicate-guard';
 import { installScrollbars } from '@/lib/scrollbars';
 import { loadWords } from '@/lib/words';
@@ -19,6 +20,8 @@ const appName = () =>
 await loadWords(document.documentElement.lang === 'en' ? 'en' : 'vi').catch(
     (error: unknown) => console.error(error),
 );
+
+installBackGuard();
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName()}` : appName()),

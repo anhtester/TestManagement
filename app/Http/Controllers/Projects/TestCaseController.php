@@ -53,7 +53,7 @@ class TestCaseController extends Controller
             'can' => ProjectController::abilities($user, $project),
             'filters' => $filters,
             'tree' => fn () => $this->tree($project),
-            'tags' => fn () => $this->tags($project),
+            'tags' => fn () => self::tags($project),
             // lựa chọn của các bộ lọc theo kết quả và liên kết
             'scopes' => fn () => [
                 ...ResultScopes::for($project),
@@ -69,10 +69,7 @@ class TestCaseController extends Controller
             'item' => fn () => $this->item($project, $user, $filters['open']),
             'canReview' => $user->can('reviewTestCases', $project),
             // gợi ý REQ ID khi tạo, sửa test case
-            'requirementOptions' => fn () => $user->can('editTestCases', $project) && $user->can('viewRequirements', $project)
-                ? Requirement::query()->where('project_id', $project->id)->orderByRaw('length(req_id)')->orderBy('req_id')->get(['req_id', 'title'])
-                    ->map(fn (Requirement $r) => ['key' => $r->req_id, 'title' => $r->title])->all()
-                : [],
+            'requirementOptions' => fn () => self::requirementOptions($project, $user),
         ]);
     }
 
@@ -319,8 +316,21 @@ class TestCaseController extends Controller
         ])->values()->all();
     }
 
+    /**
+     * Gợi ý REQ ID cho form test case, ở đây và ở trang Chạy test.
+     *
+     * @return array<int, array{key: string, title: ?string}>
+     */
+    public static function requirementOptions(Project $project, User $user): array
+    {
+        return $user->can('editTestCases', $project) && $user->can('viewRequirements', $project)
+            ? Requirement::query()->where('project_id', $project->id)->orderByRaw('length(req_id)')->orderBy('req_id')->get(['req_id', 'title'])
+                ->map(fn (Requirement $r) => ['key' => $r->req_id, 'title' => $r->title])->all()
+            : [];
+    }
+
     /** @return array<int, string> */
-    private function tags(Project $project): array
+    public static function tags(Project $project): array
     {
         return TestCase::query()->where('project_id', $project->id)->whereNotNull('tags')->toBase()->distinct()->pluck('tags')
             ->flatMap(fn ($json) => (array) json_decode((string) $json, true))

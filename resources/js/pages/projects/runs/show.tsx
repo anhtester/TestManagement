@@ -70,6 +70,7 @@ import { cn } from '@/lib/utils';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import { OUTCOMES } from '@/types/run';
 import type {
+    CaseOptions,
     Outcome,
     ResultRow,
     RunDetail,
@@ -96,6 +97,8 @@ type Props = {
     jobs: RunJob[];
     /** workflow giao được cho agent với nền tảng này; null khi không có hoặc không có quyền */
     workflow: string | null;
+    /** gợi ý cho form sửa test case; null khi không có quyền sửa */
+    caseOptions: CaseOptions | null;
 };
 
 type Filter = Outcome | 'untested' | '';
@@ -532,6 +535,7 @@ export default function RunShow({
     milestones,
     jobs,
     workflow,
+    caseOptions,
 }: Props) {
     const t = useT();
     const locale = useLocale();
@@ -1018,6 +1022,8 @@ export default function RunShow({
                                     ) ?? null
                                 }
                                 workflow={workflow}
+                                modules={modules}
+                                caseOptions={caseOptions}
                             />
                         ) : (
                             <section className="card">

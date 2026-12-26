@@ -228,10 +228,12 @@ export default function CasePicker({
                     searchable
                     label={t('assets.module')}
                     value={filters.module}
-                    options={modules.map((m) => ({
-                        value: m.prefix,
-                        label: `${m.prefix} · ${m.name}`,
-                    }))}
+                    options={modules
+                        .filter((m) => m.has_cases !== false)
+                        .map((m) => ({
+                            value: m.prefix,
+                            label: `${m.prefix} · ${m.name}`,
+                        }))}
                     onChange={(module) => set({ module })}
                 />
                 <FilterSelect

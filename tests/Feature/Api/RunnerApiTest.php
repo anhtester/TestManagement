@@ -421,6 +421,32 @@ class RunnerApiTest extends TestCase
         }
     }
 
+    public function test_modules_without_test_cases_are_left_out_of_the_filters_that_pick_test_cases()
+    {
+        $this->project->modules()->create(['prefix' => 'EMPTY', 'name' => 'Module trống', 'folder' => 'empty']);
+        $this->actingAs($this->qa);
+        $has = fn (string $prefix) => fn ($modules) => collect($modules)->contains('prefix', $prefix);
+
+        foreach (['/projects/CRM/automation/cases', '/projects/CRM/automation/history', '/projects/CRM/reports/select'] as $url) {
+            $this->get($url)->assertInertia(fn ($p) => $p->where('modules', fn ($m) => $has('LOGIN')($m) && ! $has('EMPTY')($m)));
+        }
+
+        // trang này còn chọn module cho chính lần chạy nên gửi đủ, kèm cờ cho ô chọn test case
+        $this->get('/projects/CRM/runs/new')->assertInertia(fn ($p) => $p->where('modules', fn ($m) => collect($m)->pluck('has_cases', 'prefix')->only(['LOGIN', 'EMPTY'])->all() == ['LOGIN' => true, 'EMPTY' => false]));
+        // form tạo test case vẫn chọn được module trống, nên cây gửi đủ; giao diện lo phần ẩn
+        $this->get('/projects/CRM/test-cases')->assertInertia(fn ($p) => $p->where('tree', fn ($m) => $has('EMPTY')($m)));
+    }
+
+    public function test_a_test_case_can_be_edited_from_the_run_page()
+    {
+        $url = '/projects/CRM/run/CRM-R1?open=CRM_LOGIN_TC_001';
+        $this->actingAs($this->qa)->get($url)->assertInertia(fn ($p) => $p
+            ->where('item.edit.module', 'LOGIN')->where('item.edit.platform', 'web')->where('item.trashed', false)->has('caseOptions.tags')->has('caseOptions.requirements'));
+
+        // Developer không sửa được test case: không có dữ liệu cho form
+        $this->actingAs($this->member($this->project, ['developer']))->get($url)->assertInertia(fn ($p) => $p->where('item.edit', null)->where('caseOptions', null));
+    }
+
     public function test_failed_test_cases_can_be_filtered_and_run_again()
     {
         TestRun::sole()->results()->orderBy('id')->first()->forceFill(['result' => 'fail', 'executed_at' => now()])->save();

@@ -10,7 +10,8 @@
     busy                       đang gửi mà nút vẫn bấm được, không có dấu hiệu gì
     leave                      form cả trang đang nhập dở, bấm sang trang khác thì mất, không hỏi
     focus                      mở hộp thoại mà con trỏ bàn phím không vào trong
-    scan                       lỗi của tools/ui-scan.js: trang ở 1313px và 400px, và từng hộp thoại đang mở
+    scan                       lỗi của tools/ui-scan.js: trang ở 1313px và 400px, và từng hộp thoại đang mở; trang có nút thu gọn cột thì thêm
+                               mọi tổ hợp thu gọn ở 1030, 1313, 1500, 1700px
     js                         lỗi JavaScript
   Xem skill .claude/skills/kiem-tra-ui.
 */
@@ -89,7 +90,7 @@ async (page) => {
       for (let i = 0; i < 3 && await p.locator('[data-test=tour]').count(); i++) { await p.keyboard.press('Escape'); await pause(120); }
     };
     // tên của nút: tải lại trang thì tìm lại theo tên và lần gặp thứ mấy, không theo số thứ tự (thanh trên cùng, danh sách tải sau)
-    const TOGGLE = /^(export|tour-help|fullscreen|lang|theme|header-|Thu gọn|Toggle|Chuyển sang giao diện|tree-toggle|fold-|VI$|EN$)/; // đổi cách hiện của cả app, nhớ qua lần tải sau; xuất file do smoke-ui.js thử
+    const TOGGLE = /^(export|tour-help|fullscreen|lang|theme|header-|Thu gọn|Toggle|Chuyển sang giao diện|tree-toggle|fold-|column-collapse|column-expand|hide-done|VI$|EN$)/; // đổi cách hiện của cả app, nhớ qua lần tải sau; xuất file do smoke-ui.js thử
     const nameOf = `(b) => (b.dataset.test || b.getAttribute('aria-label') || b.innerText.trim().slice(0, 40) || 'icon ' + b.className.slice(0, 40))`;
     const OPENERS = 'main button, header button';
     const pick = async (name) => {
@@ -172,6 +173,24 @@ async (page) => {
         const bad = Object.entries(await p.evaluate(() => window.__scan())).filter(([, v]) => (Array.isArray(v) ? v.length : v));
         if (bad.length) issues.push(['scan', url, `${width}px`, JSON.stringify(bad).slice(0, 600)]);
       }
+      // hai kiểu thu gọn cùng lúc từng đè quy tắc cột của nhau, chi tiết còn một dải (người dùng báo 26-12-2026)
+      const folds = await p.$$eval('[data-test^="fold-"], [data-test="tree-toggle"]', (a) => a.map((e) => e.dataset.test));
+      if (!folds.length) return;
+      // các tab dùng chung localStorage: không cho lưu, để trang khác không mở ra ở trạng thái thu gọn
+      await p.evaluate(() => { Storage.prototype.setItem = () => {}; Storage.prototype.removeItem = () => {}; });
+      const flip = (name) => p.evaluate((name) => document.querySelector(`[data-test="${name}"]`)?.click(), name);
+      for (let mask = 1; mask < 2 ** folds.length; mask++) {
+        const on = folds.filter((_, k) => mask & (1 << k));
+        for (const name of on) { await flip(name); await pause(60); }
+        for (const width of [1030, 1313, 1500, 1700]) {
+          await p.setViewportSize({ width, height: 784 }); await pause(120);
+          const bad = Object.entries(await p.evaluate(() => window.__scan())).filter(([, v]) => (Array.isArray(v) ? v.length : v));
+          if (bad.length) issues.push(['scan', url, `${width}px, thu gọn ${on.join(' + ')}`, JSON.stringify(bad).slice(0, 600)]);
+        }
+        for (const name of on) { await flip(name); await pause(60); }
+      }
+      await p.setViewportSize({ width: 1313, height: 784 });
+      await go(url);
     };
 
     while (urls.length) {

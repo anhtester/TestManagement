@@ -20,7 +20,7 @@ abstract class PlanController extends Controller
         return [
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($request->user(), $project),
-            'modules' => fn () => $project->modules()->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name]),
+            'modules' => fn () => $project->modules()->withExists('testCases')->get()->map(fn (Module $m) => ['id' => $m->id, 'prefix' => $m->prefix, 'name' => $m->name, 'has_cases' => (bool) $m->getAttribute('test_cases_exists')]),
         ];
     }
 

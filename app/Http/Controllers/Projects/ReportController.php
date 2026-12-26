@@ -167,7 +167,7 @@ class ReportController extends PlanController
             'result' => $asked ? TestSelection::build($project, $input['change'], $input['req'], $input['module'], $input['platform'] ?: null, $input['budget']) : null,
             'changes' => fn () => ChangeRequest::query()->where('project_id', $project->id)->orderByDesc('id')->limit(200)->get(['id', 'code', 'title'])
                 ->map(fn (ChangeRequest $c) => ['id' => $c->id, 'code' => $c->code, 'title' => $c->title])->all(),
-            'modules' => fn () => $project->modules()->get(['prefix', 'name'])->map(fn (Module $m) => ['prefix' => $m->prefix, 'name' => $m->name])->all(),
+            'modules' => fn () => $project->modules()->has('testCases')->get(['prefix', 'name'])->map(fn (Module $m) => ['prefix' => $m->prefix, 'name' => $m->name])->all(),
             'requirements' => fn () => Requirement::query()->where('project_id', $project->id)->orderByRaw('length(req_id)')->orderBy('req_id')->get(['req_id', 'title'])
                 ->map(fn (Requirement $r) => ['key' => $r->req_id, 'title' => $r->title])->all(),
             'defaultMinutes' => TestSelection::DEFAULT_MINUTES,

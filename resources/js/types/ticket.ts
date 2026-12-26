@@ -87,7 +87,13 @@ export type EpicRef = {
     title: string | null;
 };
 export type MilestoneRef = { id: number; slug: string; name: string };
-export type ModuleRef = { id: number; prefix: string; name: string };
+export type ModuleRef = {
+    id: number;
+    prefix: string;
+    name: string;
+    /** Có test case chưa; chỉ gửi ở trang có ô chọn test case */
+    has_cases?: boolean;
+};
 
 export type Card = {
     id: number;
