@@ -180,10 +180,11 @@ class IngestService
         $this->seen = $this->storyMap = $this->bugStatuses = [];
         $this->load($documents);
 
-        // bảng Story trước (có tên chuẩn), rồi requirement, test case, lần chạy, sau cùng là bug trỏ tới lần chạy
+        // bảng Story trước (có tên chuẩn), rồi requirement, test case, change request, lần chạy, sau cùng là bug trỏ tới lần chạy
         $rank = fn (Document $d) => match (true) {
-            $d->bugs !== [] => 4,
-            $d->run !== null => 3, // sau checklist: lần rà trỏ tới checklist
+            $d->bugs !== [] => 5,
+            $d->run !== null => 4, // sau checklist: lần rà trỏ tới checklist
+            $d->change !== null => 3, // trỏ tới requirement và test case, thường nằm cùng gói
             $d->storyOfRequirement !== [] => 0,
             $d->requirements !== [] => 1,
             default => 2,
@@ -274,7 +275,12 @@ class IngestService
             $items[] = $this->change($change, $d, $batch, $occurrences);
         }
 
-        array_push($items, ...$this->changes->import($this->project, $this->user, $d, $this->write, $this->acceptSuspects, $batch));
+        if ($d->change !== null) {
+            $prefix = $d->change['error'] === null ? $d->change['module'] : null;
+            [$module, $problem] = $prefix === null ? [null, null] : $this->module($prefix, $d);
+            array_push($items, ...$this->changes->import($this->project, $this->user, $d, $module, $problem, $this->write, $this->acceptSuspects, $batch));
+        }
+
         array_push($items, ...$this->checklists->checklist($this->project, $this->user, $d, $this->write, $this->acceptSuspects, $batch));
 
         if (($d->run['checklist'] ?? null) !== null) {

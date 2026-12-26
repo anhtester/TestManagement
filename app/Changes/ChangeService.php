@@ -10,6 +10,7 @@ use App\Models\ChangeRequestCase;
 use App\Models\ChangeRequestRequirement;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
+use App\Models\Module;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
@@ -107,8 +108,12 @@ class ChangeService
         return $count;
     }
 
-    /** @return list<array{0: PlannedRow, 1: array<string, mixed>|null}> */
-    public function import(Project $project, User $user, Document $d, bool $write, bool $acceptSuspects, ?IngestBatch $batch): array
+    /**
+     * @param  Module|null  $module  module của tài liệu; lúc xem trước có thể chưa ghi, vì nằm cùng gói với requirement
+     * @param  string|null  $moduleProblem  vì sao không có module
+     * @return list<array{0: PlannedRow, 1: array<string, mixed>|null}>
+     */
+    public function import(Project $project, User $user, Document $d, ?Module $module, ?string $moduleProblem, bool $write, bool $acceptSuspects, ?IngestBatch $batch): array
     {
         $c = $d->change;
 
@@ -117,11 +122,10 @@ class ChangeService
         }
 
         $row = ['type' => 'change_request', 'key' => $c['code'], 'line' => $c['line'], 'title' => $c['title'], 'result' => 'blocked', 'message' => null, 'changed' => [], 'suspect' => false, 'warnings' => []];
-        $module = $c['module'] === null ? null : $project->modules()->where('prefix', $c['module'])->first();
-        $change = ChangeRequest::withTrashed()->where('project_id', $project->id)->where('code', $c['code'])->where('module_id', $module?->id)->first();
+        $change = $module?->exists === false ? null : ChangeRequest::withTrashed()->where('project_id', $project->id)->where('code', $c['code'])->where('module_id', $module?->id)->first();
         $problem = match (true) {
             $c['error'] !== null => $c['error'],
-            $c['module'] !== null && $module === null => Message::get('no_module', ['prefix' => $c['module']]),
+            $moduleProblem !== null => $moduleProblem,
             $change?->purged_at !== null => Message::get('purged'),
             $change?->deleted_at !== null && ! IngestBatchItem::wasReverted('change_request', $change->id, $change->deleted_at) => Message::get('in_trash'),
             default => null,

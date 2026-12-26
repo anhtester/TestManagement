@@ -134,6 +134,39 @@ class ChangeRequestTest extends TestCase
         $this->assertSame(0, ChangeRequest::count());
     }
 
+    /** L-80: gói của cả dự án nhập vào dự án trống; theo tên file thì impact/ đứng trước web/ */
+    public function test_impact_report_in_the_same_import_as_its_module_is_not_blocked()
+    {
+        $impact = str_replace('PRJ', 'SHOP', self::IMPACT);
+        $files = [
+            ['path' => 'docs/requirements/shop/impact/impact_PO-2026-09-19.md', 'content' => $impact],
+            ['path' => 'docs/requirements/shop/web/requirements_shop_web.md', 'content' => implode("\n", [
+                '# Đặc tả Yêu cầu — Module Cửa hàng (`SHOP`) · Nền tảng **Web**', '',
+                '| REQ ID | Tên yêu cầu | Mô tả | Acceptance Criteria | Trạng thái | Cập nhật lần cuối | Nguồn |', '|---|---|---|---|---|---|---|',
+                '| REQ-SHOP-42 | Deadline | Có ô Deadline | Bắt buộc | 🟢 | — | DOM |',
+            ])],
+            ['path' => 'docs/testcases/shop/web/test_cases_shop_web.md', 'content' => implode("\n", [
+                '# Test Cases — `SHOP` · Web — 1 TC', '',
+                '| TC ID | REQ ID | Module | Risk Level | Test Scenario | Pre-Condition | Test Steps | Test Data | Expected Result | Priority | Automation | Auto Type | Tags |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+                '| CRM_SHOP_TC_018 | REQ-SHOP-42 | SHOP | High | Bỏ trống Deadline | — | 1. Lưu | — | Báo lỗi | High | Yes | UI | @Shop |',
+            ])],
+        ];
+        $results = fn (User $user, array $files) => collect($this->actingAs($user)->postJson('/projects/CRM/imports/preview', ['files' => $files])->assertOk()->json('files'))
+            ->flatMap(fn ($f) => $f['rows'])->mapWithKeys(fn ($r) => [$r['key'] => [$r['result'], $r['message']]])->all();
+        $pm = $this->member($this->project, ['project_manager']);
+
+        // người không có quyền tạo module vẫn bị chặn, và câu báo khi ấy là đúng
+        $this->assertSame(['blocked', 'Chưa có module SHOP và bạn không có quyền tạo module.'], $results($this->qa, [$files[0]])['PO-2026-09-19']);
+
+        $this->assertSame(['created', null], $results($pm, $files)['PO-2026-09-19']);
+        $this->assertSame(0, $this->project->modules()->where('prefix', 'SHOP')->count()); // xem trước không ghi gì
+        $this->post('/projects/CRM/imports', ['files' => $files])->assertSessionHasNoErrors();
+        $change = ChangeRequest::sole();
+        $this->assertSame(['SHOP', 'Cửa hàng'], [$change->module?->prefix, $change->module?->name]);
+        $this->assertNotNull($change->cases()->where('tc_key', 'CRM_SHOP_TC_018')->sole()->case_version); // test case đã có trước
+        $this->assertSame(['unchanged', null], $results($pm, $files)['PO-2026-09-19']);
+    }
+
     /** Impact report thật của repo skills, nếu máy có repo đó */
     public function test_real_impact_reports_are_read()
     {
