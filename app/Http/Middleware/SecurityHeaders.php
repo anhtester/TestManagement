@@ -25,8 +25,8 @@ class SecurityHeaders
 
         // phản hồi tự khai CSP (report automation trong khung cách ly, trình xem trace) thì giữ nguyên
         if ($nonce !== null && $this->isPage($response) && ! $response->headers->has('Content-Security-Policy')) {
-            // chỉ trang đăng nhập (khi bật) và trang Admin thử khoá mới được nạp script của Google
-            $captcha = $request->routeIs('admin.sso.index') || ($request->routeIs('login') && Recaptcha::siteKey() !== null);
+            // chỉ trang đăng nhập, Quên mật khẩu (khi bật) và trang Admin thử khoá mới được nạp script của Google
+            $captcha = $request->routeIs('admin.sso.index') || ($request->routeIs('login', 'password.request') && Recaptcha::siteKey() !== null);
             $google = $captcha ? ' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/' : '';
             $response->headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",

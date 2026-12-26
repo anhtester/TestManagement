@@ -4,15 +4,17 @@ namespace Tests\Feature\Auth;
 
 use App\Models\SystemSetting;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 
-/** reCAPTCHA ở form đăng nhập: mặc định tắt, Admin bật được khi khoá chạy thật, hỏng thì không khoá mọi người ở ngoài. */
+/** reCAPTCHA ở form đăng nhập và Quên mật khẩu: mặc định tắt, Admin bật được khi khoá chạy thật, hỏng thì không khoá mọi người ở ngoài. */
 class RecaptchaTest extends TestCase
 {
     use ProjectFixtures, RefreshDatabase;
@@ -94,6 +96,37 @@ class RecaptchaTest extends TestCase
         $this->get('/login')->assertInertia(fn ($p) => $p->where('captcha', null));
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasNoErrors();
         $this->assertAuthenticated();
+    }
+
+    public function test_forgot_password_follows_the_same_switch()
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $csp = fn () => (string) $this->get('/forgot-password')->headers->get('Content-Security-Policy');
+
+        // tắt: không hỏi, không nạp gì của Google
+        $this->get('/forgot-password')->assertInertia(fn ($p) => $p->where('captcha', null));
+        $this->assertStringNotContainsString('google.com', $csp());
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+
+        $this->turnOn();
+        $other = User::factory()->create();
+        $this->get('/forgot-password')->assertInertia(fn ($p) => $p->where('captcha', 'site-key-123'))->assertDontSee('secret-abc-9876');
+        $this->assertStringContainsString('https://www.google.com/recaptcha/', $csp());
+
+        // email sai dạng báo trước, chưa hỏi Google
+        $this->post('/forgot-password', ['email' => 'sai', 'captcha' => 'tok'])->assertSessionHasErrors('email');
+        $this->post('/forgot-password', ['email' => $other->email])->assertSessionHasErrors('captcha');
+        $this->google(['success' => false, 'error-codes' => ['timeout-or-duplicate']]);
+        $this->post('/forgot-password', ['email' => $other->email, 'captcha' => 'old'])->assertSessionHasErrors('captcha');
+        Notification::assertNotSentTo($other, ResetPassword::class);
+
+        Http::swap(new Factory);
+        $this->google(['success' => true]);
+        $this->post('/forgot-password', ['email' => $other->email, 'captcha' => 'tok'])->assertSessionHasNoErrors();
+        Notification::assertSentToTimes($other, ResetPassword::class, 1);
+        Http::assertSentCount(1);
     }
 
     public function test_admin_can_only_turn_it_on_with_keys_that_work()

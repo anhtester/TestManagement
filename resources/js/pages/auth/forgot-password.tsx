@@ -1,4 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
+import CaptchaField from '@/components/captcha-field';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -10,8 +12,15 @@ import { useT } from '@/lib/i18n';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
 
-export default function ForgotPassword({ status }: { status?: string }) {
+type Props = {
+    status?: string;
+    /** Site key của reCAPTCHA; null là không bật */
+    captcha?: string | null;
+};
+
+export default function ForgotPassword({ status, captcha }: Props) {
     const t = useT();
+    const [attempt, setAttempt] = useState(0);
 
     return (
         <>
@@ -23,7 +32,13 @@ export default function ForgotPassword({ status }: { status?: string }) {
                 </Alert>
             )}
 
-            <Form noValidate {...email.form()} className="grid gap-5">
+            <Form
+                noValidate
+                {...email.form()}
+                // gửi xong vẫn ở trang này: mã captcha đã dùng, hiện ô mới để gửi lại được
+                onFinish={() => setAttempt((n) => n + 1)}
+                className="grid gap-5"
+            >
                 {({ processing, errors }) => (
                     <>
                         <div className="field">
@@ -40,6 +55,12 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             />
                             <InputError message={errors.email} />
                         </div>
+
+                        <CaptchaField
+                            siteKey={captcha}
+                            attempt={attempt}
+                            error={errors.captcha}
+                        />
 
                         <Button
                             size="lg"

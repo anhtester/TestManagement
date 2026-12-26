@@ -1,11 +1,11 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { CircleAlert } from 'lucide-react';
 import { useState } from 'react';
+import CaptchaField from '@/components/captcha-field';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
 import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
-import Recaptcha from '@/components/recaptcha';
 import SsoButtons from '@/components/sso-buttons';
 import type { SsoProvider } from '@/components/sso-buttons';
 import TextLink from '@/components/text-link';
@@ -34,7 +34,6 @@ export default function Login({
     captcha,
 }: Props) {
     const t = useT();
-    const [token, setToken] = useState('');
     const [attempt, setAttempt] = useState(0);
     // đăng nhập Google / GitHub bị từ chối: server trả lý do ở errors.sso (không thuộc ô nào của form)
     const ssoError = usePage<{ errors?: Record<string, string> }>().props.errors
@@ -119,21 +118,11 @@ export default function Login({
                             <span>{t('auth.remember')}</span>
                         </label>
 
-                        {captcha && (
-                            <div className="grid gap-2">
-                                <Recaptcha
-                                    siteKey={captcha}
-                                    attempt={attempt}
-                                    onToken={setToken}
-                                />
-                                <input
-                                    type="hidden"
-                                    name="captcha"
-                                    value={token}
-                                />
-                                <InputError message={errors.captcha} />
-                            </div>
-                        )}
+                        <CaptchaField
+                            siteKey={captcha}
+                            attempt={attempt}
+                            error={errors.captcha}
+                        />
 
                         <Button
                             type="submit"
