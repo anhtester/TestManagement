@@ -182,7 +182,7 @@ window.__scan = function () {
   const close = (a, b) => {
     if (a.el.contains(b.el) || b.el.contains(a.el) || layer(a.el) !== layer(b.el) || !inView(a.el, a.r) || !inView(b.el, b.r)) return;
     const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-    const gx = -x, gy = -y;
+    const gx = -x + 0.1, gy = -y + 0.1; // màn hình phóng 150%: khoảng 4px đo ra 3,98
     // hàng nút icon cách 4px là cố ý
     const icons = a.el.matches('.btn-icon') && b.el.matches('.btn-icon');
     if (y > 8 && gx >= -1 && gx < (icons ? 3 : 6)) out.near.push('"' + a.txt + '" | "' + b.txt + '" cách ngang ' + gx.toFixed(1));
@@ -221,9 +221,10 @@ window.__scan = function () {
   /* target: vùng bấm nhỏ hơn 24px và không đủ chỗ trống quanh tâm (vòng tròn 24px chạm vùng bấm khác) */
   const hit = [...document.querySelectorAll('button, a[href], [role=button], [role=checkbox], [role=switch], input:not([type=hidden])')].filter(el => vis(el) && !srOnly(el) && !el.closest('[aria-hidden=true]')).map(el => ({ el, r: el.getBoundingClientRect() }));
   out.target = hit.filter(({ el, r }) => {
-    if ((r.width >= 24 && r.height >= 24) || getComputedStyle(el).display === 'inline') return false; // link giữa câu chữ được miễn
+    // màn hình phóng 125%, 150%: 24px đo ra 23,98
+    if ((r.width >= 23.5 && r.height >= 23.5) || getComputedStyle(el).display === 'inline') return false; // link giữa câu chữ được miễn
     const box = el.closest('label')?.getBoundingClientRect();
-    if (box && box.width >= 24 && box.height >= 22) return false;
+    if (box && box.width >= 23.5 && box.height >= 21.5) return false;
     const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     return hit.some(o => o.el !== el && !o.el.contains(el) && !el.contains(o.el) && Math.hypot(Math.max(o.r.left - cx, 0, cx - o.r.right), Math.max(o.r.top - cy, 0, cy - o.r.bottom)) < 12);
   }).map(({ el, r }) => label(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));

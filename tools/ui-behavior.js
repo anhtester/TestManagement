@@ -24,8 +24,9 @@ async (page) => {
   const inP = ['', '/members', '/tickets', '/tickets/list', '/tickets/backlog', '/requirements', '/requirements/documents', '/requirements/ambiguities', '/requirements/risks', '/requirements/change-requests', '/requirements/change-requests/new', '/test-cases', '/runs', '/runs/new', '/plans', '/plans/new', '/plans/suites', '/plans/suites/new', '/plans/checklists', '/plans/checklists/new', '/automation', '/automation/cases', '/automation/github', '/jobs', '/jobs/runners', '/imports', '/imports/new', '/chat', '/integrations', '/tokens', '/trash', '/reports', '/reports/risk', '/reports/select'];
   let urls = ['/dashboard', '/projects', '/notifications/all', '/guides/chat', '/admin/audit', '/settings/profile', '/settings/appearance', '/settings/notifications', '/settings/tokens', '/admin/users', '/admin/roles', '/admin/general', '/admin/notifications', '/admin/sso', '/admin/backups', '/admin/background', '/admin/cleanup', ...inP.map((u) => `/projects/${P}${u}`)];
 
-  const browser = page.context().browser();
-  const ctx = await browser.newContext({ viewport: { width: 1313, height: 784 }, bypassCSP: true });
+  // dùng luôn cửa sổ đã mở và phóng to: mở ngữ cảnh khác là thừa ra một cửa sổ trống (người dùng báo 27-12-2026)
+  const ctx = page.context();
+  const full = page.viewportSize(); // cả cửa sổ đã phóng to
   const issues = [], errors = [], tried = new Set();
   const total = { pages: 0, dialogs: 0, forms: 0, submits: 0 };
   let guarding = false;
@@ -41,7 +42,7 @@ async (page) => {
     return route.abort().catch(() => {});
   });
 
-  const first = await ctx.newPage();
+  const first = page;
   // nhiều phần cùng đăng nhập vào một file SQLite thì có phần bị khoá ghi: vào lệch nhau, hỏng thì thử lại
   await first.waitForTimeout((parseInt(env.TM_PART || '1', 10) - 1) * 1200);
   for (let k = 0; ; k++) {
@@ -83,7 +84,7 @@ async (page) => {
     const requests = [];
     sent.set(p, requests);
     let at = '';
-    p.setDefaultTimeout(2500);
+    p.setDefaultTimeout(6000);
     p.on('pageerror', (e) => { if (!/network|Network|Failed to fetch|aborted|ERR_FAILED/.test(e.message)) issues.push(['js', at, '', e.message.slice(0, 160)]); });
     p.on('dialog', (d) => d.accept().catch(() => {}));
     const pause = (ms) => p.waitForTimeout(ms);
@@ -101,7 +102,12 @@ async (page) => {
       for (let k = 0; k < 25; k++) {
         if (k === 5) await go(at); // cú bấm trước đổi màn hình (chế độ sắp xếp, mở khung lọc): về lại như đầu
         const found = await p.evaluate(`(() => { document.querySelectorAll('[data-probe]').forEach((e) => e.removeAttribute('data-probe')); const f = [...document.querySelectorAll('${OPENERS}')].find((b) => b.checkVisibility() && (${nameOf})(b) === ${JSON.stringify(name)}); f?.setAttribute('data-probe', ''); return !!f; })()`);
-        if (found) return p.locator('[data-probe]');
+        if (found) {
+          // như người dùng: rê chuột vào thẻ trước, nút trên thẻ Kanban lúc đó mới bấm được
+          const b = p.locator('[data-probe]');
+          if (await b.evaluate((e) => { document.querySelectorAll('[data-probe-card]').forEach((c) => c.removeAttribute('data-probe-card')); const card = e.closest('.kcard'); card?.setAttribute('data-probe-card', ''); return !!card; })) await p.locator('[data-probe-card]').hover({ timeout: 2000 }).catch(() => {});
+          return b;
+        }
         await pause(100);
       }
       throw new Error('không thấy lại nút');
@@ -178,6 +184,7 @@ async (page) => {
         if (bad.length) issues.push(['scan', url, `${width}px`, JSON.stringify(bad).slice(0, 600)]);
       }
       // hai kiểu thu gọn cùng lúc từng đè quy tắc cột của nhau, chi tiết còn một dải (người dùng báo 26-12-2026)
+      await p.setViewportSize(full);
       const folds = await p.$$eval('[data-test^="fold-"], [data-test="tree-toggle"]', (a) => a.map((e) => e.dataset.test));
       if (!folds.length) return;
       // các tab dùng chung localStorage: không cho lưu, để trang khác không mở ra ở trạng thái thu gọn
@@ -193,7 +200,7 @@ async (page) => {
         }
         for (const name of on) { await flip(name); await pause(60); }
       }
-      await p.setViewportSize({ width: 1313, height: 784 });
+      await p.setViewportSize(full);
       await go(url);
     };
 
@@ -215,7 +222,7 @@ async (page) => {
           try {
             if (p.url() !== base + url || await dialogs() || await p.locator('[role=menu]').count() || requests.length) await go(url);
             requests.length = 0;
-            await (await pick(name)).click({ timeout: 1200 }).catch(async () => { await go(url); const b = await pick(name); await b.evaluate((e) => e.scrollIntoView({ block: 'center' })); await b.hover({ force: true }); await b.click({ force: true }); }); await pause(170);
+            await (await pick(name)).click({ timeout: 3000 }).catch(async () => { await go(url); const b = await pick(name); await b.evaluate((e) => e.scrollIntoView({ block: 'center' })); await b.hover({ force: true }); await b.click({ force: true }); }); await pause(170);
             if (requests.length) { // nút gửi ngay, không qua hộp thoại
               await go(url); requests.length = 0;
               await (await pick(name)).dblclick(); await pause(130); total.submits++;
@@ -223,7 +230,7 @@ async (page) => {
               await go(url);
             } else if (await dialogs()) await tryDialog(url, name, async () => { await press(); return dialogs(); });
             else if (await p.locator('[role=menu]').count()) {
-              const items = await p.locator('[role=menuitem]').evaluateAll((a) => a.map((m) => (m.closest('a,[href]') || m.getAttribute('aria-haspopup') ? null : m.innerText.trim())));
+              const items = await p.locator('[role=menuitem]').evaluateAll((a) => a.map((m) => (m.closest('a,[href],[data-disabled]') || m.getAttribute('aria-haspopup') ? null : m.innerText.trim())));
               for (const [n, item] of items.entries()) {
                 const k = `${place}|menu|${sign(item ?? '')}`;
                 if (!item || tried.has(k)) continue;
@@ -232,7 +239,7 @@ async (page) => {
                 if (await again()) await tryDialog(url, `${name} → ${item}`, again);
               }
             }
-          } catch (e) { errors.push([url, name, e.message.split('\n')[0].slice(0, 110)]); }
+          } catch (e) { errors.push([url, name, e.message.replace(/\u001b\[\d+m/g, '').split('\n').map((l) => l.trim()).filter((l) => l && !/^Call log/.test(l)).slice(0, 14).join(' | ').slice(0, 700)]); }
         }
         // form cả trang: đang nhập dở mà bấm sang trang khác
         await go(url);
@@ -249,8 +256,8 @@ async (page) => {
     }
   };
 
+  const tab = async () => { const p = await ctx.newPage(); await p.setViewportSize(full); return p; };
   const crew = Array.from({ length: Number(env.TM_TABS) || 4 }, (_, k) => bases[k % bases.length]);
-  await Promise.all(crew.map(async (base, k) => work(k ? await ctx.newPage() : first, base)));
-  await ctx.close();
+  await Promise.all(crew.map(async (base, k) => work(k ? await tab() : first, base)));
   return { ...total, issues, errors };
 }

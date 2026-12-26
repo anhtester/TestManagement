@@ -254,7 +254,7 @@ export default function Progress({
                                             )}
                                         </span>
                                         <Link
-                                            className="text-link"
+                                            className="text-link min-h-6"
                                             href={`${base}/run/${r.key}`}
                                         >
                                             {r.name}

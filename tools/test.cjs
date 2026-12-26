@@ -124,7 +124,8 @@ const freePort = () => new Promise((done) => {
  * TM_ONLY="tickets|members" để chỉ dò vài trang.
  */
 async function behavior(servers) {
-  const parts = Math.min(4, WORKERS);
+  // mỗi phần một profile Chrome riêng, một cửa sổ thật (người dùng chọn 5 luồng, 27-12-2026)
+  const parts = Math.min(5, WORKERS);
   const results = await Promise.all(Array.from({ length: parts }, (_, k) => run(process.execPath, ['tools/browser.cjs', 'tools/ui-behavior.js'], {
     TM_BASE: [...servers.slice(k * 2), ...servers.slice(0, k * 2)].join(','), TM_PART: `${k + 1}/${parts}`, TM_PROJECT: 'DEMO',
   })));
@@ -192,7 +193,7 @@ async function ui(bin, tmp, scan = false) {
   const serve = (at) => spawn(bin, ['-d', 'variables_order=EGPCS', '-d', 'opcache.enable=1', '-d', 'opcache.enable_cli=1', '-S', `127.0.0.1:${at}`, '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'], { cwd: join(ROOT, 'public'), env: { ...process.env, ...env }, stdio: 'ignore' });
   // `php -S` trả lời từng yêu cầu một: dò nhiều trang cùng lúc thì cần nhiều cổng
   const ports = [port];
-  for (let i = 1; scan && i < 8; i++) ports.push(await freePort());
+  for (let i = 1; scan && i < 10; i++) ports.push(await freePort());
   const running = ports.map(serve);
 
   try {
@@ -272,6 +273,18 @@ function longDashes() {
   }
 }
 
+/** Thử giao diện bằng Chrome chạy ẩn là cấm tuyệt đối (người dùng chốt 27-12-2026, rule giao-dien) */
+function visibleBrowser() {
+  const hidden = ['headless', '\\s*[:=]\\s*(true|.new)|--', 'headless']; // tách ra để bước này không tự bắt chính nó
+  try {
+    const out = execFileSync('git', ['grep', '-nIE', '--untracked', `${hidden[0]}${hidden[1]}${hidden[2]}`, '--', 'tools', 'docker', '.github', '.claude'], { cwd: ROOT, encoding: 'utf8' });
+
+    return { code: 1, out: `Không được chạy Chrome ẩn, dùng tools/browser.cjs:\n${out}` };
+  } catch (e) {
+    return { code: e.status === 1 ? 0 : 1, out: String(e.stderr ?? e.message) };
+  }
+}
+
 /** Các bước kiểm mã của GitHub Actions, chạy cùng lúc */
 async function code(bin) {
   // npx trên Windows là file .cmd, phải gọi qua cmd
@@ -283,6 +296,7 @@ async function code(bin) {
     'Định dạng, lint giao diện (vp)': node('vp', ['check']),
     'Trang lộ trình': roadmap(),
     'Không có dấu gạch dài': longDashes(),
+    'Không chạy Chrome ẩn': visibleBrowser(),
   };
   let ok = true;
 

@@ -4,6 +4,7 @@ import Markdown from '@/components/markdown';
 import { TicketStatusPill } from '@/components/tickets/pills';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import type { StatusInfo, TicketStatus } from '@/types/ticket';
 
 /** App\Queries\RelatedItems */
@@ -66,7 +67,12 @@ export default function Related({ groups }: { groups: RelatedGroup[] }) {
                                     className="flex flex-wrap items-center gap-x-3 gap-y-1"
                                 >
                                     <Link
-                                        className="text-link font-mono [overflow-wrap:anywhere]"
+                                        className={cn(
+                                            'item-link [overflow-wrap:anywhere]',
+                                            // bộ test chỉ có tên, không có mã
+                                            group.kind !== 'suite' &&
+                                                'font-mono',
+                                        )}
                                         href={item.url}
                                     >
                                         {item.key}

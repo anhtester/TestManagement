@@ -17,7 +17,7 @@ TM_ONLY="tickets|members" node tools/test.cjs hanh-vi  # chỉ vài trang, dùng
 ```
 
 - Mọi lệnh ghi bị chặn ở trình duyệt, app thử dựng riêng nên không đụng dữ liệu của ai. **Không trỏ vào cổng 8000.**
-- Mở cửa sổ Chrome thật (4 cửa sổ), không chạy ẩn. Báo người dùng trước khi mở.
+- Mở cửa sổ Chrome thật (5 luồng, mỗi luồng một profile), không chạy ẩn. Báo người dùng trước khi mở.
 - Chạy một mình. Chạy cùng lúc với `smoke` thì máy quá tải, báo hỏng giả (gặp 26-12-2026).
 - Mỗi trang được dò ở 400px và 1313px. Trang có nút thu gọn cột (`fold-…`, `tree-toggle`) thì dò thêm **mọi tổ hợp thu gọn** ở 1030, 1313, 1500, 1700px.
 - Dòng "chưa thử được" có `Timeout` hay `không thấy lại nút` thường do máy đang bận: chạy lại riêng trang đó bằng `TM_ONLY` rồi mới kết luận. Lần nào cũng đúng những nút đó thì một nút bấm trước đã nhớ trạng thái lên trình duyệt và che chúng đi (thu gọn cột Kanban, 27-12-2026): thêm nút đó vào `TOGGLE` trong `tools/ui-behavior.js`.
