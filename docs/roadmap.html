@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lộ trình TestManagement</title>
-<meta name="claude:search" content="Trang theo dõi lộ trình xây dựng hệ thống quản lý test case TestManagement. Xem tiến độ theo 8 giai đoạn và theo 13 hạng mục chức năng, lọc việc đã xong, đang làm, chưa làm. Dải giai đoạn có thanh tiến độ, danh sách việc có trạng thái và ngày xong, kèm nhật ký cập nhật. Giống một bảng roadmap hay project tracker.">
+<meta name="claude:search" content="Trang theo dõi lộ trình xây dựng hệ thống quản lý test case TestManagement. Xem tiến độ theo 9 giai đoạn và theo 13 hạng mục chức năng, lọc việc đã xong, đang làm, chưa làm. Dải giai đoạn có thanh tiến độ, danh sách việc có trạng thái và ngày xong, kèm nhật ký cập nhật. Giống một bảng roadmap hay project tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
@@ -32,7 +32,7 @@ h1{font-size:clamp(34px,4.2vw,48px);line-height:1.08}
 .fig.done b{color:var(--pass)}.fig.done span::before{background:var(--bar-done)}
 .fig.doing b{color:var(--doing)}.fig.doing span::before{background:var(--bar-doing)}
 .fig.todo b{color:var(--todo)}.fig.todo span::before{background:var(--skip-bg);box-shadow:inset 0 0 0 1.5px var(--todo)}
-.phases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0 0}
+.phases{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:28px 0 0}
 @media(max-width:980px){.phases{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ph{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none}
@@ -50,7 +50,13 @@ h1{font-size:clamp(34px,4.2vw,48px);line-height:1.08}
 .box h2{font-size:21px;margin-bottom:8px}
 .box ul{margin:0;padding-left:18px}
 .box li{margin:4px 0;font-size:18px}
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:32px 0 12px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.gd{display:grid;grid-template-columns:minmax(150px,240px) minmax(0,1fr);margin:0}
+.gd dt,.gd dd{margin:0;padding:10px 18px;border-top:1px solid var(--border);font-size:18px;line-height:1.5;overflow-wrap:anywhere}
+.gd dt{font-weight:600}
+.gd dt:first-of-type,.gd dt:first-of-type+dd{border-top:0}
+.gd code,.it code{padding:1px 6px;border-radius:6px;background:var(--skip-bg)}
+@media(max-width:600px){.gd{grid-template-columns:minmax(0,1fr)}.gd dt{padding-bottom:0}.gd dd,.gd dt:first-of-type+dd{border-top:0;padding-top:2px}}
 .seg{display:inline-flex;padding:3px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
 .seg button{min-height:44px;padding:6px 14px;border:0;border-radius:7px;background:transparent;color:var(--muted);font:500 16px Inter,system-ui,sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent)}
@@ -90,6 +96,7 @@ h1{font-size:clamp(34px,4.2vw,48px);line-height:1.08}
 @media(max-width:600px){.meta{text-align:left}}
 .tag{display:inline-block;margin-right:6px;padding:0 7px;border-radius:6px;background:var(--skip-bg);color:var(--text);font-size:16px}
 .empty{padding:16px 18px;color:var(--muted)}
+.fold{padding:4px 20px 16px;border-top:1px solid var(--border)}
 .log{list-style:none;margin:0;padding:0}
 .log li{display:grid;grid-template-columns:130px minmax(0,1fr);font-size:18px;gap:12px;padding:8px 0;border-top:1px solid var(--border)}
 .log li:first-child{border-top:0}
@@ -119,6 +126,12 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 <section class="box"><h2>Việc tiếp theo</h2><ul id="next"></ul></section>
 </div>
 
+<h2 class="sec">Dựng lại từ đầu</h2>
+<p class="note">Dành cho người nhận trang này để xây lại hệ thống: đọc phần này trước, rồi làm theo danh sách tính năng bên dưới từ trên xuống.</p>
+<div id="guide"></div>
+
+<h2 class="sec">Tính năng theo thứ tự đã build</h2>
+<p class="note">Số đầu dòng là bước, ví dụ 2.5 là bước 5 của giai đoạn 2. Số # cạnh ngày là mã cố định của việc.</p>
 <div class="tools">
 <div class="seg" role="group" aria-label="Xem theo">
 <button type="button" id="v-phase" aria-pressed="true">Theo giai đoạn</button>
@@ -142,18 +155,17 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 <div id="list"></div>
 
 <h2 class="sec">Nhật ký cập nhật</h2>
-<p class="note">Mỗi lần làm xong một việc, trang này được cập nhật cùng commit đó.</p>
-<div class="box" style="margin-top:12px"><ul class="log" id="log"></ul></div>
+<details class="group" id="log-box"><summary class="ghead"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><h3>Từng lần cập nhật, mới nhất ở trên</h3><span class="cnt" id="log-n"></span></summary><div class="fold"><ul class="log" id="log"></ul></div></details>
 
-<p class="note" style="margin-top:28px">Nguồn: <a href="https://github.com/anhtester/TestManagement/blob/main/docs/PLAN.md">docs/PLAN.md</a> (mục 4 và 10). Việc có ghi chú "tạm xếp" là việc plan chưa xếp vào giai đoạn nào.</p>
+<p class="note" style="margin-top:28px">Chi tiết từng phần: <a href="PLAN.md">docs/PLAN.md</a> trong repo (mục 4 và 10).</p>
 </div>
 
 <script>
 {
-const UPDATED='25-12-2026';
+const UPDATED='26-12-2026';
 
 /* Giai đoạn đang làm. Việc còn sót của giai đoạn trước vẫn nằm trong danh sách, không kéo mốc này lùi lại. */
-const CURRENT=7;
+const CURRENT=8;
 
 const PHASES=[
 {id:0,name:'Chốt nền',goal:'Phạm vi, UI Kit, schema, hợp đồng ID, định dạng JSON giữa CLI và server, mockup các màn mới.'},
@@ -163,27 +175,28 @@ const PHASES=[
 {id:4,name:'Thực thi và bug',goal:'Test run, chạy tay, evidence, FAIL thành ticket Bug, retest, dashboard tiến độ.'},
 {id:5,name:'Runner và agent',goal:'Runner và hàng đợi job giao việc từ web, chuẩn bị repo skills, nhật ký agent.'},
 {id:6,name:'Automation và báo cáo',goal:'Kết quả CI, mốc release, test plan, checklist, RTM, báo cáo, flaky.'},
-{id:7,name:'Mở rộng',goal:'Thông báo email / Telegram / Slack, SSO, sửa test case trên web, S3 / Redis / tìm kiếm trên VPS. Kết nối Jira, GitLab, GitHub (tuỳ chọn). Sprint, story point, time tracking bỏ khỏi lộ trình.'}
+{id:7,name:'Mở rộng',goal:'Thông báo email / Telegram / Slack, SSO, sửa test case trên web, S3 / Redis / tìm kiếm trên VPS. Kết nối Jira, GitLab, GitHub (tuỳ chọn). Sprint, story point, time tracking bỏ khỏi lộ trình.'},
+{id:8,name:'Làm thêm theo yêu cầu',goal:'Tính năng và đợt rà soát ngoài kế hoạch của giai đoạn 1 đến 7: Chat AI, report và evidence automation, dữ liệu mẫu, cài trên Windows và Docker, nâng cấp trên web, Kanban kiểu Jira, reCAPTCHA…'}
 ];
 
 const GROUPS=['Chuẩn bị','Nền tảng','Requirements','Test case','Import / Export','Kế hoạch','Thực thi','Bug','Runner và job','Automation','Truy vết và báo cáo','Cổng AI','Vận hành','Quản lý công việc'];
 
 /* s: done | doing | todo | drop (đã bỏ, không tính vào số việc). d: ngày xong. n: ghi chú. l: link. */
 const ITEMS=[
-{p:0,g:0,s:'done',d:'20-12-2026',t:'Kế hoạch tổng thể: phạm vi, kiến trúc, 12 hạng mục, bảo mật, lộ trình',l:'https://github.com/anhtester/TestManagement/blob/main/docs/PLAN.md'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'Chọn công nghệ và thư viện backend, frontend'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'Mockup 3 màn chính: kho test case, chạy test, tổng quan',l:'https://github.com/anhtester/TestManagement/blob/main/design/mockup/README.md'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'Duyệt hướng giao diện; thêm yêu cầu sáng tối, màu sidebar, UI Kit đồng nhất'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'Đưa ngữ cảnh Claude Code vào repo: CLAUDE.md, rule, skill, memory'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'Trang lộ trình này'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: design token màu sáng và tối, chữ, khoảng cách, bo góc, kích thước control',l:'https://claude.ai/artifact/GfhEmjgLXQLRgTzePzhWXg'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: component chuẩn (nút, ô nhập, badge trạng thái, bảng, tab, thẻ)'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: chuyển sáng, tối, theo hệ thống; chọn màu sidebar; chỉnh mật độ'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit theo hệ AT UI kit của LMS: cam = hành động chính, xanh dương = đang chọn (đổi được 5 màu), 12 tone icon, rê chuột chỉ đậm lại',l:'https://github.com/anhtester/TestManagement/blob/main/design/ui-kit/README.md'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit: dropdown, chọn ngày, chọn file, ô tick, menu, hộp thoại, tooltip tự vẽ; không còn control HTML thuần'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'UI Kit song ngữ Tiếng Việt (mặc định) / English'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'Bộ dò giao diện tools/ui-scan.js: control thuần, chữ nhỏ, chữ dính, tương phản, tràn'},
-{p:0,g:0,s:'done',d:'20-12-2026',t:'Duyệt UI Kit'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Mục tiêu, hai mảng (kiểm thử và công việc), hợp đồng dữ liệu, kiến trúc, bảo mật, lộ trình; tóm tắt ở phần Dựng lại từ đầu',t:'Kế hoạch tổng thể: phạm vi, kiến trúc, 12 hạng mục, bảo mật, lộ trình',l:'PLAN.md'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Laravel 13, PHP 8.4, MySQL 8 / MariaDB; Inertia 3, React 19, TypeScript, Vite, Tailwind, shadcn/ui. Chọn vì chạy được trên cPanel chỉ có PHP, MySQL, cron',t:'Chọn công nghệ và thư viện backend, frontend'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Dựng bằng HTML tĩnh để duyệt bố cục hai ngăn trước khi viết mã',t:'Mockup 3 màn chính: kho test case, chạy test, tổng quan',l:'../design/mockup/README.md'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Kết quả là yêu cầu có UI Kit chung trước khi dựng màn hình',t:'Duyệt hướng giao diện; thêm yêu cầu sáng tối, màu sidebar, UI Kit đồng nhất'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Để máy khác hoặc agent khác mở repo là làm tiếp được',t:'Đưa ngữ cảnh Claude Code vào repo: CLAUDE.md, rule, skill, memory'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Mỗi việc một dòng trong ITEMS, mỗi mốc một dòng trong LOG; sửa cùng commit với mã',t:'Trang lộ trình này'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Một file tokens.css là nguồn duy nhất; màn hình không viết mã màu hay px cứng',t:'UI Kit: design token màu sáng và tối, chữ, khoảng cách, bo góc, kích thước control',l:'../design/ui-kit/index.html'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'components.css; mỗi component có mẫu trên trang index.html của UI Kit',t:'UI Kit: component chuẩn (nút, ô nhập, badge trạng thái, bảng, tab, thẻ)'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Chữ trên sidebar tự tính theo màu nền để đạt tương phản 4.5:1',t:'UI Kit: chuyển sáng, tối, theo hệ thống; chọn màu sidebar; chỉnh mật độ'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Đỏ = nguy hiểm; màu Pass / Fail / Blocked / Skip cố định, luôn kèm icon và chữ. Nút chính đổi sang xanh da trời ở giai đoạn 1',t:'UI Kit theo hệ AT UI kit của LMS: cam = hành động chính, xanh dương = đang chọn (đổi được 5 màu), 12 tone icon, rê chuột chỉ đậm lại',l:'../design/ui-kit/README.md'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Popover đặt theo toạ độ màn hình để khung cuộn không cắt mất; dùng được bằng bàn phím',t:'UI Kit: dropdown, chọn ngày, chọn file, ô tick, menu, hộp thoại, tooltip tự vẽ; không còn control HTML thuần'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Chữ lấy từ từ điển, không viết cứng; thiếu bản English thì hiện tiếng Việt',t:'UI Kit song ngữ Tiếng Việt (mặc định) / English'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Chạy trong trang qua Playwright, ở nhiều bề rộng, sáng / tối, hai ngôn ngữ',t:'Bộ dò giao diện tools/ui-scan.js: control thuần, chữ nhỏ, chữ dính, tương phản, tràn'},
+{p:0,g:0,s:'done',d:'20-12-2026',n:'Từ đây mới bắt đầu viết mã app',t:'Duyệt UI Kit'},
 {p:0,g:0,s:'drop',n:'Không cần nữa: màn hình đã dựng thẳng trong app theo UI Kit',t:'Đưa 3 mockup hiện có về đúng token của UI Kit (chữ nền 13px lên 16px)'},
 {p:0,g:0,s:'drop',n:'Không cần nữa: màn hình đã dựng thẳng trong app theo UI Kit; truy vết và kế hoạch làm ở giai đoạn 6 cũng theo cách này',t:'Mockup các màn còn lại: requirements, bug, truy vết, runner, kế hoạch'},
 {p:0,g:13,s:'drop',n:'Không cần nữa: màn hình đã dựng thẳng trong app theo UI Kit',t:'Mockup mảng quản lý công việc: Kanban, backlog, chi tiết ticket có comment'},
@@ -194,54 +207,54 @@ const ITEMS=[
 {p:0,g:11,s:'done',d:'22-12-2026',n:'Theo tài liệu chính thức; chạy thật là một việc riêng ở giai đoạn 5',t:'Xác minh lệnh headless và đường dẫn skills của Antigravity'},
 {p:0,g:8,s:'done',d:'22-12-2026',n:'Dùng được gói của chính người chạy trên máy họ; đã chạy thật',t:'Xác minh claude -p chạy tự động bằng gói thuê bao hay bắt buộc API key'},
 {p:0,g:11,s:'done',d:'21-12-2026',n:'laravel/mcp 1.4: HTTP không trạng thái, đã thử với Claude Code trên máy này. Chưa thử trên hosting cPanel thật',t:'Xác minh gói laravel/mcp chạy HTTP không trạng thái trên shared hosting'},
-{p:0,g:12,s:'done',d:'21-12-2026',t:'Giới hạn tải lên: chốt 10 MB / file, ảnh hồ sơ 2 MB; nâng giới hạn PHP cho hosting (.user.ini, .htaccess)'},
+{p:0,g:12,s:'done',d:'21-12-2026',n:'Từ giai đoạn 8 nâng lên 100 MB nhờ gửi từng khúc; dựng lại thì làm vậy ngay từ đầu',t:'Giới hạn tải lên: chốt 10 MB / file, ảnh hồ sơ 2 MB; nâng giới hạn PHP cho hosting (.user.ini, .htaccess)'},
 
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Khung Laravel + Inertia + React + TypeScript + Vite'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Đưa UI Kit vào mã: Tailwind theme từ token, component shadcn/ui'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Cài đặt giao diện cá nhân: ngôn ngữ, sáng / tối, màu đang chọn, màu sidebar, mật độ'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Song ngữ VI / EN: file ngôn ngữ Laravel và React, ngày và số theo ngôn ngữ'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Đăng nhập, 2FA TOTP, giới hạn số lần thử, ghi nhớ đăng nhập 30 ngày; đã thử 2FA từ đầu đến cuối'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Bảo mật tải lên dùng chung: chặn exe, msi, js, script, HTML, SVG, macro theo đuôi và nội dung thật; lưu ngoài webroot; URL ký có hạn; header bảo mật; tự dọn ảnh đại diện mồ côi mỗi ngày'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Hồ sơ người dùng đầy đủ: họ tên, email, số điện thoại, chức danh, đơn vị, giới thiệu, ảnh đại diện (hiện ở sidebar và menu tài khoản)'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Khung app: thanh trên cùng đứng yên khi cuộn, nút Quay lại ở trang con, menu tài khoản theo UI Kit; nút hành động căn phải, thông báo theo màu trạng thái, nút không quầng phát sáng'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Database MySQL, 3 tài khoản test ở local (admin, pm, qa)'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Bắt đầu từ starter kit React của Laravel, mã ở gốc repo',t:'Khung Laravel + Inertia + React + TypeScript + Vite'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Màn hình chỉ ghép component của UI Kit',t:'Đưa UI Kit vào mã: Tailwind theme từ token, component shadcn/ui'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Lưu theo tài khoản, áp dụng ngay cả trước khi trang vẽ xong. Về sau thêm cỡ chữ 12–24px, độ đậm chữ, thói quen xem danh sách',t:'Cài đặt giao diện cá nhân: ngôn ngữ, sáng / tối, màu đang chọn, màu sidebar, mật độ'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Chữ giao diện ở lang/vi.json, lang/en.json; validate và email ở lang/*/*.php. Dữ liệu lưu dạng ISO, chỉ đổi khi hiển thị',t:'Song ngữ VI / EN: file ngôn ngữ Laravel và React, ngày và số theo ngôn ngữ'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Fortify; mật khẩu băm Argon2id; mã khôi phục; đăng nhập bằng passkey. Sai 5 lần một phút thì báo chờ ngay dưới ô nhập',t:'Đăng nhập, 2FA TOTP, giới hạn số lần thử, ghi nhớ đăng nhập 30 ngày; đã thử 2FA từ đầu đến cuối'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Xét mọi đoạn của tên file (a.pdf.exe) và dấu hiệu mã chạy trong nội dung. Từ giai đoạn 8 nhận thêm file .html, chỉ mở trong khung cách ly',t:'Bảo mật tải lên dùng chung: chặn exe, msi, js, script, HTML, SVG, macro theo đuôi và nội dung thật; lưu ngoài webroot; URL ký có hạn; header bảo mật; tự dọn ảnh đại diện mồ côi mỗi ngày'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Ảnh được cắt, vẽ lại để bỏ siêu dữ liệu',t:'Hồ sơ người dùng đầy đủ: họ tên, email, số điện thoại, chức danh, đơn vị, giới thiệu, ảnh đại diện (hiện ở sidebar và menu tài khoản)'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Nút Quay lại luôn về trang cha, không theo lịch sử trình duyệt',t:'Khung app: thanh trên cùng đứng yên khi cuộn, nút Quay lại ở trang con, menu tài khoản theo UI Kit; nút hành động căn phải, thông báo theo màu trạng thái, nút không quầng phát sáng'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'admin là Admin hệ thống; pm, qa là thành viên dự án mẫu',t:'Database MySQL, 3 tài khoản test ở local (admin, pm, qa)'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Ghi đăng nhập, bảo mật tài khoản, project, module, thành viên, quyền, requirement, test case, ticket, thùng rác; chặn sửa / xoá',t:'Audit log không sửa, không xoá được: ghi mọi thao tác kèm người, token, agent, kênh, IP, giá trị cũ và mới'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Lịch sử từng mục đang mở được ở Thùng rác; trang chi tiết requirement, test case, ticket làm sau sẽ dùng lại',t:'Màn xem audit log: lọc theo người, đối tượng, thao tác, ngày; xuất CSV; tab Lịch sử dùng chung'},
-{p:1,g:1,s:'done',d:'21-12-2026',n:'Người dùng yêu cầu 21-12-2026',t:'Màn Vai trò và quyền: Admin chỉnh quyền theo từng vai trò, thêm / nhân bản / đổi tên / xoá vai trò tự tạo, chọn tất cả theo nhóm; mọi thay đổi vào audit log'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Nút chính xanh da trời; chọn màu nút chính trong trang Giao diện; tô màu thao tác nguy hiểm trong Audit log'},
-{p:1,g:1,s:'done',d:'22-12-2026',t:'Bảng có bộ lọc: nút Bộ lọc thu / mở, tuỳ chỉnh cột (ẩn, ghim trái / phải, kéo đổi thứ tự), nhớ theo từng người trên trình duyệt'},
-{p:1,g:1,s:'done',d:'22-12-2026',t:'Thông báo lỗi nói rõ cách nhập đúng kèm ví dụ, đủ tên trường VI / EN; bỏ bong bóng báo lỗi của trình duyệt ở mọi form'},
-{p:2,g:11,s:'done',d:'22-12-2026',t:'Trang Hướng dẫn kết nối trong app: REST API, MCP, Runner; song ngữ, địa chỉ thật, nút sao chép'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Dropdown dài có ô tìm (gõ không dấu cũng ra) và ô chọn ngày theo UI Kit, dùng chung cho mọi màn'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Khoảng 35 quyền chia 7 nhóm: dự án, ticket, requirement, test case, thực thi, AI, kiểm soát. Mã kiểm theo quyền, không theo tên vai trò. Quyền quản lý dự án và thành viên khoá riêng cho Project Manager',t:'Màn Vai trò và quyền: Admin chỉnh quyền theo từng vai trò, thêm / nhân bản / đổi tên / xoá vai trò tự tạo, chọn tất cả theo nhóm; mọi thay đổi vào audit log'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Mặc định #0078CF, có 11 màu; mỗi màn hình một nút chính',t:'Nút chính xanh da trời; chọn màu nút chính trong trang Giao diện; tô màu thao tác nguy hiểm trong Audit log'},
+{p:1,g:1,s:'done',d:'22-12-2026',n:'Một component bảng dùng chung; cột đầu là tên dòng, không ẩn được',t:'Bảng có bộ lọc: nút Bộ lọc thu / mở, tuỳ chỉnh cột (ẩn, ghim trái / phải, kéo đổi thứ tự), nhớ theo từng người trên trình duyệt'},
+{p:1,g:1,s:'done',d:'22-12-2026',n:'Câu lỗi nêu quy tắc, ví dụ và đúng tên trường trên màn hình',t:'Thông báo lỗi nói rõ cách nhập đúng kèm ví dụ, đủ tên trường VI / EN; bỏ bong bóng báo lỗi của trình duyệt ở mọi form'},
+{p:2,g:11,s:'done',d:'22-12-2026',n:'Nội dung là chính các file docs/API.md, MCP.md, RUNNER.md và bản English; test canh hai bản không lệch nhau',t:'Trang Hướng dẫn kết nối trong app: REST API, MCP, Runner; song ngữ, địa chỉ thật, nút sao chép'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Từ 8 lựa chọn, hoặc danh sách tăng theo dữ liệu, là có ô tìm',t:'Dropdown dài có ô tìm (gõ không dấu cũng ra) và ô chọn ngày theo UI Kit, dùng chung cho mọi màn'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Ma trận quyền đã duyệt 21-12-2026',t:'Vai trò theo project: Project Manager, QA (Tester), Developer, BA; kiểm tra ở tầng policy'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Admin toàn hệ thống: quản lý người dùng, mọi project; luôn còn ít nhất một Admin'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Tắt đăng ký công khai (trang Register của starter kit)'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Quản lý người dùng: chỉ Admin tạo tài khoản theo project, chỉ định Project Manager, khoá tài khoản; mọi thao tác vào audit log'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Email mời đặt mật khẩu: link có hạn, dùng một lần; gửi lại lời mời'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Là cờ trên tài khoản, không phải vai trò trong dự án',t:'Admin toàn hệ thống: quản lý người dùng, mọi project; luôn còn ít nhất một Admin'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Không ai tự tạo tài khoản được, trừ tên miền Admin cho phép khi đăng nhập SSO',t:'Tắt đăng ký công khai (trang Register của starter kit)'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Tài khoản bị khoá không đăng nhập được, phiên và token đang dùng cũng mất hiệu lực',t:'Quản lý người dùng: chỉ Admin tạo tài khoản theo project, chỉ định Project Manager, khoá tài khoản; mọi thao tác vào audit log'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Người nhận tự đặt mật khẩu; Admin không biết mật khẩu',t:'Email mời đặt mật khẩu: link có hạn, dùng một lần; gửi lại lời mời'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Để trống mật khẩu thì gửi email mời như trên',t:'Tạo tài khoản kèm mật khẩu để cấp cho người dùng ngay'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Project Manager gán người đã có tài khoản vào project và bật, tắt từng quyền cho từng người (ghi đè vai trò), không vượt quyền của chính PM'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Vai trò là bộ quyền mặc định; quyền riêng từng người là phần bật thêm và tắt bớt',t:'Project Manager gán người đã có tài khoản vào project và bật, tắt từng quyền cho từng người (ghi đè vai trò), không vượt quyền của chính PM'},
 {p:1,g:1,s:'done',d:'21-12-2026',n:'Xoá vĩnh viễn tự chạy 3 giờ 15 sáng mỗi ngày (trash:purge)',t:'Thùng rác 30 ngày cho requirement, test case, ticket: Đang dùng, Đã xoá, Đã xoá vĩnh viễn (giữ ID, không cấp lại); lệnh trash:purge hằng ngày'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Phục hồi từ thùng rác: người đã xoá, chủ token (mục AI xoá), Project Manager của project, Admin'},
-{p:1,g:1,s:'done',d:'21-12-2026',t:'Project, module với prefix duy nhất, nền tảng web · mobile · api, thành viên'},
-{p:1,g:12,s:'done',d:'21-12-2026',n:'Tạm xếp',t:'CI trên GitHub Actions: lint, định dạng, kiểm kiểu TypeScript, Pint, PHPStan, toàn bộ test (PHP 8.4, SQLite)'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Mỗi người chỉ thấy trong thùng rác những mục mình phục hồi được',t:'Phục hồi từ thùng rác: người đã xoá, chủ token (mục AI xoá), Project Manager của project, Admin'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Prefix dùng chung cho cả ba nền tảng và nằm trong TC ID. Android, iOS phân biệt bằng tag @Android, @iOS',t:'Project, module với prefix duy nhất, nền tảng web · mobile · api, thành viên'},
+{p:1,g:12,s:'done',d:'21-12-2026',n:'Về sau chạy thêm bộ test trên MySQL và job thử cài Docker',t:'CI trên GitHub Actions: lint, định dạng, kiểm kiểu TypeScript, Pint, PHPStan, toàn bộ test (PHP 8.4, SQLite)'},
 {p:1,g:12,s:'done',d:'21-12-2026',n:'Chỉ Admin. Đã thử nạp lại vào một cơ sở dữ liệu trống, khớp từng bảng',t:'Trang Sao lưu dữ liệu: tạo, tải về, xoá bản sao lưu .sql'},
 {p:1,g:12,s:'drop',n:'Người dùng chọn không làm 22-12-2026; Admin tự bấm tạo bản sao lưu',t:'Sao lưu tự động theo lịch'},
 
 {p:2,g:4,s:'done',d:'21-12-2026',n:'Tải file đã dùng; REST và MCP sẽ gọi cùng tầng này',t:'Tầng nhập dùng chung cho file, REST, MCP: lô ghi có mã, cập nhật theo TC ID và REQ ID, tạo phiên bản mới, kết quả từng dòng'},
 {p:2,g:4,s:'done',d:'21-12-2026',n:'Token, khoá: luôn chặn. Chuỗi giống mật khẩu: chặn tới khi người nhập xác nhận là dữ liệu thử',t:'Quét và chặn giá trị trông như mật khẩu, token khi nhập'},
 {p:2,g:4,s:'done',d:'21-12-2026',n:'Đã thử với toàn bộ docs của repo skills: 647 requirement, 741 test case',t:'Nhập test_cases_*.md và requirements_*.md theo TC ID, tạo phiên bản mới; Story trong file thành ticket User Story'},
-{p:2,g:4,s:'done',d:'21-12-2026',t:'Màn nhập: xem trước tạo mới, cập nhật, không đổi, bị chặn; lịch sử các lô'},
+{p:2,g:4,s:'done',d:'21-12-2026',n:'Mỗi file là một lô. Nhập lại mà không có gì đổi thì không tạo lô',t:'Màn nhập: xem trước tạo mới, cập nhật, không đổi, bị chặn; lịch sử các lô'},
 {p:2,g:2,s:'done',d:'21-12-2026',n:'Cây module và User Story, lọc, tìm không dấu, độ phủ test case, link hai chiều với test case',t:'Requirements: REQ, story, acceptance criteria, trạng thái, Deprecated'},
 {p:2,g:2,s:'done',d:'21-12-2026',n:'Dữ liệu nhập từ Markdown đã tự gắn Story; web để sửa lại',t:'Gắn requirement vào User Story trên web'},
 {p:2,g:2,s:'done',d:'21-12-2026',n:'Xem, lọc, tìm trên web; nhập từ file và API. Gắn vào Epic, Story làm cùng ticket ở giai đoạn 3',t:'AMB và RISK theo module, nhật ký thay đổi'},
-{p:2,g:3,s:'done',d:'21-12-2026',t:'Test case đủ 13 cột, cây module và nhóm, tag, priority, vòng V1 đến V4'},
+{p:2,g:3,s:'done',d:'21-12-2026',n:'13 cột: TC ID, REQ ID, Module, Risk Level, Test Scenario, Pre-Condition, Test Steps, Test Data, Expected Result, Priority, Automation, Auto Type, Tags',t:'Test case đủ 13 cột, cây module và nhóm, tag, priority, vòng V1 đến V4'},
 {p:2,g:3,s:'done',d:'21-12-2026',n:'So sánh hai phiên bản bất kỳ, đánh dấu chữ bỏ đi và chữ thêm vào; có cả ở requirement',t:'Lịch sử phiên bản từng test case'},
-{p:2,g:3,s:'done',d:'21-12-2026',t:'Đổi trạng thái review của test case: nháp, đang review, đã duyệt'},
+{p:2,g:3,s:'done',d:'21-12-2026',n:'Lưu người duyệt, giờ duyệt và phiên bản được duyệt',t:'Đổi trạng thái review của test case: nháp, đang review, đã duyệt'},
 {p:2,g:3,s:'done',d:'21-12-2026',n:'Phân trang 50 dòng ở server',t:'Bảng test case hàng nghìn dòng: 8 bộ lọc, tìm không dấu, đi bằng phím mũi tên'},
 {p:2,g:3,s:'done',d:'21-12-2026',n:'Dự án, User Story, requirement, test case, AMB, RISK và các trang; mở được từ mọi màn',t:'Ctrl+K: tìm nhanh mọi thứ'},
 {p:2,g:11,s:'done',d:'21-12-2026',n:'Hướng dẫn gọi: docs/API.md',t:'REST API và token có phạm vi theo project, hạn dùng, thu hồi được'},
 {p:2,g:11,s:'done',d:'21-12-2026',n:'Thành phần lõi, người dùng chốt 21-12-2026. Đang nhận qua REST; MCP là việc riêng bên dưới',t:'Cổng AI đẩy dữ liệu tự động, liên tục: ghi theo lô, idempotent, giới hạn tần suất, cờ nguồn gốc agent, model, token, người sở hữu'},
-{p:2,g:11,s:'done',d:'21-12-2026',t:'Hoàn tác theo lô: trả bản ghi về phiên bản trước, bỏ qua bản ghi đã sửa tiếp'},
+{p:2,g:11,s:'done',d:'21-12-2026',n:'Trả về bằng cách tạo phiên bản mới, không xoá lịch sử; mục do lô tạo mới thì vào thùng rác',t:'Hoàn tác theo lô: trả bản ghi về phiên bản trước, bỏ qua bản ghi đã sửa tiếp'},
 {p:2,g:11,s:'done',d:'21-12-2026',n:'Thay cho: mọi nội dung AI ghi đều chờ duyệt. Phần xoá làm cùng MCP ghi, vì API chưa có đường xoá',t:'Hàng chờ duyệt chỉ cho thao tác nguy hiểm (xoá, Deprecated hàng loạt, vượt ngưỡng); token tin cậy ghi thẳng'},
 {p:2,g:11,s:'done',d:'21-12-2026',n:'Ở tab API, chỉ Project Manager sửa; thêm mức tối thiểu để module nhỏ không vướng',t:'Chỉnh ngưỡng chờ duyệt theo từng dự án'},
 {p:2,g:4,s:'done',d:'21-12-2026',n:'Người dùng yêu cầu 21-12-2026; mã dự án điền sẵn, có ở mọi chỗ mời nhập file',t:'File mẫu Markdown để tải về: requirement và test case'},
@@ -255,29 +268,29 @@ const ITEMS=[
 {p:3,g:13,s:'done',d:'21-12-2026',n:'Tab Ticket trong dự án; Subtask vào thùng rác và phục hồi cùng ticket cha',t:'Ticket Epic, User Story, Task, Subtask: mã <PROJECT>-<số> không cấp lại, phân cấp, mô tả Markdown, priority, nhãn, hạn'},
 {p:3,g:13,s:'done',d:'21-12-2026',n:'Đóng Bug cần quyền riêng',t:'Người phụ trách, người tạo, trạng thái cố định To Do, In Progress, In Review, Testing, Done, Blocked'},
 {p:3,g:13,s:'done',d:'21-12-2026',n:'Gõ @ là có gợi ý; chuỗi trông như mật khẩu thì hỏi lại; ảnh được vẽ lại để bỏ vị trí GPS',t:'Comment Markdown có @mention, đính kèm theo luật tải lên, sửa và xoá comment của mình'},
-{p:3,g:13,s:'done',d:'21-12-2026',t:'Liên kết ticket (blocks, relates, duplicates), người theo dõi, lịch sử thay đổi đọc từ audit log'},
-{p:3,g:13,s:'done',d:'21-12-2026',t:'Backlog: sắp thứ tự kéo thả, gom theo Epic, tạo nhanh'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Lịch sử không lưu bản thứ hai',t:'Liên kết ticket (blocks, relates, duplicates), người theo dõi, lịch sử thay đổi đọc từ audit log'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Danh sách ticket chưa xong; Epic chỉ là tên nhóm',t:'Backlog: sắp thứ tự kéo thả, gom theo Epic, tạo nhanh'},
 {p:3,g:13,s:'done',d:'21-12-2026',n:'Đã thử kéo bằng chuột và bàn phím; Epic chỉ hiện khi lọc đúng loại Epic',t:'Kanban kéo thả bằng dnd-kit, dùng được bằng bàn phím; lọc theo người phụ trách, loại, priority, nhãn, Epic'},
-{p:3,g:13,s:'done',d:'21-12-2026',t:'Tìm ticket theo mã, tiêu đề, mô tả; có trong Ctrl+K'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Tìm không dấu, không cần đúng thứ tự từ',t:'Tìm ticket theo mã, tiêu đề, mô tả; có trong Ctrl+K'},
 {p:3,g:13,s:'done',d:'21-12-2026',n:'Chuông trên thanh đầu trang; số chưa đọc cập nhật mỗi lần mở trang',t:'Thông báo trong app: được giao, bị @mention, ticket đang theo dõi thay đổi'},
-{p:3,g:13,s:'done',d:'21-12-2026',t:'Cài đặt nhận thông báo cho từng người: bật, tắt từng loại thông báo trong app'},
+{p:3,g:13,s:'done',d:'21-12-2026',n:'Loại: được giao, bị nhắc tên, ticket theo dõi đổi trạng thái hoặc có comment',t:'Cài đặt nhận thông báo cho từng người: bật, tắt từng loại thông báo trong app'},
 {p:3,g:2,s:'done',d:'21-12-2026',n:'Nằm ngay trong chi tiết ticket loại User Story',t:'Trang Story: danh sách REQ, test case, độ phủ; gắn REQ và test case vào Story trên web'},
 {p:3,g:11,s:'done',d:'21-12-2026',n:'Thêm tm_search_work_items và REST tương ứng; chưa thử bằng agent thật',t:'Cổng AI ghi ticket: tm_create_work_item, tm_update_work_item, tm_add_comment'},
 
-{p:4,g:6,s:'done',d:'21-12-2026',t:'Test run theo nền tảng, phân công'},
+{p:4,g:6,s:'done',d:'21-12-2026',n:'Mỗi lần chạy một nền tảng, mã <PROJECT>-R<số>; giao theo từng test case',t:'Test run theo nền tảng, phân công'},
 {p:4,g:6,s:'done',d:'21-12-2026',n:'Tích đạt, không đạt ở từng bước; J, K sang mục khác',t:'Chạy tay từng bước, phím tắt P / F / B / S'},
-{p:4,g:6,s:'done',d:'21-12-2026',t:'Kết quả Pass, Fail, Blocked, Skipped; retest'},
+{p:4,g:6,s:'done',d:'21-12-2026',n:'Lịch sử chấm nằm ở nhật ký hoạt động của lần chạy',t:'Kết quả Pass, Fail, Blocked, Skipped; retest'},
 {p:4,g:6,s:'done',d:'21-12-2026',n:'Dán ảnh chụp bằng Ctrl+V; tải nhiều file, tự ghép theo mã test case. Tối đa 10 MB mỗi file',t:'Evidence ảnh và video: tải lên chia khúc, URL ký có hạn'},
 {p:4,g:4,s:'done',d:'21-12-2026',n:'Đã nhập đúng 5 báo cáo và 6 bug thật của repo skills',t:'Nhập execution_report.md và BUG_*.md'},
 {p:4,g:7,s:'done',d:'21-12-2026',n:'Bug là ticket loại Bug, đi chung Kanban với bug tạo tay',t:'Bug gắn TC, REQ, run; severity, priority; lịch sử retest'},
-{p:4,g:7,s:'done',d:'21-12-2026',t:'FAIL trong test run thành ticket Bug: tự điền TC, run, bước fail, evidence'},
+{p:4,g:7,s:'done',d:'21-12-2026',n:'Bug do người mở là bug luôn; bug do AI mở mang dấu Chưa xác nhận tới khi có người xác nhận',t:'FAIL trong test run thành ticket Bug: tự điền TC, run, bước fail, evidence'},
 {p:4,g:11,s:'done',d:'21-12-2026',n:'Thêm tm_search_runs, tm_get_run, tm_retest_bug; REST API có đủ tương ứng',t:'MCP ghi kết quả chạy: tm_create_run, tm_report_result, tm_request_upload, tm_create_bug'},
 {p:4,g:10,s:'done',d:'21-12-2026',n:'Trang Tổng quan và tab Tổng quan của dự án',t:'Dashboard tiến độ'},
 
 {p:5,g:11,s:'done',d:'21-12-2026',n:'Đã làm ở giai đoạn 2 và 4, tách thành hai việc',t:'MCP ghi: tm_propose_testcases, tm_create_run, tm_report_result, tm_request_upload, tm_create_bug'},
 {p:5,g:11,s:'done',d:'21-12-2026',n:'Đã làm ở giai đoạn 2, thu gọn còn thao tác nguy hiểm',t:'Hàng chờ duyệt cho nội dung AI ghi vào, cờ nguồn gốc'},
 {p:5,g:11,s:'done',d:'22-12-2026',n:'Tab Agent: agent nào, model nào, token hay job nào, đã ghi gì',t:'Nhật ký hoạt động của agent'},
-{p:5,g:8,s:'done',d:'22-12-2026',n:'Mặc định chỉ chủ máy giao việc được; token runner không đọc được dữ liệu dự án',t:'Đăng ký runner, token runner riêng theo project',l:'https://github.com/anhtester/TestManagement/blob/main/docs/RUNNER.md'},
+{p:5,g:8,s:'done',d:'22-12-2026',n:'Mặc định chỉ chủ máy giao việc được; token runner không đọc được dữ liệu dự án',t:'Đăng ký runner, token runner riêng theo project',l:'RUNNER.md'},
 {p:5,g:8,s:'done',d:'22-12-2026',n:'Có /execute-test-cases cho web và mobile; mỗi job một token riêng, chỉ ghi vào lần chạy được giao',t:'Hàng đợi job, chọn agent, chỉ nhận workflow trong danh sách cho phép'},
 {p:5,g:8,s:'done',d:'22-12-2026',n:'Claude Code đã chạy thật từ đầu đến cuối',t:'tm-runner gọi claude -p, codex exec, Antigravity'},
 {p:5,g:8,s:'todo',n:'Máy phát triển chưa cài hai agent này; mới có test phần tham số và đọc kết quả',t:'Chạy thật runner với Codex và Antigravity'},
@@ -291,111 +304,258 @@ const ITEMS=[
 {p:6,g:2,s:'done',d:'22-12-2026',n:'Tạo trên web hoặc nhập impact_*.md; test case bị ảnh hưởng hiện cờ Cần xem lại tới khi xử lý xong',t:'Change request: ticket, impact, delta; đánh dấu test case cần xem lại'},
 {p:6,g:10,s:'done',d:'22-12-2026',n:'Chuỗi Epic, Story, REQ, TC, kết quả, Bug; dùng 6 mức độ phủ hiện hành của repo skills; xuất CSV',t:'RTM tính trực tiếp với 4 mức độ phủ'},
 {p:6,g:10,s:'done',d:'22-12-2026',n:'Go / no-go ở từng mốc release; rủi ro và xu hướng lỗi ở tab Báo cáo, đúng thang của repo skills',t:'Báo cáo tổng hợp go/no-go, rủi ro release, xu hướng lỗi'},
-{p:6,g:10,s:'done',d:'22-12-2026',t:'Chọn test theo thay đổi và quỹ thời gian (thang điểm skills-quality-insights), tạo lần chạy từ danh sách'},
-{p:6,g:10,s:'done',d:'22-12-2026',t:'Xuất báo cáo go / no-go ra Markdown theo khung Báo cáo tổng hợp kiểm thử của repo skills'},
+{p:6,g:10,s:'done',d:'22-12-2026',n:'Chấm điểm từng test case theo requirement đổi, bug cũ, rủi ro, độ ưu tiên; lấy đủ quỹ thời gian thì dừng',t:'Chọn test theo thay đổi và quỹ thời gian (thang điểm skills-quality-insights), tạo lần chạy từ danh sách'},
+{p:6,g:10,s:'done',d:'22-12-2026',n:'Có tiêu chí exit, ngoại lệ và quyết định kèm số liệu lúc quyết định',t:'Xuất báo cáo go / no-go ra Markdown theo khung Báo cáo tổng hợp kiểm thử của repo skills'},
 
-{p:7,g:12,s:'done',d:'22-12-2026',n:'php artisan tm:package ra file zip 13 MB kèm vendor/ không gói dev và giao diện đã build; trang /install kiểm máy chủ, nối MySQL, tạo Admin, email tuỳ chọn, rồi tự tắt và hiện dòng cron. Thử thật: giải nén ra thư mục riêng, cài vào database mới trên MySQL root của máy',t:'Gói cài đặt cho cPanel và trình cài đặt web',l:'https://github.com/anhtester/TestManagement/blob/main/docs/INSTALL.md'},
+{p:7,g:12,s:'done',d:'22-12-2026',n:'php artisan tm:package ra file zip 13 MB kèm vendor/ không gói dev và giao diện đã build; trang /install kiểm máy chủ, nối MySQL, tạo Admin, email tuỳ chọn, rồi tự tắt và hiện dòng cron. Thử thật: giải nén ra thư mục riêng, cài vào database mới trên MySQL root của máy',t:'Gói cài đặt cho cPanel và trình cài đặt web',l:'INSTALL.md'},
 {p:7,g:1,s:'done',d:'22-12-2026',n:'Theo atTour của LMS và ảnh mẫu người dùng gửi: tự bật lần đầu vào mỗi trang (cài đặt, cấu hình trước rồi mới tới dự án), nút (i) sau tiêu đề mở lại, mục Xem lại hướng dẫn ở menu tài khoản; 52 trang, đủ VI / EN; thử ở 1829px và 360px',t:'Tour hướng dẫn từng bước cho người mới (theo atTour và at-onboard của LMS)'},
 {p:7,g:7,s:'drop',n:'Bỏ 21-12-2026. Phần Jira làm lại theo yêu cầu 24-12-2026 ở việc Đồng bộ ticket hai chiều; Xray vẫn bỏ',t:'Đẩy bug sang Jira, Xray'},
-{p:7,g:6,s:'done',d:'22-12-2026',n:'Tham khảo TestRail, Xray, Squash TM',t:'Chạy test: khoá lần chạy đã xong, đo thời gian từng test case, chỉ chọn test case đã duyệt, cấu hình môi trường × thiết bị tạo nhiều lần chạy một lượt; trang một mục có địa chỉ theo mã, số ít: /ticket/CRM-29, /run/CRM-R4, /job/CRM-J5'},
-{p:7,g:3,s:'done',d:'22-12-2026',n:'Đợt 4 (kế hoạch 22-12-2026, tham khảo TestRail, Xray, Squash TM). Tích từng dòng hoặc cả trang; ghi thành một lô, thông báo có nút Hoàn tác cả lô; Deprecated và xoá hỏi lại trước',t:'Sửa hàng loạt test case: priority, tag, trạng thái duyệt, Deprecated, xoá'},
-{p:7,g:2,s:'done',d:'22-12-2026',n:'Đợt 4. Requirement: trạng thái, Story, xoá (trạng thái và xoá hoàn tác được cả lô). Ticket ở trang Danh sách: trạng thái, người phụ trách, priority, nhãn, xoá; ticket không đủ quyền bị bỏ qua, có báo lại',t:'Sửa hàng loạt requirement và ticket: trạng thái, Story, người phụ trách, nhãn'},
-{p:7,g:3,s:'done',d:'22-12-2026',n:'Đợt 4. Nút Nhân bản ở chi tiết test case mở hộp tạo đã điền sẵn; TC ID mới do server cấp; bản sao không mang lịch sử chạy, bỏ @Deprecated',t:'Nhân bản test case'},
-{p:7,g:6,s:'done',d:'22-12-2026',n:'Đợt 4. Lần chạy: cùng cấu hình, test case đang dùng và người được giao, kết quả để trống; khác Chạy lại (chỉ lấy mục hỏng). Bộ test: mở form tạo đã điền sẵn',t:'Nhân bản lần chạy và bộ test'},
-{p:7,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo Squash TM; cộng dồn lên Story, Epic, module; bấm một chỉ số để lọc requirement chưa đạt',t:'Bốn chỉ số cho requirement: có test case, đã duyệt, đã chạy, đã đạt'},
-{p:7,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo Xray; dùng danh sách môi trường của đợt 3; áp dụng cả file CSV xuất ra',t:'Độ phủ theo mốc release và theo môi trường'},
-{p:7,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo TestRail (Comparison for Cases). Tab So sánh lần chạy ở Báo cáo, nút So sánh ở trang lần chạy; lần A tự chọn là lần trước gần nhất có chung test case',t:'So sánh hai lần chạy: test case nào đổi kết quả'},
-{p:7,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo TestRail (Defects Summary). Tab Tổng hợp bug ở Báo cáo; thêm nhóm theo trạng thái, người phụ trách; bấm tên nhóm mở danh sách ticket đã lọc',t:'Tổng hợp bug theo module, mức độ nghiêm trọng, test case, requirement'},
-{p:7,g:4,s:'done',d:'22-12-2026',n:'Sót lại từ đợt 2. Nút Xuất ở trang AMB, RISK theo bộ lọc; mức độ, trạng thái ghi bằng chữ; nhập lại không đổi gì',t:'Xuất AMB và RISK ra Excel / CSV'},
-{p:7,g:4,s:'done',d:'22-12-2026',n:'Sót lại từ đợt 2. Nút Xuất cả dự án ở Tổng quan dự án; cây docs/ của repo skills (requirement kèm AMB, RISK, nhật ký thay đổi; test case; execution_report; checklist; BUG_*.md) và Excel ticket; phần Markdown nhập lại không đổi',t:'Xuất cả dự án thành một file zip'},
-{p:7,g:13,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026',t:'Comment: dán ảnh nằm ngay trong nội dung; trả lời theo luồng hai cấp, nút Trả lời khi rê chuột; nhiều thì Xem thêm'},
+{p:8,g:6,s:'done',d:'22-12-2026',n:'Tham khảo TestRail, Xray, Squash TM',t:'Chạy test: khoá lần chạy đã xong, đo thời gian từng test case, chỉ chọn test case đã duyệt, cấu hình môi trường × thiết bị tạo nhiều lần chạy một lượt; trang một mục có địa chỉ theo mã, số ít: /ticket/CRM-29, /run/CRM-R4, /job/CRM-J5'},
+{p:8,g:3,s:'done',d:'22-12-2026',n:'Đợt 4 (kế hoạch 22-12-2026, tham khảo TestRail, Xray, Squash TM). Tích từng dòng hoặc cả trang; ghi thành một lô, thông báo có nút Hoàn tác cả lô; Deprecated và xoá hỏi lại trước',t:'Sửa hàng loạt test case: priority, tag, trạng thái duyệt, Deprecated, xoá'},
+{p:8,g:2,s:'done',d:'22-12-2026',n:'Đợt 4. Requirement: trạng thái, Story, xoá (trạng thái và xoá hoàn tác được cả lô). Ticket ở trang Danh sách: trạng thái, người phụ trách, priority, nhãn, xoá; ticket không đủ quyền bị bỏ qua, có báo lại',t:'Sửa hàng loạt requirement và ticket: trạng thái, Story, người phụ trách, nhãn'},
+{p:8,g:3,s:'done',d:'22-12-2026',n:'Đợt 4. Nút Nhân bản ở chi tiết test case mở hộp tạo đã điền sẵn; TC ID mới do server cấp; bản sao không mang lịch sử chạy, bỏ @Deprecated',t:'Nhân bản test case'},
+{p:8,g:6,s:'done',d:'22-12-2026',n:'Đợt 4. Lần chạy: cùng cấu hình, test case đang dùng và người được giao, kết quả để trống; khác Chạy lại (chỉ lấy mục hỏng). Bộ test: mở form tạo đã điền sẵn',t:'Nhân bản lần chạy và bộ test'},
+{p:8,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo Squash TM; cộng dồn lên Story, Epic, module; bấm một chỉ số để lọc requirement chưa đạt',t:'Bốn chỉ số cho requirement: có test case, đã duyệt, đã chạy, đã đạt'},
+{p:8,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo Xray; dùng danh sách môi trường của đợt 3; áp dụng cả file CSV xuất ra',t:'Độ phủ theo mốc release và theo môi trường'},
+{p:8,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo TestRail (Comparison for Cases). Tab So sánh lần chạy ở Báo cáo, nút So sánh ở trang lần chạy; lần A tự chọn là lần trước gần nhất có chung test case',t:'So sánh hai lần chạy: test case nào đổi kết quả'},
+{p:8,g:10,s:'done',d:'22-12-2026',n:'Đợt 5. Tham khảo TestRail (Defects Summary). Tab Tổng hợp bug ở Báo cáo; thêm nhóm theo trạng thái, người phụ trách; bấm tên nhóm mở danh sách ticket đã lọc',t:'Tổng hợp bug theo module, mức độ nghiêm trọng, test case, requirement'},
+{p:8,g:4,s:'done',d:'22-12-2026',n:'Sót lại từ đợt 2. Nút Xuất ở trang AMB, RISK theo bộ lọc; mức độ, trạng thái ghi bằng chữ; nhập lại không đổi gì',t:'Xuất AMB và RISK ra Excel / CSV'},
+{p:8,g:4,s:'done',d:'22-12-2026',n:'Sót lại từ đợt 2. Nút Xuất cả dự án ở Tổng quan dự án; cây docs/ của repo skills (requirement kèm AMB, RISK, nhật ký thay đổi; test case; execution_report; checklist; BUG_*.md) và Excel ticket; phần Markdown nhập lại không đổi',t:'Xuất cả dự án thành một file zip'},
+{p:8,g:13,s:'done',d:'22-12-2026',n:'Trả lời lồng tối đa hai cấp',t:'Comment: dán ảnh nằm ngay trong nội dung; trả lời theo luồng hai cấp, nút Trả lời khi rê chuột; nhiều thì Xem thêm'},
 {p:7,g:13,s:'drop',n:'Người dùng bỏ 23-12-2026: muốn hệ thống đơn giản hơn Jira; lên kế hoạch theo đợt đã có mốc release + Kanban + backlog',t:'Sprint: lập kế hoạch theo vòng, backlog theo sprint'},
-{p:7,g:13,s:'done',d:'22-12-2026',t:'Trạng thái và cột Kanban tuỳ biến theo project: thêm, đổi tên, màu, nhóm, kéo sắp xếp, xoá cột'},
+{p:7,g:13,s:'done',d:'22-12-2026',n:'Mỗi cột thuộc nhóm Chưa làm, Đang làm hoặc Xong; nghiệp vụ tính theo nhóm. Luôn còn ít nhất một cột Chưa làm và một cột Xong',t:'Trạng thái và cột Kanban tuỳ biến theo project: thêm, đổi tên, màu, nhóm, kéo sắp xếp, xoá cột'},
 {p:7,g:13,s:'drop',n:'Người dùng bỏ 23-12-2026: việc chủ yếu do AI làm nên ước lượng điểm và ghi giờ tay ít giá trị; thời gian thật đã tự ghi ở lần chạy, job, Chat AI',t:'Story point, time tracking'},
 {p:7,g:12,s:'done',d:'22-12-2026',n:'Người dùng giao 22-12-2026, thêm Slack. Quản trị → Kênh thông báo: Admin bật / tắt từng kênh, nhập token Telegram bot. Cài đặt → Thông báo: mỗi người nối Telegram (bấm Start trong bot, không cần webhook), dán Slack webhook, bật / tắt từng kênh và chọn loại thông báo theo kênh. Gửi nền qua hàng đợi + cron mỗi phút; token, chat id, webhook mã hoá',t:'Thông báo email, Telegram, Slack'},
-{p:7,g:12,s:'todo',t:'Trên VPS: S3, Redis, Meilisearch, Docker Compose'},
-{p:7,g:1,s:'done',d:'22-12-2026',n:'Người dùng chốt làm Google và GitHub. Quản trị → Đăng nhập SSO: bật / tắt riêng từng nhà cung cấp (mặc định tắt), Client ID / Secret mã hoá, tên miền tự tạo tài khoản. Chỉ người đã có tài khoản (email đã xác minh) vào được; 2FA vẫn hỏi mã. Cài đặt → Bảo mật: nối / gỡ tài khoản. Có tour. Đã chạy thật với OAuth App GitHub của người dùng 23-12-2026; Google chưa thử thật',t:'SSO: đăng nhập bằng Google, GitHub'},
-{p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026: data đi đúng đường tích hợp. Lệnh php artisan tm:demo-data setup / plans',t:'Dữ liệu thử CRM và BK từ repo skills qua tm sync push và REST API; tm sync push đẩy thêm lần chạy và bug; mục đã xác nhận mật khẩu giả không bị chặn lại'},
-{p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng chốt 22-12-2026. Trang Chat AI của dự án: tin đầu mở issue @claude trên repo skills, tin sau thành comment; workflow claude.yml (claude-code-action @v1) chạy Claude Code trên GitHub Actions, đẩy nhánh, tm sync push kết quả về hệ thống; trang tự đọc trả lời, hiện trạng thái, link nhánh / PR. Khoá AI ở GitHub Secrets; server chỉ giữ token GitHub mã hoá. Quyền ai.chat, audit kèm nội dung lệnh, chặn bí mật. Hướng dẫn trong app (Chat AI). Đã chạy thật 22-12-2026 trên repo skills: lệnh chỉ đọc và lệnh thêm test case đều về đúng hệ thống qua tunnel',t:'Trang Chat AI ra lệnh cho agent làm trên repo skills ở GitHub'},
+{p:7,g:12,s:'todo',n:'Mã nguồn đã tách theo .env nhưng chưa dựng thật; Docker Compose cho máy cá nhân đã có ở giai đoạn 8',t:'Trên VPS: S3, Redis, Meilisearch, Docker Compose'},
+{p:7,g:1,s:'done',d:'22-12-2026',n:'Người dùng chốt làm Google và GitHub. Quản trị → Đăng nhập SSO: bật / tắt riêng từng nhà cung cấp (mặc định tắt), Client ID / Secret mã hoá, tên miền tự tạo tài khoản. Chỉ người đã có tài khoản (email đã xác minh) vào được; 2FA vẫn hỏi mã. Cài đặt → Bảo mật: nối / gỡ tài khoản. Có tour. Đã chạy thật với GitHub 23-12-2026; Google chưa thử thật',t:'SSO: đăng nhập bằng Google, GitHub'},
+{p:8,g:11,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026: data đi đúng đường tích hợp. Lệnh php artisan tm:demo-data setup / plans',t:'Dữ liệu thử CRM và BK từ repo skills qua tm sync push và REST API; tm sync push đẩy thêm lần chạy và bug; mục đã xác nhận mật khẩu giả không bị chặn lại'},
+{p:8,g:11,s:'done',d:'22-12-2026',n:'Người dùng chốt 22-12-2026. Trang Chat AI của dự án: tin đầu mở issue @claude trên repo skills, tin sau thành comment; workflow claude.yml (claude-code-action @v1) chạy Claude Code trên GitHub Actions, đẩy nhánh, tm sync push kết quả về hệ thống; trang tự đọc trả lời, hiện trạng thái, link nhánh / PR. Khoá AI ở GitHub Secrets; server chỉ giữ token GitHub mã hoá. Quyền ai.chat, audit kèm nội dung lệnh, chặn bí mật. Hướng dẫn trong app (Chat AI). Đã chạy thật 22-12-2026 trên repo skills: lệnh chỉ đọc và lệnh thêm test case đều về đúng hệ thống',t:'Trang Chat AI ra lệnh cho agent làm trên repo skills ở GitHub'},
 {p:7,g:3,s:'done',d:'22-12-2026',n:'tm sync pull kéo bản sửa, mục tạo, mục xoá trên web về đúng dòng của file Markdown, chỉ thay ô đổi; dòng sửa ở cả hai bên báo xung đột, --theirs lấy bản web; kéo xong đẩy lại không còn là xung đột. Thử thật: sửa trên giao diện web rồi kéo về bản sao repo skills, đúng một ô đổi',t:'Sửa test case trên web, tm sync pull, phát hiện xung đột'},
-{p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng hỏi 22-12-2026: MCP đã đủ action cho AI chưa. Rà theo quy trình của repo skills, REST và ma trận quyền: thêm 8 công cụ (36 tổng). Bộ test, mốc release ghi theo lô, hoàn tác được; checklist, impact report, bug đi qua tm_push_files cùng bộ đọc màn Nhập. Cố ý không có: job runner (REST), duyệt / hoàn tác / phục hồi, token, go / no-go, upload automation (CI qua REST). Đã thử thật bằng Claude Code (haiku) trên app SQLite tạm: 10 bước đều đạt',t:'MCP đủ quy trình: tm_get_suite, tm_save_suite, tm_save_milestone, tm_get_checklist, tm_get_change_request, tm_get_report, tm_get_history, tm_push_files; tm_create_run nhận suite, milestone'},
-{p:7,g:11,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026. JSON mẫu cho mọi lệnh đọc; file OpenAPI song ngữ tải từ trang Hướng dẫn; thêm GET ticket-options (cột Kanban, thành viên, nhãn) mà trước đó chỉ MCP có. Test đối chiếu tài liệu với route và dữ liệu trả về thật',t:'Tài liệu REST API đủ để đưa cho bên khác dùng: JSON mẫu, OpenAPI'},
-{p:7,g:11,s:'done',d:'23-12-2026',n:'Người dùng chọn Scalar 23-12-2026. Tab Gọi thử API trong Hướng dẫn kết nối: tra cứu, JSON mẫu, gọi thử ngay trên trang; đóng gói trong app, tắt mọi phần gửi dữ liệu ra ngoài, token không lưu lại',t:'Trang tra cứu và gọi thử REST API (Scalar)'},
-{p:7,g:9,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết. Test chạy nhiều bộ dữ liệu trước đây bị gộp thành một dòng',t:'Đọc kết quả Allure đúng hơn: bộ dữ liệu, failed / broken, bước fail, đầu stack trace, link report riêng'},
-{p:7,g:9,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết. Mở trong khung cách ly; giữ 20 bản gần nhất, bản gắn mốc release giữ luôn',t:'Lưu report Allure (một file HTML) và mở ngay ở trang lần chạy'},
-{p:7,g:9,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Lần chạy automation gắn mốc release; tạo bug từ test fail'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026',t:'Trang Dọn dẹp dữ liệu cho Admin: report, hình ảnh, video, evidence, file rác'},
-{p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Lệnh tm allure push ở repo skills: gửi kết quả và report'},
-{p:7,g:3,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Test case đã duyệt mà đổi nội dung thì về Đang review; lưu người duyệt, ngày, phiên bản, lý do trả về'},
-{p:7,g:7,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Bug có mốc release, kết luận Không phải lỗi, nút từ chối bug do AI mở'},
-{p:7,g:2,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Điểm chưa rõ (AMB) có người trả lời, kèm thông báo'},
-{p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'Thông báo khi có lô chờ duyệt'},
-{p:7,g:11,s:'done',d:'23-12-2026',n:'Rà tính năng 23-12-2026, người dùng giao làm hết',t:'MCP: tìm bug theo test case, xem ảnh lỗi và đính kèm'},
-{p:7,g:8,s:'done',d:'23-12-2026',n:'Giao từ trang bug và trang Test case. Chạy thật với Claude Code (haiku) 25-12-2026: đạt cả hai, sau khi sửa L-58, L-59',t:'Runner: thêm workflow retest bug và review test case'},
-{p:7,g:4,s:'done',d:'23-12-2026',n:'Repo skills khai bản định dạng ở scripts/test-management/format.json',t:'Bộ đọc linh động: tên cột trong cấu hình, giữ cột lạ, báo bảng không nhận ra, phiên bản định dạng'},
-{p:7,g:2,s:'done',d:'23-12-2026',n:'Trang Requirement → Tài liệu; REST, MCP, tm sync push',t:'Kho Tài liệu theo module, nhận mọi file Markdown'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'node tools/test.cjs, skill chay-test',t:'Skill chạy test: nhóm smoke cho các luồng chính, nhóm phụ theo từng tính năng'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Quản trị → Kênh thông báo: máy chủ, cổng, mã hoá, tài khoản, mật khẩu (mã hoá), địa chỉ gửi; dùng cho thông báo, lời mời, đặt lại mật khẩu; chưa nhập thì dùng .env. Chưa gửi thử với mail thật',t:'Cấu hình máy chủ gửi mail (SMTP) trên giao diện'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Gửi email, Telegram, Slack, Chat AI, sao lưu hỏng đều có dòng kèm lý do (che bí mật); thêm / xoá cấu hình chạy, nối / gỡ kênh cũng ghi; chi tiết hiện chữ thay cho tên trường. Lời mời, đặt lại mật khẩu không còn lỗi 500 khi mail hỏng',t:'Nhật ký hoạt động ghi cả việc gửi lỗi và các thao tác còn thiếu'},
-{p:7,g:9,s:'done',d:'23-12-2026',n:'Người dùng chốt 23-12-2026 (cách A). Nối repo GitHub cho từng dự án, hệ thống tự hỏi mỗi 5 phút, chạy được cả khi TM ở localhost; thông báo khi có test fail. Đã chạy thật với repo thử tm-test 25-12-2026: hai máy, chạy lại job, bỏ test của dự án khác',t:'Tự lấy kết quả GitHub Actions về lần chạy automation'},
-{p:7,g:10,s:'done',d:'23-12-2026',n:'Thêm bộ lọc test case (kết quả gần nhất, mốc, môi trường, xu hướng, script, requirement, bộ test) và ticket (nền tảng, test case, requirement, phân loại lỗi, tháng)',t:'Mọi con số ở Tổng quan và Báo cáo mở đúng danh sách, số dòng khớp số'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026: người không chuyên khó gõ lệnh trên cPanel. Việc nền chạy khi có người mở hệ thống; cron thành tuỳ chọn',t:'Việc chạy nền không cần cron, trang Quản trị → Chạy nền có nút Chạy ngay'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Chưa làm vì ngoài danh sách: xoá module, xoá dự án',t:'Sửa 34 lỗi tìm được khi rà thêm, sửa, xoá, tìm, lọc và phân trang (mất dữ liệu khi sửa, thao tác nguy hiểm không hỏi lại, lỗi bị nuốt)'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026',t:'Sắp xếp theo cột ở các bảng danh sách: bấm tiêu đề để sắp, đảo chiều, về mặc định'},
-{p:7,g:10,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026: nhiều thông tin hơn, có biểu đồ phù hợp, link tới đúng nơi',t:'Trang Tổng quan: thêm độ phủ, tỉ lệ Pass, việc cần chú ý, biểu đồ bug theo tháng và theo mức độ, mốc release, lần chạy gần đây; số nào cũng mở đúng danh sách'},
-{p:7,g:11,s:'done',d:'23-12-2026',n:'Người dùng giao 23-12-2026. Việc nền đọc trả lời mỗi phút; báo xong, lỗi, hoặc quá 90 phút chưa trả lời; chọn theo từng kênh ở Cài đặt → Thông báo. Chưa thử với tin Telegram thật từ Chat AI',t:'Chat AI tự báo qua chuông, email, Telegram, Slack khi AI làm xong'},
-{p:7,g:11,s:'done',d:'23-12-2026',n:'Người dùng giao 23-12-2026. Mỗi dự án một repo skills, nhiều repo code. Workflow mẫu chạy lại test ở job riêng: đạt thì mở PR, chưa đạt thì gửi log về hội thoại. Đã thử với GitHub giả; chưa chạy trên GitHub thật',t:'Chat AI làm việc trên repo code, test đạt mới mở PR'},
-{p:7,g:11,s:'done',d:'23-12-2026',n:'Người dùng giao 23-12-2026. Hệ thống gọi workflow tm-pull.yml của repo skills; push xong mới ghi nhận đã về; sửa cả hai bên thì để nguyên và cảnh báo. Đã thử đủ vòng trên bản sao repo; chưa chạy trên GitHub thật',t:'Tự đưa bản sửa trên web về repo skills'},
-{p:7,g:11,s:'todo',n:'Chờ người dùng vì cần nhập khoá: 1) đổi secret TM_URL của repo skills sang địa chỉ thật (đang trỏ tunnel đã tắt); 2) thêm quyền Actions: Read and write cho token GitHub, rồi bật Tự đưa bản sửa trên web ở Chat AI; 3) chọn repo code, chép workflow mẫu, thêm secret CLAUDE_CODE_OAUTH_TOKEN, bật Allow GitHub Actions to create pull requests; 4) thêm cron trên cPanel; 5) ra một lệnh thử để nhận tin Telegram, Slack, email thật',t:'Chạy thật Chat AI với repo code, đồng bộ web về repo và thông báo'},
+{p:8,g:11,s:'done',d:'22-12-2026',n:'Người dùng hỏi 22-12-2026: MCP đã đủ action cho AI chưa. Rà theo quy trình của repo skills, REST và ma trận quyền: thêm 8 công cụ (36 tổng). Bộ test, mốc release ghi theo lô, hoàn tác được; checklist, impact report, bug đi qua tm_push_files cùng bộ đọc màn Nhập. Cố ý không có: job runner (REST), duyệt / hoàn tác / phục hồi, token, go / no-go, upload automation (CI qua REST). Đã thử thật bằng Claude Code (haiku) trên app SQLite tạm: 10 bước đều đạt',t:'MCP đủ quy trình: tm_get_suite, tm_save_suite, tm_save_milestone, tm_get_checklist, tm_get_change_request, tm_get_report, tm_get_history, tm_push_files; tm_create_run nhận suite, milestone'},
+{p:8,g:11,s:'done',d:'22-12-2026',n:'Người dùng yêu cầu 22-12-2026. JSON mẫu cho mọi lệnh đọc; file OpenAPI song ngữ tải từ trang Hướng dẫn; thêm GET ticket-options (cột Kanban, thành viên, nhãn) mà trước đó chỉ MCP có. Test đối chiếu tài liệu với route và dữ liệu trả về thật',t:'Tài liệu REST API đủ để đưa cho bên khác dùng: JSON mẫu, OpenAPI'},
+{p:8,g:11,s:'done',d:'23-12-2026',n:'Người dùng chọn Scalar 23-12-2026. Tab Gọi thử API trong Hướng dẫn kết nối: tra cứu, JSON mẫu, gọi thử ngay trên trang; đóng gói trong app, tắt mọi phần gửi dữ liệu ra ngoài, token không lưu lại',t:'Trang tra cứu và gọi thử REST API (Scalar)'},
+{p:8,g:9,s:'done',d:'23-12-2026',n:'Test chạy nhiều bộ dữ liệu là nhiều dòng; failed = sai kết quả, broken = hỏng script. Trước đó bị gộp thành một dòng',t:'Đọc kết quả Allure đúng hơn: bộ dữ liệu, failed / broken, bước fail, đầu stack trace, link report riêng'},
+{p:8,g:9,s:'done',d:'23-12-2026',n:'Report có script nên mở trong khung cách ly (CSP sandbox), không đọc được phiên đăng nhập. Giữ 20 bản gần nhất mỗi dự án, bản gắn mốc release giữ luôn',t:'Lưu report Allure (một file HTML) và mở ngay ở trang lần chạy'},
+{p:8,g:9,s:'done',d:'23-12-2026',n:'Bug tạo từ test fail điền sẵn test case, bước hỏng, thông báo lỗi và vào luôn mốc của lần chạy',t:'Lần chạy automation gắn mốc release; tạo bug từ test fail'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Lọc theo dự án và tuổi file, hỏi lại rồi xoá hẳn. Chỉ xoá file, dữ liệu và lịch sử còn nguyên; luôn giữ evidence của bug đang mở',t:'Trang Dọn dẹp dữ liệu cho Admin: report, hình ảnh, video, evidence, file rác'},
+{p:8,g:11,s:'done',d:'23-12-2026',n:'Dò giá trị trong .env của dự án automation ở cả report; thấy bí mật thì dừng trước khi gửi',t:'Lệnh tm allure push ở repo skills: gửi kết quả và report'},
+{p:8,g:3,s:'done',d:'23-12-2026',n:'Đổi requirement, kịch bản, điều kiện, bước, dữ liệu hay kết quả mong đợi mới tính; đổi tag, priority, nhóm thì không. AI đọc được lý do trả về',t:'Test case đã duyệt mà đổi nội dung thì về Đang review; lưu người duyệt, ngày, phiên bản, lý do trả về'},
+{p:8,g:7,s:'done',d:'23-12-2026',n:'Kết luận: đã sửa, không sửa, trùng, không tái hiện được, không phải lỗi. Xu hướng lỗi không tính bug Không phải lỗi',t:'Bug có mốc release, kết luận Không phải lỗi, nút từ chối bug do AI mở'},
+{p:8,g:2,s:'done',d:'23-12-2026',n:'Người trả lời nhận thông báo; trạng thái Mở, Đã trả lời, Bỏ qua',t:'Điểm chưa rõ (AMB) có người trả lời, kèm thông báo'},
+{p:8,g:11,s:'done',d:'23-12-2026',n:'Báo cho người có quyền duyệt; mỗi dự án chỉ một thông báo chưa đọc',t:'Thông báo khi có lô chờ duyệt'},
+{p:8,g:11,s:'done',d:'23-12-2026',n:'tm_search_work_items lọc theo tc_id và state để agent không mở bug trùng; tm_view_attachment xem ảnh, log',t:'MCP: tìm bug theo test case, xem ảnh lỗi và đính kèm'},
+{p:8,g:8,s:'done',d:'23-12-2026',n:'Giao từ trang bug và trang Test case. Chạy thật với Claude Code (haiku) 25-12-2026: đạt cả hai, sau khi sửa L-58, L-59',t:'Runner: thêm workflow retest bug và review test case'},
+{p:8,g:4,s:'done',d:'23-12-2026',n:'Repo skills khai bản định dạng ở scripts/test-management/format.json',t:'Bộ đọc linh động: tên cột trong cấu hình, giữ cột lạ, báo bảng không nhận ra, phiên bản định dạng'},
+{p:8,g:2,s:'done',d:'23-12-2026',n:'Trang Requirement → Tài liệu; REST, MCP, tm sync push',t:'Kho Tài liệu theo module, nhận mọi file Markdown'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'node tools/test.cjs, skill chay-test',t:'Skill chạy test: nhóm smoke cho các luồng chính, nhóm phụ theo từng tính năng'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Quản trị → Kênh thông báo: máy chủ, cổng, mã hoá, tài khoản, mật khẩu (mã hoá), địa chỉ gửi; dùng cho thông báo, lời mời, đặt lại mật khẩu; chưa nhập thì dùng .env. Chưa gửi thử với mail thật',t:'Cấu hình máy chủ gửi mail (SMTP) trên giao diện'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Email, Telegram, Slack, Chat AI, sao lưu hỏng đều có dòng kèm lý do (che bí mật); lời mời, đặt lại mật khẩu không còn lỗi 500 khi mail hỏng',t:'Nhật ký hoạt động ghi cả việc gửi lỗi và các thao tác còn thiếu'},
+{p:7,g:9,s:'done',d:'23-12-2026',n:'Người dùng chốt 23-12-2026 (cách A). Nối repo GitHub cho từng dự án, hệ thống tự hỏi mỗi 5 phút, chạy được cả khi TM ở localhost; thông báo khi có test fail. Đã chạy thật với một repo thử 25-12-2026: hai máy, chạy lại job, bỏ test của dự án khác',t:'Tự lấy kết quả GitHub Actions về lần chạy automation'},
+{p:8,g:10,s:'done',d:'23-12-2026',n:'Thêm bộ lọc test case (kết quả gần nhất, mốc, môi trường, xu hướng, script, requirement, bộ test) và ticket (nền tảng, test case, requirement, phân loại lỗi, tháng)',t:'Mọi con số ở Tổng quan và Báo cáo mở đúng danh sách, số dòng khớp số'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026: người không chuyên khó gõ lệnh trên cPanel. Việc nền chạy khi có người mở hệ thống; cron thành tuỳ chọn',t:'Việc chạy nền không cần cron, trang Quản trị → Chạy nền có nút Chạy ngay'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Chưa làm vì ngoài danh sách: xoá module, xoá dự án',t:'Sửa 34 lỗi tìm được khi rà thêm, sửa, xoá, tìm, lọc và phân trang (mất dữ liệu khi sửa, thao tác nguy hiểm không hỏi lại, lỗi bị nuốt)'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Bảng phân trang do server sắp; bảng nạp đủ dòng thì sắp tại chỗ',t:'Sắp xếp theo cột ở các bảng danh sách: bấm tiêu đề để sắp, đảo chiều, về mặc định'},
+{p:8,g:10,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026: nhiều thông tin hơn, có biểu đồ phù hợp, link tới đúng nơi',t:'Trang Tổng quan: thêm độ phủ, tỉ lệ Pass, việc cần chú ý, biểu đồ bug theo tháng và theo mức độ, mốc release, lần chạy gần đây; số nào cũng mở đúng danh sách'},
+{p:8,g:11,s:'done',d:'23-12-2026',n:'Người dùng giao 23-12-2026. Việc nền đọc trả lời mỗi phút; báo xong, lỗi, hoặc quá 90 phút chưa trả lời; chọn theo từng kênh ở Cài đặt → Thông báo. Chưa thử với tin Telegram thật từ Chat AI',t:'Chat AI tự báo qua chuông, email, Telegram, Slack khi AI làm xong'},
+{p:8,g:11,s:'done',d:'23-12-2026',n:'Người dùng giao 23-12-2026. Mỗi dự án một repo skills, nhiều repo code. Workflow mẫu chạy lại test ở job riêng: đạt thì mở PR, chưa đạt thì gửi log về hội thoại. Đã thử với GitHub giả; chưa chạy trên GitHub thật',t:'Chat AI làm việc trên repo code, test đạt mới mở PR'},
+{p:8,g:11,s:'done',d:'23-12-2026',n:'Người dùng giao 23-12-2026. Hệ thống gọi workflow tm-pull.yml của repo skills; push xong mới ghi nhận đã về; sửa cả hai bên thì để nguyên và cảnh báo. Đã thử đủ vòng trên bản sao repo; chưa chạy trên GitHub thật',t:'Tự đưa bản sửa trên web về repo skills'},
+{p:8,g:11,s:'todo',n:'Chờ người dùng vì cần nhập khoá: 1) đổi secret TM_URL của repo skills sang địa chỉ thật (đang trỏ địa chỉ thử); 2) thêm quyền Actions: Read and write cho token GitHub, rồi bật Tự đưa bản sửa trên web ở Chat AI; 3) chọn repo code, chép workflow mẫu, thêm secret CLAUDE_CODE_OAUTH_TOKEN, bật Allow GitHub Actions to create pull requests; 4) thêm cron trên cPanel; 5) ra một lệnh thử để nhận tin Telegram, Slack, email thật',t:'Chạy thật Chat AI với repo code, đồng bộ web về repo và thông báo'},
 {p:1,g:1,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026 ở trang Người dùng; làm luôn trang Thành viên vì cùng thiếu',t:'Bộ lọc trang Người dùng (trạng thái, dự án, vai trò) và ô tìm, bộ lọc trang Thành viên (vai trò, trạng thái)'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng chọn 23-12-2026: clone repo rồi chạy file bat, không dùng exe. install.bat, start.bat, stop.bat; có sẵn PHP / MySQL thì dùng, chưa có thì tải PHP, MariaDB, Node chính thức vào .runtime và đối chiếu SHA-256; không ổn thì dừng và chỉ cách tự cài. Đã cài thử cả hai kiểu, và cài trọn bộ với mọi thành phần tải thật khi ẩn hết PHP, Node, Composer, MySQL của máy (khoảng 5 phút). Hướng dẫn: docs/INSTALL-WINDOWS.md',t:'Cài trên Windows bằng install.bat, tự cài PHP và cơ sở dữ liệu nếu máy chưa có'},
-{p:7,g:4,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Trước đó 200 file, 20 MB. Mức MB tự hạ theo memory_limit và post_max_size của máy chủ; đổi được bằng INGEST_MAX_FILES, INGEST_MAX_TOTAL_KB trong .env',t:'Nới giới hạn mỗi lần nhập lên 1.000 file, 50 MB'},
-{p:7,g:4,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Trình duyệt tự giải nén nên không vướng upload_max_filesize; phải nhập vào dự án cùng mã. Chưa nhập được Epic, Task, Subtask, thành viên, mốc release, bộ test, comment, tệp đính kèm',t:'Nút Nhập cả dự án: chọn thẳng file zip của Xuất cả dự án, xem trước rồi nhập'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Dự án cửa hàng nhỏ: 15 requirement, 24 test case, 4 lần chạy, bug, ticket, mốc release, checklist, automation. Ô "Cài kèm dữ liệu mẫu" ở trang cài đặt; nút tạo, xoá ở Quản trị → Dọn dẹp dữ liệu và ở trang Dự án khi còn trống. Không tạo tài khoản nào; nội dung chỉ có tiếng Việt',t:'Dữ liệu mẫu: tạo và xoá bằng một nút, chọn được ngay lúc cài'},
-{p:7,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Chỉ Admin, chỉ trên web; phải gõ câu xác nhận; tự sao lưu trước, không sao lưu được thì không xoá. Giữ tài khoản, vai trò, cài đặt hệ thống, nhật ký, bản sao lưu. File đính kèm, ảnh, video không nằm trong bản sao lưu nên mất hẳn. Đã thử trên bản sao MySQL của dữ liệu thật, xoá rồi khôi phục lại đủ',t:'Xoá sạch dữ liệu mọi dự án trong một thao tác'},
-{p:7,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026: hệ thống riêng, không để ai gặp lỗi 429. Bỏ giới hạn ở mọi nút, trang, REST API, MCP, runner. Riêng đăng nhập, mã 2 lớp, xác nhận và đổi mật khẩu: sai 5 lần một phút thì báo chờ ngay dưới ô nhập; đăng nhập đúng không bị đếm',t:'Bỏ giới hạn tần suất, không còn lỗi 429'},
-{p:7,g:12,s:'done',d:'24-12-2026',n:'Tìm được ở đợt rà 24-12-2026: 7 nặng, 10 vừa, 6 nhẹ. Mỗi lỗi có test giữ lại; GitHub Actions chạy thêm bộ test trên MySQL',t:'Sửa 23 lỗi trong danh sách lỗi đã biết',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'},
-{p:7,g:12,s:'done',d:'24-12-2026',n:'Chép gói mới lên, mở web, Admin bấm Nâng cấp ngay. Còn chờ bấm thì cả hệ thống tạm dừng. Lỗi thì dữ liệu tự trở về như cũ. Chưa thử trên cPanel thật',t:'Nâng cấp phiên bản ngay trên web: có bảng mới thì Admin bấm một nút, tự sao lưu trước'},
-{p:7,g:12,s:'done',d:'24-12-2026',n:'Quản trị → Sao lưu dữ liệu → Khôi phục, gõ câu xác nhận. Tự sao lưu dữ liệu hiện tại trước, lỗi giữa chừng tự trả về như cũ. Chưa thử trên cPanel thật',t:'Khôi phục bản sao lưu ngay trên web'},
-{p:7,g:12,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026 để tránh lỗ hổng bị khai thác. PHP, npm, GitHub Actions; composer audit và npm audit không còn cảnh báo. Còn 2 thư viện PHP gián tiếp chưa lên được bản lớn vì thư viện cha chưa cho',t:'Nâng mọi thư viện lên bản mới nhất'},
-{p:7,g:13,s:'done',d:'24-12-2026',n:'Người dùng báo 24-12-2026: Kanban tìm tên Epic không ra, Danh sách thì ra. Gõ thử từng thanh tìm trong app; sửa Kanban, Backlog, kết quả automation, kho Tài liệu, chọn test case, nhật ký hoạt động',t:'Rà mọi thanh tìm kiếm: gõ không dấu, đảo thứ tự từ vẫn ra, không ẩn mục đang tìm',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'},
-{p:7,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Nút đóng của hộp thoại nổi nền và viền, nút x của ô tìm đậm lên và có bàn tay; áp dụng cho mọi hộp thoại, mọi ô tìm',t:'Tiêu đề hộp thoại to hơn, nút X có hiệu ứng khi rê chuột'},
-{p:7,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Viết tài liệu, mốc release, checklist, change request dùng chung trình soạn thảo; gõ thẳng Markdown cũng có nút chèn cú pháp. File sẽ bị viết lại khác đi thì mở sẵn ở chế độ Markdown',t:'Thanh công cụ Markdown ở mọi ô nội dung dài'},
-{p:7,g:13,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Tuỳ chọn, mỗi dự án tự nối ở trang Kết nối. Đã chạy thật hai chiều với Jira Cloud (project TMT), gitlab.com và GitHub (repo tm-test)',t:'Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub',l:'https://github.com/anhtester/TestManagement/blob/main/docs/PLAN.md'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Người dùng chọn 23-12-2026: clone repo rồi chạy file bat, không dùng exe. install.bat, start.bat, stop.bat; có sẵn PHP / MySQL thì dùng, chưa có thì tải PHP, MariaDB, Node chính thức vào .runtime và đối chiếu SHA-256; không ổn thì dừng và chỉ cách tự cài. Đã cài thử cả hai kiểu, và cài trọn bộ với mọi thành phần tải thật khi ẩn hết PHP, Node, Composer, MySQL của máy (khoảng 5 phút). Hướng dẫn: docs/INSTALL-WINDOWS.md',t:'Cài trên Windows bằng install.bat, tự cài PHP và cơ sở dữ liệu nếu máy chưa có'},
+{p:8,g:4,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Trước đó 200 file, 20 MB. Mức MB tự hạ theo memory_limit và post_max_size của máy chủ; đổi được bằng INGEST_MAX_FILES, INGEST_MAX_TOTAL_KB trong .env',t:'Nới giới hạn mỗi lần nhập lên 1.000 file, 50 MB'},
+{p:8,g:4,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Trình duyệt tự giải nén nên không vướng upload_max_filesize; phải nhập vào dự án cùng mã. Chưa nhập được Epic, Task, Subtask, thành viên, mốc release, bộ test, comment, tệp đính kèm',t:'Nút Nhập cả dự án: chọn thẳng file zip của Xuất cả dự án, xem trước rồi nhập'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Dự án cửa hàng nhỏ: 15 requirement, 24 test case, 4 lần chạy, bug, ticket, mốc release, checklist, automation. Ô "Cài kèm dữ liệu mẫu" ở trang cài đặt; nút tạo, xoá ở Quản trị → Dọn dẹp dữ liệu và ở trang Dự án khi còn trống. Không tạo tài khoản nào; nội dung chỉ có tiếng Việt',t:'Dữ liệu mẫu: tạo và xoá bằng một nút, chọn được ngay lúc cài'},
+{p:8,g:12,s:'done',d:'23-12-2026',n:'Người dùng yêu cầu 23-12-2026. Chỉ Admin, chỉ trên web; phải gõ câu xác nhận; tự sao lưu trước, không sao lưu được thì không xoá. Giữ tài khoản, vai trò, cài đặt hệ thống, nhật ký, bản sao lưu. File đính kèm, ảnh, video không nằm trong bản sao lưu nên mất hẳn. Đã thử trên bản sao MySQL của dữ liệu thật, xoá rồi khôi phục lại đủ',t:'Xoá sạch dữ liệu mọi dự án trong một thao tác'},
+{p:8,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026: hệ thống riêng, không để ai gặp lỗi 429. Bỏ giới hạn ở mọi nút, trang, REST API, MCP, runner. Riêng đăng nhập, mã 2 lớp, xác nhận và đổi mật khẩu: sai 5 lần một phút thì báo chờ ngay dưới ô nhập; đăng nhập đúng không bị đếm',t:'Bỏ giới hạn tần suất, không còn lỗi 429'},
+{p:8,g:12,s:'done',d:'24-12-2026',n:'Tìm được ở đợt rà 24-12-2026: 7 nặng, 10 vừa, 6 nhẹ. Mỗi lỗi có test giữ lại; GitHub Actions chạy thêm bộ test trên MySQL',t:'Sửa 23 lỗi trong danh sách lỗi đã biết',l:'BUGS.md'},
+{p:8,g:12,s:'done',d:'24-12-2026',n:'Chép gói mới lên, mở web, Admin bấm Nâng cấp ngay. Còn chờ bấm thì cả hệ thống tạm dừng. Lỗi thì dữ liệu tự trở về như cũ. Chưa thử trên cPanel thật',t:'Nâng cấp phiên bản ngay trên web: có bảng mới thì Admin bấm một nút, tự sao lưu trước'},
+{p:8,g:12,s:'done',d:'24-12-2026',n:'Quản trị → Sao lưu dữ liệu → Khôi phục, gõ câu xác nhận. Tự sao lưu dữ liệu hiện tại trước, lỗi giữa chừng tự trả về như cũ. Chưa thử trên cPanel thật',t:'Khôi phục bản sao lưu ngay trên web'},
+{p:8,g:12,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026 để tránh lỗ hổng bị khai thác. PHP, npm, GitHub Actions; composer audit và npm audit không còn cảnh báo. Còn 2 thư viện PHP gián tiếp chưa lên được bản lớn vì thư viện cha chưa cho',t:'Nâng mọi thư viện lên bản mới nhất'},
+{p:8,g:13,s:'done',d:'24-12-2026',n:'Người dùng báo 24-12-2026: Kanban tìm tên Epic không ra, Danh sách thì ra. Gõ thử từng thanh tìm trong app; sửa Kanban, Backlog, kết quả automation, kho Tài liệu, chọn test case, nhật ký hoạt động',t:'Rà mọi thanh tìm kiếm: gõ không dấu, đảo thứ tự từ vẫn ra, không ẩn mục đang tìm',l:'BUGS.md'},
+{p:8,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Nút đóng của hộp thoại nổi nền và viền, nút x của ô tìm đậm lên và có bàn tay; áp dụng cho mọi hộp thoại, mọi ô tìm',t:'Tiêu đề hộp thoại to hơn, nút X có hiệu ứng khi rê chuột'},
+{p:8,g:1,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Viết tài liệu, mốc release, checklist, change request dùng chung trình soạn thảo; gõ thẳng Markdown cũng có nút chèn cú pháp. File sẽ bị viết lại khác đi thì mở sẵn ở chế độ Markdown',t:'Thanh công cụ Markdown ở mọi ô nội dung dài'},
+{p:7,g:13,s:'done',d:'24-12-2026',n:'Người dùng yêu cầu 24-12-2026. Tuỳ chọn, mỗi dự án tự nối ở trang Kết nối. Đã chạy thật hai chiều với Jira Cloud, gitlab.com và GitHub',t:'Đồng bộ ticket hai chiều với issue của Jira, GitLab, GitHub',l:'PLAN.md'},
 {p:7,g:9,s:'done',d:'25-12-2026',n:'Dùng chung trang Tự lấy từ CI với GitHub Actions. Đã chạy thật với gitlab.com, kể cả chạy lại job; GitLab tự dựng chưa thử thật',t:'Tự lấy kết quả từ GitLab CI, kể cả GitLab tự dựng'},
 {p:7,g:1,s:'done',d:'24-12-2026',n:'Bật tắt riêng ở Quản trị → Đăng nhập SSO, nhận cả GitLab tự dựng. Chưa đăng nhập thử với GitLab thật',t:'Đăng nhập bằng GitLab'},
-{p:7,g:13,s:'done',d:'24-12-2026',n:'Học từ Jira: tạo nhanh ngay dưới cột Kanban, nút Nhận việc, thông báo tạo xong có link mở ticket',t:'Thao tác ticket nhanh hơn'},
-{p:7,g:12,s:'done',d:'24-12-2026',n:'L-27 tới L-49. Phần lớn có test giữ lại, mục ghi Đọc mã thì chưa',t:'Rà lại cả hệ thống lần hai, sửa 23 mục lỗi',l:'https://github.com/anhtester/TestManagement/blob/main/docs/BUGS.md'},
- {p:7,g:13,s:'done',d:'25-12-2026',t:'Kanban: ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, cuộn trong cột, thu gọn và chuyển cột',n:'Theo ý tham khảo từ Jira người dùng chọn. Bộ lọc lưu chỉ mình người lưu thấy. Cột cao gần bằng cả màn hình, cuộn trang xuống là thấy trọn.'},
- {p:7,g:13,s:'done',d:'25-12-2026',t:'Thanh thao tác nổi khi tích chọn ở danh sách ticket, test case, requirement; chọn tất cả mọi trang',n:'Thêm theo dõi, bỏ theo dõi hàng loạt cho ticket. Tối đa 500 mục mỗi lần.'},
- {p:7,g:13,s:'done',d:'25-12-2026',t:'Thẻ Kanban gọn, có bút chì đổi tên và menu thao tác ngay trên thẻ',n:'Theo menu thẻ của Jira. Có cả ở backlog và danh sách.'},
- {p:7,g:13,s:'done',d:'25-12-2026',t:'Loại ticket dự án tự thêm: tên, icon, màu; tự khớp hoặc tự thêm khi đồng bộ',n:'Loại mới chạy như Task. Áp dụng cho API, MCP và nhập từ Jira.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Nhập dữ liệu Book và CRM từ hai repo bằng đường của hệ thống',n:'Lệnh tm allure push thêm --only để tách kết quả gộp nhiều hệ thống.'},
- {p:7,g:1,s:'done',d:'25-12-2026',t:'Chọn độ đậm chữ trong Cài đặt giao diện: Đậm, Vừa, Nhẹ',n:'Cạnh Cỡ chữ. Sửa kèm lỗi chọn cỡ 16 không có tác dụng (L-57).'},
- {p:7,g:1,s:'done',d:'25-12-2026',t:'Trang Quản trị → Cài đặt chung: tên, logo, múi giờ, dung lượng tệp, giao diện cho người mới',n:'Lưu là áp dụng ngay cho web, API và việc chạy nền, không sửa .env.'},
- {p:7,g:1,s:'done',d:'25-12-2026',t:'Thói quen xem danh sách: số dòng mỗi trang, Ticket mở ra Kanban, Backlog hay Danh sách',n:'Lưu theo tài khoản, ở Cài đặt giao diện.'},
- {p:7,g:13,s:'done',d:'25-12-2026',t:'Bug mới tự có người nhận và priority, kể cả bug do AI mở',n:'Đặt ở Tổng quan dự án: người nhận theo module, hoặc để hệ thống tự chọn theo bug cũ.'},
- {p:7,g:9,s:'done',d:'25-12-2026',t:'Automation → Nhiều lần chạy: đặt kết quả các lần cạnh nhau, đổi report Allure tại chỗ',n:'Xem 10 đến 50 lần, lọc theo nhánh, mốc release, nền tảng, module.'},
- {p:7,g:1,s:'done',d:'25-12-2026',t:'Logo ngang không kèm tên, icon vuông riêng, bộ logo mẫu',n:'Logo mẫu ở design/logo/.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Nhận thêm tên cột phổ biến khi repo skills được tuỳ biến; đối chiếu số liệu Book và CRM với repo',n:'Số test case, requirement, lần chạy, bug khớp hết.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Bấm icon kết quả từng lần chạy ở tab Trạng thái automate, Nhiều lần chạy và báo cáo Xu hướng để mở đúng lỗi của lần đó',n:'Lần đạt nhờ chạy lại có icon riêng màu cam.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Tự lưu ảnh, video, log của test automation bị fail (Allure, Playwright), chép đủ sang bug khi bấm Tạo bug, kể cả trace',n:'JUnit và Playwright JSON không mang theo tệp. Lần chạy cũ phải gửi lại mới có.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Nhận report HTML của Playwright: đọc kết quả, mở report ngay trong app, xem trace từng thao tác',n:'Trình xem trace cần https hoặc localhost. Đã thử với report thật của Playwright 1.66.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Hiện dòng code bị lỗi của test automation, mở được đúng dòng trên GitHub, GitLab',n:'Allure: lấy mã lúc tm allure push, hoặc đọc ở đúng commit khi tự lấy từ CI. Lần chạy cũ chỉ có file và số dòng.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Evidence, đính kèm: ảnh hiện sẵn, video phát tại chỗ, bấm vào file log, txt, json để xem nhanh',n:'Dùng chung cho kết quả chạy tay, ticket, comment.'},
- {p:7,g:1,s:'done',d:'25-12-2026',t:'Nâng giới hạn mỗi tệp lên 100 MB; đính kèm, comment, kết quả automation gửi theo từng khúc',n:'Không phụ thuộc mức tải lên của PHP. File nhập Markdown, Excel vẫn 10 MB.'},
- {p:7,g:1,s:'done',d:'25-12-2026',t:'Trình cài đặt kiểm tra mức tải lên, bộ nhớ của PHP và chỉ đúng file, đúng dòng cần sửa',n:'Thấp hơn vẫn cài được. install.bat tự đặt sẵn.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Đính kèm file HTML (bug do AI gói cả ảnh, video), xem nhanh HTML và PDF ngay trong app',n:'HTML mở trong khung cách ly, không gọi ra ngoài.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Lệnh tm cài được trên máy (tm allure push, tm sync push / pull), trang hướng dẫn Lệnh tm trong app và README',n:'Cài một lần từ repo skills bằng npm install -g ./scripts/test-management. Chưa thử trên macOS.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Cài bằng Docker cho macOS, Linux, Windows: docker compose up -d --build',n:'Dựng thử từ đầu tới cuối trên GitHub Actions, chip Intel và ARM, và chạy thật bằng Docker Desktop trên Windows 11. Chưa chạy trên máy Mac thật.'},
- {p:7,g:8,s:'done',d:'25-12-2026',t:'Chỗ nào bắt cài thêm phần mềm đều có link tới trang tải, bấm là mở; gói cPanel đủ mọi trang hướng dẫn',n:''},
- {p:7,g:10,s:'done',d:'25-12-2026',t:'Tuỳ chỉnh trang Tổng quan: nhiều hàng 1 đến 4 cột, kéo tới đâu hiện khung gợi ý tới đó',n:'Lưu theo tài khoản. Ẩn, thêm widget và thẻ số liệu; dời được bằng bàn phím hoặc menu.'},
- {p:7,g:1,s:'done',d:'25-12-2026',t:'Tour hướng dẫn khoanh trọn phần tử ở mọi kích thước màn hình',n:'Thiếu chỗ thì tự cuộn. Đo 360 bước ở 10 kích thước.'},
- {p:7,g:10,s:'done',d:'25-12-2026',t:'Trang Tổng quan thêm biểu đồ (lần chạy, tỉ lệ Pass, module nhiều lỗi, ticket theo loại và priority) và lịch hạn ticket, ngày phát hành',n:'Bố cục mặc định có đủ 17 widget. Ai đã lưu bố cục riêng thì bấm Về mặc định để thấy.'},
- {p:7,g:1,s:'done',d:'25-12-2026',t:'Form báo lỗi ngay lúc nhập: bỏ trống, sai định dạng, mật khẩu thiếu gì',n:'Áp dụng chung cho mọi form, server vẫn kiểm tra lại. Bấm gửi khi còn sai thì con trỏ về ô sai đầu tiên.'},
+{p:8,g:13,s:'done',d:'24-12-2026',n:'Học từ Jira: tạo nhanh ngay dưới cột Kanban, nút Nhận việc, thông báo tạo xong có link mở ticket',t:'Thao tác ticket nhanh hơn'},
+{p:8,g:12,s:'done',d:'24-12-2026',n:'L-27 tới L-49. Phần lớn có test giữ lại, mục ghi Đọc mã thì chưa',t:'Rà lại cả hệ thống lần hai, sửa 23 mục lỗi',l:'BUGS.md'},
+ {p:8,g:13,s:'done',d:'25-12-2026',t:'Kanban: ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, cuộn trong cột, thu gọn và chuyển cột',n:'Theo ý tham khảo từ Jira người dùng chọn. Bộ lọc lưu chỉ mình người lưu thấy. Cột cao gần bằng cả màn hình, cuộn trang xuống là thấy trọn.'},
+ {p:8,g:13,s:'done',d:'25-12-2026',t:'Thanh thao tác nổi khi tích chọn ở danh sách ticket, test case, requirement; chọn tất cả mọi trang',n:'Thêm theo dõi, bỏ theo dõi hàng loạt cho ticket. Tối đa 500 mục mỗi lần.'},
+ {p:8,g:13,s:'done',d:'25-12-2026',t:'Thẻ Kanban gọn, có bút chì đổi tên và menu thao tác ngay trên thẻ',n:'Theo menu thẻ của Jira. Có cả ở backlog và danh sách.'},
+ {p:8,g:13,s:'done',d:'25-12-2026',t:'Loại ticket dự án tự thêm: tên, icon, màu; tự khớp hoặc tự thêm khi đồng bộ',n:'Loại mới chạy như Task. Áp dụng cho API, MCP và nhập từ Jira.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Nhập dữ liệu Book và CRM từ hai repo bằng đường của hệ thống',n:'Lệnh tm allure push thêm --only để tách kết quả gộp nhiều hệ thống.'},
+ {p:8,g:1,s:'done',d:'25-12-2026',t:'Chọn độ đậm chữ trong Cài đặt giao diện: Đậm, Vừa, Nhẹ',n:'Cạnh Cỡ chữ. Sửa kèm lỗi chọn cỡ 16 không có tác dụng (L-57).'},
+ {p:8,g:1,s:'done',d:'25-12-2026',t:'Trang Quản trị → Cài đặt chung: tên, logo, múi giờ, dung lượng tệp, giao diện cho người mới',n:'Lưu là áp dụng ngay cho web, API và việc chạy nền, không sửa .env.'},
+ {p:8,g:1,s:'done',d:'25-12-2026',t:'Thói quen xem danh sách: số dòng mỗi trang, Ticket mở ra Kanban, Backlog hay Danh sách',n:'Lưu theo tài khoản, ở Cài đặt giao diện.'},
+ {p:8,g:13,s:'done',d:'25-12-2026',t:'Bug mới tự có người nhận và priority, kể cả bug do AI mở',n:'Đặt ở Tổng quan dự án: người nhận theo module, hoặc để hệ thống tự chọn theo bug cũ.'},
+ {p:8,g:9,s:'done',d:'25-12-2026',t:'Automation → Nhiều lần chạy: đặt kết quả các lần cạnh nhau, đổi report Allure tại chỗ',n:'Xem 10 đến 50 lần, lọc theo nhánh, mốc release, nền tảng, module.'},
+ {p:8,g:1,s:'done',d:'25-12-2026',t:'Logo ngang không kèm tên, icon vuông riêng, bộ logo mẫu',n:'Logo mẫu ở design/logo/.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Nhận thêm tên cột phổ biến khi repo skills được tuỳ biến; đối chiếu số liệu Book và CRM với repo',n:'Số test case, requirement, lần chạy, bug khớp hết.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Bấm icon kết quả từng lần chạy ở tab Trạng thái automate, Nhiều lần chạy và báo cáo Xu hướng để mở đúng lỗi của lần đó',n:'Lần đạt nhờ chạy lại có icon riêng màu cam.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Tự lưu ảnh, video, log của test automation bị fail (Allure, Playwright), chép đủ sang bug khi bấm Tạo bug, kể cả trace',n:'JUnit và Playwright JSON không mang theo tệp. Lần chạy cũ phải gửi lại mới có.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Nhận report HTML của Playwright: đọc kết quả, mở report ngay trong app, xem trace từng thao tác',n:'Trình xem trace cần https hoặc localhost. Đã thử với report thật của Playwright 1.66.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Hiện dòng code bị lỗi của test automation, mở được đúng dòng trên GitHub, GitLab',n:'Allure: lấy mã lúc tm allure push, hoặc đọc ở đúng commit khi tự lấy từ CI. Lần chạy cũ chỉ có file và số dòng.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Evidence, đính kèm: ảnh hiện sẵn, video phát tại chỗ, bấm vào file log, txt, json để xem nhanh',n:'Dùng chung cho kết quả chạy tay, ticket, comment.'},
+ {p:8,g:1,s:'done',d:'25-12-2026',t:'Nâng giới hạn mỗi tệp lên 100 MB; đính kèm, comment, kết quả automation gửi theo từng khúc',n:'Không phụ thuộc mức tải lên của PHP. File nhập Markdown, Excel vẫn 10 MB.'},
+ {p:8,g:1,s:'done',d:'25-12-2026',t:'Trình cài đặt kiểm tra mức tải lên, bộ nhớ của PHP và chỉ đúng file, đúng dòng cần sửa',n:'Thấp hơn vẫn cài được. install.bat tự đặt sẵn.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Đính kèm file HTML (bug do AI gói cả ảnh, video), xem nhanh HTML và PDF ngay trong app',n:'HTML mở trong khung cách ly, không gọi ra ngoài.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Lệnh tm cài được trên máy (tm allure push, tm sync push / pull), trang hướng dẫn Lệnh tm trong app và README',n:'Cài một lần từ repo skills bằng npm install -g ./scripts/test-management. Chưa thử trên macOS.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Cài bằng Docker cho macOS, Linux, Windows: docker compose up -d --build',n:'Dựng thử từ đầu tới cuối trên GitHub Actions, chip Intel và ARM, và chạy thật bằng Docker Desktop trên Windows 11. Chưa chạy trên máy Mac thật.'},
+ {p:8,g:8,s:'done',d:'25-12-2026',t:'Chỗ nào bắt cài thêm phần mềm đều có link tới trang tải, bấm là mở; gói cPanel đủ mọi trang hướng dẫn',n:'Cả trong tài liệu, giao diện lẫn thông báo của lệnh'},
+ {p:8,g:10,s:'done',d:'25-12-2026',t:'Tuỳ chỉnh trang Tổng quan: nhiều hàng 1 đến 4 cột, kéo tới đâu hiện khung gợi ý tới đó',n:'Lưu theo tài khoản. Ẩn, thêm widget và thẻ số liệu; dời được bằng bàn phím hoặc menu.'},
+ {p:8,g:1,s:'done',d:'25-12-2026',t:'Tour hướng dẫn khoanh trọn phần tử ở mọi kích thước màn hình',n:'Thiếu chỗ thì tự cuộn. Đo 360 bước ở 10 kích thước.'},
+ {p:8,g:10,s:'done',d:'25-12-2026',t:'Trang Tổng quan thêm biểu đồ (lần chạy, tỉ lệ Pass, module nhiều lỗi, ticket theo loại và priority) và lịch hạn ticket, ngày phát hành',n:'Bố cục mặc định có đủ 17 widget. Ai đã lưu bố cục riêng thì bấm Về mặc định để thấy.'},
+ {p:8,g:1,s:'done',d:'25-12-2026',t:'Form báo lỗi ngay lúc nhập: bỏ trống, sai định dạng, mật khẩu thiếu gì',n:'Áp dụng chung cho mọi form, server vẫn kiểm tra lại. Bấm gửi khi còn sai thì con trỏ về ô sai đầu tiên.'},
+{p:8,g:13,s:'done',d:'25-12-2026',n:'Ô tiêu đề nhiều dòng; chọn ngay loại, Priority, hạn, người phụ trách bằng icon',t:'Thêm nhanh ticket kiểu Jira ở Kanban, Backlog, Danh sách'},
+{p:8,g:1,s:'done',d:'25-12-2026',n:'Gõ không dấu, không cần đúng thứ tự từ',t:'Tìm nhanh (Ctrl+K) mở được mọi trang'},
+{p:8,g:1,s:'done',d:'25-12-2026',n:'Thanh trên cùng cao khoảng 48px; ô tìm tối đa 260px; nút sao chép chỉ hiện khi rê chuột vào mã; thanh cuộn ngang luôn dính đáy màn hình',t:'Giao diện gọn hơn: thanh trên cùng, thanh lọc, thanh cuộn ngang, con trỏ chuột'},
+{p:8,g:12,s:'done',d:'25-12-2026',n:'L-60, L-61',t:'Việc nền mỗi ngày chạy bù khi máy tắt đúng giờ hẹn, việc hỏng báo rõ'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Hồ sơ, bảo mật, thông báo, giao diện, đăng xuất; menu trái không còn phần chân',t:'Tài khoản ở góc phải thanh trên cùng như Jira'},
+{p:8,g:12,s:'done',d:'26-12-2026',n:'L-62 đến L-64. Làm đậm 9 màu nút chính để chữ trắng dễ đọc',t:'Rà giao diện cả app: 57 trang, 64 hộp thoại, chữ 24px, 60 tổ hợp màu'},
+{p:8,g:12,s:'done',d:'26-12-2026',n:'L-66. Mỗi trang từ 373KB còn 29KB; file đã đóng gói giữ một năm và nén trên Apache',t:'Trang nhẹ hơn: chữ giao diện tách ra file có cache'},
+{p:8,g:12,s:'done',d:'26-12-2026',n:'L-67. Docker chạy giờ Việt Nam, đổi bằng TM_TZ',t:'Sao lưu, khôi phục giữ đúng mốc giờ giữa hai máy chủ khác múi giờ'},
+{p:8,g:12,s:'done',d:'26-12-2026',n:'L-68 đến L-70. Docker, install.bat, gói cPanel trên Apache, cập nhật bản cũ',t:'Thử lại cả bốn đường cài đặt từ đầu, bước Cài đặt nhanh hơn khoảng 4 lần'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Project Manager và Admin, chỉ trên web, có hỏi lại. Mã vẫn giữ để không cấp lại',t:'Thùng rác: xoá vĩnh viễn từng mục, nhiều mục hoặc dọn sạch ngay'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Admin chọn có cho Project Manager mời người chưa có tài khoản hay không',t:'Mời vào dự án qua email: nhiều người một lần, gửi lại được lời mời'},
+{p:7,g:1,s:'done',d:'26-12-2026',n:'Tài khoản Microsoft 365 của tổ chức, khai Tenant ID. Mới thử giả lập, chưa thử với tenant thật',t:'Đăng nhập bằng Microsoft'},
+{p:8,g:11,s:'done',d:'26-12-2026',n:'Dùng cho REST API và MCP, không vượt quyền của chủ token',t:'API token cá nhân: một token cho mọi dự án mình tham gia'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'Cột ngắn (số thứ tự, mã, trạng thái) ôm sát chữ, chỗ còn lại cho cột chữ dài; bảng Markdown tự chia',t:'Cân lại bề rộng cột của các bảng'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'L-71, L-72. Làm một chỗ cho cả app. Nút Back của trình duyệt chưa chặn',t:'Chặn bấm đúp gửi hai lần, giữ nội dung đang nhập khi lỡ bấm ra ngoài, Esc hay rời trang'},
+{p:8,g:12,s:'done',d:'26-12-2026',n:'node tools/test.cjs hanh-vi: tự bấm mọi nút, thử bấm đúp, bấm ra ngoài, Esc, rời trang',t:'Bộ dò hành vi giao diện và skill kiem-tra-ui'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'reCAPTCHA v2 Checkbox, bật ở Quản trị → Đăng nhập SSO, phải tick thử mới bật được. Google không trả lời thì vẫn cho qua; RECAPTCHA_OFF=true tắt hẳn. Chưa thử với khoá thật',t:'reCAPTCHA cho đăng nhập và Quên mật khẩu, một công tắc chung, mặc định tắt'},
+{p:8,g:1,s:'done',d:'26-12-2026',n:'SSO, reCAPTCHA, email, Telegram, Slack, Jira, GitLab, GitHub, CI, Chat AI',t:'Nút info hiện từng bước lấy khoá ở mọi chỗ cấu hình dịch vụ ngoài'},
+{p:1,g:1,s:'done',d:'21-12-2026',n:'Quản lý ở Cài đặt → Bảo mật, đăng nhập một chạm ở trang đăng nhập; là chữ ký số nên không dò được',t:'Đăng nhập bằng passkey (vân tay, khuôn mặt, khoá bảo mật)'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
+
+/* Thứ tự đã build thật, lấy từ lịch sử commit: người dựng lại làm từ trên xuống. Việc mới không cần khai ở đây, tự xếp cuối giai đoạn.
+   Trong giai đoạn: việc xong trước, rồi việc chưa làm, cuối cùng là việc đã bỏ. */
+const ORDER=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,25,20,19,24,21,22,23,15,16,17,18,26,27,28,29,30,235,32,34,31,33,53,35,45,44,46,47,52,43,49,50,51,36,37,38,42,48,54,39,40,171,55,56,57,58,59,70,60,63,64,66,61,65,68,69,71,73,62,67,72,75,76,74,79,77,78,41,80,81,82,83,84,85,86,87,89,90,88,91,92,93,94,95,96,97,98,99,103,104,105,107,102,108,100,101,106,109,110,111,112,113,114,115,116,117,134,141,118,119,136,138,161,185,187,186,228,137,120,133,135,121,122,132,124,125,123,126,127,128,129,130,131,139,140,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,162,163,164,165,166,167,168,169,172,173,174,175,176,177,178,181,182,183,184,179,180,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,204,205,206,203,207,208,209,210,211,212,214,213,215,216,217,218,219,220,221,222,223,224,225,226,227,229,230,231,232,233,234,170];
+const SORT={done:0,doing:1,todo:1,drop:2};
+const at=i=>{const k=ORDER.indexOf(i.no);return k<0?1e4+i.no:k};
+const STEPS=ITEMS.slice().sort((a,b)=>a.p-b.p||SORT[a.s]-SORT[b.s]||at(a)-at(b));
+STEPS.forEach((i,k)=>{i.step=i.s==='drop'?'':`${i.p}.${STEPS.slice(0,k).filter(x=>x.p===i.p).length+1}`});
+
+/* Phần "Dựng lại từ đầu": đủ để người nhận trang này dựng lại hệ thống mà không cần hỏi. Mỗi mục là một bảng hai cột; `...` là mã.
+   Đổi kiến trúc, bảng dữ liệu, quyền, công cụ MCP hay hợp đồng thì sửa cả ở đây. */
+const GUIDE=[
+{t:'Hệ thống là gì, dành cho ai',r:[
+['Mục tiêu','Web tự host để một nhóm quản lý kiểm thử và công việc cùng một chỗ, có AI agent (Claude Code, Codex, Antigravity) đọc và ghi dữ liệu tự động.'],
+['Mảng kiểm thử','Requirement, test case, lần chạy, evidence, bug, automation, kế hoạch release, báo cáo go / no-go.'],
+['Mảng công việc','Epic, User Story, Task, Subtask, Bug; backlog, Kanban, comment, thông báo. Chạy đủ mà không cần Jira; nối Jira, GitLab, GitHub là tuỳ chọn.'],
+['Repo skills','Bộ skill và workflow kiểm thử cho AI agent, nằm ở một repo riêng, sinh requirement và test case ra file Markdown. Hệ thống là tầng quản lý phía trên. Không có repo này vẫn dùng được: nhập Markdown, Excel theo file mẫu, hoặc tạo trên web.'],
+['Trong trang này','"Người dùng" trong ghi chú là chủ dự án, người đặt yêu cầu. Mã dạng L-12 là số lỗi trong `docs/BUGS.md`.'],
+]},
+{t:'Cách dùng trang này để dựng lại',r:[
+['1. Đọc nền','Đọc hết các mục trong phần này, chú ý Hợp đồng dữ liệu và Kiến trúc: hai phần này sai thì về sau rất khó sửa.'],
+['2. Làm theo bước','Danh sách bên dưới xếp đúng thứ tự đã build. Số `2.5` nghĩa là bước 5 của giai đoạn 2. Số `#60` là mã cố định của việc, dùng để trao đổi.'],
+['3. Giai đoạn 0 đến 6','Phần lõi, làm lần lượt. Hết giai đoạn 4 là dùng được hằng ngày.'],
+['4. Giai đoạn 7, 8','Chọn cái cần. Việc sửa lỗi, rà giao diện, nới giới hạn ở giai đoạn 8 thì làm đúng ngay từ đầu, không cần đi lại: ví dụ giới hạn 100 MB, không giới hạn tần suất, chặn bấm đúp, tour, form báo lỗi khi nhập.'],
+['5. Khi nào một việc là xong','Có test tự động; thao tác đã vào nhật ký hoạt động; đủ chữ Việt và Anh; quyền kiểm ở policy cho cả web, REST, MCP; xem được ở 320px tới 1829px, sáng và tối.'],
+['File nên gửi kèm','`docs/PLAN.md` (chi tiết từng bảng, ma trận quyền), `docs/openapi.json` và `docs/API.md` (hợp đồng API), `docs/MCP.md`, `docs/RUNNER.md`, `docs/CLI.md`, `docs/AI-CHAT.md`, `design/ui-kit/` (giao diện), `resources/templates/import/` (file mẫu nhập). Link trong trang này là đường dẫn tương đối, cần nằm cùng thư mục repo mới mở được.'],
+]},
+{t:'Kiến trúc: các quyết định không nên đổi',r:[
+['Agent không chạy trên server','Server chỉ giữ dữ liệu và hàng đợi job. Chạy test cần trình duyệt, thiết bị và tài khoản AI của từng người nên nằm ở máy tester.'],
+['Không giữ tài khoản AI','Không làm đăng nhập claude.ai, không lưu hay chuyển tiếp khoá AI. Mỗi người tự đăng nhập agent trên máy mình.'],
+['Chỉ gọi ra ngoài bằng HTTP','Runner, đồng bộ issue, lấy kết quả CI đều là bên gọi đi hỏi định kỳ: không webhook, không websocket, không worker thường trực. Nhờ vậy chạy được trên cPanel và cả localhost.'],
+['Một cổng ghi','File tải lên, REST và MCP cùng đi qua một tầng nhập (`app/Ingest/`): cùng kiểm tra, cùng tạo phiên bản, cùng hoàn tác. Không viết hai bộ đọc.'],
+['Lớp mỏng','Controller web, REST, công cụ MCP chỉ gọi vào lớp nghiệp vụ dùng chung (`app/WorkItems/`, `app/TestRuns/`, `app/Queries/`…).'],
+['Báo cáo tính trực tiếp','Truy vết, go / no-go, rủi ro, xu hướng không lưu bảng riêng, nên luôn khớp dữ liệu.'],
+['Việc nền không cần cron','Có cron thì cron chạy; không có thì trình duyệt của người đang mở gọi ngầm mỗi phút. Việc nào tới hạn thì chạy, trễ thì chạy bù.'],
+['Một mã nguồn','cPanel, VPS, Windows, Docker dùng chung mã, chỉ khác `.env`.'],
+]},
+{t:'Công nghệ và thư viện',r:[
+['Backend','PHP 8.4, Laravel 13; Fortify (đăng nhập, 2FA, passkey), Sanctum (token), Socialite (SSO), spatie/laravel-permission (vai trò theo dự án), spatie/laravel-activitylog (nhật ký), laravel/mcp (MCP server), openspout (Excel), Wayfinder (route sang TypeScript).'],
+['Cơ sở dữ liệu','MySQL 8 hoặc MariaDB 10.6 trở lên. Test chạy bằng SQLite trong bộ nhớ, CI chạy thêm trên MySQL vì SQLite không bắt được lỗi quá độ dài cột.'],
+['Frontend','Inertia 3, React 19, TypeScript, Vite, Tailwind 4, shadcn/ui trên Radix UI; lucide-react, dnd-kit (kéo thả), cmdk (Ctrl+K), Tiptap (soạn thảo Markdown), react-markdown + rehype-sanitize, highlight.js, sonner; Scalar cho trang gọi thử API. Biểu đồ tự vẽ bằng SVG.'],
+['CLI và runner','Node.js, một thư mục trong repo skills: `tm sync push`, `tm sync pull`, `tm allure push`, `tm-runner`.'],
+['Kiểm tra mã','PHPUnit, Vitest, Pint, PHPStan (Larastan), kiểm kiểu TypeScript, và ba bộ dò giao diện chạy bằng Playwright.'],
+]},
+{t:'Hợp đồng dữ liệu: sai chỗ này là hỏng truy vết',r:[
+['Chuỗi truy vết','`Epic → Story → REQ → TC → run → Bug`. Một REQ thuộc tối đa một Story; test case nối nhiều-nhiều với REQ.'],
+['Mã không bao giờ đổi, không cấp lại','`REQ-LOGIN-01`, `CRM_LOGIN_TC_001` (mã dự án, prefix module, số), ticket `CRM-123`, lần chạy `CRM-R4`, job `CRM-J5`, automation `CRM-A3`, checklist `CL-…`. Xoá vĩnh viễn vẫn giữ mã.'],
+['Nhập lại là cập nhật','Khoá là TC ID, REQ ID. Nội dung đổi thì thêm phiên bản, không đổi thì bỏ qua, không tạo bản ghi mới.'],
+['Module và nền tảng','Một module một prefix cho cả ba nền tảng `web`, `mobile`, `api`. Android, iOS phân biệt bằng tag `@Android`, `@iOS`.'],
+['Test case: 13 cột','TC ID · REQ ID · Module · Risk Level · Test Scenario · Pre-Condition · Test Steps · Test Data · Expected Result · Priority · Automation · Auto Type · Tags. Bốn cột bắt buộc: TC ID, Test Scenario, Test Steps, Expected Result.'],
+['Requirement: 7 cột','REQ ID · Tên yêu cầu · Mô tả · Acceptance Criteria · Trạng thái · Cập nhật lần cuối · Nguồn. Story nằm ở tiêu đề `### … (STORY-LOGIN-01)`.'],
+['File nhận được','Nhận theo cột của bảng, không theo tên file: `test_cases_*.md`, `requirements_*.md`, `execution_report.md`, `BUG_*.md`, `checklist_*.md`, `impact_*.md`, Excel `.xlsx`. File Markdown khác vào kho Tài liệu, giữ nguyên văn.'],
+['Cột lạ','Tên cột và từ đồng nghĩa khai ở `config/formats.php`. Cột chưa biết giữ nguyên ở `extra`, xuất ra đủ cột.'],
+['Automation','`testId` trong script chính là TC ID. Nối theo mã, không theo id, nên test case nhập sau vẫn khớp.'],
+['Gỡ test case','Gắn `@Deprecated`, không xoá. Test case đã có lần chạy hoặc bug thì không cho xoá.'],
+['Bí mật','Mọi đường ghi quét chuỗi giống mật khẩu, token và chặn. Token, khoá: luôn chặn; chuỗi giống mật khẩu: người tải file xác nhận là dữ liệu thử thì cho qua.'],
+]},
+{t:'Bảng dữ liệu chính',r:[
+['Tổ chức','`users`, `projects`, `modules`, `roles`, `permissions`, `member_permission_denials`, `user_invitations`, `social_accounts`, `system_settings`, `user_channels`, `notifications`, `activity_log`'],
+['Tài sản kiểm thử','`requirements` + `requirement_versions`, `requirement_changes`, `test_cases` + `test_case_versions`, `module_notes` (AMB, RISK) + phiên bản, `project_documents` + phiên bản'],
+['Công việc','`work_items` (mọi loại ticket, Story và Bug nằm chung), `work_item_comments`, `work_item_links`, `work_item_watchers`, `labels`, `ticket_statuses`, `ticket_types`, `saved_filters`, `attachments`'],
+['Thực thi và bug','`test_runs` + `test_results`, `run_environments`, `bug_details`, `bug_retests`, `pending_uploads`'],
+['Kế hoạch','`milestones`, `test_suites`, `checklists` + `checklist_items`, `checklist_runs` + `checklist_results`, `change_requests` + requirement và test case bị ảnh hưởng'],
+['Automation','`automation_runs` + `automation_results`, `automation_sources`, `automation_fetches`'],
+['Cổng AI','`api_tokens`, `ingest_batches` + `ingest_batch_items` (lô ghi, cũng là hàng chờ duyệt), `runners`, `agent_jobs` + `agent_job_events`, `ai_chats` + `ai_chat_messages`, `ai_chat_settings`'],
+['Nối bên ngoài','`issue_trackers`, `issue_links`'],
+['Lưu ý khi thiết kế','Mục nào xoá được cũng có `deleted_at`, `deleted_by`, `purged_at`. Token và khoá của bên ngoài mã hoá bằng `APP_KEY`; token do hệ thống cấp chỉ lưu bản băm.'],
+]},
+{t:'Giá trị cố định',r:[
+['Kết quả chạy','`pass` · `fail` · `blocked` · `skipped`. Tỉ lệ Pass = Pass / (Pass + Fail + Blocked), làm tròn xuống.'],
+['Trạng thái ticket mặc định','To Do · In Progress · In Review · Testing · Done · Blocked; mỗi cột thuộc nhóm Chưa làm, Đang làm hoặc Xong.'],
+['Priority, rủi ro','`critical` · `high` · `medium` · `low`'],
+['Severity của bug','`critical` · `major` · `minor` · `trivial`'],
+['Kết luận bug','`fixed` · `wont_fix` · `duplicate` · `cannot_reproduce` · `not_a_bug`'],
+['Retest','`fixed` · `not_fixed` · `partial` · `cannot_verify`'],
+['Duyệt test case','`draft` · `in_review` · `approved`'],
+['Requirement','`active` · `changed` · `deprecated` · `unverified`'],
+['Mức độ phủ','Chưa có test case · chỉ checklist · thủ công · automate một phần · đã automate · loại trừ'],
+['Không ổn định (flaky)','Fail rồi pass khi chạy lại, hoặc lật kết quả từ 2 lần trong 10 lần chạy gần nhất.'],
+]},
+{t:'Vai trò và quyền',r:[
+['Admin','Cờ trên tài khoản, toàn hệ thống: người dùng, mọi dự án, cài đặt, sao lưu, dọn dẹp. Luôn còn ít nhất một Admin.'],
+['Project Manager','Mọi quyền trong dự án: module, thành viên, duyệt lô, đánh dấu token tin cậy, quyết định go / no-go, phục hồi mọi thứ.'],
+['QA (Tester)','Requirement, test case, duyệt, lần chạy, bug, kế hoạch, runner, Chat AI.'],
+['Developer','Xem tất cả; tạo task, bug, comment; đổi trạng thái ticket mình tạo hoặc được giao.'],
+['BA','Epic, Story, requirement; duyệt test case; Chat AI.'],
+['Chỉnh được','Admin sửa quyền từng vai trò và tạo thêm vai trò; Project Manager bật, tắt từng quyền cho từng người. Vì vậy mã kiểm theo quyền, không theo tên vai trò.'],
+['Quyền của token','Không vượt quyền của người sở hữu token; người đó bị khoá thì token hết tác dụng.'],
+]},
+{t:'Cổng AI: REST, MCP, runner, Chat AI',r:[
+['REST','`/api/v1`, token Bearer. Đọc: module, story, requirement, test case, AMB, RISK, tài liệu, ticket, lần chạy, automation. Ghi: `batches`, `files`, `work-items`, `runs`, `automation`, `uploads`. Đủ hợp đồng ở `docs/openapi.json`.'],
+['Ghi theo lô','Một lần gọi là một lô có mã, trả kết quả từng dòng: `created`, `updated`, `unchanged`, `blocked`, `pending`. Một dòng lỗi không hỏng cả lô. Header `Idempotency-Key`: gửi lại không ghi lần hai.'],
+['Ghi thẳng hay chờ duyệt','Ghi thường thì ghi thẳng và hoàn tác được cả lô. Xoá, Deprecated hàng loạt, sửa quá ngưỡng (mặc định: 200 mục, hoặc 30% test case của một module, hoặc chuyển Deprecated 10 mục) thì chờ người duyệt, trừ token tin cậy.'],
+['Không có ở API','Xoá vĩnh viễn, phục hồi, duyệt lô, hoàn tác, quản lý token, quyết định go / no-go: chỉ người làm trên web.'],
+['MCP: đọc','`tm_list_modules`, `tm_list_stories`, `tm_search_requirements`, `tm_get_requirement`, `tm_search_testcases`, `tm_get_testcase`, `tm_search_notes`, `tm_search_documents`, `tm_get_document`, `tm_search_work_items`, `tm_get_work_item`, `tm_view_attachment`, `tm_search_runs`, `tm_get_run`, `tm_search_automation`, `tm_get_traceability`, `tm_get_release_report`, `tm_get_report`, `tm_get_suite`, `tm_get_checklist`, `tm_get_change_request`, `tm_get_history`, `tm_get_batch`'],
+['MCP: ghi','`tm_push_requirements`, `tm_push_testcases`, `tm_push_notes`, `tm_push_files`, `tm_create_work_item`, `tm_update_work_item`, `tm_add_comment`, `tm_create_run`, `tm_report_result`, `tm_request_upload`, `tm_create_bug`, `tm_retest_bug`, `tm_save_suite`, `tm_save_milestone`, `tm_deprecate_testcases`, `tm_trash_items`'],
+['Runner','Chương trình Node trên máy tester, hỏi job định kỳ, tự dựng câu lệnh rồi gọi `claude -p`, `codex exec` hoặc `agy -p`. Chỉ nhận workflow trong danh sách cho phép ở cả hai đầu, không nhận lệnh tự do. Mỗi job một token riêng, chỉ ghi vào lần chạy được giao.'],
+['Chat AI','Lệnh tự do đi tới GitHub Actions của repo (issue `@claude`), không tới runner. Khoá AI nằm ở GitHub Secrets; server chỉ giữ token GitHub đã mã hoá và đọc trả lời định kỳ.'],
+['Nội dung là dữ liệu','Mọi thứ trả cho agent được đánh dấu nguồn, để chữ trong ticket hay comment không bị hiểu là lệnh.'],
+]},
+{t:'Bảo mật',r:[
+['Đăng nhập','Argon2id, 2FA TOTP, passkey, SSO, reCAPTCHA tuỳ chọn. Không giới hạn tần suất chung; chỉ đếm lần sai mật khẩu và mã 2 lớp, quá 5 lần một phút thì báo chờ dưới ô nhập, không trả 429.'],
+['Tệp tải lên','Tối đa 100 MB, gửi từng khúc. Chặn file chạy được theo mọi đoạn đuôi, loại thật và dấu hiệu mã. Lưu ngoài webroot, tên ngẫu nhiên, mở qua URL ký có hạn. Ảnh được vẽ lại để bỏ siêu dữ liệu.'],
+['HTML, report','Chỉ mở trong khung cách ly (CSP `sandbox`, không `allow-same-origin`).'],
+['Hiển thị','Markdown lọc HTML trước khi hiện; CSP theo nonce; ảnh trong Markdown chỉ nhận file của hệ thống.'],
+['Nhật ký hoạt động','Ghi người, token, agent, kênh, IP, giá trị cũ và mới. Không ai sửa hay xoá được, kể cả Admin.'],
+['Thùng rác','30 ngày. Phục hồi được: người đã xoá, chủ token, Project Manager, Admin. Xoá vĩnh viễn chỉ có trên web.'],
+['Thao tác lớn của Admin','Xoá sạch dữ liệu, khôi phục, nâng cấp: tự sao lưu trước, gõ câu xác nhận, lỗi thì trả về như cũ.'],
+['Khi cài thật','Bắt buộc HTTPS. Giữ `APP_KEY` cùng bản sao lưu: mất khoá này thì mọi token, mật khẩu đã lưu phải nhập lại.'],
+]},
+{t:'Giao diện',r:[
+['UI Kit trước, màn hình sau','Token ở `tokens.css`, component ở `components.css`. Không dùng control của hệ điều hành.'],
+['Màu','Nút chính `#0078CF`, xanh dương là đang chọn, xanh lá là duyệt / phục hồi, đỏ là nguy hiểm. Mỗi người đổi được màu, sáng / tối, sidebar, cỡ chữ 12 đến 24px.'],
+['Song ngữ','Tiếng Việt mặc định và English, mỗi người tự chọn. Không dịch dữ liệu.'],
+['Mẫu lặp lại','Bảng có bộ lọc, tuỳ chỉnh cột, sắp xếp; thanh thao tác nổi khi tích chọn; con số nào cũng bấm mở đúng danh sách; trang nào cũng có tour hướng dẫn.'],
+['Không để mất việc','Hộp thoại đang nhập không đóng khi bấm ra ngoài; rời trang thì hỏi; bấm đúp chỉ gửi một lần.'],
+['Màn hình','Tổng quan, Dự án, Ticket (Kanban, Backlog, Danh sách), Requirement, Test case, Kế hoạch, Chạy test, Automation, Báo cáo, Agent, Chat AI, Thành viên, Nhập dữ liệu, Kết nối, Token, Thùng rác; Cài đặt cá nhân; Quản trị (Cài đặt chung, Người dùng, Vai trò, Nhật ký, Sao lưu, Dọn dẹp, Chạy nền, Kênh thông báo, SSO).'],
+]},
+{t:'Cài đặt và vận hành',r:[
+['Phát triển','PHP 8.4, Composer, Node, MySQL: `composer install`, `npm install`, tạo `.env` từ `.env.example`, `php artisan key:generate`, `php artisan migrate --seed`, `npm run build`, `php artisan serve`.'],
+['Docker','`docker compose up -d --build`: web, việc nền, MariaDB.'],
+['Windows','Bấm đúp `install.bat`; thiếu PHP, MariaDB, Node thì tự tải.'],
+['cPanel','`php artisan tm:package` ra file zip kèm sẵn mọi thứ; giải nén, trỏ vào `public/`, mở `/install`.'],
+['Việc nền','Mỗi phút: hàng đợi thông báo, đọc trả lời Chat AI, nối Telegram. Mỗi 5 phút: đồng bộ issue, lấy kết quả CI, đưa bản sửa về repo, dọn job. Mỗi ngày: dọn thùng rác, ảnh mồ côi.'],
+['Khoá bên ngoài','SSO, reCAPTCHA, SMTP, Telegram do Admin nhập trên web; Jira, GitLab, GitHub nhập theo từng dự án; Slack từng người tự dán. Không khai trong `.env`; cạnh mỗi chỗ có nút info chỉ từng bước lấy khoá.'],
+['Nâng cấp','Chép mã mới, mở web, Admin bấm Nâng cấp ngay.'],
+]},
+];
 
 const LOG=[
 {d:'20-12-2026',t:'Lập kế hoạch tổng thể (commit addc6b4)'},
@@ -468,7 +628,7 @@ const LOG=[
 {d:'22-12-2026',t:'Xong tm sync pull: bản sửa trên web về đúng dòng của file Markdown ở máy tester, có phát hiện xung đột. Form sửa trên web không còn âm thầm đổi ô không ai đụng (mất dòng trống <br><br>). Rà lại cả hai dự án CRM, BK: 49 và 47 trang × 4 bề rộng × sáng / tối × VI / EN, dữ liệu đủ ở mọi trang; sửa ô tên dự án, module, bộ test bị cắt chữ ở màn hẹp. 328 test PHP đạt.'},
 {d:'22-12-2026',t:'Xong gói cài đặt cPanel: php artisan tm:package ra file zip kèm vendor/ và giao diện; trang /install kiểm máy chủ, nối MySQL, tạo Admin rồi về trang đăng nhập; Tổng quan nhắc Admin thêm cron tới khi cron chạy. Xong tour hướng dẫn cho 52 trang, nút (i) mở lại. Cỡ chữ mặc định đổi từ 16px xuống 15px theo yêu cầu.'},
 {d:'22-12-2026',t:'Xong trang Chat AI: ra lệnh trên web, Claude Code chạy trên GitHub Actions của repo skills, kết quả về hệ thống bằng tm sync push. Repo skills có thêm workflow claude.yml và tm-sync.yml. Từ nay chỉ chạy test của phần vừa sửa và phần liên quan, không chạy cả bộ mỗi lần.'},
-{d:'22-12-2026',t:'Chạy thật Chat AI trên GitHub: issue #1 (chỉ đọc) trả lời khớp số liệu hệ thống; issue #2 thêm BK_AUTH_TC_211, tm sync push qua tunnel đưa về dự án BK. Sửa hai lỗi lộ ra: comment của agent hiện HTML thô, link Create PR dài làm trang lỗi 500 (e296255).'},
+{d:'22-12-2026',t:'Chạy thật Chat AI trên GitHub: issue #1 (chỉ đọc) trả lời khớp số liệu hệ thống; issue #2 thêm BK_AUTH_TC_211, tm sync push đưa về dự án BK. Sửa hai lỗi lộ ra: comment của agent hiện HTML thô, link Create PR dài làm trang lỗi 500 (e296255).'},
 {d:'22-12-2026',t:'Xong thông báo email, Telegram, Slack: Admin bật kênh cho hệ thống, mỗi người bật / tắt từng kênh và từng loại. Sửa CodeText: mã ngắn xuống dòng cả cụm thay vì tràn khi chữ 24px.'},
 {d:'22-12-2026',t:'Chạy thật Telegram với bot của người dùng: nối bằng Start, Gửi thử, ticket giao qua hàng đợi đều tới. Sửa chuông: mở trang ticket / lần chạy / job thì thông báo của mục đó thành đã đọc; mục đã xoá không còn tính vào số chưa đọc.'},
 {d:'22-12-2026',t:'Xong đăng nhập bằng Google, GitHub (bật tắt riêng từng nhà cung cấp, có tour). Sửa chung: nút xuống dòng trên màn hẹp thay vì tràn; gợi ý "đang dùng khoá …" chuyển xuống dòng dưới ô.'},
@@ -511,8 +671,8 @@ const LOG=[
 {d:'24-12-2026',t:'Nâng cấp cơ sở dữ liệu và khôi phục bản sao lưu ngay trên web, không cần gõ lệnh hay phpMyAdmin; cả hai tự sao lưu trước và tự trả dữ liệu về khi lỗi. 503 test đạt trên SQLite và MySQL. Viết lại README cho khớp với các tính năng đang có.'},
 {d:'24-12-2026',t:'Nối dự án với Jira, GitLab, GitHub để đồng bộ ticket hai chiều; chạy thật với Jira Cloud và gitlab.com, sửa 3 lỗi gặp khi chạy thật. Thêm đăng nhập GitLab, lấy kết quả GitLab CI. Rà lại cả hệ thống, sửa 23 mục lỗi (L-27 tới L-49).'},
 {d:'25-12-2026',t:'Lấy kết quả GitLab CI chạy thật với gitlab.com: đạt. Sửa lỗi gặp khi chạy thật (L-51): lần hỏi nào cũng ghi thêm một lượt chạy lại không có thật.'},
-{d:'25-12-2026',t:'Đồng bộ issue GitHub chạy thật hai chiều với repo thử tm-test: đạt. Sửa lỗi gặp khi chạy thật (L-52): dán link issue của repo khác thì nối nhầm, báo sai lý do với pull request và issue đã xoá.'},
-{d:'25-12-2026',t:'Tự lấy kết quả GitHub Actions chạy thật với repo thử tm-test: đạt. Thử nốt phần issue GitHub (tạo tay, đồng bộ lại, lọc nhãn): đạt, sửa L-53. Link tạo token GitHub trong app mở trang đã điền sẵn tên và quyền.'},
+{d:'25-12-2026',t:'Đồng bộ issue GitHub chạy thật hai chiều với một repo thử: đạt. Sửa lỗi gặp khi chạy thật (L-52): dán link issue của repo khác thì nối nhầm, báo sai lý do với pull request và issue đã xoá.'},
+{d:'25-12-2026',t:'Tự lấy kết quả GitHub Actions chạy thật với một repo thử: đạt. Thử nốt phần issue GitHub (tạo tay, đồng bộ lại, lọc nhãn): đạt, sửa L-53. Link tạo token GitHub trong app mở trang đã điền sẵn tên và quyền.'},
 {d:'25-12-2026',t:'Tìm nhanh mở được mọi trang (de4f66e). Kanban: ẩn ticket xong, lọc theo ảnh người, lưu bộ lọc, cuộn trong cột, thu gọn và chuyển cột. Thanh thao tác nổi khi tích chọn, chọn tất cả mọi trang. Dropdown có icon, nút thấp hơn, vòng focus mảnh.'},
 {d:'25-12-2026',t:'Thẻ Kanban gọn kèm menu thao tác, dự án tự thêm loại ticket (icon, màu), thẻ số liệu nhỏ lại. Nhập dữ liệu Book và CRM.'},
 {d:'25-12-2026',t:'Thêm độ đậm chữ vào Cài đặt giao diện, sửa lỗi cỡ chữ 16 không có tác dụng (L-57).'},
@@ -551,6 +711,7 @@ const LOG=[
 {d:'26-12-2026',t:'Rà hành vi cả app bằng bộ dò mới (node tools/test.cjs hanh-vi, skill kiem-tra-ui): chặn bấm đúp gửi hai lần, giữ nội dung đang nhập khi lỡ bấm ra ngoài, Esc hay rời trang (L-71 đến L-73).'},
 {d:'26-12-2026',t:'reCAPTCHA cho đăng nhập bằng mật khẩu và trang Quên mật khẩu, một công tắc chung, mặc định tắt, bật ở Quản trị → Đăng nhập SSO. Đã chạy thật bằng khoá thử của Google, chưa thử với khoá thật.'},
 {d:'26-12-2026',t:'Nút info cạnh tên dịch vụ, bấm hiện từng bước lấy khoá: SSO, reCAPTCHA, email, Telegram, Slack, Jira, GitLab, GitHub, kết quả CI, Chat AI. Đối chiếu tài liệu chính thức của từng nơi.'},
+{d:'26-12-2026',t:'Thêm giai đoạn 8 cho tính năng làm ngoài kế hoạch: chuyển 84 việc từ giai đoạn 7 sang, bổ sung 19 việc chưa có trong danh sách. Mọi giai đoạn xếp lại theo đúng thứ tự đã build (lấy từ lịch sử commit), mã # của việc cũ giữ nguyên. Thêm phần Dựng lại từ đầu và ghi chú cho các việc còn trống để chia sẻ cho người khác. Trang mặc định thu gọn hết.'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
@@ -578,24 +739,27 @@ $('phases').innerHTML=PHASES.map(p=>{const c=count(ITEMS.filter(i=>i.p===p.id));
 return `<a class="ph${p.id===cur.id?' cur':''}" href="#phase-${p.id}"><small>Giai đoạn ${p.id}</small><strong>${esc(p.name)}</strong>${bar(c)}<small>${c.done} / ${c.n} việc</small>${badge(c)}${p.id===cur.id?'<span class="now">Đang ở đây</span>':''}</a>`}).join('');
 
 $('doing').innerHTML=ITEMS.filter(i=>i.s==='doing').map(i=>`<li>${esc(i.t)}</li>`).join('')||'<li>Không có</li>';
-$('next').innerHTML=ITEMS.filter(i=>i.s==='todo'&&i.p>=CURRENT).slice(0,4).map(i=>`<li>${esc(i.t)}</li>`).join('');
+$('next').innerHTML=ITEMS.filter(i=>i.s==='todo').slice(0,4).map(i=>`<li>${esc(i.t)}</li>`).join('');
 
+$('log-n').textContent=LOG.length+' lần';
 $('log').innerHTML=LOG.slice().reverse().map(e=>`<li><time>${esc(e.d)}</time><span>${esc(e.t)}</span></li>`).join('');
 
 let view='phase',filter='all',q='';
-const KEY='roadmap-open-v1';
-let opened=new Set(['phase-'+cur.id,'group-0']);
+const KEY='roadmap-open-v1-2';
+$('guide').innerHTML=GUIDE.map((g,k)=>`<details class="group" id="guide-${k}"><summary class="ghead"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><h3>${esc(g.t)}</h3><span class="cnt">${g.r.length} mục</span></summary><dl class="gd">${g.r.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b).replace(/`([^`]+)`/g,'<code>$1</code>')}</dd>`).join('')}</dl></details>`).join('');
+
+let opened=new Set(); // mặc định thu gọn hết (người dùng yêu cầu 26-12-2026)
 try{const raw=localStorage.getItem(KEY);if(raw)opened=new Set(JSON.parse(raw))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...opened]))}catch(e){}};
 const auto=()=>filter!=='all'||!!q;
 let ids=[];
-const row=(i,showPhase)=>`<li><span class="no">#${i.no}</span><span class="st ${i.s}">${ICON[i.s]}${LABEL[i.s]}</span><span class="it">${i.l?`<a href="${esc(i.l)}">${esc(i.t)}</a>`:esc(i.t)}<small>${showPhase?'Giai đoạn '+i.p+' · '+esc(PHASES[i.p].name):esc(GROUPS[i.g])}${i.n?' · '+esc(i.n):''}</small></span><span class="meta">${i.d?esc(i.d):''}</span></li>`;
-const match=i=>(filter==='all'||i.s===filter)&&(!q||(/^#?\d+$/.test(q)?i.no===+q.replace('#',''):i.t.toLowerCase().includes(q)||GROUPS[i.g].toLowerCase().includes(q)));
+const row=(i,showPhase)=>`<li><span class="no">${i.step}</span><span class="st ${i.s}">${ICON[i.s]}${LABEL[i.s]}</span><span class="it">${i.l?`<a href="${esc(i.l)}">${esc(i.t)}</a>`:esc(i.t)}<small>${showPhase?'Giai đoạn '+i.p+' · '+esc(PHASES[i.p].name):esc(GROUPS[i.g])}${i.n?' · '+esc(i.n):''}</small></span><span class="meta">#${i.no}${i.d?' · '+esc(i.d):''}</span></li>`;
+const match=i=>(filter==='all'||i.s===filter)&&(!q||(/^#?\d+$/.test(q)?i.no===+q.replace('#',''):i.t.toLowerCase().includes(q)||(i.n||'').toLowerCase().includes(q)||GROUPS[i.g].toLowerCase().includes(q)));
 
 function render(){
 const sets=view==='phase'
-?PHASES.map(p=>({id:'phase-'+p.id,title:`Giai đoạn ${p.id} · ${p.name}`,desc:p.goal,items:ITEMS.filter(i=>i.p===p.id)}))
-:GROUPS.map((g,k)=>({id:'group-'+k,title:k?`${k} · ${g}`:g,desc:'',items:ITEMS.filter(i=>i.g===k)})).filter(s=>s.items.length);
+?PHASES.map(p=>({id:'phase-'+p.id,title:`Giai đoạn ${p.id} · ${p.name}`,desc:p.goal,items:STEPS.filter(i=>i.p===p.id)}))
+:GROUPS.map((g,k)=>({id:'group-'+k,title:k?`${k} · ${g}`:g,desc:'',items:STEPS.filter(i=>i.g===k)})).filter(s=>s.items.length);
 ids=sets.map(s=>s.id);
 $('list').innerHTML=sets.map(s=>{const shown=s.items.filter(match),c=count(s.items);
 if(!shown.length&&(filter!=='all'||q))return '';
@@ -613,7 +777,7 @@ $('x-close').onclick=()=>{ids.forEach(i=>opened.delete(i));save();if(auto()){fil
 $('phases').addEventListener('click',e=>{const a=e.target.closest('a.ph');if(!a)return;if(view!=='phase'){view='phase';press(['v-phase','v-group'],'v-phase')}opened.add(a.getAttribute('href').slice(1));save();render()});
 render();
 
-addEventListener('claude:export',e=>e.detail.setRows('#list',ITEMS.map(i=>({'STT':i.no,'Giai đoạn':`${i.p} · ${PHASES[i.p].name}`,'Hạng mục':GROUPS[i.g],'Việc':i.t,'Trạng thái':LABEL[i.s],'Ngày xong':i.d||'','Ghi chú':i.n||''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#list',STEPS.map(i=>({'Bước':i.step,'Mã':i.no,'Giai đoạn':`${i.p} · ${PHASES[i.p].name}`,'Hạng mục':GROUPS[i.g],'Việc':i.t,'Trạng thái':LABEL[i.s],'Ngày xong':i.d||'','Ghi chú':i.n||''}))));
 }
 </script>
 </body>

@@ -14,7 +14,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 
 ## Trạng thái
 
-Đã xong phần chính của giai đoạn 1 đến 6 (tới automation, kế hoạch release và báo cáo) ngày 22-12-2026; kế tiếp là giai đoạn 7 (mở rộng). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (chạy đủ mà không cần Jira; nối Jira, GitLab, GitHub là tuỳ chọn, từ 24-12-2026). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
+Đã xong phần chính của giai đoạn 1 đến 6 (tới automation, kế hoạch release và báo cáo) ngày 22-12-2026; đang làm giai đoạn 7 (mở rộng) và 8 (tính năng làm thêm theo yêu cầu). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (chạy đủ mà không cần Jira; nối Jira, GitLab, GitHub là tuỳ chọn, từ 24-12-2026). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
 
 ## Bản đồ repo
 

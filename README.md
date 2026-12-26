@@ -2,7 +2,7 @@
 
 Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude Code, Codex, Antigravity) thông qua bộ skills kiểm thử `claude-testing-skills-new`.
 
-**Trạng thái:** đã xong giai đoạn 1 đến 6, đang ở giai đoạn 7 (mở rộng). Đã dùng được:
+**Trạng thái:** đã xong giai đoạn 1 đến 6, đang làm giai đoạn 7 (mở rộng) và 8 (tính năng làm thêm). Đã dùng được:
 
 | Mảng | Có gì |
 |---|---|

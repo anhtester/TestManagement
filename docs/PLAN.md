@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng hệ thống quản lý test case tích hợp AI
 
-> Trạng thái: đã xong phần chính của giai đoạn 1 đến 6 (22-12-2026); kế tiếp là giai đoạn 7. Tiến độ từng việc: [roadmap.html](roadmap.html).
+> Trạng thái: đã xong phần chính của giai đoạn 1 đến 6 (22-12-2026); đang làm giai đoạn 7 và 8. Tiến độ từng việc: [roadmap.html](roadmap.html).
 > Ngày lập: 20-12-2026. **Lập lại 21-12-2026**: thêm mảng quản lý công việc (ticket, Kanban), Story là gốc truy vết, audit log làm trước, bộ vai trò mới (Admin hệ thống; Project Manager, QA, Developer, BA theo project), thùng rác 30 ngày, requirement / test case vào hệ thống bằng đường nhập, **cổng AI đẩy dữ liệu tự động liên tục là thành phần lõi**.
 
 ## 1. Mục tiêu
@@ -783,7 +783,7 @@ Mỗi người thấy trong thùng rác đúng những mục mình phục hồi 
 
 ## 10. Lộ trình
 
-Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**.
+Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**. Ngày 26-12-2026 thêm giai đoạn 8.
 
 | Giai đoạn | Kết quả |
 |---|---|
@@ -795,6 +795,7 @@ Lập lại ngày 21-12-2026, từ 6 lên **8 giai đoạn**.
 | 5. Runner và agent | Runner + hàng đợi job (giao việc từ web), `AGENTS.md` và `.agents/skills/` ở repo skills, nhật ký hoạt động của agent |
 | 6. Automation và báo cáo | Nhận kết quả CI, mốc release / test plan / checklist, RTM trực tiếp từ Epic tới Bug, báo cáo tiến độ / tổng hợp / rủi ro, phát hiện flaky |
 | 7. Mở rộng | Trạng thái tuỳ biến theo project, thông báo email / Telegram / Slack, S3 / Redis / tìm kiếm trên VPS, đăng nhập Google / Microsoft / GitHub / GitLab (SSO), sửa TC trên web kèm `tm sync pull`, đồng bộ issue với Jira / GitLab / GitHub và kết quả GitLab CI (người dùng yêu cầu 24-12-2026, mục 6.7). **Xray, Sprint, story point, time tracking: bỏ khỏi lộ trình** (người dùng chốt), chỉ làm lại nếu người dùng yêu cầu |
+| 8. Làm thêm theo yêu cầu | Mọi tính năng và đợt rà soát làm ngoài kế hoạch của giai đoạn 1 đến 7 (người dùng chốt 26-12-2026). Danh sách từng việc ở [roadmap.html](roadmap.html) |
 
 Lý do của thứ tự:
 
