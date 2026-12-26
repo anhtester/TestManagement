@@ -19,7 +19,7 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Tích hợp repo skills](tich-hop-repo-skills.md) — dữ liệu và tính năng đi qua token, tm sync push / pull, REST, MCP; không ghi thẳng database; trang Chat AI chờ chốt
 - [Thông báo ngoài app](thong-bao-ngoai-app.md) — email / Telegram / Slack có bật tắt hai tầng (Admin, từng người); Telegram đã chạy thật; Slack, email thật chưa thử
 - [Tour đi kèm](tour-di-kem.md) — thêm chức năng / trang mới thì làm luôn tour hướng dẫn, không đợi nhắc
-- [Đăng nhập SSO](sso.md) — Google / Microsoft / GitHub / GitLab bật tắt riêng, menu "Đăng nhập SSO"; GitHub đã chạy thật, Google, Microsoft chưa; reCAPTCHA khuyên chưa làm
+- [Đăng nhập SSO](sso.md) — Google / Microsoft / GitHub / GitLab bật tắt riêng, menu "Đăng nhập SSO"; GitHub đã chạy thật, Google, Microsoft chưa; reCAPTCHA đã làm, mặc định tắt, chưa thử khoá thật
 - [Lời mời, token cá nhân, dọn thùng rác](loi-moi-va-token-ca-nhan.md) — làm 26-12-2026 theo mẫu Jira; lựa chọn chờ góp ý
 - [Rà tính năng 23-12](ra-tinh-nang-23-12.md) — quyết định chờ góp ý (report, đọc file linh động, kho Tài liệu), phần chưa chạy thật, việc chờ người dùng ở repo automation
 - [Cài trên Windows](cai-dat-windows.md) — install.bat, không exe; thiếu PHP / MySQL thì tự cài, không ổn thì cảnh báo; cách thử lại, phần chưa thử

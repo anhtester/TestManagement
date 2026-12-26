@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Auth\Recaptcha;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -24,13 +25,17 @@ class SecurityHeaders
 
         // phản hồi tự khai CSP (report automation trong khung cách ly, trình xem trace) thì giữ nguyên
         if ($nonce !== null && $this->isPage($response) && ! $response->headers->has('Content-Security-Policy')) {
+            // chỉ trang đăng nhập (khi bật) và trang Admin thử khoá mới được nạp script của Google
+            $captcha = $request->routeIs('admin.sso.index') || ($request->routeIs('login') && Recaptcha::siteKey() !== null);
+            $google = $captcha ? ' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/' : '';
             $response->headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'nonce-{$nonce}'",
+                "script-src 'self' 'nonce-{$nonce}'{$google}",
                 "style-src 'self' 'unsafe-inline'", // React và Radix đặt style trên phần tử
                 "img-src 'self' data: blob:",
                 "font-src 'self' data:",
-                "connect-src 'self'",
+                "connect-src 'self'{$google}",
+                ...($captcha ? ["frame-src 'self' https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/"] : []),
                 "object-src 'none'",
                 "base-uri 'self'",
                 "form-action 'self'",

@@ -134,6 +134,31 @@ async (page) => {
     }
   });
 
+  await step('Đang nhập trong hộp thoại: bấm ra ngoài, Esc không mất; bấm đúp chỉ gửi một lần', async () => {
+    await go(P);
+    const add = page.getByRole('button', { name: 'Thêm module' });
+    const open = () => page.locator('[role=dialog]').count();
+    await add.click();
+    await page.keyboard.press('Escape');
+    await page.locator('#prefix').waitFor({ state: 'detached' }); // chưa nhập gì thì đóng ngay
+    await add.click();
+    await page.fill('#prefix', 'DUP');
+    await page.fill('#module-name', 'Bấm đúp');
+    await page.mouse.click(4, 400);
+    await page.keyboard.press('Escape');
+    await test('discard-dialog').waitFor();
+    await page.keyboard.press('Escape');
+    await test('discard-dialog').waitFor({ state: 'detached' });
+    if (await open() !== 1 || await page.inputValue('#prefix') !== 'DUP') throw new Error('mất nội dung đang nhập');
+    let sent = 0;
+    const count = (r) => { if (r.method() === 'POST' && r.url().includes('/modules')) sent++; };
+    page.on('request', count);
+    await page.locator('form:has(#prefix) button[type=submit]').dblclick();
+    await page.locator('#prefix').waitFor({ state: 'detached' });
+    page.off('request', count);
+    if (sent !== 1) throw new Error(`bấm đúp gửi ${sent} lần`);
+  });
+
   await step('Tạo ticket', async () => {
     await go(`${P}/tickets/list`);
     await test('new-ticket').first().click();

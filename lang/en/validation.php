@@ -183,6 +183,7 @@ return [
     'custom' => [
         'dashboard.*.*' => ['regex' => 'A widget id may only contain lowercase letters, `-` and `_`, e.g. `bug-months`.'],
         'exclude' => ['regex' => 'A list of ids separated by commas, for example `12,15`.'],
+        'site_key' => ['regex' => 'A site key may only contain letters, digits, `-` and `_`, e.g. `6LeIxAcTAAAA…`. Copy it as is from the Google reCAPTCHA page.'],
         'google.client_id' => [
             'regex' => 'A Client ID may only contain letters, digits and `.` `_` `-`, e.g. `123456-abc.apps.googleusercontent.com` or `Ov23liAbCd12`.',
         ],
@@ -309,6 +310,8 @@ return [
     'attributes' => [
         'criteria.*.threshold' => 'threshold',
         'criteria.*.text' => 'custom criterion',
+        'site_key' => 'Site key',
+        'captcha' => 'reCAPTCHA',
         'google.client_id' => 'Client ID',
         'github.client_id' => 'Client ID',
         'domains' => 'auto sign-up domains',

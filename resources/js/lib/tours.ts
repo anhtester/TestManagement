@@ -370,6 +370,11 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.sso.domains_title',
             text: 'tour.sso.domains_text',
         },
+        {
+            el: '[data-tour="sso-recaptcha"]',
+            title: 'tour.sso.recaptcha_title',
+            text: 'tour.sso.recaptcha_text',
+        },
         // Automation: report Allure của lần chạy
         {
             el: '[data-tour="automation-report"]',

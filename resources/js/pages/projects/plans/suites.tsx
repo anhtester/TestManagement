@@ -139,7 +139,7 @@ export default function SuiteIndex({
             id: 'actions',
             label: t('common.actions'),
             cell: (s) => (
-                <span className="flex gap-1">
+                <span className="flex gap-2">
                     {can.manageRuns && s.stats.total > 0 && (
                         <Button variant="outline" size="sm" asChild>
                             <Link

@@ -6,7 +6,7 @@
   "features": {
     "dang-nhap": {
       "about": "Đăng nhập, mật khẩu, 2 lớp, SSO, tài khoản cá nhân",
-      "tests": ["RateLimitTest", "AuthenticationTest", "EmailVerificationTest", "PasswordConfirmationTest", "PasswordResetTest", "RegistrationTest", "SsoTest", "PersonalTokenTest", "TwoFactorChallengeTest", "VerificationNotificationTest", "MakeAdminTest", "SecurityTest", "ProfileUpdateTest", "AvatarTest", "PruneOrphanAvatarsTest"],
+      "tests": ["RateLimitTest", "AuthenticationTest", "EmailVerificationTest", "PasswordConfirmationTest", "PasswordResetTest", "RegistrationTest", "SsoTest", "RecaptchaTest", "PersonalTokenTest", "TwoFactorChallengeTest", "VerificationNotificationTest", "MakeAdminTest", "SecurityTest", "ProfileUpdateTest", "AvatarTest", "PruneOrphanAvatarsTest"],
       "paths": ["app/Auth/", "app/Http/Controllers/Auth/", "app/Http/Controllers/Settings/", "app/Actions/", "resources/js/pages/auth/", "resources/js/pages/settings/"]
     },
     "quyen": {

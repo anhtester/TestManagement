@@ -11,7 +11,7 @@ Người dùng chốt 22-12-2026 "Đăng nhập bằng Google, GitHub có cần 
 - Lúc thử lộ ra lỗi: lý do từ chối không hiện ra (Inertia `<Form>` không đọc lỗi của trang). Giờ lỗi SSO để ở `errors.sso`, trang đăng nhập hiện khung đỏ; mỗi lần từ chối ghi `login_failed` kèm `via`, `reason`.
 
 - **Microsoft** thêm 26-12-2026 theo yêu cầu người dùng: bắt buộc Tenant ID của tổ chức, không nhận `common` vì tenant lạ tự đặt được email của người khác; khách mời của tenant (`#EXT#`) không được khớp theo email. Mới thử giả lập.
-- **reCAPTCHA** (người dùng hỏi góp ý 26-12-2026): đã khuyên chưa làm; app không có đăng ký công khai, đăng nhập đã chống dò mật khẩu. Mở app ra Internet thì làm dạng tuỳ chọn, mặc định tắt.
+- **reCAPTCHA**: người dùng hỏi góp ý rồi yêu cầu "làm luôn đi để khi cần thì bật lên" (26-12-2026). Làm v2 dạng ô tick, mặc định tắt, thẻ riêng ở trang Đăng nhập SSO (`app/Auth/Recaptcha.php`). Claude tự chọn, chờ góp ý: phải tick thử mới bật được; Google hỏng thì vẫn cho đăng nhập; `RECAPTCHA_OFF=true` để cứu khi bị khoá ngoài; trang Quên mật khẩu chưa có. Mới chạy với khoá thử công khai của Google.
 
 **Why:** người dùng muốn tự quyết nhà cung cấp nào được dùng; người lạ có tài khoản Google / GitHub không được tự vào.
 

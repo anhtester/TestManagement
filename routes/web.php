@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CleanupController;
 use App\Http\Controllers\Admin\DataController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\NotificationChannelController;
+use App\Http\Controllers\Admin\RecaptchaController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SsoSettingsController;
 use App\Http\Controllers\Admin\UserController;
@@ -406,6 +407,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('general/{kind}', [GeneralSettingsController::class, 'removeImage'])->whereIn('kind', GeneralSettings::IMAGES)->name('general.image.remove');
         Route::get('sso', [SsoSettingsController::class, 'index'])->name('sso.index');
         Route::put('sso', [SsoSettingsController::class, 'update'])->name('sso.update');
+        Route::put('sso/recaptcha', [RecaptchaController::class, 'update'])->name('recaptcha.update');
+        Route::delete('sso/recaptcha', [RecaptchaController::class, 'destroy'])->name('recaptcha.destroy');
         Route::delete('sso/{provider}', [SsoSettingsController::class, 'forget'])->whereIn('provider', Sso::PROVIDERS)->name('sso.forget');
         Route::get('notifications', [NotificationChannelController::class, 'index'])->name('notifications.index');
         Route::put('notifications', [NotificationChannelController::class, 'update'])->name('notifications.update');

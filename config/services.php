@@ -34,6 +34,11 @@ return [
         'api' => env('TELEGRAM_API_URL', 'https://api.telegram.org'),
     ],
 
+    // reCAPTCHA ở trang đăng nhập: khoá do Admin nhập trên web. Đặt RECAPTCHA_OFF=true khi ô captcha hỏng làm không ai vào được
+    'recaptcha' => [
+        'off' => (bool) env('RECAPTCHA_OFF', false),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

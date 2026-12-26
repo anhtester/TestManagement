@@ -179,6 +179,7 @@ Ba điểm then chốt:
 | Khoá | Client ID / Secret của OAuth app do Admin nhập trên web; Secret mã hoá, chỉ hiện đuôi. Trang hiện sẵn địa chỉ callback để dán vào Google Cloud / GitHub |
 | Ai vào được | Người đã có tài khoản: khớp **email đã xác minh** hoặc tài khoản đã nối trước. Email thuộc tên miền Admin cho phép thì tự tạo tài khoản (không quyền Admin, chưa vào dự án). Tài khoản bị khoá không vào được |
 | 2FA | Người bật 2FA vẫn phải nhập mã sau khi qua Google / GitHub |
+| reCAPTCHA | Tuỳ chọn, mặc định tắt (người dùng yêu cầu 26-12-2026): reCAPTCHA v2 ở form đăng nhập bằng mật khẩu. Muốn bật phải tick thử với đúng khoá. Google không trả lời thì vẫn cho đăng nhập, vì đã có giới hạn số lần sai; `RECAPTCHA_OFF=true` trong `.env` tắt hẳn. Chỉ trang đăng nhập và trang cấu hình được nạp script của Google |
 | Mỗi người | Cài đặt → Bảo mật: nối, gỡ tài khoản Google / GitHub. Mỗi tài khoản Google / GitHub chỉ nối với một người |
 | Nhật ký | Đăng nhập ghi kèm nhà cung cấp; nối, gỡ, tự tạo tài khoản, đổi cấu hình đều có dòng audit |
 

@@ -1,9 +1,11 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { CircleAlert } from 'lucide-react';
+import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
 import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
+import Recaptcha from '@/components/recaptcha';
 import SsoButtons from '@/components/sso-buttons';
 import type { SsoProvider } from '@/components/sso-buttons';
 import TextLink from '@/components/text-link';
@@ -21,10 +23,19 @@ type Props = {
     status?: string;
     canResetPassword: boolean;
     sso?: SsoProvider[];
+    /** Site key của reCAPTCHA; null là không bật */
+    captcha?: string | null;
 };
 
-export default function Login({ status, canResetPassword, sso = [] }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    sso = [],
+    captcha,
+}: Props) {
     const t = useT();
+    const [token, setToken] = useState('');
+    const [attempt, setAttempt] = useState(0);
     // đăng nhập Google / GitHub bị từ chối: server trả lý do ở errors.sso (không thuộc ô nào của form)
     const ssoError = usePage<{ errors?: Record<string, string> }>().props.errors
         ?.sso;
@@ -60,6 +71,7 @@ export default function Login({ status, canResetPassword, sso = [] }: Props) {
                 noValidate
                 {...store.form()}
                 resetOnSuccess={['password']}
+                onError={() => setAttempt((n) => n + 1)}
                 className="grid gap-5"
             >
                 {({ processing, errors }) => (
@@ -106,6 +118,22 @@ export default function Login({ status, canResetPassword, sso = [] }: Props) {
                             <Checkbox id="remember" name="remember" />
                             <span>{t('auth.remember')}</span>
                         </label>
+
+                        {captcha && (
+                            <div className="grid gap-2">
+                                <Recaptcha
+                                    siteKey={captcha}
+                                    attempt={attempt}
+                                    onToken={setToken}
+                                />
+                                <input
+                                    type="hidden"
+                                    name="captcha"
+                                    value={token}
+                                />
+                                <InputError message={errors.captcha} />
+                            </div>
+                        )}
 
                         <Button
                             type="submit"

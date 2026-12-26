@@ -27,7 +27,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { useSending } from '@/hooks/use-sending';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -54,6 +56,7 @@ function StartDialog({
     onClose: () => void;
 }) {
     const t = useT();
+    const sending = useSending();
     const [data, setData] = useState({
         environment: '',
         build: '',
@@ -119,7 +122,7 @@ function StartDialog({
                     )}
                     <SecretWarning
                         message={errors.secret}
-                        disabled={false}
+                        disabled={sending}
                         onAccept={() => start(true)}
                     />
                 </div>
@@ -127,7 +130,12 @@ function StartDialog({
                     <Button variant="neutral" onClick={onClose}>
                         {t('common.cancel')}
                     </Button>
-                    <Button data-test="confirm-start" onClick={() => start()}>
+                    <Button
+                        data-test="confirm-start"
+                        disabled={sending}
+                        onClick={() => start()}
+                    >
+                        {sending && <Spinner />}
                         {t('checklists.start')}
                     </Button>
                 </DialogFooter>

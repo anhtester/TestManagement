@@ -884,6 +884,9 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
 /* ---------- Mã, ID ---------- */
 .code-chip { display: inline-flex; padding: 0 8px; border-radius: 6px; background: var(--sunken); color: var(--text); font: var(--fs-body)/var(--lh-body) var(--font-mono); white-space: nowrap; }
 /* Mã dài (đường dẫn tài liệu) trong cột hẹp: gãy dòng thay vì đè cột bên */
+/* bấm được thì cao ít nhất 24px (WCAG 2.5.8), để các dòng sát nhau không bấm nhầm */
+:is(a, button).code-chip, .sort, .kcard__title, .kcard__key { min-height: 24px; align-items: center; }
+.text-link.font-mono { display: inline-block; min-height: 24px; }
 .code-chip--wrap { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 /* Mã có nút sao chép: rê chuột vào mã (hoặc Tab tới) mới hiện nút, chép xong thành dấu tick (kiểu Jira, người dùng yêu cầu 25-12-2026) */
 .copy-key { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
@@ -1328,6 +1331,7 @@ button.dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px;
 
 /* ---------- Chạy test: hàng đợi, bước, nút chấm kết quả ---------- */
 .result-bar { height: 12px; border-radius: 6px; }
+a.outcome-icon { min-height: 24px; }
 .outcome-icon { display: inline-flex; align-items: center; color: var(--muted); }
 .outcome-icon.is-pass { color: var(--pass); }
 .outcome-icon.is-fail { color: var(--fail); }

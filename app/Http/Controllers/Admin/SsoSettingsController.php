@@ -39,7 +39,16 @@ class SsoSettingsController extends Controller
             ];
         }
 
-        return Inertia::render('admin/sso', ['providers' => $providers, 'domains' => (string) SystemSetting::get('sso.domains', '')]);
+        return Inertia::render('admin/sso', [
+            'providers' => $providers,
+            'domains' => (string) SystemSetting::get('sso.domains', ''),
+            'recaptcha' => [
+                'on' => SystemSetting::flag('recaptcha.on'),
+                'site_key' => SystemSetting::get('recaptcha.site_key'),
+                'secret_hint' => SystemSetting::get('recaptcha.secret_hint'),
+                'forced_off' => (bool) config('services.recaptcha.off'),
+            ],
+        ]);
     }
 
     public function update(Request $request): RedirectResponse

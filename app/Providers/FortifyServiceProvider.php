@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Auth\Recaptcha;
 use App\Auth\Sso;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -49,6 +50,7 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Tài khoản bị khoá hoặc chưa nhận lời mời: từ chối như sai mật khẩu (không lộ tài khoản nào tồn tại)
         Fortify::authenticateUsing(function (Request $request) {
+            Recaptcha::check($request);
             $user = User::query()->where('email', Str::lower(trim((string) $request->input('email'))))->first();
 
             if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
@@ -74,6 +76,7 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
             // nút Đăng nhập bằng Google / GitHub: chỉ nhà cung cấp Admin đã bật và nhập đủ khoá
             'sso' => Sso::enabled(),
+            'captcha' => Recaptcha::siteKey(),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [

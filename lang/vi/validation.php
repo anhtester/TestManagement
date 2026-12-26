@@ -171,6 +171,7 @@ return [
     'custom' => [
         'dashboard.*.*' => ['regex' => 'Mã widget chỉ gồm chữ thường không dấu và các dấu `-` `_`, VD `bug-months`.'],
         'exclude' => ['regex' => 'Danh sách id cách nhau bằng dấu phẩy, ví dụ `12,15`.'],
+        'site_key' => ['regex' => 'Site key chỉ gồm chữ không dấu, số và các dấu `-` `_`, VD `6LeIxAcTAAAA…`. Chép nguyên từ trang Google reCAPTCHA.'],
         'google.client_id' => [
             'regex' => 'Client ID chỉ gồm chữ không dấu, số và các dấu `.` `_` `-`, VD `123456-abc.apps.googleusercontent.com` hoặc `Ov23liAbCd12`.',
         ],
@@ -286,6 +287,8 @@ return [
     'attributes' => [
         'criteria.*.threshold' => 'ngưỡng',
         'criteria.*.text' => 'tiêu chí riêng',
+        'site_key' => 'Site key',
+        'captcha' => 'reCAPTCHA',
         'google.client_id' => 'Client ID',
         'github.client_id' => 'Client ID',
         'domains' => 'tên miền được tự tạo tài khoản',

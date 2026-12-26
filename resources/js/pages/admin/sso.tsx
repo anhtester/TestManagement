@@ -8,6 +8,8 @@ import ExternalLink from '@/components/external-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import RecaptchaSettings from '@/components/recaptcha-settings';
+import type { RecaptchaConfig } from '@/components/recaptcha-settings';
 import { ProviderLogo, SSO_PROVIDERS } from '@/components/sso-buttons';
 import type { SsoProvider } from '@/components/sso-buttons';
 import { Button } from '@/components/ui/button';
@@ -33,6 +35,7 @@ type Provider = {
 type Props = {
     providers: Record<SsoProvider, Provider>;
     domains: string;
+    recaptcha: RecaptchaConfig;
 };
 
 const URL = '/admin/sso';
@@ -51,7 +54,7 @@ const LINK_TEXT: Record<SsoProvider, string> = {
     gitlab: 'link.gitlab_oauth',
 };
 
-function values({ providers, domains }: Props) {
+function values({ providers, domains }: Pick<Props, 'providers' | 'domains'>) {
     const of = (p: SsoProvider) => ({
         on: providers[p].on,
         client_id: providers[p].client_id ?? '',
@@ -71,7 +74,7 @@ function values({ providers, domains }: Props) {
 }
 
 /** Quản trị → Đăng nhập Google / GitHub: bật / tắt riêng từng nhà cung cấp, nhập khoá OAuth */
-export default function SsoSettings({ providers, domains }: Props) {
+export default function SsoSettings({ providers, domains, recaptcha }: Props) {
     const t = useT();
     const form = useForm(values({ providers, domains }));
     const [forget, setForget] = useState<SsoProvider | null>(null);
@@ -329,6 +332,7 @@ export default function SsoSettings({ providers, domains }: Props) {
                         </Button>
                     </div>
                 </form>
+                <RecaptchaSettings config={recaptcha} />
             </div>
             {forget && (
                 <ConfirmDialog

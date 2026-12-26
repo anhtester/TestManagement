@@ -8,11 +8,25 @@ export type JsonResult<T> =
     | { ok: true; data: T }
     | { ok: false; errors: Record<string, string> };
 
+/** Yêu cầu đang chờ: bấm đúp thì dùng chung một lần gửi (lib/duplicate-guard.ts lo phần đi qua Inertia) */
+const waiting = new Map<string, Promise<unknown>>();
+
 /** Gửi JSON tới app khi không cần chuyển trang (xem trước file, tạo token). Lỗi validate gom về một câu cho mỗi ô. */
-export async function postJson<T>(
+export function postJson<T>(
     url: string,
     body: unknown,
 ): Promise<JsonResult<T>> {
+    const key = `${url} ${JSON.stringify(body)}`;
+    const sent = (waiting.get(key) ??
+        send<T>(url, body).finally(() => waiting.delete(key))) as Promise<
+        JsonResult<T>
+    >;
+    waiting.set(key, sent);
+
+    return sent;
+}
+
+async function send<T>(url: string, body: unknown): Promise<JsonResult<T>> {
     const res = await fetch(url, {
         method: 'POST',
         headers: {

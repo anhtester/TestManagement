@@ -6,6 +6,7 @@ import { installPreferencesSync } from '@/hooks/use-preferences';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { installDuplicateGuard } from '@/lib/duplicate-guard';
 import { loadWords } from '@/lib/words';
 
 /** Tên Admin đặt trên web, không phải tên lúc build */
@@ -49,3 +50,4 @@ void createInertiaApp({
 // (resources/views/partials/preferences-boot.blade.php).
 
 installPreferencesSync();
+installDuplicateGuard();

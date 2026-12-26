@@ -23,7 +23,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
                 <nav
-                    className="flex flex-wrap gap-1 lg:w-60 lg:flex-none lg:flex-col"
+                    className="flex flex-wrap gap-2 lg:w-60 lg:flex-none lg:flex-col lg:gap-1"
                     aria-label={t('settings.title')}
                 >
                     {settingsPages.map((item) => {

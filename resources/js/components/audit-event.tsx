@@ -177,6 +177,8 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     sso_settings_updated: ['warn', KeyRound],
     general_settings_updated: ['warn', SlidersHorizontal],
     sso_keys_removed: ['danger', KeyRound],
+    recaptcha_updated: ['warn', KeyRound],
+    recaptcha_removed: ['danger', KeyRound],
     label_created: ['good', CirclePlus],
     label_deleted: ['danger', Trash2],
     status_created: ['good', CirclePlus],

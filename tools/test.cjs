@@ -7,6 +7,7 @@
     node tools/test.cjs changed         nhóm ứng với file đang sửa (so với origin/main, tính cả file chưa commit)
     node tools/test.cjs all             toàn bộ test PHP
     node tools/test.cjs ui              chỉ phần giao diện của smoke
+    node tools/test.cjs hanh-vi         dò hành vi mọi trang: bấm đúp, mất nội dung đang nhập, khoảng cách (tools/ui-behavior.js)
     node tools/test.cjs code            định dạng, PHPStan, TypeScript, như GitHub Actions
   Thêm --no-ui để bỏ phần giao diện của smoke, --time để xem từng bước giao diện mất bao lâu. Mã thoát 0 là đạt hết.
   PHP: biến TM_PHP, hoặc php 8.4 trở lên trong PATH, hoặc bản mới nhất của WAMP.
@@ -118,8 +119,42 @@ const freePort = () => new Promise((done) => {
   });
 });
 
+/**
+ * Dò hành vi trên app thử có dự án mẫu. Mọi lệnh ghi bị chặn ở trình duyệt nên nhiều tiến trình dùng chung một database được.
+ * TM_ONLY="tickets|members" để chỉ dò vài trang.
+ */
+async function behavior(servers) {
+  const parts = Math.min(4, WORKERS);
+  const results = await Promise.all(Array.from({ length: parts }, (_, k) => run(process.execPath, ['tools/headless.cjs', 'tools/ui-behavior.js'], {
+    TM_BASE: [...servers.slice(k * 2), ...servers.slice(0, k * 2)].join(','), TM_PART: `${k + 1}/${parts}`, TM_PROJECT: 'DEMO',
+  })));
+  const total = { pages: 0, dialogs: 0, forms: 0, submits: 0 };
+  const issues = [], errors = [];
+
+  for (const { code, out } of results) {
+    let r = null;
+    try { r = JSON.parse(out); } catch { /* báo ở dưới */ }
+
+    if (code !== 0 || !r) {
+      console.log(`✗ Hành vi: ${out.slice(-800)}`);
+
+      return false;
+    }
+
+    Object.keys(total).forEach((k) => { total[k] += r[k]; });
+    issues.push(...r.issues);
+    errors.push(...r.errors);
+  }
+
+  issues.sort().forEach((i) => console.log(`  ✗ ${i.join(' · ')}`));
+  errors.forEach((e) => console.log(`  ? chưa thử được: ${e.join(' · ')}`));
+  console.log(`${issues.length ? '✗' : '✓'} Hành vi: ${issues.length} lỗi, ${errors.length} nút chưa thử được (${total.pages} trang, ${total.dialogs} hộp thoại, ${total.forms} form, ${total.submits} lần bấm đúp)`);
+
+  return issues.length === 0;
+}
+
 /** Dựng app riêng trên SQLite và thư mục storage tạm, đi qua các luồng chính bằng Chrome ẩn, xong thì xoá */
-async function ui(bin, tmp) {
+async function ui(bin, tmp, scan = false) {
   if (!existsSync(join(ROOT, 'public/build/manifest.json'))) {
     console.log('✗ Giao diện: chưa có bản dựng. Chạy npm run build trước.');
 
@@ -143,9 +178,22 @@ async function ui(bin, tmp) {
     return false;
   }
 
+  if (scan) {
+    const demo = await run(bin, ['artisan', 'tinker', '--execute=app(App\\Demo\\DemoProject::class)->create(App\\Models\\User::where("is_admin", true)->firstOrFail());'], env);
+    if (demo.code !== 0) {
+      console.log(`✗ Hành vi: không tạo được dự án mẫu\n${demo.out.slice(-800)}`);
+
+      return false;
+    }
+  }
+
   // `php -S` không đưa biến môi trường vào $_ENV / $_SERVER, thiếu EGPCS thì Laravel bỏ qua LARAVEL_STORAGE_PATH và app thử
   // dùng chung storage thật: việc nền của nó (avatars:prune) xoá mất file của người đang dùng
-  const server = spawn(bin, ['-d', 'variables_order=EGPCS', '-d', 'opcache.enable=1', '-d', 'opcache.enable_cli=1', '-S', `127.0.0.1:${port}`, '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'], { cwd: join(ROOT, 'public'), env: { ...process.env, ...env }, stdio: 'ignore' });
+  const serve = (at) => spawn(bin, ['-d', 'variables_order=EGPCS', '-d', 'opcache.enable=1', '-d', 'opcache.enable_cli=1', '-S', `127.0.0.1:${at}`, '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'], { cwd: join(ROOT, 'public'), env: { ...process.env, ...env }, stdio: 'ignore' });
+  // `php -S` trả lời từng yêu cầu một: dò nhiều trang cùng lúc thì cần nhiều cổng
+  const ports = [port];
+  for (let i = 1; scan && i < 8; i++) ports.push(await freePort());
+  const running = ports.map(serve);
 
   try {
     let up = false;
@@ -167,6 +215,8 @@ async function ui(bin, tmp) {
 
       return false;
     }
+
+    if (scan) return await behavior(ports.map((p) => `http://127.0.0.1:${p}`));
 
     const { code, out } = await run(process.execPath, ['tools/headless.cjs', 'tools/smoke-ui.js'], { TM_BASE: env.APP_URL });
     let steps = null;
@@ -191,7 +241,7 @@ async function ui(bin, tmp) {
 
     return bad.length === 0;
   } finally {
-    server.kill();
+    running.forEach((s) => s.kill());
     await new Promise((r) => setTimeout(r, 300));
   }
 }
@@ -259,12 +309,12 @@ function changed(files) {
     const count = (g) => g.tests.reduce((n, t) => n + files[t], 0);
     console.log(`smoke         ${count(GROUPS.smoke)} test + giao diện. ${GROUPS.smoke.about}`);
     Object.entries(GROUPS.features).forEach(([k, g]) => console.log(`${k.padEnd(13)} ${count(g)} test. ${g.about}`));
-    console.log(`all           ${Object.values(files).reduce((a, b) => a + b, 0)} test\nchanged · ui · code`);
+    console.log(`all           ${Object.values(files).reduce((a, b) => a + b, 0)} test\nchanged · ui · hanh-vi · code`);
 
     return;
   }
 
-  const special = ['smoke', 'all', 'changed', 'ui', 'code'];
+  const special = ['smoke', 'all', 'changed', 'ui', 'hanh-vi', 'code'];
   const unknown = wanted.filter((w) => !special.includes(w) && !(w in GROUPS.features));
   if (unknown.length) throw new Error(`Không có nhóm ${unknown.join(', ')}. Chạy node tools/test.cjs để xem các nhóm.`);
 
@@ -283,6 +333,7 @@ function changed(files) {
   try {
     const withUi = wanted.includes('ui') || (wanted.includes('smoke') && !args.includes('--no-ui'));
     ok = (await Promise.all([names.size ? phpTests(bin, [...names], tmp) : true, withUi ? ui(bin, tmp) : true])).every(Boolean);
+    if (wanted.includes('hanh-vi')) ok = (await ui(bin, mkdtempSync(join(tmp, 'scan-')), true)) && ok;
     if (wanted.includes('code')) ok = (await code(bin)) && ok;
   } finally {
     rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

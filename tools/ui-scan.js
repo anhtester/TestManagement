@@ -10,6 +10,9 @@
   font (chữ cái không có trong font web đã khai: trình duyệt lấy font hệ điều hành thay, nhìn lẫn hai kiểu chữ),
   touch (hai nút / ô có viền cách nhau < 3px),
   row (nút, ô nhập, nhóm tab đứng cạnh nhau mà cao thấp khác nhau hoặc lệch tâm; ảnh người .people nhỏ hơn nút là cố ý),
+  near (nút, ô nhập, nhãn, chữ đứng quá sát nhau: < 6px theo chiều ngang, < 4px theo chiều dọc; chữ sát mép thẻ, khung < 8px),
+  target (nút, link icon nhỏ hơn 24×24px mà không có khoảng trống quanh nó, theo WCAG 2.5.8),
+  name (nút, link, ô nhập, hộp thoại không có tên cho trình đọc màn hình),
   key (mã dịch lộ ra màn hình, vd activity.type.checklist: thiếu chữ trong lang/*.json).
   Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
 */
@@ -81,7 +84,7 @@ window.__scan = function () {
   });
   document.querySelectorAll('body *').forEach(el => {
     if (!vis(el) || el.matches('.sr-only') || srOnly(el)) return; const cs = getComputedStyle(el);
-    if (/(hidden|clip)/.test(cs.overflowX + cs.overflowY) && !el.matches('.table,.section-card,.progress,.chart-plot,.dropdown__list,.toc,.table-wrap,.nav,.calendar__grid,.hscroll__rail') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) out.cut.push(el.tagName + '.' + el.className);
+    if ((/(hidden|clip)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 || /(hidden|clip)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) && !el.matches('[data-sidebar=content],.table,.section-card,.progress,.chart-plot,.dropdown__list,.toc,.table-wrap,.nav,.calendar__grid,.hscroll__rail')) out.cut.push(el.tagName + '.' + el.className);
     if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) out.cut.push('ellipsis ' + el.tagName + '.' + el.className);
   });
   /* Chữ gợi ý (placeholder) dài hơn ô: người dùng không đọc được phần cuối */
@@ -160,6 +163,44 @@ window.__scan = function () {
     const dh = Math.abs(a.height - b.height), dc = Math.abs((a.top + a.bottom - b.top - b.bottom) / 2);
     if ((dh > 1.5 && dh < 14) || (dc > 1.5 && dc < 14)) out.row.push('"' + label(controls[i].el) + '" ' + Math.round(a.height) + ' | "' + label(controls[j].el) + '" ' + Math.round(b.height) + ' lệch tâm ' + dc.toFixed(1));
   }
+  /* near: thứ đứng cạnh nhau quá sát. Bỏ nhóm cố ý ghép liền và phần tử lồng nhau */
+  out.near = [];
+  const BOX = '.btn, .input, .textarea, .pill, .code-chip, .dropdown__trigger, .check .tick, .switch, .check-card, .callout';
+  const JOINED = '[role=group],[role=tablist],[role=radiogroup],[role=menu],[role=listbox],.seg,.password,.input-icon,.calendar,.codebox,.editor,pre,.md,.doc,[data-scan-joined]';
+  const solid = [...document.querySelectorAll(BOX)].filter(el => vis(el) && !srOnly(el) && !el.closest('[aria-hidden=true]') && !el.closest(JOINED) && !el.parentElement.closest('.btn, .input, .pill, .check-card, .dropdown__trigger') && (el.matches('.tick, .switch, .pill, .code-chip') || framed(el))).map(el => ({ el, r: el.getBoundingClientRect(), txt: label(el) }));
+  const words2 = texts.filter(t => !srOnly(t.el) && !t.el.closest(JOINED) && !t.el.closest(BOX)).flatMap(t => t.first === t.last ? [{ el: t.el, r: t.first, txt: t.txt }] : [{ el: t.el, r: t.first, txt: t.txt, side: 'top' }, { el: t.el, r: t.last, txt: t.txt, side: 'bottom' }]);
+  const close = (a, b) => {
+    if (a.el.contains(b.el) || b.el.contains(a.el) || layer(a.el) !== layer(b.el) || !inView(a.el, a.r) || !inView(b.el, b.r)) return;
+    const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    const gx = -x, gy = -y;
+    // hàng nút icon cách 4px là cố ý
+    const icons = a.el.matches('.btn-icon') && b.el.matches('.btn-icon');
+    if (y > 8 && gx >= -1 && gx < (icons ? 3 : 6)) out.near.push('"' + a.txt + '" | "' + b.txt + '" cách ngang ' + gx.toFixed(1));
+    // chữ có sẵn khoảng trống trên dưới trong dòng của nó, nên ngưỡng dọc nhỏ
+    else if (x > 8 && gy >= -1 && gy < (a.side || b.side || words2.includes(a) || words2.includes(b) ? 2 : 4)) out.near.push('"' + a.txt + '" / "' + b.txt + '" cách dọc ' + gy.toFixed(1));
+  };
+  for (let i = 0; i < solid.length; i++) { for (let j = i + 1; j < solid.length; j++) close(solid[i], solid[j]); for (const w of words2) close(solid[i], w); }
+  /* chữ, nút sát mép khung chứa nó */
+  document.querySelectorAll('.card, [data-slot=dialog-content], .callout, .table-wrap').forEach(card => {
+    if (!vis(card) || card.scrollWidth > card.clientWidth + 1 && card.matches('.table-wrap')) return; const c = card.getBoundingClientRect();
+    for (const t of texts) if (card.contains(t.el) && t.el.closest('.card, [data-slot=dialog-content], .callout, .table-wrap') === card && inView(t.el, t.first)) {
+      const d = Math.min(t.first.left - c.left, c.right - t.last.right);
+      if (d > -1 && d < 8) out.near.push('"' + t.txt + '" sát mép khung ' + d.toFixed(1));
+    }
+  });
+  out.near = [...new Set(out.near)];
+  /* target: vùng bấm nhỏ hơn 24px và không đủ chỗ trống quanh tâm (vòng tròn 24px chạm vùng bấm khác) */
+  const hit = [...document.querySelectorAll('button, a[href], [role=button], [role=checkbox], [role=switch], input:not([type=hidden])')].filter(el => vis(el) && !srOnly(el) && !el.closest('[aria-hidden=true]')).map(el => ({ el, r: el.getBoundingClientRect() }));
+  out.target = hit.filter(({ el, r }) => {
+    if ((r.width >= 24 && r.height >= 24) || getComputedStyle(el).display === 'inline') return false; // link giữa câu chữ được miễn
+    const box = el.closest('label')?.getBoundingClientRect();
+    if (box && box.width >= 24 && box.height >= 22) return false;
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    return hit.some(o => o.el !== el && !o.el.contains(el) && !el.contains(o.el) && Math.hypot(Math.max(o.r.left - cx, 0, cx - o.r.right), Math.max(o.r.top - cy, 0, cy - o.r.bottom)) < 12);
+  }).map(({ el, r }) => label(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+  /* name: không có tên thì trình đọc màn hình chỉ đọc "nút" */
+  const named = el => (el.getAttribute('aria-label') || (el.getAttribute('aria-labelledby') || '').split(' ').map(id => document.getElementById(id)?.textContent || '').join('') || el.innerText || el.textContent || el.querySelector('img')?.alt || el.getAttribute('placeholder') || [...(el.labels || [])].map(l => l.textContent).join('') || '').trim();
+  out.name = [...document.querySelectorAll('button, a[href], input:not([type=hidden],[type=submit]), textarea, [role=dialog], [role=checkbox], [role=switch], [role=combobox]')].filter(el => vis(el) && !el.closest('[aria-hidden=true]') && !named(el)).map(el => el.tagName + '#' + (el.id || el.dataset.test || el.className).toString().slice(0, 60));
   /* Mã dịch lộ ra: chữ có dạng khoá của lang/*.json, trừ trong mã và nội dung người dùng viết */
   // file chữ đã nằm trong cache của trang; đọc đồng bộ vì bộ dò chạy một mạch
   const words = document.querySelector('link[rel=preload][as=fetch]')?.href;

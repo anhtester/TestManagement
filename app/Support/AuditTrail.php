@@ -78,7 +78,7 @@ class AuditTrail
         'backup' => ['backup_created', 'backup_downloaded', 'backup_deleted', 'backup_failed', 'backup_restored', 'backup_restore_failed', 'database_upgraded', 'database_upgrade_failed'],
         'notify' => ['notify_settings_updated', 'notify_telegram_removed', 'notify_mail_removed', 'mail_failed', 'notify_failed', 'channel_linked', 'channel_unlinked'],
         'general' => ['general_settings_updated'],
-        'sso' => ['sso_settings_updated', 'sso_keys_removed'],
+        'sso' => ['sso_settings_updated', 'sso_keys_removed', 'recaptcha_updated', 'recaptcha_removed'],
         'cleanup' => ['data_cleaned', 'cleanup_settings_updated', 'data_wiped', 'demo_removed'],
         'audit' => ['exported'],
     ];

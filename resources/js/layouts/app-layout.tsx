@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
+import LeaveGuard from '@/components/leave-guard';
 import LiveValidation from '@/components/live-validation';
 import { TourContext, useTour } from '@/components/tour/tour';
 import { useBackground } from '@/hooks/use-background';
@@ -30,6 +31,7 @@ export default function AppLayout({
             </AppLayoutTemplate>
             {tour.overlay}
             <LiveValidation />
+            <LeaveGuard />
         </TourContext.Provider>
     );
 }

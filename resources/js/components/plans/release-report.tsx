@@ -22,7 +22,9 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { useSending } from '@/hooks/use-sending';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { CriterionResult, ReleaseReportData } from '@/types/plan';
 import { SEVERITIES } from '@/types/run';
@@ -89,6 +91,7 @@ function WaiveDialog({
     onClose: () => void;
 }) {
     const t = useT();
+    const sending = useSending();
     const [note, setNote] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const waive = (accept = false) =>
@@ -128,7 +131,7 @@ function WaiveDialog({
                     <InputError message={errors.note} />
                     <SecretWarning
                         message={errors.secret}
-                        disabled={false}
+                        disabled={sending}
                         onAccept={() => waive(true)}
                     />
                 </div>
@@ -139,8 +142,10 @@ function WaiveDialog({
                     <Button
                         variant="success"
                         data-test="confirm-waive"
+                        disabled={sending}
                         onClick={() => waive()}
                     >
+                        {sending && <Spinner />}
                         {t('plans.waive_confirm')}
                     </Button>
                 </DialogFooter>

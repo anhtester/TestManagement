@@ -31,7 +31,9 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { useSending } from '@/hooks/use-sending';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { Platform } from '@/types/asset';
@@ -77,6 +79,7 @@ function DecideDialog({
     onClose: () => void;
 }) {
     const t = useT();
+    const sending = useSending();
     const [decision, setDecision] = useState<Decision | null>(
         milestone.decision ?? suggested,
     );
@@ -139,7 +142,7 @@ function DecideDialog({
                         <InputError message={errors.note} />
                         <SecretWarning
                             message={errors.secret}
-                            disabled={false}
+                            disabled={sending}
                             onAccept={() => save(true)}
                         />
                     </div>
@@ -158,9 +161,10 @@ function DecideDialog({
                     <Button
                         variant="success"
                         data-test="save-decision"
-                        disabled={decision === null}
+                        disabled={decision === null || sending}
                         onClick={() => save()}
                     >
+                        {sending && <Spinner />}
                         {t('plans.decide_confirm')}
                     </Button>
                 </DialogFooter>

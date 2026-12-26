@@ -57,10 +57,11 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `tools/test.cjs` | Chạy test theo nhóm: `smoke`, từng tính năng, `changed`, `all`, `code`; nhóm khai ở `tools/test-groups.json`, phần giao diện ở `tools/smoke-ui.js` |
 | `tools/headless.cjs` | Chạy script thử giao diện bằng Chrome ẩn, không bật cửa sổ lên màn hình người dùng |
 | `tools/ui-scan.js` | Bộ dò giao diện chạy qua Playwright: control thuần, chữ nhỏ, chữ dính, tương phản, tràn |
+| `tools/ui-behavior.js` | Bộ dò hành vi: tự bấm mọi nút, thử bấm đúp, bấm ra ngoài, Esc, rời trang. Chạy bằng `node tools/test.cjs hanh-vi`; cách dùng ở skill `kiem-tra-ui` |
 | `design/logo/` | Logo mẫu: `mark` (vuông) và `horizontal` (ngang), để tải lên ở Quản trị → Cài đặt chung |
 | `design/mockup/` | Mã nguồn canvas mockup (`*.dc.html`), xem cách mở trong README của thư mục |
 | `.claude/rules/` | Quy ước làm việc, Claude tự nạp |
-| `.claude/skills/` | Quy trình lặp lại: `tien-do`, `mockup`, `chuyen-may`, `chay-test` |
+| `.claude/skills/` | Quy trình lặp lại: `tien-do`, `mockup`, `chuyen-may`, `chay-test`, `kiem-tra-ui` |
 | `.claude/memory/` | Memory của dự án, đi theo repo |
 
 ## Memory dự án

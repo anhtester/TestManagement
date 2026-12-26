@@ -2,6 +2,8 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 import * as React from "react"
 
+import { Button } from "@/components/ui/button"
+import { draftChanged, draftOf, onSaved } from "@/lib/draft"
 import { returnFocusForKeyboard } from "@/lib/focus"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -48,29 +50,139 @@ function DialogOverlay({
   )
 }
 
+const CONTENT =
+  "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 m-auto h-fit z-50 grid max-h-[calc(100svh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-lg)] duration-200 sm:max-w-lg"
+
+/**
+ * Đang nhập dở (người dùng yêu cầu 26-12-2026): bấm ra ngoài không đóng; Esc và nút X hỏi lại. Nút Huỷ thì đóng luôn vì đã
+ * chủ ý. guard={false}: hộp chỉ để hỏi, không có gì để mất.
+ */
 function DialogContent({
   className,
   children,
+  guard = true,
+  onEscapeKeyDown,
+  onInteractOutside,
+  onPointerDownCapture,
+  onKeyDownCapture,
+  onInputCapture,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { guard?: boolean }) {
   const t = useT()
+  const box = React.useRef<HTMLDivElement>(null)
+  const closer = React.useRef<HTMLButtonElement>(null)
+  // giá trị các ô lúc mở, chốt lại ở lần chạm đầu tiên (danh sách có thể tải xong sau khi mở)
+  const start = React.useRef<string[] | null>(null)
+  const touched = React.useRef(false)
+  const [asking, setAsking] = React.useState(false)
+
+  // hộp thoại dựng sẵn từ đầu, nội dung chỉ có khi mở: mỗi lần mở là một mốc mới
+  const mount = React.useCallback((node: HTMLDivElement | null) => {
+    box.current = node
+    touched.current = false
+    start.current = node && draftOf(node)
+  }, [])
+
+  React.useEffect(() => {
+    // vừa lưu xong mà hộp vẫn mở (quản lý nhãn, trạng thái): mốc mới
+    return onSaved(() => {
+      touched.current = false
+      requestAnimationFrame(() => {
+        if (box.current) start.current = draftOf(box.current)
+      })
+    })
+  }, [])
+
+  const touch = () => {
+    if (!touched.current && box.current) {
+      touched.current = true
+      start.current = draftOf(box.current)
+    }
+  }
+  // chưa chạm gì thì không thể có nội dung; trình soạn thảo tải xong sau khi mở làm các ô khác đi
+  const dirty = () =>
+    guard &&
+    touched.current &&
+    !!box.current &&
+    !!start.current &&
+    draftChanged(box.current, start.current)
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={mount}
         onCloseAutoFocus={returnFocusForKeyboard}
         data-slot="dialog-content"
-        className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 m-auto h-fit z-50 grid max-h-[calc(100svh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-lg)] duration-200 sm:max-w-lg",
-          className
-        )}
+        className={cn(CONTENT, className)}
+        onPointerDownCapture={(e) => {
+          touch()
+          onPointerDownCapture?.(e)
+        }}
+        onKeyDownCapture={(e) => {
+          touch()
+          onKeyDownCapture?.(e)
+        }}
+        // dán, tự điền, đọc giọng nói: có chữ mà không qua phím hay chuột, giữ mốc lúc mở
+        onInputCapture={(e) => {
+          touched.current = true
+          onInputCapture?.(e)
+        }}
+        onInteractOutside={(e) => {
+          onInteractOutside?.(e)
+          if (dirty()) e.preventDefault()
+        }}
+        onEscapeKeyDown={(e) => {
+          onEscapeKeyDown?.(e)
+          if (!e.defaultPrevented && dirty()) {
+            e.preventDefault()
+            setAsking(true)
+          }
+        }}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="dialog-close">
+        <DialogPrimitive.Close
+          className="dialog-close"
+          onClick={(e) => {
+            if (dirty()) {
+              e.preventDefault()
+              setAsking(true)
+            }
+          }}
+        >
           <XIcon />
           <span className="sr-only">{t("common.close")}</span>
         </DialogPrimitive.Close>
+        <DialogPrimitive.Close ref={closer} hidden tabIndex={-1} />
+        <Dialog open={asking} onOpenChange={setAsking}>
+          <DialogPortal>
+            <DialogOverlay />
+            <DialogPrimitive.Content
+              data-slot="dialog-content"
+              data-test="discard-dialog"
+              className={CONTENT}
+            >
+              <DialogTitle>{t("common.discard_title")}</DialogTitle>
+              <DialogDescription>{t("common.discard_text")}</DialogDescription>
+              <DialogFooter>
+                <Button variant="neutral" onClick={() => setAsking(false)}>
+                  {t("common.keep_editing")}
+                </Button>
+                <Button
+                  variant="destructive"
+                  data-test="discard"
+                  onClick={() => {
+                    setAsking(false)
+                    closer.current?.click()
+                  }}
+                >
+                  {t("common.discard")}
+                </Button>
+              </DialogFooter>
+            </DialogPrimitive.Content>
+          </DialogPortal>
+        </Dialog>
       </DialogPrimitive.Content>
     </DialogPortal>
   )
