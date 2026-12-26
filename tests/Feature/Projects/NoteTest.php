@@ -67,15 +67,15 @@ class NoteTest extends TestCase
         $this->assertSame([null, null], RequirementChange::pluck('changed_time')->all());
 
         // thêm giờ vào dòng cũ: vẫn là dòng đó, không thành dòng mới
-        $timed = str_replace('| 19-09-2026 | PO |', '| 19-09-2026 14:30 | PO |', $this->summary());
+        $timed = str_replace('| 19-09-2026 | PO |', '| 19-09-2026 14:30:25 | PO |', $this->summary());
         $this->import($timed);
         $this->assertSame(2, RequirementChange::count());
-        $this->assertSame('14:30', RequirementChange::where('changed_on', 'like', '2026-09-19%')->sole()->changed_time);
+        $this->assertSame('14:30:25', RequirementChange::where('changed_on', 'like', '2026-09-19%')->sole()->changed_time);
 
         $row = $this->actingAs($this->pm)->get('/projects/CRM/requirements/changes')->viewData('page')['props']['items']['data'][0];
-        $this->assertSame(['2026-09-19', '14:30'], [$row['date'], $row['time']]);
+        $this->assertSame(['2026-09-19', '14:30:25'], [$row['date'], $row['time']]);
         $this->assertNotNull($row['recorded_at']);
-        $this->assertStringContainsString('| 19-09-2026 14:30 | PO |', (string) json_encode((new MarkdownExport($this->project->fresh()))->requirements(Requirement::all(), true), JSON_UNESCAPED_UNICODE));
+        $this->assertStringContainsString('| 19-09-2026 14:30:25 | PO |', (string) json_encode((new MarkdownExport($this->project->fresh()))->requirements(Requirement::all(), true), JSON_UNESCAPED_UNICODE));
     }
 
     public function test_reads_notes_and_change_log_from_the_module_index()
