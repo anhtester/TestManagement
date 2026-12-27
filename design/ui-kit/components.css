@@ -1128,8 +1128,9 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 .md th { background: var(--sunken); font-weight: var(--fw-semibold); }
 .md :is(th, td) > p { margin: 0; }
 .md ul[data-type="taskList"] { list-style: none; padding-left: 0; }
-.md .task-list-item { list-style: none; margin-left: -28px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); }   /* chung danh sách với mục thường thì mục thường vẫn có dấu đầu dòng */
-.md .task-list-item > .tick { margin-top: 2px; opacity: 1; }
+/* ô tick đứng riêng bên trái, chữ chảy như đoạn văn: dùng flex thì mã, chữ đậm trong dòng thành từng mảnh, dấu câu rơi xuống dòng dưới. Chung danh sách với mục thường thì mục thường vẫn có dấu đầu dòng */
+.md .task-list-item { position: relative; list-style: none; margin-left: -28px; padding-left: 28px; }
+.md .task-list-item > .tick, .md .task-list-item > p > .tick { position: absolute; left: 0; top: calc((1lh - 20px) / 2); margin: 0; opacity: 1; }
 .md :is(code, pre) { padding: 1px 6px; border-radius: 6px; background: var(--sunken); font: var(--fs-body)/var(--lh-body) var(--font-mono); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .md pre { padding: var(--space-3); }
 .md pre code { padding: 0; }
