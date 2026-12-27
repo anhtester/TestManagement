@@ -30,6 +30,8 @@ export default defineConfig({
         tailwindcss(),
         wayfinder({
             formVariants: true,
+            // Không hỏi database kiểu cột: MySQL tắt thì mỗi tham số route chờ kết nối 2 giây
+            skipDatabase: true,
         }),
     ]),
     server: {

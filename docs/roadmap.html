@@ -162,7 +162,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 
 <script>
 {
-const UPDATED='26-12-2026';
+const UPDATED='27-12-2026';
 
 /* Giai đoạn đang làm. Việc còn sót của giai đoạn trước vẫn nằm trong danh sách, không kéo mốc này lùi lại. */
 const CURRENT=8;
@@ -446,7 +446,8 @@ const ITEMS=[
 {p:8,g:1,s:'done',d:'27-12-2026',n:'L-79. Gặp khi chạy bản Docker trên máy Mac: Chrome bỏ qua autocomplete off ở ô mật khẩu',t:'Chrome không còn tự điền tài khoản đăng nhập vào ô khoá của SSO, reCAPTCHA, Telegram'},
 {p:8,g:4,s:'done',d:'27-12-2026',n:'L-80. Đóng gói docs/ của repo skills thành hai zip CRM, BK rồi nhập vào dự án trống: 712 và 1.203 mục; nhập lại và nhập gói vừa xuất đều không đổi',t:'Thử Nhập cả dự án bằng dữ liệu thật của repo skills, sửa impact report bị chặn'},
 {p:8,g:12,s:'done',d:'27-12-2026',n:'L-81 đến L-83. docker/smoke.sh đạt trên Apple silicon (37 giây); zip của Finder, ổ USB, phím ⌘, WebKit (nhân Safari), lệnh tm và runner',t:'Thử riêng cho macOS, sửa ba lỗi chỉ gặp trên Mac'},
-{p:8,g:12,s:'done',d:'27-12-2026',n:'Claude Code chạy xong 2 test case, gửi ảnh và video, hai Fail đều đúng với trang thật; Dừng job tắt sạch trong 5 giây. Safari 27.3: đăng nhập, ⌘K, 16 trang, chọn zip. Hướng dẫn runner thêm cách giữ máy Mac thức',t:'Runner chạy job thật và app chạy trên Safari thật ở máy Mac'}
+{p:8,g:12,s:'done',d:'27-12-2026',n:'Claude Code chạy xong 2 test case, gửi ảnh và video, hai Fail đều đúng với trang thật; Dừng job tắt sạch trong 5 giây. Safari 27.3: đăng nhập, ⌘K, 16 trang, chọn zip. Hướng dẫn runner thêm cách giữ máy Mac thức',t:'Runner chạy job thật và app chạy trên Safari thật ở máy Mac'},
+{p:8,g:12,s:'done',d:'27-12-2026',n:'Bước sinh mã route của Wayfinder hỏi database kiểu cột cho từng tham số route; MySQL tắt thì mỗi lần chờ kết nối 2 giây. Bật skipDatabase trong vite.config.ts, kiểu lấy từ khai báo @property của model, file sinh ra giống hệt',t:'Build giao diện nhanh lại khi MySQL đang tắt: từ 3 phút 9 giây còn 5 giây'}
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -745,7 +746,8 @@ const LOG=[
 {d:'27-12-2026',t:'Chạy bản Docker trên máy Mac thật (Apple silicon): cài đặt, tạo Admin, các trang chung và Quản trị đều mở được, build lại dữ liệu còn nguyên. Sửa lỗi Chrome tự điền tài khoản đăng nhập vào ô khoá reCAPTCHA (L-79).'},
 {d:'27-12-2026',t:'Nhập cả dự án CRM và Book API từ repo skills vào dự án trống. Sửa lỗi impact report bị chặn vì được đọc trước requirement của cùng gói (L-80).'},
 {d:'27-12-2026',t:'Thử riêng cho macOS: docker/smoke.sh đạt. Sửa ba lỗi: file phụ ._ của macOS làm hỏng cả lần nhập, tài liệu tên tiếng Việt bị nhân đôi giữa Mac và Windows, runner treo khi dừng job trên macOS và Linux (cần kéo bản mới của repo skills, runner 1.2.1).'},
-{d:'27-12-2026',t:'Runner chạy job thật với Claude Code trên máy Mac, dừng job giữa chừng cũng sạch. App chạy tốt trên Safari thật.'}
+{d:'27-12-2026',t:'Runner chạy job thật với Claude Code trên máy Mac, dừng job giữa chừng cũng sạch. App chạy tốt trên Safari thật.'},
+{d:'27-12-2026',t:'Build giao diện trên máy không bật MySQL từ 3 phút 9 giây còn 5 giây: Wayfinder không hỏi database nữa.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
