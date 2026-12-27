@@ -1,7 +1,7 @@
 @props([
     'url',
     'color' => 'primary',
-    'align' => 'left',
+    'align' => 'center',
 ])
 <table class="action" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>

@@ -8,12 +8,13 @@
 <meta name="supported-color-schemes" content="light">
 <style>
 @media only screen and (max-width: 640px) {
-.wrapper-cell { padding: 20px 10px !important; }
+.sky { padding: 24px 12px 0 !important; }
+.ground { padding: 0 12px 32px !important; }
 .card { width: 100% !important; }
-.hero { padding: 14px 20px !important; }
-.hero-title { font-size: 20px !important; line-height: 28px !important; }
-.content-cell { padding: 24px 20px !important; }
-.footer { padding: 20px 12px 0 !important; }
+.top { padding: 24px 20px 12px !important; }
+.hero-title { font-size: 22px !important; line-height: 30px !important; }
+.content-cell { padding: 0 20px 26px !important; }
+.footer { padding: 20px 8px 0 !important; }
 }
 </style>
 {!! $head ?? '' !!}
@@ -22,20 +23,28 @@
 @isset($preheader)
 <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">{{ $preheader }}</div>
 @endisset
+{{-- Hai hàng: nền xanh ôm phần đầu thẻ (logo, tiêu đề), nền sáng ôm phần còn lại. Không dùng ảnh nền để Outlook cũng hiện đúng;
+     logo và tiêu đề chung một ô, chiều cao chẵn, để nền xanh không lọt qua khe thành vệt kẻ --}}
 <table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
-<td class="wrapper-cell" align="center">
+<td class="sky" align="center" bgcolor="{{ \App\Notify\MailLook::color('sel-1') }}">
 <table class="card" align="center" width="600" cellpadding="0" cellspacing="0" role="presentation">
+<tr>
+<td class="top">
 {!! $header ?? '' !!}
 @isset($hero)
-<tr>
-<td class="hero" bgcolor="{{ \App\Notify\MailLook::color('sel-1') }}">
 <h1 class="hero-title">{{ $hero }}</h1>
+@endisset
 </td>
 </tr>
-@endisset
+</table>
+</td>
+</tr>
 <tr>
-<td class="content-cell {{ isset($hero) ? '' : 'content-cell--top' }}">
+<td class="ground" align="center">
+<table class="card" align="center" width="600" cellpadding="0" cellspacing="0" role="presentation">
+<tr>
+<td class="content-cell" bgcolor="#FFFFFF">
 {!! Illuminate\Mail\Markdown::parse($slot) !!}
 {!! $subcopy ?? '' !!}
 </td>
