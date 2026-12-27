@@ -14,6 +14,8 @@ Người dùng giao 22-12-2026 "Làm cái Thông báo qua email, Telegram. Nhớ
 - **Telegram đã chạy thật 22-12-2026** với bot `@anhtester_tm_bot` (người dùng tự tạo, tự dán token), nối vào tài khoản Admin: tin chào, Gửi thử, và ticket thử giao qua hàng đợi đều tới. Hàng đợi tự chạy khi có người mở app (trang Quản trị → Chạy nền). Slack và email thật chưa thử; mail máy này là `log`.
 - Người dùng thấy chuông còn số dù đã xem tin Telegram: từ đó mở trang ticket / lần chạy / job thì thông báo của mục đó tự thành đã đọc, và thông báo của mục đã xoá không còn tính vào số.
 
+- **Email (27-12-2026)**: đã gửi đủ thư mời, quên mật khẩu, xác minh, thông báo qua SMTP giả có STARTTLS; container cổng 8000 nối được Gmail cổng 587 và 465. Còn chờ người dùng tự nhập tài khoản mail thật (Claude không nhập hộ mật khẩu, token). `APP_URL` của cổng 8000 là `127.0.0.1`, nên link trong thư chỉ mở được trên máy này.
+
 **Why:** người dùng muốn tự quyết nhận gì ở đâu; hệ thống phải chạy trên cPanel chỉ có cron.
 
 **How to apply:** khi thêm loại thông báo mới, thêm vào `User::NOTIFICATION_KINDS` và chữ `settings.notifications.*`; mọi kênh tự có. Gửi ra ngoài phải qua hàng đợi, không gửi thẳng trong request. Liên quan: [[tich-hop-repo-skills]].

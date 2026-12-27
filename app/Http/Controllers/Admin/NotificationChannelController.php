@@ -168,7 +168,12 @@ class NotificationChannelController extends Controller
             // lý do máy chủ mail trả về giúp sửa đúng chỗ; không để lộ mật khẩu
             $password = (string) config('mail.mailers.smtp.password');
             $reason = $password === '' ? $e->getMessage() : str_replace([$password, base64_encode($password)], '***', $e->getMessage());
-            Inertia::flash('toast', ['type' => 'error', 'message' => __('notify.error.mail_failed', ['reason' => Str::limit($reason, 200)])]);
+            $message = match (true) {
+                str_contains($reason, 'TLS required') => __('notify.error.mail_no_tls', ['host' => config('mail.mailers.smtp.host'), 'port' => config('mail.mailers.smtp.port')]),
+                str_contains($reason, 'Failed to authenticate') => __('notify.error.mail_auth'),
+                default => __('notify.error.mail_failed', ['reason' => Str::limit($reason, 200)]),
+            };
+            Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
         }
 
         return back();

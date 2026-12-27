@@ -36,6 +36,8 @@ final class MailServer
                 'username' => SystemSetting::get('mail.username'),
                 'password' => SystemSetting::secret('mail.password'),
                 'timeout' => 15,
+                // chọn STARTTLS mà máy chủ không có thì dừng, không gửi mật khẩu ở dạng đọc được
+                'require_tls' => SystemSetting::get('mail.username') !== null,
                 'local_domain' => config('mail.mailers.smtp.local_domain'),
             ],
             'mail.from.address' => SystemSetting::get('mail.from'),

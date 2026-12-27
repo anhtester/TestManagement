@@ -6,11 +6,15 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\UserChannel;
 use App\WorkItems\WorkItemService;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 
@@ -110,6 +114,9 @@ class NotificationChannelsTest extends TestCase
         $this->assertSame(['smtp', 'smtp.example.test', 'fake-app-password', 'tm@example.test'], [
             config('mail.default'), config('mail.mailers.smtp.host'), config('mail.mailers.smtp.password'), config('mail.from.address'),
         ]);
+        $transport = Mail::mailer('smtp')->getSymfonyTransport();
+        $this->assertInstanceOf(EsmtpTransport::class, $transport);
+        $this->assertTrue($transport->isTlsRequired(), 'Mật khẩu không được đi qua đường chưa mã hoá');
 
         // để trống mật khẩu là giữ nguyên; đổi máy chủ thì phải nhập lại, không gửi mật khẩu cũ sang chỗ khác
         $this->put('/admin/notifications', [...$channels, ...$server, 'mail_port' => '587', 'mail_password' => ''])->assertSessionHasNoErrors();
@@ -128,6 +135,23 @@ class NotificationChannelsTest extends TestCase
         $this->actingAs($admin)->delete('/admin/notifications/mail')->assertRedirect();
         $this->assertSame(0, DB::table('system_settings')->where('key', 'like', 'mail.%')->count());
         $this->assertDatabaseHas('activity_log', ['event' => 'notify_mail_removed', 'causer_id' => $admin->id]);
+    }
+
+    public function test_account_emails_have_no_untranslated_sentence()
+    {
+        $user = User::factory()->create();
+        app()->setLocale('vi');
+        $words = json_decode((string) file_get_contents(lang_path('vi.json')), true);
+
+        foreach ([new ResetPassword('fake-token'), new VerifyEmail] as $notification) {
+            $mail = $notification->toMail($user);
+
+            // câu mẫu nằm trong Laravel: bản mới đổi chữ thì khoá trong vi.json không còn khớp, thư hiện tiếng Anh
+            foreach ([$mail->subject, $mail->actionText, ...$mail->introLines, ...$mail->outroLines] as $line) {
+                $this->assertArrayNotHasKey((string) $line, $words, "Chưa dịch: {$line}");
+                $this->assertMatchesRegularExpression('/[^\x00-\x7F]/', (string) $line, "Chưa dịch: {$line}");
+            }
+        }
     }
 
     public function test_an_assigned_ticket_reaches_email_telegram_and_slack()
