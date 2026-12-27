@@ -308,6 +308,12 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
 }
 .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 .pill-no-dot::before { display: none; }
+/* Trạng thái đứng cạnh nhãn vai trò: chỉ chấm màu và chữ, không nền, để không lẫn với nhãn cùng màu (người dùng báo 28-12-2026) */
+.status-dot { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text); white-space: nowrap; }
+.status-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--skip); flex: none; }
+.status-dot--on::before { background: var(--pass); }
+.status-dot--wait::before { background: var(--block); }
+.status-dot--off::before { background: var(--fail); }
 .pill-accent { background: var(--accent-bg); color: var(--accent); }
 .pill-blue   { background: var(--blue-bg);   color: var(--blue-ink); }
 .pill-orange { background: var(--orange-bg); color: var(--orange-ink); }
@@ -982,6 +988,10 @@ html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near])::-webkit-s
 .text-link.font-mono, .item-link, a.code-chip, .code-chip > .text-link { color: var(--accent); }
 a.code-chip, .code-chip:has(> .text-link) { background: var(--accent-bg); }
 .code-chip > .text-link { font-weight: inherit; }
+/* Dòng đang rê, đang chọn có nền --accent-bg, trùng nền của chip và ảnh chữ cái: đổi chúng sang nền thẻ để không chìm mất */
+.table tbody tr:is(:hover, [data-checked], [aria-selected="true"]) :is(.text-link.font-mono, .item-link, a.code-chip, .code-chip:has(> .text-link), .pill-accent, [data-slot="avatar-fallback"]) { --accent-bg: var(--surface); }
+/* nhãn tím, chàm, xanh gần màu nền đó: thêm viền mảnh cùng màu chữ */
+.table tbody tr:is(:hover, [data-checked], [aria-selected="true"]) .pill { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent); }
 :is(.text-link.font-mono, .item-link, a.code-chip):hover { box-shadow: inset 0 0 0 1px var(--accent-line); }
 .text-link--inline { color: var(--accent); }   /* link giữa câu văn: phải có màu mới nhận ra được */
 .text-link--inline:hover { filter: brightness(.85); }

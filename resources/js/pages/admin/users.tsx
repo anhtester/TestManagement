@@ -63,10 +63,10 @@ type UserRow = {
 
 type ProjectOption = { id: number; code: string; name: string };
 
-const STATUS_PILL = {
-    active: 'pill-green',
-    invited: 'pill-amber',
-    disabled: 'pill-red',
+const STATUS_DOT = {
+    active: 'status-dot--on',
+    invited: 'status-dot--wait',
+    disabled: 'status-dot--off',
 } as const;
 
 function CreateUserDialog({
@@ -350,7 +350,7 @@ export default function AdminUsers({
                             id="users-status"
                             label={t('admin.users.status_col')}
                             value={filters.status}
-                            options={Object.keys(STATUS_PILL).map((value) => ({
+                            options={Object.keys(STATUS_DOT).map((value) => ({
                                 value,
                                 label: t(`admin.users.status.${value}`),
                             }))}
@@ -438,7 +438,7 @@ export default function AdminUsers({
                                         </td>
                                         <td>
                                             <span
-                                                className={`pill ${STATUS_PILL[u.status]}`}
+                                                className={`status-dot ${STATUS_DOT[u.status]}`}
                                             >
                                                 {t(
                                                     `admin.users.status.${u.status}`,

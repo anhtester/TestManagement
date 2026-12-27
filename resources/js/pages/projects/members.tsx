@@ -781,14 +781,14 @@ export default function ProjectMembers({
                                                     </div>
                                                     {m.invited &&
                                                         !m.disabled && (
-                                                            <span className="pill pill-amber pill-no-dot">
+                                                            <span className="status-dot status-dot--wait">
                                                                 {t(
                                                                     'projects.invite_waiting',
                                                                 )}
                                                             </span>
                                                         )}
                                                     {m.disabled && (
-                                                        <span className="pill pill-red pill-no-dot">
+                                                        <span className="status-dot status-dot--off">
                                                             {t(
                                                                 'admin.users.status.disabled',
                                                             )}
