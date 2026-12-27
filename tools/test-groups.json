@@ -62,7 +62,7 @@
     "thong-bao": {
       "about": "Thông báo trong app, email, Telegram, Slack",
       "tests": ["TokenExpiryTest", "NotificationPageTest", "NotificationSettingsTest", "NotificationChannelsTest", "MailLookTest", "FailureLogTest", "BugSweepTest"],
-      "paths": ["app/Notify/", "app/Notifications/", "resources/js/pages/notifications.tsx"]
+      "paths": ["app/Notify/", "app/Notifications/", "resources/views/vendor/", "resources/js/pages/notifications.tsx"]
     },
     "quan-tri": {
       "about": "Sao lưu, dọn dẹp, dữ liệu mẫu, thùng rác, nhật ký, cài đặt lần đầu",
