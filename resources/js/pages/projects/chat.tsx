@@ -353,7 +353,7 @@ export default function Chat({
     );
 }
 
-/** Chưa nối repo: ba bước, và form cho người quản lý dự án */
+/** Chưa nối repo: chọn loại repo, các bước, và form cho người quản lý dự án */
 function Connect({
     base,
     canConfigure,
@@ -364,20 +364,47 @@ function Connect({
     workflow: string;
 }) {
     const t = useT();
+    const [kind, setKind] = useState<'skills' | 'code'>('skills');
+    const own = kind === 'code' ? '_code' : '';
 
     return (
         <section className="card grid gap-5" data-tour="chat-connect">
+            <div className="grid content-start gap-2">
+                <span className="label" id="chat-kind">
+                    {t('ai_chat.kind_label')}
+                </span>
+                <div
+                    className="seg justify-self-start"
+                    role="group"
+                    aria-labelledby="chat-kind"
+                >
+                    {(['skills', 'code'] as const).map((k) => (
+                        <button
+                            key={k}
+                            type="button"
+                            aria-pressed={kind === k}
+                            onClick={() => setKind(k)}
+                            data-test={`chat-kind-${k}`}
+                        >
+                            {t(`ai_chat.kind.${k}`)}
+                        </button>
+                    ))}
+                </div>
+            </div>
             <div className="grid gap-2">
-                <h2 className="text-xl">{t('ai_chat.connect_title')}</h2>
+                <h2 className="text-xl">{t(`ai_chat.connect_title${own}`)}</h2>
                 <p className="text-[var(--muted)]">
-                    <CodeText text={t('ai_chat.connect_lead')} />
+                    <CodeText text={t(`ai_chat.connect_lead${own}`)} />
                 </p>
             </div>
             <ol className="chat-steps">
                 {['repo', 'workflow', 'secrets', 'token'].map((step) => (
                     <li key={step}>
                         <CodeText
-                            text={t(`ai_chat.step.${step}`, { workflow })}
+                            text={t(
+                                `ai_chat.step.${step}${step === 'token' ? '' : own}`,
+                                { workflow },
+                            )}
                         />
                         {step === 'token' && (
                             <>
@@ -397,7 +424,12 @@ function Connect({
             </ol>
             <GuideLink guide="chat" />
             {canConfigure ? (
-                <SettingsForm base={base} setting={null} kind="skills" />
+                <SettingsForm
+                    key={kind}
+                    base={base}
+                    setting={null}
+                    kind={kind}
+                />
             ) : (
                 <p className="callout callout-blue">
                     <CircleAlert className="i" aria-hidden="true" />

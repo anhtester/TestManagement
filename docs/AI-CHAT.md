@@ -69,7 +69,7 @@ Bật ở **Chat AI → Cấu hình GitHub** của repo skills: **Tự đưa b�
 1. Cài Claude GitHub App và thêm secret `CLAUDE_CODE_OAUTH_TOKEN` hoặc `ANTHROPIC_API_KEY` cho repo đó, như repo skills. Không cần `TM_URL`.
 2. Chép mục **Workflow mẫu cho repo code** vào `.github/workflows/claude.yml` trên nhánh mặc định.
 3. **Settings → Actions → General → Workflow permissions**: bật **Allow GitHub Actions to create and approve pull requests**. Không bật thì test đạt vẫn báo về kèm link để bạn tự tạo PR.
-4. Trong hệ thống: **Chat AI → Thêm repo code**, token quyền **Issues: Read and write** và **Contents: Read** cho repo đó.
+4. Trong hệ thống: **Chat AI → Thêm repo code** (dự án chưa nối repo nào thì chọn **Loại repo: Repo code** ngay trên trang), token quyền **Issues: Read and write** và **Contents: Read** cho repo đó.
 
 Claude tự chạy test liên quan khi làm. Sau đó workflow **chạy lại test ở job riêng**, không dựa vào lời agent:
 

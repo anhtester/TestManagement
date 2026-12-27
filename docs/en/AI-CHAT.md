@@ -69,7 +69,7 @@ Turn it on in **AI chat → GitHub settings** of the skills repo: **Send web edi
 1. Install the Claude GitHub App and add the `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` secret on that repo, as for the skills repo. `TM_URL` is not needed.
 2. Copy **Workflow template for code repos** into `.github/workflows/claude.yml` on the default branch.
 3. **Settings → Actions → General → Workflow permissions**: turn on **Allow GitHub Actions to create and approve pull requests**. Without it, passing tests are still reported, with a link for you to create the PR.
-4. In the system: **AI chat → Add code repo**, with a token that has **Issues: Read and write** and **Contents: Read** on that repo.
+4. In the system: **AI chat → Add code repo** (with no repo connected yet, pick **Repo type: Code repo** on that page), with a token that has **Issues: Read and write** and **Contents: Read** on that repo.
 
 Claude runs the related tests while it works. The workflow then **runs the tests again in a separate job**, without relying on what the agent says:
 

@@ -831,6 +831,25 @@ async (page) => {
     await test('latest-bar').waitFor({ state: 'detached' });
   });
 
+  await step('Chat AI: dự án chưa nối repo nào nối thẳng được repo code', async () => {
+    await go(`${P}/chat`);
+    await test('chat-kind-code').click();
+    await see('Nối với repo code');
+    await page.fill('#chat-repo', 'owner/ten-repo');
+    await page.fill('#chat-token', 'khong-phai-token-that');
+    if (await test('chat-kind-code').getAttribute('aria-pressed') !== 'true') throw new Error('nút Repo code không sáng');
+    await page.waitForTimeout(400); // nút đổi màu xong mới chụp
+    await shot('chat-code');
+    // bỏ token trước khi tới server: server từ chối ngay, không gọi ra GitHub
+    let sent = null;
+    await page.route('**/chat/settings', (route) => { sent = route.request().postDataJSON(); return route.continue({ postData: JSON.stringify({ ...sent, token: '' }) }); });
+    await page.locator('[data-test=chat-settings-form] button[type=submit]').click();
+    await page.locator('[data-test=chat-settings-form] .error-text, [data-test=chat-settings-form] [aria-invalid=true]').first().waitFor();
+    await page.unroute('**/chat/settings');
+    if (!sent || sent.kind !== 'code' || sent.sync_web) throw new Error(`gửi sai loại repo: ${sent ? `${sent.kind}, sync_web ${sent.sync_web}` : 'không gửi'}`);
+    await page.fill('#chat-repo', ''); await page.fill('#chat-token', '');
+  });
+
   // mọi trang còn lại mở được, có tiêu đề, không lỗi
   const pages = ['/dashboard', '/projects', P, `${P}/members`, `${P}/tickets/backlog`, `${P}/requirements/ambiguities`, `${P}/requirements/risks`, `${P}/requirements/changes`, `${P}/requirements/change-requests`,
     `${P}/plans`, `${P}/plans/suites`, `${P}/plans/checklists`, `${P}/runs`, `${P}/automation`, `${P}/automation/cases`, `${P}/automation/history`, `${P}/automation/github`, `${P}/reports`, `${P}/reports/risk`, `${P}/reports/trends`, `${P}/reports/select`,
