@@ -5,10 +5,6 @@ import { useWords } from '@/lib/words';
 import { XIcon } from 'lucide-react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
-/** Nền nhạt hơn callout: thông báo nổi trên trang, tô đậm thì chói (người dùng yêu cầu 28-12-2026) */
-const tint = (color: string) =>
-    `color-mix(in srgb, var(${color}) 45%, var(--surface))`;
-
 function Toaster({ ...props }: ToasterProps) {
     const resolvedAppearance = useResolvedTheme();
     const words = useWords(useShownLocale());
@@ -35,16 +31,16 @@ function Toaster({ ...props }: ToasterProps) {
                     '--normal-bg': 'var(--surface)',
                     '--normal-text': 'var(--text)',
                     '--normal-border': 'var(--border)',
-                    '--success-bg': tint('--pass-bg'),
+                    '--success-bg': 'var(--tint-pass)',
                     '--success-border': 'color-mix(in srgb, var(--pass) 35%, transparent)',
                     '--success-text': 'var(--text)',
-                    '--error-bg': tint('--fail-bg'),
+                    '--error-bg': 'var(--tint-fail)',
                     '--error-border': 'color-mix(in srgb, var(--fail) 35%, transparent)',
                     '--error-text': 'var(--text)',
-                    '--warning-bg': tint('--block-bg'),
+                    '--warning-bg': 'var(--tint-block)',
                     '--warning-border': 'color-mix(in srgb, var(--block) 35%, transparent)',
                     '--warning-text': 'var(--text)',
-                    '--info-bg': tint('--blue-bg'),
+                    '--info-bg': 'var(--tint-blue)',
                     '--info-border': 'color-mix(in srgb, var(--blue-ink) 30%, transparent)',
                     '--info-text': 'var(--text)',
                 } as React.CSSProperties

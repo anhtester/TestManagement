@@ -502,7 +502,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
   display: flex; align-items: flex-start; gap: var(--space-3);
   padding: var(--space-3) var(--space-4); border-radius: 12px; border: 1px solid transparent;
 }
-.callout-amber { background: var(--block-bg); color: var(--text); border-color: color-mix(in srgb, var(--block) 30%, transparent); }
+.callout-amber { background: var(--tint-block); color: var(--text); border-color: color-mix(in srgb, var(--block) 30%, transparent); }
 .callout-amber .i { color: var(--block); margin-top: 2px; }
 .empty {
   display: grid; justify-items: center; gap: var(--space-3); text-align: center;
@@ -755,11 +755,11 @@ html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near])::-webkit-s
 /* ---------- Hộp lưu ý 4 tone ---------- */
 .callout { align-items: flex-start; }
 .callout .i { flex: none; margin-top: 2px; }
-.callout-blue  { background: var(--blue-bg);  border-color: color-mix(in srgb, var(--blue-ink) 25%, transparent); }
+.callout-blue  { background: var(--tint-blue);  border-color: color-mix(in srgb, var(--blue-ink) 25%, transparent); }
 .callout-blue .i { color: var(--blue-ink); }
-.callout-green { background: var(--pass-bg);  border-color: color-mix(in srgb, var(--pass) 25%, transparent); }
+.callout-green { background: var(--tint-pass);  border-color: color-mix(in srgb, var(--pass) 25%, transparent); }
 .callout-green .i { color: var(--pass); }
-.callout-red   { background: var(--fail-bg);  border-color: color-mix(in srgb, var(--fail) 25%, transparent); }
+.callout-red   { background: var(--tint-fail);  border-color: color-mix(in srgb, var(--fail) 25%, transparent); }
 .callout-red .i { color: var(--fail); }
 
 /* ---------- Đầu trang (theo AT .at-page-head) ---------- */
@@ -1313,7 +1313,7 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 /* Nút info mở các bước lấy khoá ở dịch vụ ngoài (components/setup-guide.tsx): khung bước chiếm trọn hàng dưới tên */
 .guide-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .guide-head > .btn { margin-block: calc((var(--lh-body) - var(--control-sm)) / 2); }   /* nút cao hơn nhãn: không đẩy ô nhập thấp hơn ô bên cạnh */
-.setup-guide { flex: 1 1 100%; display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--blue-ink) 25%, transparent); border-radius: var(--radius-md); background: var(--blue-bg); font-weight: var(--fw-regular); }
+.setup-guide { flex: 1 1 100%; display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--blue-ink) 25%, transparent); border-radius: var(--radius-md); background: var(--tint-blue); font-weight: var(--fw-regular); }
 .setup-guide li { max-width: 80ch; }
 .grid > .field:has(.setup-guide) { grid-column: 1 / -1; }   /* ô nửa hàng: mở hướng dẫn thì rộng hết hàng */
 

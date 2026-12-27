@@ -166,6 +166,17 @@
   --chart-1: #3B8FE8; --chart-2: #34C79A; --chart-3: #F28A2E; --chart-4: #8B6CF6; --chart-pair: #F28A2E; /* cặp đầu: xanh dương + mint như dashboard LMS */
 }
 
+/*
+  Nền của khung lớn (hộp lưu ý, thông báo nổi): nhạt hơn nền nhãn nhỏ, tô đậm cả khung thì chói. Khung xanh lá không tô nền,
+  chỉ có viền và icon (người dùng yêu cầu 28-12-2026).
+*/
+:root, [data-theme] {
+  --tint-pass: var(--surface);
+  --tint-fail: color-mix(in srgb, var(--fail-bg) 45%, var(--surface));
+  --tint-block: color-mix(in srgb, var(--block-bg) 45%, var(--surface));
+  --tint-blue: color-mix(in srgb, var(--blue-bg) 45%, var(--surface));
+}
+
 /* ---------- Chế độ tối ---------- */
 [data-theme="dark"] {
   color-scheme: dark;
