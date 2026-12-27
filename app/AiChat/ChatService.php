@@ -45,6 +45,9 @@ class ChatService
     /** Giây chờ comment báo đang chạy test sau khi agent xong */
     public const CHECKS_GRACE = 30;
 
+    /** Bản nháp của agent (chưa có dòng "Claude finished") đứng yên chừng này phút thì mới coi là câu trả lời cuối */
+    public const DRAFT_MINUTES = 15;
+
     public const MAX_PROMPT = 20000;
 
     /** @var (callable(string): GitHub)|null */
@@ -415,10 +418,21 @@ class ChatService
             // dòng đầu do claude-code-action viết là chắc nhất: bài trả lời có thể nhắc "2 tests failed", "login is working"
             (bool) preg_match('/^\W*Claude finished\b/iu', $body) => 'done',
             (bool) preg_match('/^\W*Claude encountered an error\b/iu', $body) => 'failed',
+            self::draft($reply) => null,
             (bool) preg_match('/\bis working\b|working…|working\.\.\./iu', $body) => null,
             (bool) preg_match('/encountered an error|\bfailed\b/iu', $body) => 'failed',
             default => 'done',
         };
+    }
+
+    /**
+     * Đang làm, agent tự viết lại comment nhiều lần, có lần ghi "Hoàn thành" trước khi workflow ghi dòng "Claude finished" vài
+     * giây. Tin bản đó thì chuông báo xong khi test còn chưa chạy (gặp thật 27-12-2026).
+     */
+    private static function draft(AiChatMessage $reply): bool
+    {
+        return ($reply->author === 'claude[bot]' || str_contains($reply->body, '[View job run]('))
+            && ($reply->edited_at ?? $reply->posted_at)->gt(now()->subMinutes(self::DRAFT_MINUTES));
     }
 
     /**

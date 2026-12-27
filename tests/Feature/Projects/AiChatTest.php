@@ -126,7 +126,7 @@ class AiChatTest extends TestCase
     {
         $chat = new AiChat(['state' => 'open', 'kind' => 'code']);
         $status = function (array ...$bots) use ($chat): string {
-            $messages = collect([new AiChatMessage(['user_id' => 1, 'author' => 'a', 'is_bot' => false, 'body' => 'Sửa bug', 'posted_at' => now()->subMinutes(10)])]);
+            $messages = collect([new AiChatMessage(['user_id' => 1, 'author' => 'a', 'is_bot' => false, 'body' => 'Sửa bug', 'posted_at' => now()->subMinutes(30)])]);
 
             foreach ($bots as [$author, $body, $ago]) {
                 $messages->push(new AiChatMessage(['author' => $author, 'is_bot' => true, 'body' => $body, 'posted_at' => now()->subSeconds($ago)]));
@@ -142,7 +142,11 @@ class AiChatTest extends TestCase
         $this->assertSame('done', $status($agent(300), ['github-actions[bot]', '<!-- tm-checks:pass --> Test đạt', 290]));
         $this->assertSame('tests_failed', $status($agent(300), ['github-actions[bot]', "<!-- tm-checks:fail -->\nlog <!-- tm-checks:pass -->", 290]));
         // agent tự viết dấu thì không tính
-        $this->assertSame('done', $status(['claude[bot]', '<!-- tm-checks:fail --> Xong', 300]));
+        $this->assertSame('done', $status(['claude[bot]', '<!-- tm-checks:fail --> Xong', ChatService::DRAFT_MINUTES * 60 + 5]));
+        // bản nháp ghi "Hoàn thành" trước khi workflow ghi dòng kết thúc: vẫn đang làm (nguyên văn từ lượt chạy thật)
+        $draft = "### Hoàn thành\n\n- [x] Chạy test\n\n[View job run](https://github.com/acme/app/actions/runs/1) · Branch: `claude/issue-11`";
+        $this->assertSame('working', $status(['claude[bot]', $draft, 60]));
+        $this->assertSame('working', $status(['github-actions[bot]', $draft, 60])); // workflow dùng GITHUB_TOKEN thay cho Claude GitHub App
         $this->assertSame('Test đạt', trim(ChatService::readable('<!-- tm-checks:pass --> Test đạt')));
     }
 
@@ -286,7 +290,7 @@ class AiChatTest extends TestCase
         $qa = $this->member($this->project, ['qa']);
         UserChannel::query()->create(['user_id' => $qa->id, 'channel' => 'telegram', 'address' => '555', 'label' => 'x', 'linked_at' => now()]);
         $this->fakeThread([
-            [$this->botComment('Claude Code is working…')],
+            [$this->botComment("### Hoàn thành\n\n- [x] Viết test case\n\n[View job run](https://github.com/acme/skills/actions/runs/1)")],
             [$this->botComment("**Claude finished @tester-bot's task in 1m 2s**\n\n2 tests failed")],
         ]);
         $this->actingAs($qa)->post('/projects/CRM/chat', ['body' => 'Viết test case đăng nhập']);
@@ -353,7 +357,7 @@ class AiChatTest extends TestCase
     public function test_people_who_muted_it_or_left_the_project_are_not_told()
     {
         $this->connect();
-        $this->fakeThread([[$this->botComment('Xong')]]);
+        $this->fakeThread([[$this->botComment("**Claude finished @tester-bot's task in 9s**")]]);
         $qa = $this->member($this->project, ['qa']);
         $this->actingAs($qa)->post('/projects/CRM/chat', ['body' => 'Viết']);
         $chat = AiChat::sole();
