@@ -74,6 +74,7 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     recovery_codes_generated: ['warn', KeyRound],
     recovery_code_used: ['warn', KeyRound],
     exported: ['warn', Download],
+    audit_cleared: ['danger', Trash2],
 
     created: ['good', CirclePlus],
     role_created: ['good', CirclePlus],

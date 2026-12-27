@@ -13,6 +13,7 @@ use App\Support\Preferences;
 use App\Support\Sort;
 use App\Support\UserAgent;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Xem audit log (chỉ đọc - không có route sửa / xoá). Toàn hệ thống: Admin. Theo project: PM (quyền audit.view).
+ * Xem audit log. Toàn hệ thống: Admin, kèm nút xoá nhật ký cũ. Theo project: PM (quyền audit.view), chỉ xem. Không ai sửa được.
  * Lịch sử của một requirement, test case, ticket: mọi thành viên (docs/PLAN.md mục 9.1).
  *
  * @phpstan-import-type AuditFilters from AuditTrail
@@ -56,6 +57,27 @@ class AuditLogController extends Controller
         abort_unless($request->user()->is_admin, 403);
 
         return $this->csv($request, null);
+    }
+
+    /** Admin xoá nhật ký cũ cho nhẹ. Xoá hẳn, trong phạm vi bộ lọc đang bật; lần xoá được ghi lại và dòng đó không xoá được. */
+    public function clear(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->is_admin, 403);
+        $filters = $this->filters($request);
+        $days = (int) $request->validate(['days' => ['required', 'integer', Rule::in(AuditTrail::CLEAR_DAYS)]])['days'];
+        set_time_limit(600);
+        $count = AuditTrail::clear($filters, $days);
+
+        if ($count > 0) {
+            $used = $this->used($filters);
+            activity('audit')->causedBy($request->user())->event('audit_cleared')
+                ->withProperties(['rows' => $count, ...($days > 0 ? ['days' => $days] : []), ...($used !== [] ? ['filters' => $used] : [])])->log('audit_cleared');
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('audit.clear.done', ['count' => $count])]);
+
+        // về trang đầu, giữ bộ lọc và cách sắp xếp: trang đang đứng có thể không còn
+        return redirect()->route('admin.audit.index', array_filter([...$filters, ...$request->only(['sort', 'dir'])], fn ($v) => is_string($v) && $v !== ''));
     }
 
     public function exportProject(Request $request, Project $project): StreamedResponse
@@ -120,6 +142,17 @@ class AuditLogController extends Controller
         ];
     }
 
+    /**
+     * Bộ lọc đang bật, để ghi vào nhật ký.
+     *
+     * @param  AuditFilters  $filters
+     * @return array<string, string>
+     */
+    private function used(array $filters): array
+    {
+        return array_filter($filters, fn ($v, $k) => $v !== '' && $k !== 'tz', ARRAY_FILTER_USE_BOTH);
+    }
+
     private function render(Request $request, ?Project $project): Response
     {
         $filters = $this->filters($request);
@@ -141,6 +174,10 @@ class AuditLogController extends Controller
             'can' => $project ? ProjectController::abilities($request->user(), $project) : null,
             'filters' => collect($filters)->except('tz')->all(),
             'events' => AuditTrail::EVENTS,
+            // chỉ đếm khi Admin mở hộp xoá
+            ...($project === null ? ['clearable' => Inertia::optional(fn () => array_map(
+                fn (int $days) => ['days' => $days, 'count' => AuditTrail::clearable($filters, $days)->count()], AuditTrail::CLEAR_DAYS,
+            ))] : []),
             // chỉ những người có mặt trong nhật ký của phạm vi này
             'causers' => User::query()
                 ->whereIn('id', AuditTrail::query($project)->where('causer_type', User::class)->select('causer_id'))
@@ -188,7 +225,7 @@ class AuditLogController extends Controller
         $filters = $this->filters($request);
 
         $entry = activity('audit')->causedBy($request->user())->event('exported')
-            ->withProperties(['filters' => array_filter($filters, fn ($v, $k) => $v !== '' && $k !== 'tz', ARRAY_FILTER_USE_BOTH)]);
+            ->withProperties(['filters' => $this->used($filters)]);
 
         if ($project !== null) {
             $entry->performedOn($project);

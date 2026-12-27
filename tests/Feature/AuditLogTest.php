@@ -9,7 +9,7 @@ use LogicException;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 
-/** Audit log làm trước, không sửa / xoá được (docs/PLAN.md mục 9.2). */
+/** Audit log làm trước, không sửa được; model chặn cả xoá từng dòng (docs/PLAN.md mục 9.2). */
 class AuditLogTest extends TestCase
 {
     use ProjectFixtures, RefreshDatabase;

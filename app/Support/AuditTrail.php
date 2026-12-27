@@ -27,6 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Đọc audit log: phạm vi theo project, bộ lọc, tên đối tượng. Dùng chung cho màn xem, xuất CSV và hộp Lịch sử.
@@ -80,11 +81,14 @@ class AuditTrail
         'general' => ['general_settings_updated'],
         'sso' => ['sso_settings_updated', 'sso_keys_removed', 'recaptcha_updated', 'recaptcha_removed'],
         'cleanup' => ['data_cleaned', 'cleanup_settings_updated', 'data_wiped', 'demo_removed'],
-        'audit' => ['exported'],
+        'audit' => ['exported', 'audit_cleared'],
     ];
 
     /** Đối tượng có mã riêng trong project */
     public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'project_document' => ProjectDocument::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class, 'milestone' => Milestone::class, 'test_suite' => TestSuite::class, 'checklist' => Checklist::class, 'change_request' => ChangeRequest::class];
+
+    /** Tuổi (ngày) chọn được khi xoá nhật ký; 0 là mọi thời gian */
+    public const CLEAR_DAYS = [30, 90, 180, 365, 0];
 
     /** Giá trị lọc "người làm" cho dòng không gắn tài khoản nào */
     public const SYSTEM = 'system';
@@ -144,6 +148,38 @@ class AuditTrail
             ->when($filters['from'] !== '', fn ($q) => $q->where('created_at', '>=', $day($filters['from'])->utc()))
             ->when($filters['to'] !== '', fn ($q) => $q->where('created_at', '<', $day($filters['to'])->addDay()->utc()))
             ->when($filters['q'] !== '', fn ($q) => self::search($q, $filters['q']));
+    }
+
+    /**
+     * Các dòng Admin xoá được: đúng bộ lọc, cũ hơn số ngày đã chọn. Dòng ghi những lần xoá trước luôn được giữ, để còn biết
+     * ai đã xoá, lúc nào, bao nhiêu dòng.
+     *
+     * @param  AuditFilters  $filters
+     * @return Builder<AuditLog>
+     */
+    public static function clearable(array $filters, int $days): Builder
+    {
+        return self::filter(self::query(null), $filters)
+            ->where(fn ($q) => $q->whereNull('event')->orWhere('event', '!=', 'audit_cleared'))
+            ->when($days > 0, fn ($q) => $q->where('created_at', '<', now()->subDays($days)));
+    }
+
+    /**
+     * Xoá hẳn nhật ký (chỉ trang Quản trị gọi, người dùng yêu cầu 28-12-2026). Xoá từng đợt để bảng lớn không bị khoá lâu.
+     *
+     * @param  AuditFilters  $filters
+     */
+    public static function clear(array $filters, int $days): int
+    {
+        $query = self::clearable($filters, $days);
+        $deleted = 0;
+
+        // truy vấn thẳng: model AuditLog chặn xoá từng dòng
+        while (($ids = (clone $query)->orderBy('id')->limit(1000)->pluck('id')->all()) !== []) {
+            $deleted += DB::table('activity_log')->whereIn('id', $ids)->delete();
+        }
+
+        return $deleted;
     }
 
     /**

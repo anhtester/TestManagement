@@ -523,6 +523,12 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.cleanup.wipe_title',
             text: 'tour.cleanup.wipe_text',
         },
+        // Quản trị → Nhật ký hoạt động
+        {
+            el: '[data-tour="audit-clear"]',
+            title: 'tour.audit.clear_title',
+            text: 'tour.audit.clear_text',
+        },
         // Quản trị → Chạy nền
         {
             el: '[data-tour="background-mode"]',

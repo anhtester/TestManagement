@@ -642,7 +642,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 - **Hiển thị**: nội dung TC, **mô tả ticket và comment** có Markdown và `<br>`, phải lọc HTML trước khi hiển thị (rehype-sanitize, cùng một component); link ngoài mở với `rel="noopener noreferrer"`; ảnh trong Markdown chỉ nhận đính kèm của hệ thống; bật CSP.
 - **`@mention`**: chỉ gợi ý và thông báo cho thành viên của project đó, không lộ danh sách người dùng toàn hệ thống.
 - **Bí mật**: bước nhập quét giá trị trông như mật khẩu, token và chặn lại; mô tả ticket và comment được quét cùng bộ luật, **cảnh báo trước khi lưu**; hệ thống không lưu credential của agent.
-- **Vận hành**: HTTPS bắt buộc, audit log không sửa được, sao lưu do Admin bấm tạo, tải về và khôi phục (người dùng chọn không làm sao lưu tự động, 22-12-2026). Không giới hạn tần suất ở đâu; riêng đăng nhập, mã 2 lớp, đổi và xác nhận mật khẩu: sai 5 lần một phút thì báo chờ ngay dưới ô nhập, không trả 429 (chốt 24-12-2026).
+- **Vận hành**: HTTPS bắt buộc, audit log không sửa được (chỉ Admin xoá được, mục 9.2), sao lưu do Admin bấm tạo, tải về và khôi phục (người dùng chọn không làm sao lưu tự động, 22-12-2026). Không giới hạn tần suất ở đâu; riêng đăng nhập, mã 2 lớp, đổi và xác nhận mật khẩu: sai 5 lần một phút thì báo chờ ngay dưới ô nhập, không trả 429 (chốt 24-12-2026).
 
 ### 9.1. Vai trò và ma trận quyền
 
@@ -707,7 +707,7 @@ Bộ quyền mặc định khai ở `App\Enums\ProjectRole`, nạp sẵn cho 4 v
 | Lô ghi | Hoàn tác | ✔ | ◐ lô của token mình | ◐ | ◐ |
 | Audit log | Xem lịch sử trên từng ticket, REQ, TC | ✔ | ✔ | ✔ | ✔ |
 | Audit log | Xem, lọc, xuất audit log của project | ✔ | - | - | - |
-| Audit log | Xem toàn hệ thống; **sửa, xoá: không ai** | - (chỉ Admin xem) | - | - | - |
+| Audit log | Xem toàn hệ thống; xoá nhật ký cũ; **sửa: không ai** | - (chỉ Admin xem) | - | - | - |
 | Thùng rác | Phục hồi mục mình xoá, hoặc do token của mình xoá | ✔ | ✔ | ✔ | ✔ |
 | Thùng rác | Xem cả thùng rác của project, phục hồi mọi mục | ✔ | - | - | - |
 | Thùng rác | Xoá vĩnh viễn trước hạn 30 ngày, dọn sạch thùng rác (chỉ trên web) | ✔ | - | - | - |
@@ -747,7 +747,8 @@ Thứ tự tính quyền của một người trong một project: Admin → đ�
 |---|---|
 | Ghi gì | Mọi thao tác tạo, sửa, xoá, phục hồi, xoá vĩnh viễn; đăng nhập và bảo mật tài khoản; đổi vai trò, thành viên; nhập, xuất; tạo, thu hồi, đánh dấu tin cậy token; mọi lô ghi; duyệt, từ chối, hoàn tác lô; thao tác của runner và agent |
 | Mỗi bản ghi | Ai (người hoặc token + chủ token, agent, model), mã lô nếu có, làm gì, trên đối tượng nào, project nào, giá trị cũ → mới của trường đổi, thời điểm, IP, trình duyệt, kênh (`web` · `api` · `mcp` · `console`) |
-| Không sửa, không xoá | Chặn `update` / `delete` ở tầng model; không có route, công cụ MCP hay lệnh nào sửa, xoá nhật ký; không chạy `activitylog:clean`. Đề xuất thêm: tài khoản MySQL của app không có quyền `UPDATE`, `DELETE` trên bảng `activity_log` khi hosting cho phép |
+| Không sửa | Chặn `update` / `delete` ở tầng model; không có route, công cụ MCP hay lệnh nào sửa nhật ký; không chạy `activitylog:clean` |
+| Chỉ Admin xoá, chỉ trên web | Trang Nhật ký hoạt động → **Xoá nhật ký** (người dùng yêu cầu 28-12-2026 vì để lâu bị nặng; trước đó không ai xoá được): chọn dòng cũ hơn 30, 90, 180, 365 ngày hoặc mọi thời gian, chỉ trong bộ lọc đang bật, thấy số dòng rồi mới xoá. Xoá hẳn. Mỗi lần xoá ghi một dòng `audit_cleared` (ai, bao nhiêu dòng, phạm vi); dòng này không xoá được |
 | Không ghi | Mật khẩu, token, mã 2FA, nội dung file. Trường dài (bước test, mô tả) ghi phần đổi, không chép cả bản |
 | Ai xem | Project Manager xem của project mình; Admin xem toàn hệ thống. Lọc theo người, đối tượng, loại thao tác, khoảng ngày; xuất CSV |
 | Dùng lại | Tab "Lịch sử" của ticket, REQ, TC đọc từ chính bảng này |
