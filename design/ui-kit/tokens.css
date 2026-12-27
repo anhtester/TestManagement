@@ -168,7 +168,7 @@
 
 /*
   Nền của khung lớn (hộp lưu ý, thông báo nổi): nhạt hơn nền nhãn nhỏ, tô đậm cả khung thì chói. Không có nền xanh lá: khung báo tốt
-  dùng --tint-blue kèm icon xanh lá, thông báo nổi thì nền trắng (người dùng yêu cầu 28-12-2026).
+  dùng --tint-blue kèm icon tick xanh dương, thông báo nổi thì nền trắng (người dùng yêu cầu 28-12-2026).
 */
 :root, [data-theme] {
   --tint-fail: color-mix(in srgb, var(--fail-bg) 45%, var(--surface));

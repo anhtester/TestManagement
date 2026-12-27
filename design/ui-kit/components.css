@@ -757,8 +757,8 @@ html[data-scrollbar="auto"]:not([data-scrolling], [data-scroll-near])::-webkit-s
 .callout .i { flex: none; margin-top: 2px; }
 .callout-blue  { background: var(--tint-blue);  border-color: color-mix(in srgb, var(--blue-ink) 25%, transparent); }
 .callout-blue .i { color: var(--blue-ink); }
-.callout-green { background: var(--tint-blue);  border-color: color-mix(in srgb, var(--blue-ink) 25%, transparent); }   /* nền như callout-blue, chỉ icon xanh lá */
-.callout-green .i { color: var(--pass); }
+.callout-green { background: var(--tint-blue);  border-color: color-mix(in srgb, var(--blue-ink) 25%, transparent); }   /* khung báo tốt: cùng màu callout-blue, khác ở icon tick */
+.callout-green .i { color: var(--blue-ink); }
 .callout-red   { background: var(--tint-fail);  border-color: color-mix(in srgb, var(--fail) 25%, transparent); }
 .callout-red .i { color: var(--fail); }
 
