@@ -60,7 +60,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     if (!showForm) {
         return (
             <div className="form-actions">
-                <Button variant="outline" onClick={() => setShowForm(true)}>
+                <Button onClick={() => setShowForm(true)}>
                     <Plus />
                     {t('settings.passkeys.add')}
                 </Button>

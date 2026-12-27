@@ -76,7 +76,7 @@ function ModuleDialog({
                         <Pencil />
                     </Button>
                 ) : (
-                    <Button variant="outline">
+                    <Button>
                         <Plus />
                         {t('projects.module_add')}
                     </Button>

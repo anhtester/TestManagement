@@ -208,7 +208,6 @@ export default function AdminRoles({
                     description={t('admin.roles.description')}
                     action={
                         <Button
-                            variant="outline"
                             data-test="add-role"
                             onClick={() => setPanel('create')}
                         >
