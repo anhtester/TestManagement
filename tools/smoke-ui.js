@@ -685,6 +685,10 @@ async (page) => {
     await test('user-roles-save').click();
     await box.waitFor({ state: 'detached' });
     await row.getByText('Developer').waitFor();
+    // thông báo đóng được bằng nút X, không phải đợi tự tắt
+    const toast = page.locator('[data-sonner-toast]', { hasText: 'Đã đổi vai trò' });
+    await toast.locator('[data-close-button]').click();
+    await toast.waitFor({ state: 'detached', timeout: 1500 });
   });
   await step('Tạo và thu hồi API token cá nhân', async () => {
     await go('/settings/tokens');

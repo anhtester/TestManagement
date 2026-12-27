@@ -497,6 +497,7 @@ button.num-link { padding: 0; border: 0; background: none; color: inherit; font:
   box-shadow: var(--shadow-lg);
 }
 .toast > .ico { width: 36px; height: 36px; }
+.toast > .dialog-close { position: static; flex: none; margin: -6px -6px -6px auto; }
 .callout {
   display: flex; align-items: flex-start; gap: var(--space-3);
   padding: var(--space-3) var(--space-4); border-radius: 12px; border: 1px solid transparent;
