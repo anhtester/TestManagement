@@ -18,6 +18,7 @@ import CopyBox from '@/components/copy-box';
 import GuideLink from '@/components/guide-link';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { ExpiryPill } from '@/components/tokens';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -321,12 +322,15 @@ export default function Runners({
                                     className="grid gap-4 rounded-[12px] border border-[var(--border)] p-4"
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                        <span className="flex min-w-0 flex-[1_1_15rem] flex-wrap items-center gap-2">
                                             <strong className="[overflow-wrap:anywhere]">
                                                 {runner.name}
                                             </strong>
                                             <RunnerStatePill
                                                 state={runner.state}
+                                            />
+                                            <ExpiryPill
+                                                at={runner.expires_at}
                                             />
                                             {runner.shared && (
                                                 <span className="pill pill-no-dot pill-purple">

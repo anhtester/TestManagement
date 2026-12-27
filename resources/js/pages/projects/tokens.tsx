@@ -9,6 +9,7 @@ import Heading from '@/components/heading';
 import ReviewLimits from '@/components/review-limits';
 import type { Limits } from '@/components/review-limits';
 import {
+    ExpiryPill,
     STATE_PILL,
     TokenCreateDialog,
     TokenFactList,
@@ -122,7 +123,7 @@ export default function Tokens({
                                     className="grid gap-4 rounded-[12px] border border-[var(--border)] p-4"
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <span className="flex min-w-0 flex-wrap items-center gap-2">
+                                        <span className="flex min-w-0 flex-[1_1_15rem] flex-wrap items-center gap-2">
                                             <strong className="[overflow-wrap:anywhere]">
                                                 {token.name}
                                             </strong>
@@ -133,6 +134,11 @@ export default function Tokens({
                                                     `tokens.state.${token.state}`,
                                                 )}
                                             </span>
+                                            {token.state === 'active' && (
+                                                <ExpiryPill
+                                                    at={token.expires_at}
+                                                />
+                                            )}
                                             {token.trusted && (
                                                 <span className="pill pill-no-dot pill-purple">
                                                     <ShieldCheck

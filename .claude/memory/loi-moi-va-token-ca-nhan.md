@@ -15,3 +15,4 @@ Người dùng gửi ảnh Jira (Add people) và trang API tokens của Atlassia
 **Chưa thử:** gửi email mời qua máy chủ mail thật.
 
 Liên quan: [[sso]], [[thong-bao-ngoai-app]], [[quan-ly-cong-viec]].
+- **Hạn dùng token** (27-12-2026, người dùng yêu cầu chọn bằng lịch, rồi "hoàn thiện để share cho người dùng"): Claude tự chọn, chờ góp ý: tối đa 365 ngày, dùng đến hết ngày đã chọn, nhắc trước 7 ngày và khi vừa hết hạn. Không làm gia hạn token cũ: kế hoạch chốt hết hạn thì cấp lại.

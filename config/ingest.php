@@ -38,5 +38,6 @@ return [
     'token' => [
         'days' => [30, 90, 365],
         'trusted_max_days' => 90,
+        'remind_days' => 7, // báo chủ token trước khi hết hạn chừng này ngày
     ],
 ];

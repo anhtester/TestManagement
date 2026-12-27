@@ -27,8 +27,11 @@ export type Notice = {
         | 'chat_done'
         | 'chat_failed'
         | 'chat_tests_failed'
-        | 'chat_no_reply';
-    /** số test case được giao */
+        | 'chat_no_reply'
+        | 'token_expiring'
+        | 'token_today'
+        | 'token_expired';
+    /** số test case được giao, số ngày còn lại của token… */
     count?: number;
     /** null: do hệ thống báo, không có người làm */
     actor: string | null;

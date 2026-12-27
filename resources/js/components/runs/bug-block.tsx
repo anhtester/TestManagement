@@ -26,6 +26,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
+import { daysFromToday } from '@/lib/iso-date';
 import { RESOLUTIONS, SEVERITIES } from '@/types/run';
 import type { BugInfo, RetestResult } from '@/types/run';
 import type { TicketDetail } from '@/types/ticket';
@@ -144,6 +145,7 @@ function EditBug({
                     <Label htmlFor="bug-found">{t('bugs.found_on')}</Label>
                     <DatePicker
                         id="bug-found"
+                        max={daysFromToday(0)}
                         value={form.data.found_on}
                         onChange={(value) => form.setData('found_on', value)}
                     />

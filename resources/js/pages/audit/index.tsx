@@ -28,6 +28,7 @@ import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
 import { changeLines, propertyLines } from '@/lib/audit';
 import type { AuditChanges } from '@/lib/audit';
+import { daysFromToday } from '@/lib/iso-date';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -488,6 +489,7 @@ export default function AuditIndex({
                     <Label htmlFor="audit-from">{t('audit.from')}</Label>
                     <DatePicker
                         id="audit-from"
+                        max={daysFromToday(0)}
                         value={filters.from}
                         onChange={(from) =>
                             // khoảng ngày ngược thì kéo đầu kia theo
@@ -504,6 +506,7 @@ export default function AuditIndex({
                     <Label htmlFor="audit-to">{t('audit.to')}</Label>
                     <DatePicker
                         id="audit-to"
+                        max={daysFromToday(0)}
                         value={filters.to}
                         onChange={(to) =>
                             apply({

@@ -27,6 +27,8 @@ class BackgroundTasks
         'avatars' => ['command' => 'avatars:prune', 'cron' => '*/5 * * * *', 'minutes' => 1440],
         // xoá vĩnh viễn mục trong thùng rác quá 30 ngày (chỉ giữ ID)
         'trash' => ['command' => 'trash:purge', 'cron' => '*/5 * * * *', 'minutes' => 1440],
+        // báo chủ token API, runner khi token sắp hết hạn hoặc vừa hết hạn
+        'tokens' => ['command' => 'tokens:remind', 'cron' => '*/5 * * * *', 'minutes' => 1440],
         // kết thúc job của agent đã mất kết nối hoặc quá hạn, xoá nhật ký chạy cũ
         'jobs' => ['command' => 'jobs:sweep', 'cron' => '*/5 * * * *', 'minutes' => 5],
         // bản sửa trên web → repo skills: có mục đang chờ thì gọi workflow của repo kéo về

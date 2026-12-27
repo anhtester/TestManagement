@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\ApiToken;
 use App\Models\Project;
+use App\Notify\NoticePresenter;
 use App\Services\ApiTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,8 @@ class PersonalTokenController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+        $tokens = ApiToken::query()->where('kind', ApiToken::PERSONAL)->where('tokenable_id', $user->id)->orderByRaw('revoked_at is not null')->latest('id')->get();
+        NoticePresenter::markSeen($user, 'api_token_id', array_values($tokens->modelKeys()));
 
         return Inertia::render('settings/tokens', [
             'days' => config('ingest.token.days'),
@@ -31,16 +34,15 @@ class PersonalTokenController extends Controller
             'projects' => Project::query()->orderBy('code')->get(['id', 'code', 'name'])
                 ->filter(fn (Project $p): bool => $user->canInProject($p, 'token.create'))
                 ->map(fn (Project $p): array => ['code' => $p->code, 'name' => $p->name])->values(),
-            'tokens' => ApiToken::query()->where('kind', ApiToken::PERSONAL)->where('tokenable_id', $user->id)
-                ->orderByRaw('revoked_at is not null')->latest('id')->get()->map(fn (ApiToken $t): array => [
-                    'id' => $t->id,
-                    'name' => $t->name,
-                    'agent' => $t->agent,
-                    'abilities' => $t->abilities,
-                    'state' => $t->state(),
-                    'last_used_at' => $t->last_used_at?->toIso8601String(),
-                    'expires_at' => $t->expires_at?->toIso8601String(),
-                ]),
+            'tokens' => $tokens->map(fn (ApiToken $t): array => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'agent' => $t->agent,
+                'abilities' => $t->abilities,
+                'state' => $t->state(),
+                'last_used_at' => $t->last_used_at?->toIso8601String(),
+                'expires_at' => $t->expires_at?->toIso8601String(),
+            ]),
         ]);
     }
 

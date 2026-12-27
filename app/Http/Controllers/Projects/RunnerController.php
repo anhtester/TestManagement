@@ -7,6 +7,7 @@ use App\Models\AgentJob;
 use App\Models\Project;
 use App\Models\Runner;
 use App\Models\User;
+use App\Notify\NoticePresenter;
 use App\Runners\RunnerService;
 use App\Support\MobileDevice;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,7 @@ class RunnerController extends Controller
     {
         $this->authorize('manageRunners', $project);
         $user = $request->user();
+        NoticePresenter::markSeen($user, 'api_token_id', array_values(Runner::query()->where('project_id', $project->id)->where('user_id', $user->id)->pluck('token_id')->filter()->map(intval(...))->all()));
 
         return Inertia::render('projects/agents/runners', [
             'project' => ProjectController::projectProps($project),

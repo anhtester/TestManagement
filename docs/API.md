@@ -15,6 +15,7 @@ Tạo ở dự án → tab **API** → **Tạo token**. Token chỉ hiện một
 - Gửi trong header `Authorization: Bearer <TOKEN>`, kèm `Accept: application/json`.
 - **Token cá nhân** (Cài đặt → **API token cá nhân**) dùng cho mọi dự án bạn tham gia, làm được đúng những gì bạn làm được ở từng dự án. Mã dự án có sẵn trong địa chỉ của mỗi lệnh; riêng `GET /me` trả `projects` là các dự án vào được, thêm `?project=CRM` để xem một dự án. Lệnh `tm` và runner vẫn cần token của dự án.
 - Token tạo ở tab **API** chỉ dùng cho một dự án, có quyền `read` hoặc `read` + `write`, và không vượt quá quyền của người tạo.
+- **Hạn dùng**: chọn một ngày trên lịch, tối đa 365 ngày; token dùng được đến hết ngày đó. Còn 7 ngày và khi vừa hết hạn, hệ thống báo cho người tạo (chuông, và email / Telegram / Slack nếu đã bật).
 - Không dán token vào tài liệu hay commit lên Git. Lộ thì thu hồi ngay trên web.
 
 ```bash
@@ -217,7 +218,7 @@ Một dòng lỗi không làm hỏng cả lô: xem `result` và `message` của 
 
 | Mã | Nghĩa |
 |---|---|
-| `401` | Token sai, hết hạn hoặc đã thu hồi |
+| `401` | Token sai, hết hạn hoặc đã thu hồi; `message` nói rõ là trường hợp nào |
 | `403` | Token thiếu quyền, hoặc người tạo không còn quyền trong dự án |
 | `404` | Không có mục này, hoặc token thuộc dự án khác |
 | `409` | `Idempotency-Key` đã dùng cho nội dung khác |

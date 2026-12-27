@@ -10,6 +10,8 @@ use App\Http\Middleware\HandlePreferences;
 use App\Http\Middleware\ReadableJson;
 use App\Http\Middleware\RedirectToInstaller;
 use App\Http\Middleware\SecurityHeaders;
+use App\Services\ApiTokenService;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -59,4 +61,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*', 'mcp') || $request->expectsJson(),
         );
+        // token hết hạn, bị thu hồi hay sai: nói rõ để người dùng (và agent) biết phải làm gì
+        $exceptions->render(fn (AuthenticationException $e, Request $request) => $request->is('api/*', 'mcp')
+            ? response()->json(['message' => ApiTokenService::refusal($request->bearerToken())], 401, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+            : null);
     })->create();

@@ -4,6 +4,7 @@ namespace App\Notify;
 
 use App\Models\AgentJob;
 use App\Models\AiChat;
+use App\Models\ApiToken;
 use App\Models\AutomationResult;
 use App\Models\AutomationRun;
 use App\Models\IngestBatch;
@@ -11,6 +12,7 @@ use App\Models\ModuleNote;
 use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
+use Carbon\CarbonImmutable;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 
@@ -36,13 +38,20 @@ final class NoticePresenter
         $ci = AutomationRun::query()->whereIn('project_id', $projects->keys())->whereKey($rows->pluck('data.automation_run_id')->filter()->unique())->get()->keyBy('id');
         $fails = $ci->isEmpty() ? collect() : AutomationResult::query()->whereIn('automation_run_id', $ci->keys())->where('result', 'fail')
             ->toBase()->selectRaw('automation_run_id, count(*) as total')->groupBy('automation_run_id')->pluck('total', 'automation_run_id');
+        // token đã thu hồi (hoặc runner đã cấp token mới) thì không cần nhắc nữa
+        $tokens = ApiToken::query()->where('tokenable_id', $user->id)->whereNull('revoked_at')->whereKey($rows->pluck('data.api_token_id')->filter()->unique())->get()
+            ->filter(fn (ApiToken $token): bool => $token->project_id === null || $projects->has($token->project_id))->keyBy('id');
         // lô còn chờ đếm lúc đọc: duyệt hết rồi thì không hiện nữa
         $waitingIn = $rows->filter(fn (DatabaseNotification $n) => $n->data['kind'] === 'batch_waiting')->pluck('data.project_id')->intersect($projects->keys());
         $waiting = $waitingIn->isEmpty() ? collect() : IngestBatch::query()->whereIn('project_id', $waitingIn)->where('status', 'pending_review')
             ->toBase()->selectRaw('project_id, count(*) as total')->groupBy('project_id')->pluck('total', 'project_id');
         $batches = fn (DatabaseNotification $n): int => $n->data['kind'] === 'batch_waiting' ? (int) ($waiting[$n->data['project_id']] ?? 0) : 0;
 
-        return array_values($rows->filter(fn (DatabaseNotification $n) => $batches($n) > 0 || $chats->has($n->data['ai_chat_id'] ?? 0) || $fails->has($n->data['automation_run_id'] ?? 0) || $notes->has($n->data['module_note_id'] ?? 0) || $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0) || $jobs->has($n->data['agent_job_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $jobs, $chats, $notes, $batches, $ci, $fails, $projects): array {
+        return array_values($rows->filter(fn (DatabaseNotification $n) => $batches($n) > 0 || $tokens->has($n->data['api_token_id'] ?? 0) || $chats->has($n->data['ai_chat_id'] ?? 0) || $fails->has($n->data['automation_run_id'] ?? 0) || $notes->has($n->data['module_note_id'] ?? 0) || $items->has($n->data['work_item_id'] ?? 0) || $runs->has($n->data['test_run_id'] ?? 0) || $jobs->has($n->data['agent_job_id'] ?? 0))->map(function (DatabaseNotification $n) use ($items, $runs, $jobs, $chats, $notes, $batches, $ci, $fails, $projects, $tokens): array {
+            if ($token = $tokens->get($n->data['api_token_id'] ?? 0)) {
+                return ['id' => $n->id, 'actor' => null, 'status' => null, 'read' => $n->read_at !== null, 'created_at' => $n->created_at?->toIso8601String(), ...self::token($token, $projects)];
+            }
+
             if (($count = $batches($n)) > 0) {
                 $code = $projects[$n->data['project_id']];
 
@@ -117,6 +126,34 @@ final class NoticePresenter
     }
 
     /**
+     * Token sắp hết hạn, đã hết hạn: số ngày tính lúc đọc, theo ngày của đội.
+     *
+     * @param  Collection<int, string>  $projects  id → mã dự án
+     * @return array<string, mixed>
+     */
+    private static function token(ApiToken $token, Collection $projects): array
+    {
+        $timezone = (string) config('app.local_timezone');
+        $left = $token->expires_at === null ? 0 : (int) CarbonImmutable::today($timezone)->diffInDays(CarbonImmutable::instance($token->expires_at)->setTimezone($timezone)->startOfDay());
+        $code = $projects[$token->project_id] ?? null;
+
+        return [
+            'kind' => match (true) {
+                $token->state() === 'expired' => 'token_expired',
+                $left === 0 => 'token_today',
+                default => 'token_expiring',
+            },
+            'count' => $left, 'key' => $token->name,
+            'title' => $code === null ? __('tokens.personal') : "{$code} · {$token->project?->name}",
+            'url' => match (true) {
+                $code === null => '/settings/tokens',
+                $token->kind === 'runner' => "/projects/{$code}/jobs/runners",
+                default => "/projects/{$code}/tokens",
+            },
+        ];
+    }
+
+    /**
      * Một thông báo thành chữ để gửi ra ngoài app, theo ngôn ngữ đang đặt (App::setLocale trước khi gọi).
      *
      * @return array{text: string, key: string, title: string|null, url: string, kind: string}|null
@@ -166,10 +203,11 @@ final class NoticePresenter
      * Người dùng đã mở trang của mục (ticket, lần chạy, lần chạy automation, job, hội thoại Chat AI): thông báo chưa đọc về mục đó thành đã đọc, dù vào bằng
      * chuông, link trong email / Telegram / Slack hay gõ địa chỉ.
      *
-     * @param  'work_item_id'|'test_run_id'|'agent_job_id'|'module_note_id'|'automation_run_id'|'ai_chat_id'  $field
+     * @param  'work_item_id'|'test_run_id'|'agent_job_id'|'module_note_id'|'automation_run_id'|'ai_chat_id'|'api_token_id'  $field
+     * @param  int|list<int>  $id
      */
-    public static function markSeen(?User $user, string $field, int $id): void
+    public static function markSeen(?User $user, string $field, int|array $id): void
     {
-        $user?->unreadNotifications()->where("data->{$field}", $id)->update(['read_at' => now()]);
+        $user?->unreadNotifications()->whereIn("data->{$field}", (array) $id)->update(['read_at' => now()]);
     }
 }

@@ -15,6 +15,7 @@ Create one in the project → **API** tab → **Create token**. The token is sho
 - Send it in the `Authorization: Bearer <TOKEN>` header, together with `Accept: application/json`.
 - A **personal token** (Settings → **Personal API tokens**) works with every project you belong to and can do exactly what you can do in each one. Every call already has the project code in its address; `GET /me` returns `projects`, the projects the token can access, and `?project=CRM` shows one of them. The `tm` command and the runner still need a project token.
 - A token created in the **API** tab works for one project only, has `read` or `read` + `write` access, and never exceeds what its creator can do.
+- **Expiry**: pick a day on the calendar, 365 days ahead at most; the token works until the end of that day. The creator is told 7 days before and right after it expires (bell, plus email / Telegram / Slack when turned on).
 - Never paste a token into documents or commit it to Git. If it leaks, revoke it on the web right away.
 
 ```bash
@@ -217,7 +218,7 @@ One bad row does not break the batch: check `result` and `message` on each row. 
 
 | Code | Meaning |
 |---|---|
-| `401` | The token is wrong, expired, or revoked |
+| `401` | The token is wrong, expired, or revoked; `message` says which one |
 | `403` | The token lacks access, or its creator no longer has access to the project |
 | `404` | No such item, or the token belongs to another project |
 | `409` | The `Idempotency-Key` was already used for different content |

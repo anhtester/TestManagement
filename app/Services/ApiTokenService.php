@@ -82,6 +82,24 @@ class ApiTokenService
         });
     }
 
+    /** Vì sao API từ chối token này. Chỉ nói rõ khi người gọi cầm đúng token; sai phần bí mật thì mọi trường hợp trả lời như nhau. */
+    public static function refusal(?string $bearer): string
+    {
+        $token = $bearer === null || $bearer === '' ? null : ApiToken::findToken($bearer);
+
+        if (! $token instanceof ApiToken || $token->kind === 'job') {
+            return __($bearer === null || $bearer === '' ? 'api.token_missing' : 'api.token_wrong');
+        }
+
+        app()->setLocale($token->owner->preferences['lang'] ?? (string) config('app.locale'));
+
+        return match ($token->state()) {
+            'revoked' => __('api.token_revoked'),
+            'expired' => __('api.token_expired', ['date' => $token->expires_at?->setTimezone((string) config('app.local_timezone'))->format('d-m-Y') ?? '-']),
+            default => __('api.token_wrong'),
+        };
+    }
+
     /** @param  array<string, mixed>  $extra */
     public function log(ApiToken $token, User $by, string $event, array $extra = []): void
     {

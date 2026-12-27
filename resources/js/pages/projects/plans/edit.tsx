@@ -240,6 +240,7 @@ export default function MilestoneEdit({
                                 </Label>
                                 <DatePicker
                                     id="m-starts"
+                                    max={data.due_on || undefined}
                                     value={data.starts_on}
                                     onChange={(value) =>
                                         setData('starts_on', value)
@@ -256,6 +257,7 @@ export default function MilestoneEdit({
                                 </Label>
                                 <DatePicker
                                     id="m-due"
+                                    min={data.starts_on || undefined}
                                     value={data.due_on}
                                     onChange={(value) =>
                                         setData('due_on', value)

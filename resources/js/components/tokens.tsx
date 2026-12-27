@@ -3,6 +3,7 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import AgentSetup, { AGENTS } from '@/components/agent-setup';
+import { agentName } from '@/components/agents/pills';
 import CopyBox from '@/components/copy-box';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime } from '@/lib/audit';
 import { postJson } from '@/lib/http';
 import { useLocale, useT } from '@/lib/i18n';
-import { daysFromToday, daysUntil } from '@/lib/iso-date';
+import { daysFromToday, daysUntil, toIso } from '@/lib/iso-date';
 import { cn } from '@/lib/utils';
 
 export type TokenFacts = {
@@ -42,6 +43,39 @@ export const STATE_PILL = {
     revoked: 'pill-red',
 } as const;
 
+/** Còn từng này ngày thì nhắc, cùng mốc với thông báo (config ingest.token.remind_days) */
+const REMIND_DAYS = 7;
+
+/** Nhãn "Còn 5 ngày" khi token sắp hết hạn, "Token hết hạn" khi đã quá hạn; còn lâu thì không hiện gì */
+export function ExpiryPill({ at }: { at: string | null }) {
+    const t = useT();
+
+    if (!at) {
+        return null;
+    }
+
+    const end = new Date(at);
+    const left = daysUntil(toIso(end));
+    const expired = end <= new Date();
+
+    if (!expired && left > REMIND_DAYS) {
+        return null;
+    }
+
+    return (
+        <span
+            className={`pill ${expired ? 'pill-red' : 'pill-amber'}`}
+            data-test="expiry"
+        >
+            {expired
+                ? t('tokens.expired_pill')
+                : left === 0
+                  ? t('tokens.expires_today')
+                  : t('tokens.days_left', { count: left })}
+        </span>
+    );
+}
+
 /** Quyền, agent, lần dùng cuối, hạn dùng của một token */
 export function TokenFactList({ token }: { token: TokenFacts }) {
     const t = useT();
@@ -59,7 +93,7 @@ export function TokenFactList({ token }: { token: TokenFacts }) {
             </div>
             <div>
                 <dt>{t('tokens.agent')}</dt>
-                <dd>{token.agent ?? '-'}</dd>
+                <dd>{token.agent ? agentName(token.agent) : '-'}</dd>
             </div>
             {token.owner !== undefined && (
                 <div>

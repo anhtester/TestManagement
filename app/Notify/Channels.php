@@ -17,7 +17,7 @@ final class Channels
     public const ALL = ['email', 'telegram', 'slack'];
 
     /** Chưa chọn gì: email chỉ gửi việc giao cho mình và bị nhắc tên, tránh đầy hộp thư; Telegram, Slack gửi đủ */
-    public const DEFAULT_EMAIL = ['assigned', 'mentioned', 'run_assigned', 'job_finished', 'note_assigned', 'batch_waiting', 'automation_failed', 'chat_finished'];
+    public const DEFAULT_EMAIL = ['assigned', 'mentioned', 'run_assigned', 'job_finished', 'note_assigned', 'batch_waiting', 'automation_failed', 'chat_finished', 'token_expiring'];
 
     /** Loại trong dữ liệu thông báo → loại người dùng chọn (job_done, job_failed cùng là "job xong"; chat_* cùng là "Chat AI xong") */
     public static function kindKey(string $kind): string
@@ -25,6 +25,7 @@ final class Channels
         return match ($kind) {
             'job_done', 'job_failed' => 'job_finished',
             'chat_done', 'chat_failed', 'chat_tests_failed', 'chat_no_reply' => 'chat_finished',
+            'token_expired' => 'token_expiring',
             default => $kind,
         };
     }

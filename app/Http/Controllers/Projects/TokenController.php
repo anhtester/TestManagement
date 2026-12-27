@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Ingest\ReviewLimits;
 use App\Models\ApiToken;
 use App\Models\Project;
+use App\Notify\NoticePresenter;
 use App\Services\ApiTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -31,6 +32,7 @@ class TokenController extends Controller
         $tokens = ApiToken::query()->where('project_id', $project->id)->where('kind', 'user')
             ->when(! $all, fn ($q) => $q->where('tokenable_id', $user->id))
             ->with('owner')->orderByRaw('revoked_at is not null')->latest('id')->get();
+        NoticePresenter::markSeen($user, 'api_token_id', array_values($tokens->modelKeys()));
 
         return Inertia::render('projects/tokens', [
             'project' => ProjectController::projectProps($project),
