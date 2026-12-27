@@ -10,13 +10,10 @@
 @media only screen and (max-width: 640px) {
 .wrapper-cell { padding: 20px 10px !important; }
 .card { width: 100% !important; }
-.hero { padding: 26px 22px !important; }
-.hero-title { font-size: 24px !important; line-height: 32px !important; }
-.content-cell { padding: 26px 22px !important; }
-.brand { padding: 0 12px 18px !important; }
+.hero { padding: 14px 20px !important; }
+.hero-title { font-size: 20px !important; line-height: 28px !important; }
+.content-cell { padding: 24px 20px !important; }
 .footer { padding: 20px 12px 0 !important; }
-.button { display: block !important; text-align: center !important; }
-.button-table { width: 100% !important; }
 }
 </style>
 {!! $head ?? '' !!}
