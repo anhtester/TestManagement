@@ -13,6 +13,7 @@ use App\Notify\Telegram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -150,19 +151,20 @@ class NotificationChannelController extends Controller
         return back();
     }
 
-    /** Gửi thử email tới chính Admin, ngay lúc bấm, để kiểm cấu hình máy chủ gửi mail */
+    /** Gửi thử email tới địa chỉ Admin nhập, ngay lúc bấm, để kiểm cấu hình máy chủ gửi mail */
     public function testEmail(Request $request): RedirectResponse
     {
         $this->adminOnly($request);
         $user = $request->user();
+        $to = $request->validate(['test_to' => ['required', 'string', 'email', 'max:200']])['test_to'];
         MailServer::apply();
         Mail::forgetMailers();
 
         try {
-            Deliver::inLocale($user, fn () => $user->notifyNow(new ChannelMailNotification(
+            Deliver::inLocale($user, fn () => Notification::route('mail', $to)->notifyNow(new ChannelMailNotification(
                 __('notify.test.text'), __('notify.test.title', ['app' => config('app.name')]), url('/admin/notifications'),
             )));
-            Inertia::flash('toast', ['type' => 'success', 'message' => __('notify.admin.email_sent', ['email' => $user->email])]);
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('notify.admin.email_sent', ['email' => $to])]);
         } catch (Throwable $e) {
             report($e);
             // lý do máy chủ mail trả về giúp sửa đúng chỗ; không để lộ mật khẩu

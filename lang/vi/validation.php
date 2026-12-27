@@ -184,6 +184,7 @@ return [
         'webhook' => [
             'regex' => 'Webhook phải là địa chỉ Slack bắt đầu bằng `https://hooks.slack.com/`, VD `https://hooks.slack.com/services/T000/B000/XXXX`.',
         ],
+        'test_to' => 'địa chỉ nhận email thử',
         'mail_host' => [
             'regex' => 'Máy chủ SMTP là tên máy không kèm `http://`, VD `smtp.gmail.com`.',
         ],

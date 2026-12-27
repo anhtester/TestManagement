@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\InvitationNotification;
 use App\Notify\Channels;
 use App\Notify\DeliverNotice;
+use App\Notify\MailLook;
 use App\Notify\MailServer;
 use App\Settings\GeneralSettings;
 use App\Support\Database\MergedBlueprint;
@@ -19,8 +20,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Mail\Markdown;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Events\NotificationFailed;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -93,6 +98,16 @@ class AppServiceProvider extends ServiceProvider
     /** Worker chạy lâu (VPS) giữ mailer cũ: trước mỗi job đọc lại cấu hình Admin vừa đổi */
     protected function configureMail(): void
     {
+        // tên ticket, tên dự án do người dùng gõ không được thành link, ảnh trong thư
+        Markdown::withSecuredEncoding();
+        // màu theo người nhận, logo nhúng thẳng vào thư: một chỗ cho mọi loại email
+        Event::listen(NotificationSending::class, function (NotificationSending $event): void {
+            if ($event->channel === 'mail') {
+                MailLook::for($event->notifiable);
+            }
+        });
+        Event::listen(MessageSending::class, fn (MessageSending $event) => MailLook::embed($event->message));
+
         // mọi email gửi hỏng (thử, thông báo, lời mời, đặt lại mật khẩu) đều vào Nhật ký hoạt động
         Event::listen(NotificationFailed::class, function (NotificationFailed $event): void {
             $error = $event->data['exception'] ?? null;
@@ -102,7 +117,11 @@ class AppServiceProvider extends ServiceProvider
             }
 
             FailureLog::record('notify', 'mail_failed', [
-                'recipient' => $event->notifiable instanceof User ? $event->notifiable->email : null,
+                'recipient' => match (true) {
+                    $event->notifiable instanceof User => $event->notifiable->email,
+                    $event->notifiable instanceof AnonymousNotifiable => $event->notifiable->routeNotificationFor('mail'),
+                    default => null,
+                },
                 'mail_kind' => match (true) {
                     $event->notification instanceof InvitationNotification => 'invitation',
                     $event->notification instanceof ResetPassword => 'password_reset',

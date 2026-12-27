@@ -125,7 +125,8 @@ class NotificationChannelsTest extends TestCase
 
         // gửi thử không tới được máy chủ: báo lý do, không lộ mật khẩu
         $this->put('/admin/notifications', [...$channels, ...$server, 'mail_host' => '127.0.0.1', 'mail_port' => '1'])->assertSessionHasNoErrors();
-        $this->post('/admin/notifications/test-email')->assertRedirect();
+        $this->post('/admin/notifications/test-email', ['test_to' => 'khong-phai-email'])->assertSessionHasErrors('test_to');
+        $this->post('/admin/notifications/test-email', ['test_to' => 'hop-thu@example.test'])->assertRedirect()->assertSessionHasNoErrors();
         $toast = session('inertia.flash_data.toast') ?? [];
         $this->assertSame('error', $toast['type'] ?? null);
         $this->assertStringContainsString('127.0.0.1', $toast['message']);
@@ -135,6 +136,17 @@ class NotificationChannelsTest extends TestCase
         $this->actingAs($admin)->delete('/admin/notifications/mail')->assertRedirect();
         $this->assertSame(0, DB::table('system_settings')->where('key', 'like', 'mail.%')->count());
         $this->assertDatabaseHas('activity_log', ['event' => 'notify_mail_removed', 'causer_id' => $admin->id]);
+    }
+
+    public function test_the_test_email_goes_to_the_address_typed()
+    {
+        config(['mail.default' => 'array']);
+        $this->actingAs($this->admin())->post('/admin/notifications/test-email', ['test_to' => 'hop-thu@example.test'])->assertSessionHasNoErrors();
+
+        $this->assertSame('success', session('inertia.flash_data.toast')['type'] ?? null);
+        $this->assertStringContainsString('hop-thu@example.test', session('inertia.flash_data.toast')['message']);
+        $this->assertCount(1, $this->mails());
+        $this->assertSame('hop-thu@example.test', $this->mails()[0]->getEnvelope()->getRecipients()[0]->getAddress());
     }
 
     public function test_account_emails_have_no_untranslated_sentence()

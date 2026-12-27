@@ -39,10 +39,10 @@ class FailureLogTest extends TestCase
         $this->brokenMailServer();
         $admin = $this->admin();
 
-        $this->actingAs($admin)->post('/admin/notifications/test-email')->assertRedirect();
+        $this->actingAs($admin)->post('/admin/notifications/test-email', ['test_to' => 'hop-thu@example.test'])->assertRedirect();
 
         $log = $this->entry('mail_failed');
-        $this->assertSame([$admin->id, 'notice', $admin->email], [$log->causer_id, $log->properties['mail_kind'], $log->properties['recipient']]);
+        $this->assertSame([$admin->id, 'notice', 'hop-thu@example.test'], [$log->causer_id, $log->properties['mail_kind'], $log->properties['recipient']]);
         $this->assertStringContainsString('127.0.0.1', $log->properties['reason']);
     }
 

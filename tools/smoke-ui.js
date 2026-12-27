@@ -309,6 +309,25 @@ async (page) => {
     await go(`${P}/tickets`);
   });
 
+  await step('Gửi email thử tới địa chỉ tự nhập; Enter ở ô này không lưu cả trang', async () => {
+    await go('/admin/notifications');
+    if (await test('test_to').inputValue()) throw new Error('địa chỉ mẫu example.com không có hộp thư thật mà vẫn điền sẵn');
+    await test('test_to').fill('hop-thu@example.test');
+    let saved = 0;
+    const watch = (r) => { if (r.method() === 'PUT') saved++; };
+    page.on('request', watch);
+    const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/test-email'));
+    await test('test_to').press('Enter');
+    if ((await sent).postDataJSON().test_to !== 'hop-thu@example.test') throw new Error('gửi sai địa chỉ');
+    await see('hop-thu@example.test');
+    page.off('request', watch);
+    if (saved) throw new Error('Enter ở ô gửi thử lại lưu cả trang');
+    await shot('gui-thu');
+    // chữ trong ô này không phải nội dung cần lưu: rời trang không bị hỏi
+    await page.locator('a[href$="/admin/background"]').first().click();
+    await page.waitForURL('**/admin/background');
+  });
+
   await step('Tour chuyển bước trượt êm: khung và hộp không đổi chiều giữa chừng', async () => {
     const back = page.url();
     await go('/admin/notifications');

@@ -196,6 +196,7 @@ return [
         'webhook' => [
             'regex' => 'The webhook must be a Slack address starting with `https://hooks.slack.com/`, e.g. `https://hooks.slack.com/services/T000/B000/XXXX`.',
         ],
+        'test_to' => 'test recipient',
         'mail_host' => [
             'regex' => 'The SMTP host is a server name without `http://`, e.g. `smtp.gmail.com`.',
         ],

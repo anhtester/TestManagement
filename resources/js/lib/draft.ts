@@ -3,7 +3,8 @@ import { router } from '@inertiajs/react';
 /** Ô mang nội dung người dùng nhập. Bỏ qua ô tìm, ô mật khẩu (gõ lại được) và ô chỉ để xem. */
 const FIELDS = [
     // aria-hidden: ô tick ngầm Radix chèn thêm sau khi mở, giá trị đã đọc ở button[role=checkbox]
-    'input:not([aria-hidden=true], [type=hidden], [type=password], [type=search], [role=combobox], [cmdk-input], [readonly], :disabled)',
+    // data-no-guard: ô nằm trong khung form nhưng không thuộc nội dung cần lưu
+    'input:not([data-no-guard], [aria-hidden=true], [type=hidden], [type=password], [type=search], [role=combobox], [cmdk-input], [readonly], :disabled)',
     'textarea:not([readonly], :disabled, [aria-hidden=true])',
     '[contenteditable=true]',
     'button[aria-pressed]:not(.editor *)',

@@ -27,7 +27,7 @@ class ChannelMailNotification extends Notification
         }
 
         return $mail
-            ->action(__('notify.open'), $this->url)
+            ->action(__('notify.mail.open', ['app' => $this->appName()]), $this->url)
             ->salutation(__('notify.mail.footer', ['app' => $this->appName()]));
     }
 

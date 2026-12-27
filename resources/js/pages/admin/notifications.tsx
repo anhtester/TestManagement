@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Hash, Info, Mail, Send, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
@@ -84,7 +84,13 @@ export default function NotificationChannels(props: Props) {
     const { email, telegram, slack } = props;
     const t = useT();
     const form = useForm(values(props));
-    const [testing, setTesting] = useState(false);
+    // tài khoản mẫu dùng tên miền không có hộp thư thật: để trống cho Admin tự nhập
+    const own = usePage().props.auth.user.email;
+    const test = useForm({
+        test_to: /@(.*\.)?example\.(com|net|org)$|\.test$/i.test(own)
+            ? ''
+            : own,
+    });
     const [removing, setRemoving] = useState(false);
     const [removingMail, setRemovingMail] = useState(false);
     const saved = values(props);
@@ -123,6 +129,21 @@ export default function NotificationChannels(props: Props) {
                 <Heading
                     title={t('nav.notify_channels')}
                     description={t('notify.admin.description')}
+                />
+                {/* form riêng, ô và nút nối vào bằng thuộc tính form: Enter ở ô này là gửi thử, không phải Lưu */}
+                <form
+                    id="mail-test"
+                    noValidate
+                    data-no-guard
+                    onSubmit={(e) => {
+                        e.preventDefault();
+
+                        if (!mailDirty) {
+                            test.post(`${URL}/test-email`, {
+                                preserveScroll: true,
+                            });
+                        }
+                    }}
                 />
                 <form
                     noValidate
@@ -301,46 +322,57 @@ export default function NotificationChannels(props: Props) {
                                 </ExternalLink>
                             </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={testing || mailDirty}
-                                data-test="test-email"
-                                onClick={() =>
-                                    router.post(
-                                        `${URL}/test-email`,
-                                        {},
-                                        {
-                                            preserveScroll: true,
-                                            onStart: () => setTesting(true),
-                                            onFinish: () => setTesting(false),
-                                        },
-                                    )
-                                }
-                            >
-                                {testing && <Spinner />}
-                                {t('notify.admin.test_email')}
-                            </Button>
+                        <div className="field max-w-xl">
+                            <Label htmlFor="test_to">
+                                {t('notify.admin.test_to')}
+                            </Label>
+                            <div className="flex flex-wrap gap-2">
+                                <Input
+                                    id="test_to"
+                                    form="mail-test"
+                                    type="email"
+                                    required
+                                    data-no-guard
+                                    data-test="test_to"
+                                    autoComplete="email"
+                                    spellCheck={false}
+                                    className="min-w-0 flex-[1_1_240px]"
+                                    placeholder="ban@congty.vn"
+                                    value={test.data.test_to}
+                                    onChange={(e) =>
+                                        test.setData('test_to', e.target.value)
+                                    }
+                                />
+                                <Button
+                                    type="submit"
+                                    form="mail-test"
+                                    variant="outline"
+                                    disabled={test.processing || mailDirty}
+                                    data-test="test-email"
+                                >
+                                    {test.processing && <Spinner />}
+                                    {t('notify.admin.test_email')}
+                                </Button>
+                            </div>
+                            <InputError message={test.errors.test_to} />
                             {mailDirty && (
                                 <span className="help">
                                     {t('notify.admin.test_unsaved')}
                                 </span>
                             )}
-                            {email.server.host && (
-                                <Button
-                                    type="button"
-                                    variant="ghost-danger"
-                                    size="sm"
-                                    className="ml-auto"
-                                    data-test="remove-mail"
-                                    onClick={() => setRemovingMail(true)}
-                                >
-                                    {t('notify.admin.remove_mail')}
-                                </Button>
-                            )}
                         </div>
+                        {email.server.host && (
+                            <Button
+                                type="button"
+                                variant="ghost-danger"
+                                size="sm"
+                                className="justify-self-end"
+                                data-test="remove-mail"
+                                onClick={() => setRemovingMail(true)}
+                            >
+                                {t('notify.admin.remove_mail')}
+                            </Button>
+                        )}
                     </section>
 
                     <section
