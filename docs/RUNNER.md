@@ -26,6 +26,12 @@ Máy cần [Node.js 20 trở lên](https://nodejs.org/en/download), [repo skills
 
 `Ctrl+C` để tắt. Đang có job thì agent bị dừng và job báo hỏng; kết quả đã ghi vẫn giữ.
 
+**Máy Mac** tự ngủ khi không ai dùng, runner sẽ mất kết nối và job báo hỏng. Để máy và màn hình thức trong lúc runner chạy, mở runner bằng lệnh này; tắt runner thì máy lại ngủ như cũ. Gập nắp máy vẫn ngủ.
+
+```bash
+caffeinate -di node scripts/test-management/tm-runner.mjs
+```
+
 ## Giao job
 
 Bắt buộc có runner đã kết nối ít nhất một lần. Bấm **Chạy bằng AI** ở bất cứ đâu có test case, chọn runner, agent, model, các lựa chọn:

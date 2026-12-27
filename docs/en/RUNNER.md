@@ -26,6 +26,12 @@ The machine needs [Node.js 20 or later](https://nodejs.org/en/download), the [sk
 
 Press `Ctrl+C` to stop. If a job is in progress, the agent is stopped and the job is marked as failed; results already recorded are kept.
 
+A **Mac** goes to sleep when nobody is using it, so the runner loses its connection and the job is marked as failed. To keep the Mac and its display awake while the runner is open, start it with this command; once the runner stops, the Mac sleeps as usual. Closing the lid still puts it to sleep.
+
+```bash
+caffeinate -di node scripts/test-management/tm-runner.mjs
+```
+
 ## Assigning a job
 
 You need a runner that has connected at least once. Press **Run with AI** anywhere test cases are shown, then choose the runner, agent, model, and options:

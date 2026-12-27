@@ -22,6 +22,7 @@ Khi mở giao diện (mockup, UI Kit, trang HTML, màn hình thật), dùng Play
 - **Thử xong là đóng trình duyệt** bằng `browser_close` (người dùng hỏi 23-12-2026 "Sao lúc nào cũng có chrome bật lên không tắt vậy"). Các ngữ cảnh phụ (`newContext`) đóng ngay trong lần chạy; cửa sổ chính đóng khi xong phần thử, không để treo qua lượt chờ người dùng.
 - Đi qua các trang bằng tài khoản thật của người dùng thì chặn `**/onboarding` (`page.route`): mỗi trang mở lần đầu tự ghi "đã xem tour", người dùng sẽ không thấy tour nữa (gặp 27-12-2026).
 - `page.goto` treo mà không gửi yêu cầu nào thường là hộp hỏi rời trang (`beforeunload`) đang chờ: tìm ô bị Chrome tự điền (`input:autofill`) ở trang trước đó.
+- **Safari thật trên Mac** (đã chạy 27-12-2026, Safari 27.3): Playwright không điều khiển được Safari, dùng `safaridriver -p <cổng>` và giao thức WebDriver. Người dùng phải tự bật Safari → Settings → Developer → Allow remote automation (Claude không tự bật); thử xong nhắc tắt lại. Safari mở cửa sổ riêng, chưa đăng nhập, nên thử trên bản tách riêng `tmsmoke` ở cổng 8090 với tài khoản thử, không xin mật khẩu của người dùng.
 - Thử bề rộng điện thoại trong một tab riêng (`page.context().newPage()` rồi `setViewportSize`), đóng tab sau khi xong, để cửa sổ chính giữ maximize.
 - Playwright chặn `file://`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
 - Kiểm tra cả sáng và tối. Xem [[huong-giao-dien]], [[co-chu-trang-html]].
