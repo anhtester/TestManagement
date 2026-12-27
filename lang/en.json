@@ -3293,7 +3293,7 @@
     "sso.admin.forget_body": "Deletes the Client ID and Secret and turns :provider sign-in off. Connected accounts are kept and work again once keys are entered.",
     "sso.admin.removed": ":provider keys removed",
     "sso.admin.domains": "Auto sign-up domains",
-    "sso.admin.domains_help": "People with an email on these domains get an account created on first sign-in (no admin rights, no project yet). Separate with commas, e.g. `tpone.group, example.com`. Leave empty: only invited people can get in.",
+    "sso.admin.domains_help": "People with an email on these domains get an account created on first sign-in (no admin rights, no project yet). Separate with commas, e.g. `example.org, example.com`. Leave empty: only invited people can get in.",
     "sso.admin.need_keys": "Enter the Client ID and Client Secret before turning :provider on.",
     "sso.admin.need_tenant": "Enter the Tenant ID (like `xxxxxxxx-xxxx-…`) or the domain of your Microsoft organization.",
     "sso.admin.saved": "Sign-in settings saved",

@@ -97,15 +97,15 @@ class SsoTest extends TestCase
         $this->assertGuest();
 
         // chưa có tài khoản
-        Socialite::fake('google', $this->social('g-2', 'new@tpone.group', ['email_verified' => true]));
+        Socialite::fake('google', $this->social('g-2', 'new@example.org', ['email_verified' => true]));
         $this->get('/auth/google/callback')->assertSessionHasErrors('sso');
         $this->assertGuest();
-        $this->assertDatabaseHas('activity_log', ['event' => 'login_failed', 'properties->via' => 'google', 'properties->reason' => 'no_account', 'properties->email' => 'new@tpone.group']);
+        $this->assertDatabaseHas('activity_log', ['event' => 'login_failed', 'properties->via' => 'google', 'properties->reason' => 'no_account', 'properties->email' => 'new@example.org']);
 
         // tên miền được phép: tự tạo tài khoản, không có quyền Admin
-        SystemSetting::put('sso.domains', 'tpone.group');
+        SystemSetting::put('sso.domains', 'example.org');
         $this->get('/auth/google/callback')->assertRedirect('/dashboard');
-        $created = User::query()->where('email', 'new@tpone.group')->sole();
+        $created = User::query()->where('email', 'new@example.org')->sole();
         $this->assertAuthenticatedAs($created);
         $this->assertFalse((bool) $created->is_admin);
         $this->assertNotNull($created->email_verified_at);

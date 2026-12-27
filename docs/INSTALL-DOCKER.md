@@ -8,37 +8,46 @@ Cách cài cho **macOS**, dùng được cả trên Windows và Linux. Máy ch�
 
    Windows: chọn **All-users installation** và **WSL 2**, rồi khởi động lại máy khi được yêu cầu. Kiểu *Per-user* báo thiếu *Virtual Machine Platform* nếu máy chưa bật WSL 2; muốn dùng kiểu đó thì [cài WSL](https://learn.microsoft.com/windows/wsl/install) trước.
 
-2. Lấy mã nguồn về bằng [Git](https://git-scm.com/downloads). Không muốn cài Git thì trên GitHub bấm `Code` → `Download ZIP`, giải nén rồi mở cửa sổ lệnh ở thư mục đó:
+2. Lấy phần mềm về một thư mục sẽ giữ lâu dài:
 
-   ```bash
-   git clone https://github.com/anhtester/TestManagement.git
-   cd TestManagement
-   ```
+   - **Có file zip** `testmanagement-windows-mac-….zip`: bấm đúp để giải nén, được thư mục `TestManagement`.
+   - **Có quyền vào repo** và máy đã có [Git](https://git-scm.com/downloads):
 
-3. Dựng và bật. Lần đầu mất vài phút, cần có mạng:
+     ```bash
+     git clone https://github.com/anhtester/TestManagement.git
+     cd TestManagement
+     ```
 
-   ```bash
-   docker compose up -d --build
-   ```
+3. Dựng và bật. Lần đầu mất vài phút, cần có mạng.
 
-4. Mở `http://localhost:8000`, nhập họ tên, email, mật khẩu của **Admin** rồi bấm **Cài đặt**. Tích **Cài kèm dữ liệu mẫu** nếu muốn có sẵn một dự án để xem thử. Trang chưa mở được thì chờ thêm một phút.
+   - **Mac**: bấm đúp **`install.command`**. File tự mở Docker Desktop nếu chưa chạy, tự chọn cổng khác nếu cổng 8000 đang bận, xong thì mở trình duyệt.
+
+     Lần đầu macOS có thể chặn file tải từ mạng: bấm **Done**, vào **System Settings → Privacy & Security**, kéo xuống cuối, bấm **Open Anyway** ([hướng dẫn của Apple](https://support.apple.com/guide/mac-help/mh40616/mac)). Chỉ phải cho phép `install.command`, hai file kia nó tự lo.
+
+   - **Windows, Linux**, hoặc thích gõ lệnh: mở cửa sổ lệnh ở thư mục đó rồi chạy
+
+     ```bash
+     docker compose up -d --build
+     ```
+
+4. Mở `http://localhost:8000` (dùng `install.command` thì trang tự mở), nhập họ tên, email, mật khẩu của **Admin** rồi bấm **Cài đặt**. Tích **Cài kèm dữ liệu mẫu** nếu muốn có sẵn một dự án để xem thử. Trang chưa mở được thì chờ thêm một phút.
 
 Docker Desktop miễn phí cho cá nhân, học tập và công ty nhỏ; công ty lớn phải mua gói, xem [điều khoản của Docker](https://www.docker.com/pricing/).
 
 ## Dùng hằng ngày
 
-Chạy các lệnh này ở thư mục `TestManagement`:
+Lệnh chạy ở thư mục `TestManagement`; trên Mac thì bấm đúp file cũng được:
 
-| Việc | Lệnh |
-|---|---|
-| Tắt | `docker compose stop` |
-| Bật lại | `docker compose start` |
-| Cập nhật bản mới, dữ liệu giữ nguyên | `git pull` (hoặc tải zip mới, giải nén ra thư mục nào cũng được), rồi `docker compose up -d --build` |
-| Xem lỗi | `docker compose logs --tail 100` |
-| Đổi cổng, khi cổng 8000 đã có phần mềm khác dùng | `TM_PORT=8080 docker compose up -d` |
+| Việc | Mac | Lệnh |
+|---|---|---|
+| Tắt | `stop.command` | `docker compose stop` |
+| Bật lại | `start.command` | `docker compose start` |
+| Cập nhật, dữ liệu giữ nguyên: lấy bản mới trước (`git pull`, hoặc giải nén zip mới ra thư mục nào cũng được) | `install.command` trong thư mục mới | `docker compose up -d --build` |
+| Xem lỗi | - | `docker compose logs --tail 100` |
+| Đổi cổng, khi cổng 8000 đã có phần mềm khác dùng | Tự đổi | `TM_PORT=8080 docker compose up -d` |
 
 - Không tắt thì hệ thống tự chạy lại mỗi khi mở Docker Desktop.
-- Dùng cổng khác 8000 thì lần nào chạy `docker compose up` cũng phải ghi `TM_PORT`. PowerShell gõ `$env:TM_PORT=8080; docker compose up -d`.
+- Gõ lệnh mà dùng cổng khác 8000 thì lần nào chạy `docker compose up` cũng phải ghi `TM_PORT`. PowerShell gõ `$env:TM_PORT=8080; docker compose up -d`.
 - Đồng hồ trong Docker chạy giờ Việt Nam (GMT+7). Ở múi giờ khác thì đặt thêm `TM_TZ`, ví dụ `TM_TZ=Asia/Tokyo docker compose up -d`. Giờ hiện trong app chỉnh ở **Quản trị → Cài đặt chung**, không phụ thuộc biến này.
 - Hệ thống chỉ mở cho chính máy này. Cả nhóm dùng chung thì cài trên [hosting cPanel](INSTALL.md) hoặc VPS.
 
@@ -59,6 +68,7 @@ Trong các volume của Docker, không nằm trong thư mục mã nguồn:
 
 | Hiện ra | Cách xử lý |
 |---|---|
+| Mac không cho mở `install.command` | Cho phép ở **Privacy & Security** như bước 3 |
 | `Cannot connect to the Docker daemon` | Docker Desktop chưa mở, hoặc chưa khởi động xong |
 | `port is already allocated`, `address already in use` | Cổng 8000 đang bận: đổi cổng bằng `TM_PORT` như trên |
 | Đang dựng thì báo lỗi mạng | Kiểm tra mạng, proxy của công ty rồi chạy lại lệnh, Docker làm tiếp từ chỗ dở |

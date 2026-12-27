@@ -1,16 +1,17 @@
 # Cài TestManagement trên Windows
 
-Dùng trên máy cá nhân: clone repo về, chạy một file. Không cần cài gì trước, không cần quyền Admin của Windows.
+Dùng trên máy cá nhân: lấy gói về, chạy một file. Không cần cài gì trước, không cần quyền Admin của Windows.
 
 ## Cài
 
-1. Lấy mã nguồn về một thư mục **không có dấu tiếng Việt** và nằm **ngoài** Program Files, ví dụ `D:\TestManagement`:
+1. Đặt phần mềm vào một thư mục **không có dấu tiếng Việt** và nằm **ngoài** Program Files, ví dụ `D:\TestManagement`:
 
-   ```powershell
-   git clone https://github.com/anhtester/TestManagement.git D:\TestManagement
-   ```
+   - **Có file zip** `testmanagement-windows-mac-….zip`: bấm chuột phải vào file, chọn **Extract All**, rồi chép thư mục `TestManagement` bên trong ra chỗ trên. Bấm `install.bat` khi còn nằm trong file zip thì không chạy được.
+   - **Có quyền vào repo** và máy đã có [Git](https://git-scm.com/downloads):
 
-   Máy không có Git: cài ở [trang của Git](https://git-scm.com/downloads), hoặc trên GitHub bấm `Code` → `Download ZIP`, bấm chuột phải vào file zip chọn **Extract All** rồi mới làm bước 2. Bấm `install.bat` khi còn nằm trong file zip thì không chạy được.
+     ```powershell
+     git clone https://github.com/anhtester/TestManagement.git D:\TestManagement
+     ```
 
 2. Bấm đúp **`install.bat`**. Lần đầu mất khoảng 5 phút hoặc lâu hơn tuỳ tốc độ mạng, cần có mạng.
 3. Trình duyệt tự mở trang cài đặt: nhập họ tên, email, mật khẩu của **Admin** rồi bấm **Cài đặt**. Tích **Cài kèm dữ liệu mẫu** nếu muốn có sẵn một dự án để xem thử.
@@ -46,11 +47,11 @@ Cả hai nằm ở **Quản trị → Dọn dẹp dữ liệu**, chỉ Admin dù
 **MariaDB** là phần mềm cơ sở dữ liệu miễn phí, do người sáng lập MySQL phát triển tiếp từ MySQL. TestManagement dùng MariaDB hay MySQL đều như nhau.
 
 - File tải về được đối chiếu mã SHA-256 của nhà phát hành; không khớp thì bỏ và dừng.
-- Mọi thứ tải về nằm trong `.runtime/` của repo. Không sửa PATH, không tạo dịch vụ Windows, không đụng WAMP hay database có sẵn.
+- Mọi thứ tải về nằm trong `.runtime/` của thư mục cài. Không sửa PATH, không tạo dịch vụ Windows, không đụng WAMP hay database có sẵn.
 - Phần mềm và cơ sở dữ liệu chỉ mở cho chính máy này (`127.0.0.1`), máy khác trong mạng không vào được. Cả nhóm dùng chung thì cài trên [hosting cPanel](INSTALL.md) hoặc VPS.
 - Muốn dùng bản riêng dù máy đã có PHP, MySQL: chạy `install.bat -Portable`.
 
-> **Dữ liệu** của cơ sở dữ liệu riêng nằm ở `.runtime\data`, file đính kèm ở `storage\app`. Xoá thư mục repo hay chạy `git clean -fdx` là **mất dữ liệu**. Sao lưu và khôi phục ở **Quản trị → Sao lưu dữ liệu**; nhớ tải bản sao lưu ra chỗ khác vì chúng cũng nằm trong `storage\app`.
+> **Dữ liệu** của cơ sở dữ liệu riêng nằm ở `.runtime\data`, file đính kèm ở `storage\app`. Xoá thư mục cài hay chạy `git clean -fdx` là **mất dữ liệu**. Sao lưu và khôi phục ở **Quản trị → Sao lưu dữ liệu**; nhớ tải bản sao lưu ra chỗ khác vì chúng cũng nằm trong `storage\app`.
 
 ## Khi bộ cài dừng lại
 
@@ -70,8 +71,10 @@ Màn hình ghi rõ thiếu gì và cách tự cài. Xử lý xong thì chạy l�
 Khi bộ cài không dựng được cơ sở dữ liệu, hoặc muốn tự chọn phiên bản:
 
 1. Cài và bật [MySQL 8](https://dev.mysql.com/downloads/installer/) hoặc [MariaDB 10.6+](https://mariadb.org/download/), tạo một database trống.
-2. Làm theo [Cách 3 trong README](../README.md#cách-3-trên-máy-để-phát-triển), điền thông tin database vào `.env`.
+2. Cài [PHP 8.4](https://windows.php.net/download/), [Composer](https://getcomposer.org/download/) và [Node.js bản LTS](https://nodejs.org/en/download).
+3. Chép `.env.install` thành `.env`, điền `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, đặt `APP_URL=http://127.0.0.1:8000`.
+4. Mở cửa sổ lệnh ở thư mục phần mềm, chạy lần lượt `composer install --no-dev`, `php artisan key:generate`, `npm ci`, `npm run build`, `php artisan serve`, rồi mở `http://127.0.0.1:8000/install`.
 
 ## Gỡ
 
-Chạy `stop.bat` rồi xoá thư mục repo. Bản cài dùng MySQL có sẵn thì xoá thêm database ghi ở `DB_DATABASE` trong `.env`.
+Chạy `stop.bat` rồi xoá thư mục cài. Bản cài dùng MySQL có sẵn thì xoá thêm database ghi ở `DB_DATABASE` trong `.env`.

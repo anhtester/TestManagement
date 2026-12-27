@@ -606,7 +606,7 @@ UI Kit (token, component, cài đặt giao diện): xem [design/ui-kit/](../desi
 | Môi trường | Cách triển khai | Giới hạn |
 |---|---|---|
 | Local (Windows) | Clone repo rồi chạy `install.bat`: dùng PHP, MySQL có sẵn, chưa có thì tự tải PHP, MariaDB, Node vào `.runtime/`; không làm được thì cảnh báo và chỉ cách tự cài. Hướng dẫn: [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md) | Chỉ mở cho chính máy đó, hợp một người dùng |
-| Local (macOS, Linux, Windows có Docker) | Cài Docker trước, clone repo rồi `docker compose up -d --build`: web (Apache + PHP), việc chạy nền, MariaDB; dữ liệu trong volume. Hướng dẫn: [INSTALL-DOCKER.md](INSTALL-DOCKER.md) | Chỉ mở cho chính máy đó |
+| Local (macOS, Linux, Windows có Docker) | Cài Docker trước, lấy gói zip (`php artisan tm:package --desktop`) hoặc clone repo rồi `docker compose up -d --build`, Mac bấm đúp `install.command`: web (Apache + PHP), việc chạy nền, MariaDB; dữ liệu trong volume. Hướng dẫn: [INSTALL-DOCKER.md](INSTALL-DOCKER.md) | Chỉ mở cho chính máy đó |
 | cPanel shared | Tải gói zip đã kèm `vendor/` và asset (`php artisan tm:package`), trỏ document root vào `public/`, chạy trình cài đặt web `/install`. Cron không bắt buộc. Hướng dẫn: [INSTALL.md](INSTALL.md) | Giới hạn kích thước tải lên, không realtime (web hỏi định kỳ), job dài phải chia nhỏ |
 | VPS | Docker Compose: Caddy (HTTPS tự động) + PHP + MySQL + Redis + worker | Đầy đủ tính năng; nên dùng khi team trên 10 người hoặc nhiều video |
 | Runner | Máy tester (Windows / macOS / Linux) hoặc VPS riêng có trình duyệt | Cần Node, agent CLI đã đăng nhập, repo skills |

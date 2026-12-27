@@ -191,7 +191,7 @@ return [
             'regex' => 'A Client ID may only contain letters, digits and `.` `_` `-`, e.g. `123456-abc.apps.googleusercontent.com` or `Ov23liAbCd12`.',
         ],
         'domains' => [
-            'regex' => 'Domains may only contain letters, digits, `.` and `-`, separated by commas, e.g. `tpone.group, example.com`.',
+            'regex' => 'Domains may only contain letters, digits, `.` and `-`, separated by commas, e.g. `example.org, example.com`.',
         ],
         'webhook' => [
             'regex' => 'The webhook must be a Slack address starting with `https://hooks.slack.com/`, e.g. `https://hooks.slack.com/services/T000/B000/XXXX`.',

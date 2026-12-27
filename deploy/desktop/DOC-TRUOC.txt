@@ -1,0 +1,46 @@
+CÀI TESTMANAGEMENT TRÊN MÁY CÁ NHÂN
+
+Giải nén cả file zip trước. Đừng bấm file cài khi còn nằm trong file zip.
+
+
+WINDOWS 10, 11 (64-bit)
+
+1. Chép thư mục TestManagement ra chỗ có đường dẫn không dấu tiếng Việt,
+   ví dụ D:\TestManagement. Đừng để trong Program Files.
+2. Bấm đúp install.bat. Lần đầu mất khoảng 5 phút, cần có mạng.
+   Windows chặn file thì bấm More info, rồi Run anyway.
+3. Trình duyệt tự mở: nhập họ tên, email, mật khẩu của Admin, bấm Cài đặt.
+
+Hằng ngày: start.bat để bật (sau mỗi lần khởi động máy), stop.bat để tắt.
+
+
+MÁY MAC
+
+1. Cài Docker Desktop, đúng loại chip Apple silicon hoặc Intel, rồi mở lên:
+   https://www.docker.com/products/docker-desktop/
+2. Đặt thư mục TestManagement ở chỗ sẽ giữ lâu dài, ví dụ thư mục nhà của bạn.
+3. Bấm đúp install.command. Lần đầu mất vài phút, cần có mạng.
+   macOS chặn file thì bấm Done (Xong), vào System Settings > Privacy & Security
+   (Cài đặt hệ thống > Quyền riêng tư & Bảo mật), kéo xuống cuối, bấm
+   Open Anyway (Vẫn mở). Chỉ phải làm một lần.
+4. Trình duyệt tự mở: nhập họ tên, email, mật khẩu của Admin, bấm Cài đặt.
+
+Hằng ngày: mở Docker Desktop là phần mềm tự chạy.
+start.command mở lại phần mềm, stop.command tắt.
+
+
+CẬP NHẬT BẢN MỚI
+
+Windows: chạy stop.bat, giải nén bản mới, chép đè lên thư mục cũ, chạy install.bat.
+Mac: giải nén bản mới, bấm đúp install.command trong thư mục mới.
+Dữ liệu giữ nguyên. Nên sao lưu trước ở Quản trị > Sao lưu dữ liệu.
+
+
+CẦN BIẾT
+
+- Phần mềm chỉ mở cho chính máy này, mỗi máy một dữ liệu riêng.
+  Cả nhóm dùng chung thì cài trên hosting: docs/INSTALL.md.
+- Windows: dữ liệu nằm trong thư mục cài. Xoá thư mục là mất dữ liệu.
+- Mac: dữ liệu nằm trong Docker. Xoá volume của Docker là mất dữ liệu.
+- Hướng dẫn đầy đủ và cách xử lý lỗi:
+  docs/INSTALL-WINDOWS.md (Windows), docs/INSTALL-DOCKER.md (Mac).

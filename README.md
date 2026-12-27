@@ -23,11 +23,23 @@ Hệ thống quản lý test case tự host, tích hợp với AI agent (Claude 
 
 ## Cài đặt
 
-**Chạy trên máy Windows của mình:** clone repo về rồi bấm đúp `install.bat`. Máy chưa có PHP, MySQL thì bộ cài tự tải; xem [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md).
+**Chạy trên máy Windows của mình:** lấy [gói zip cho máy cá nhân](#gói-zip-cho-máy-cá-nhân) hoặc clone repo về, rồi bấm đúp `install.bat`. Máy chưa có PHP, MySQL thì bộ cài tự tải; xem [docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md).
 
-**Chạy trên máy Mac (hoặc Linux):** cài [Docker Desktop](https://www.docker.com/products/docker-desktop/) trước, clone repo về rồi chạy `docker compose up -d --build`; xem [docs/INSTALL-DOCKER.md](docs/INSTALL-DOCKER.md). Windows có Docker cũng dùng được cách này.
+**Chạy trên máy Mac (hoặc Linux):** cài [Docker Desktop](https://www.docker.com/products/docker-desktop/) trước, lấy gói zip hoặc clone repo về, rồi bấm đúp `install.command` (Linux: `docker compose up -d --build`); xem [docs/INSTALL-DOCKER.md](docs/INSTALL-DOCKER.md). Windows có Docker cũng dùng được cách này.
 
-Đưa lên server hoặc cài để phát triển thì chọn một trong ba cách:
+### Gói zip cho máy cá nhân
+
+Để gửi cho người không có quyền vào repo: một file dùng chung cho Windows và Mac, bên trong có `DOC-TRUOC.txt` chỉ từng bước. Gói không có ghi chú làm việc, kế hoạch, lộ trình; vẫn có mã nguồn của app. Tạo ở máy phát triển:
+
+```bash
+php artisan tm:package --desktop
+```
+
+File ra ở `dist/testmanagement-windows-mac-<ngày>-<mã commit>.zip`. Gói này không dùng cho hosting; hosting dùng gói ở Cách 1.
+
+### Lên server, hoặc để phát triển
+
+Chọn một trong ba cách:
 
 | Cách | Dùng khi | Server cần |
 |---|---|---|

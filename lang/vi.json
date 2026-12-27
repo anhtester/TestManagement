@@ -3293,7 +3293,7 @@
     "sso.admin.forget_body": "Xoá Client ID, Secret và tắt đăng nhập bằng :provider. Tài khoản đã nối vẫn giữ, nhập lại khoá là dùng tiếp được.",
     "sso.admin.removed": "Đã xoá khoá :provider",
     "sso.admin.domains": "Tên miền được tự tạo tài khoản",
-    "sso.admin.domains_help": "Người có email thuộc các tên miền này đăng nhập lần đầu thì hệ thống tự tạo tài khoản (không có quyền Admin, chưa vào dự án nào). Cách nhau bằng dấu phẩy, VD `tpone.group, example.com`. Để trống: chỉ người đã được mời mới vào được.",
+    "sso.admin.domains_help": "Người có email thuộc các tên miền này đăng nhập lần đầu thì hệ thống tự tạo tài khoản (không có quyền Admin, chưa vào dự án nào). Cách nhau bằng dấu phẩy, VD `example.org, example.com`. Để trống: chỉ người đã được mời mới vào được.",
     "sso.admin.need_keys": "Nhập Client ID và Client Secret trước khi bật :provider.",
     "sso.admin.need_tenant": "Nhập Tenant ID (dạng `xxxxxxxx-xxxx-…`) hoặc tên miền của tổ chức Microsoft.",
     "sso.admin.saved": "Đã lưu cấu hình đăng nhập",

@@ -7,9 +7,12 @@ metadata:
 
 Người dùng yêu cầu bộ cài macOS ngày 25-12-2026, rồi chọn Docker cho đơn giản: "Phức tạp không, có thể dùng docker cho tiện không / Khi ấy yêu cầu cài docker trước". Bản viết bằng Homebrew đã bỏ, đừng làm lại.
 
-**Claude tự chọn, chờ góp ý:** không có file bấm đúp, chỉ một lệnh `docker compose up -d --build`; chỉ mở cho `127.0.0.1`; dữ liệu nằm trong volume; mật khẩu cơ sở dữ liệu tạo ngẫu nhiên, nằm ở volume `secrets`.
+**Claude tự chọn, chờ góp ý:** chỉ mở cho `127.0.0.1`; dữ liệu nằm trong volume; mật khẩu cơ sở dữ liệu tạo ngẫu nhiên, nằm ở volume `secrets`.
+
+**File bấm đúp cho Mac và gói zip** (người dùng yêu cầu 27-12-2026: "Một gói cho Windows và Mac, có file bấm đúp cho Mac, bỏ phần nội bộ"): `php artisan tm:package --desktop`, danh sách file ở `Package::DESKTOP`. Gói để gửi thì tạo sau khi commit, tên file không được có `-dirty`. `install.command` tự gỡ dấu chặn của macOS cho đúng hai file `start.command`, `stop.command` đi kèm. **Chưa thử:** bấm đúp thật trên máy Mac và hộp cảnh báo của macOS với file tải từ mạng.
 
 **How to apply:**
+- Cài thử từ gói mà không đụng cổng 8000: giải nén ra `D:\ANHTESTER\<thư mục tạm>`, đặt `COMPOSE_PROJECT_NAME`, `COMPOSE_FILE="compose.yaml;<file đổi image>"`, `TM_PORT`, `TM_NO_BROWSER=1` rồi chạy `./install.command` trong Git Bash. Sửa `tools/mac/tm.sh` thì chạy `bash tools/mac/test.sh` (Docker giả).
 - Sửa `Dockerfile`, `compose.yaml`, `docker/` thì đẩy lên nhánh `docker-…` trước: workflow `docker` chạy `docker/smoke.sh` (cài, tạo Admin, đăng nhập, tắt hẳn rồi bật lại) trên chip Intel và ARM. Đạt mới đưa vào `main`.
 - `.dockerignore` không được loại `design/ui-kit` (CSS của app lấy từ đó) và `docs/` (trang Hướng dẫn đọc từ đó).
 - `/var/www/html` của image php để quyền 1777, `.env` lại là lối tắt sang volume: Linux chặn Apache đi theo, `file_exists` sai nên `public/index.php` ghi đè `.env` mỗi lần mở trang (lỗi 419 ở trang cài đặt, 25-12-2026). `Dockerfile` đổi quyền thư mục về 755; đừng bỏ dòng đó.

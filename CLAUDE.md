@@ -29,6 +29,7 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `docs/en/` | Bản English của API, CLI, MCP, RUNNER; cả hai bản hiện ở trang Hướng dẫn kết nối trong app (`app/Support/Guide.php`) |
 | `docs/INSTALL-WINDOWS.md` | Cài trên Windows bằng `install.bat`, bật tắt bằng `start.bat`, `stop.bat`; mã ở `tools/windows/` (`tm.ps1` phải giữ BOM UTF-8) |
 | `docs/INSTALL-DOCKER.md` | Cài bằng Docker (macOS, Linux, Windows): `Dockerfile`, `compose.yaml`, `docker/`; `docker/smoke.sh` thử từ đầu tới cuối, chạy ở workflow `docker` |
+| `tools/mac/`, `*.command`, `deploy/desktop/` | File bấm đúp cho Mac (gọi Docker), thử bằng `bash tools/mac/test.sh`; `DOC-TRUOC.txt` của gói zip cho máy cá nhân (`php artisan tm:package --desktop`). File nào vào gói khai ở `Package::DESKTOP` |
 | `docs/BUGS.md` | Danh sách lỗi đã biết của chính hệ thống: chỗ sai, cách gặp, hướng sửa, trạng thái |
 | `docs/roadmap.html` | Trang lộ trình: tiến độ từng việc theo giai đoạn và theo hạng mục chức năng; nguồn tiến độ duy nhất |
 | `app/`, `routes/`, `database/` | Backend Laravel 13 (Fortify, Inertia 3); cài đặt cá nhân ở `app/Support/Preferences.php` |

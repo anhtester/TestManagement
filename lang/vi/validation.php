@@ -179,7 +179,7 @@ return [
             'regex' => 'Client ID chỉ gồm chữ không dấu, số và các dấu `.` `_` `-`, VD `123456-abc.apps.googleusercontent.com` hoặc `Ov23liAbCd12`.',
         ],
         'domains' => [
-            'regex' => 'Tên miền chỉ gồm chữ không dấu, số, dấu `.` `-`, cách nhau bằng dấu phẩy, VD `tpone.group, example.com`.',
+            'regex' => 'Tên miền chỉ gồm chữ không dấu, số, dấu `.` `-`, cách nhau bằng dấu phẩy, VD `example.org, example.com`.',
         ],
         'webhook' => [
             'regex' => 'Webhook phải là địa chỉ Slack bắt đầu bằng `https://hooks.slack.com/`, VD `https://hooks.slack.com/services/T000/B000/XXXX`.',

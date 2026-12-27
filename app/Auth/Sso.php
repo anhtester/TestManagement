@@ -93,7 +93,7 @@ final class Sso
     }
 
     /**
-     * Tên miền email được tự tạo tài khoản khi đăng nhập lần đầu, VD ["tpone.group"]; trống là không tự tạo
+     * Tên miền email được tự tạo tài khoản khi đăng nhập lần đầu, VD ["example.org"]; trống là không tự tạo
      *
      * @return list<string>
      */
@@ -103,7 +103,7 @@ final class Sso
     }
 
     /**
-     * "@tpone.group, example.com" → ["tpone.group", "example.com"]
+     * "@example.org, example.com" → ["example.org", "example.com"]
      *
      * @return list<string>
      */

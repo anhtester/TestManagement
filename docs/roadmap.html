@@ -451,7 +451,8 @@ const ITEMS=[
 {p:8,g:11,s:'done',d:'27-12-2026',n:'Token cá nhân và token dự án dùng chung form: bấm 30, 90, 365 ngày ở đầu lịch, hoặc chọn thẳng một ngày; dùng được đến hết ngày đó theo giờ của đội, tối đa 365 ngày. DatePicker nhận thêm min, max, presets, required. Màn hình thấp thì lịch mở sang bên cạnh ô (L-84)',t:'Chọn ngày hết hạn của API token bằng lịch'},
 {p:8,g:11,s:'done',d:'27-12-2026',n:'Việc nền tokens:remind mỗi ngày: token API, token cá nhân, runner còn 7 ngày và khi vừa hết hạn thì báo chủ token, mỗi mốc một lần, qua chuông và email / Telegram / Slack; tắt được ở Cài đặt → Thông báo. Token dùng dưới 7 ngày thì không nhắc trước. Thẻ token, runner có nhãn Còn mấy ngày. API và MCP trả 401 nói rõ token sai, hết hạn ngày nào hay bị thu hồi',t:'Nhắc trước khi token hết hạn, nói rõ vì sao API từ chối'},
 {p:8,g:1,s:'done',d:'27-12-2026',n:'Mốc release: ngày phát hành không chọn được trước ngày bắt đầu và ngược lại. Nhật ký hoạt động, ngày phát hiện bug: không chọn được ngày tương lai. Thẻ token tên dài không đẩy lệch hàng nút',t:'Lịch chỉ cho chọn ngày hợp lệ ở mọi màn hình'},
-{p:8,g:12,s:'done',d:'27-12-2026',n:'L-85 đến L-88. Chạy hết test, dò hành vi 60 trang, chụp và xem 65 màn ở cỡ máy tính và điện thoại, đo máy chủ dựng từng trang trên dữ liệu thật (chậm nhất 87 ms). Vá ba lỗ hổng của thư viện Carbon và pki-framework',t:'Rà cả app trước khi chia sẻ: giao diện, tính năng, tốc độ, bảo mật'}
+{p:8,g:12,s:'done',d:'27-12-2026',n:'L-85 đến L-88. Chạy hết test, dò hành vi 60 trang, chụp và xem 65 màn ở cỡ máy tính và điện thoại, đo máy chủ dựng từng trang trên dữ liệu thật (chậm nhất 87 ms). Vá ba lỗ hổng của thư viện Carbon và pki-framework',t:'Rà cả app trước khi chia sẻ: giao diện, tính năng, tốc độ, bảo mật'},
+{p:8,g:12,s:'done',d:'27-12-2026',n:'php artisan tm:package --desktop ra một file zip 2,5 MB dùng chung: Windows bấm đúp install.bat, Mac bấm đúp install.command (gọi Docker, tự chọn cổng trống, mở trình duyệt), kèm start, stop và DOC-TRUOC.txt. Không có ghi chú làm việc, kế hoạch, lộ trình, danh sách lỗi, test. Đã cài thử từ chính gói trên Windows và Docker; file bấm đúp chưa bấm thật trên máy Mac',t:'Gói zip cho máy cá nhân Windows và Mac, gửi được cho người không có quyền vào repo'}
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -575,7 +576,8 @@ const GUIDE=[
 ]},
 {t:'Cài đặt và vận hành',r:[
 ['Phát triển','PHP 8.4, Composer, Node, MySQL: `composer install`, `npm install`, tạo `.env` từ `.env.example`, `php artisan key:generate`, `php artisan migrate --seed`, `npm run build`, `php artisan serve`.'],
-['Docker','`docker compose up -d --build`: web, việc nền, MariaDB.'],
+['Máy cá nhân','`php artisan tm:package --desktop` ra một file zip gửi cho người dùng Windows và Mac tự cài.'],
+['Docker','`docker compose up -d --build`: web, việc nền, MariaDB; Mac bấm đúp `install.command`.'],
 ['Windows','Bấm đúp `install.bat`; thiếu PHP, MariaDB, Node thì tự tải.'],
 ['cPanel','`php artisan tm:package` ra file zip kèm sẵn mọi thứ; giải nén, trỏ vào `public/`, mở `/install`.'],
 ['Việc nền','Mỗi phút: hàng đợi thông báo, đọc trả lời Chat AI, nối Telegram. Mỗi 5 phút: đồng bộ issue, lấy kết quả CI, đưa bản sửa về repo, dọn job. Mỗi ngày: dọn thùng rác, ảnh mồ côi.'],
@@ -754,7 +756,8 @@ const LOG=[
 {d:'27-12-2026',t:'Build giao diện trên máy không bật MySQL từ 3 phút 9 giây còn 5 giây: Wayfinder không hỏi database nữa.'},
 {d:'27-12-2026',t:'Hạn dùng của API token chọn được ngày bất kỳ trên lịch, kèm nút 30, 90, 365 ngày. Lịch không còn bị cắt đáy trên màn hình thấp.'},
 {d:'27-12-2026',t:'Hệ thống báo trước 7 ngày khi token API, token cá nhân, runner sắp hết hạn, và báo khi vừa hết hạn. API nói rõ vì sao từ chối token. Lịch ở mốc release, nhật ký, bug chỉ cho chọn ngày hợp lệ.'},
-{d:'27-12-2026',t:'Rà cả app trước khi chia sẻ cho người dùng: sửa các chỗ hiển thị sai, bớt truy vấn lặp ở Tổng quan và Kế hoạch, cập nhật thư viện có lỗ hổng.'}
+{d:'27-12-2026',t:'Rà cả app trước khi chia sẻ cho người dùng: sửa các chỗ hiển thị sai, bớt truy vấn lặp ở Tổng quan và Kế hoạch, cập nhật thư viện có lỗ hổng.'},
+{d:'27-12-2026',t:'Có gói zip cho người dùng tự cài trên máy Windows và Mac, không cần Git hay quyền vào repo; Mac có file bấm đúp thay cho gõ lệnh.'}
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
