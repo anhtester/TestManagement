@@ -344,6 +344,12 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.members.invite_title',
             text: 'tour.members.invite_text',
         },
+        // Quản trị → Người dùng
+        {
+            el: '[data-tour="user-roles"]',
+            title: 'tour.users.roles_title',
+            text: 'tour.users.roles_text',
+        },
         // Quản trị → Đăng nhập SSO
         {
             el: '[data-tour="sso-google"]',

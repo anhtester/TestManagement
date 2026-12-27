@@ -383,6 +383,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('users', [UserController::class, 'index'])->name('users.index');
         Route::post('users', [UserController::class, 'store'])->name('users.store');
+        Route::put('users/{user}/projects', [UserController::class, 'updateProjects'])->name('users.projects');
         Route::post('users/{user}/resend', [UserController::class, 'resendInvitation'])->name('users.resend');
         Route::post('users/{user}/toggle-disabled', [UserController::class, 'toggleDisabled'])->name('users.toggle-disabled');
         Route::post('users/{user}/toggle-admin', [UserController::class, 'toggleAdmin'])->name('users.toggle-admin');

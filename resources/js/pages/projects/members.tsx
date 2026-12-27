@@ -746,7 +746,7 @@ export default function ProjectMembers({
                                             key={m.id}
                                             data-test={`member-${m.id}`}
                                         >
-                                            <td>
+                                            <td className="min-w-[18em]">
                                                 <div className="flex items-center gap-3">
                                                     <Avatar className="size-9 flex-none rounded-full">
                                                         {m.avatar && (

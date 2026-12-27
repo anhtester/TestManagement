@@ -674,6 +674,18 @@ async (page) => {
     await see('Đã gửi lời mời tới');
     await shot('thanh-vien');
   });
+  await step('Đổi vai trò ở trang Người dùng', async () => {
+    await go('/admin/users');
+    await page.waitForLoadState('networkidle'); // việc nền giữ server thử: bấm Lưu lúc đó là phải xếp hàng
+    const row = page.locator('tr', { hasText: 'lan.tran@example.com' });
+    await row.locator('[data-test^=user-roles-]').click();
+    const box = page.getByRole('dialog');
+    await box.getByRole('checkbox', { name: 'Developer' }).click();
+    await shot('doi-vai-tro');
+    await test('user-roles-save').click();
+    await box.waitFor({ state: 'detached' });
+    await row.getByText('Developer').waitFor();
+  });
   await step('Tạo và thu hồi API token cá nhân', async () => {
     await go('/settings/tokens');
     await test('create-token').click();

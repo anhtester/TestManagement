@@ -1,4 +1,4 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import HScroll from '@/components/h-scroll';
 import { useSortedRows } from '@/hooks/use-sort';
 import SortTh from '@/components/sort-th';
@@ -9,6 +9,7 @@ import {
     KeyRound,
     Mail,
     MoreHorizontal,
+    Pencil,
     Shield,
     ShieldOff,
     UserPlus,
@@ -21,6 +22,7 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import RolePill from '@/components/role-pill';
+import UserRolesDialog from '@/components/user-roles-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -55,14 +57,14 @@ type UserRow = {
     is_admin: boolean;
     status: 'active' | 'invited' | 'disabled';
     invited_at: string | null;
-    projects: { code: string; name: string; roles: string[] }[];
+    projects: { id: number; code: string; name: string; roles: string[] }[];
     is_self: boolean;
 };
 
 type ProjectOption = { id: number; code: string; name: string };
 
 const STATUS_PILL = {
-    active: 'pill-blue',
+    active: 'pill-green',
     invited: 'pill-amber',
     disabled: 'pill-red',
 } as const;
@@ -309,6 +311,7 @@ export default function AdminUsers({
         action: 'make_admin' | 'remove_admin' | 'disable';
         user: (typeof users)[number];
     } | null>(null);
+    const [editing, setEditing] = useState<UserRow | null>(null);
 
     return (
         <>
@@ -407,7 +410,7 @@ export default function AdminUsers({
                             <tbody>
                                 {rows.map((u) => (
                                     <tr key={u.id} data-test={`user-${u.id}`}>
-                                        <td>
+                                        <td className="min-w-[18em]">
                                             <div className="flex items-center gap-3">
                                                 <Avatar className="size-9 flex-none rounded-full">
                                                     {u.avatar && (
@@ -468,9 +471,12 @@ export default function AdminUsers({
                                                         key={p.code}
                                                         className="flex flex-wrap items-center gap-2"
                                                     >
-                                                        <span className="code-chip">
+                                                        <Link
+                                                            href={`/projects/${p.code}/members`}
+                                                            className="code-chip"
+                                                        >
                                                             {p.code}
-                                                        </span>
+                                                        </Link>
                                                         {p.roles.map((r) => (
                                                             <RolePill
                                                                 key={r}
@@ -481,100 +487,123 @@ export default function AdminUsers({
                                                 ))}
                                             </div>
                                         </td>
-                                        <td className="text-right">
-                                            {!u.is_self && (
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger
-                                                        asChild
+                                        <td>
+                                            <div className="flex justify-end gap-1">
+                                                {projects.length > 0 && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        aria-label={t(
+                                                            'projects.member_roles_edit',
+                                                        )}
+                                                        data-tip={t(
+                                                            'projects.member_roles_edit',
+                                                        )}
+                                                        data-test={`user-roles-${u.id}`}
+                                                        data-tour="user-roles"
+                                                        onClick={() =>
+                                                            setEditing(u)
+                                                        }
                                                     >
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label={t(
-                                                                'common.actions',
-                                                            )}
-                                                            data-test={`user-actions-${u.id}`}
+                                                        <Pencil />
+                                                    </Button>
+                                                )}
+                                                {!u.is_self && (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger
+                                                            asChild
                                                         >
-                                                            <MoreHorizontal />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent
-                                                        align="end"
-                                                        collisionPadding={8}
-                                                    >
-                                                        {u.status ===
-                                                            'invited' && (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                aria-label={t(
+                                                                    'common.actions',
+                                                                )}
+                                                                data-test={`user-actions-${u.id}`}
+                                                            >
+                                                                <MoreHorizontal />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent
+                                                            align="end"
+                                                            collisionPadding={8}
+                                                        >
+                                                            {u.status ===
+                                                                'invited' && (
+                                                                <DropdownMenuItem
+                                                                    onSelect={() =>
+                                                                        post(
+                                                                            `/admin/users/${u.id}/resend`,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Mail />
+                                                                    {t(
+                                                                        'admin.users.resend',
+                                                                    )}
+                                                                </DropdownMenuItem>
+                                                            )}
                                                             <DropdownMenuItem
                                                                 onSelect={() =>
-                                                                    post(
-                                                                        `/admin/users/${u.id}/resend`,
+                                                                    setConfirming(
+                                                                        {
+                                                                            action: u.is_admin
+                                                                                ? 'remove_admin'
+                                                                                : 'make_admin',
+                                                                            user: u,
+                                                                        },
                                                                     )
                                                                 }
                                                             >
-                                                                <Mail />
+                                                                {u.is_admin ? (
+                                                                    <ShieldOff />
+                                                                ) : (
+                                                                    <Shield />
+                                                                )}
                                                                 {t(
-                                                                    'admin.users.resend',
+                                                                    u.is_admin
+                                                                        ? 'admin.users.remove_admin'
+                                                                        : 'admin.users.make_admin',
                                                                 )}
                                                             </DropdownMenuItem>
-                                                        )}
-                                                        <DropdownMenuItem
-                                                            onSelect={() =>
-                                                                setConfirming({
-                                                                    action: u.is_admin
-                                                                        ? 'remove_admin'
-                                                                        : 'make_admin',
-                                                                    user: u,
-                                                                })
-                                                            }
-                                                        >
-                                                            {u.is_admin ? (
-                                                                <ShieldOff />
-                                                            ) : (
-                                                                <Shield />
-                                                            )}
-                                                            {t(
-                                                                u.is_admin
-                                                                    ? 'admin.users.remove_admin'
-                                                                    : 'admin.users.make_admin',
-                                                            )}
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem
-                                                            variant={
-                                                                u.status ===
-                                                                'disabled'
-                                                                    ? 'default'
-                                                                    : 'destructive'
-                                                            }
-                                                            onSelect={() =>
-                                                                u.status ===
-                                                                'disabled'
-                                                                    ? post(
-                                                                          `/admin/users/${u.id}/toggle-disabled`,
-                                                                      )
-                                                                    : setConfirming(
-                                                                          {
-                                                                              action: 'disable',
-                                                                              user: u,
-                                                                          },
-                                                                      )
-                                                            }
-                                                        >
-                                                            {u.status ===
-                                                            'disabled' ? (
-                                                                <CircleCheck />
-                                                            ) : (
-                                                                <Ban />
-                                                            )}
-                                                            {t(
-                                                                u.status ===
+                                                            <DropdownMenuItem
+                                                                variant={
+                                                                    u.status ===
                                                                     'disabled'
-                                                                    ? 'admin.users.enable'
-                                                                    : 'admin.users.disable',
-                                                            )}
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            )}
+                                                                        ? 'default'
+                                                                        : 'destructive'
+                                                                }
+                                                                onSelect={() =>
+                                                                    u.status ===
+                                                                    'disabled'
+                                                                        ? post(
+                                                                              `/admin/users/${u.id}/toggle-disabled`,
+                                                                          )
+                                                                        : setConfirming(
+                                                                              {
+                                                                                  action: 'disable',
+                                                                                  user: u,
+                                                                              },
+                                                                          )
+                                                                }
+                                                            >
+                                                                {u.status ===
+                                                                'disabled' ? (
+                                                                    <CircleCheck />
+                                                                ) : (
+                                                                    <Ban />
+                                                                )}
+                                                                {t(
+                                                                    u.status ===
+                                                                        'disabled'
+                                                                        ? 'admin.users.enable'
+                                                                        : 'admin.users.disable',
+                                                                )}
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                )}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -592,6 +621,14 @@ export default function AdminUsers({
                     </HScroll>
                 </section>
             </div>
+            {editing && (
+                <UserRolesDialog
+                    user={editing}
+                    projects={projects}
+                    roles={roles}
+                    onClose={() => setEditing(null)}
+                />
+            )}
             {confirming && (
                 <ConfirmDialog
                     title={t(`admin.users.${confirming.action}`)}

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ProjectRole;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\InvitationService;
+use App\Services\MembershipService;
 use App\Services\RolePermissionService;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
@@ -14,20 +16,21 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
  * Quản lý tài khoản - chỉ Admin hệ thống (docs/PLAN.md mục 9.1): tạo tài khoản theo từng project, đặt sẵn mật khẩu để
  * dùng ngay hoặc để trống và gửi email mời,
- * gửi lại lời mời, khoá / mở khoá (khoá thay cho xoá), cấp / gỡ Admin (luôn còn ít nhất một Admin).
+ * đổi vai trò ở từng project, gửi lại lời mời, khoá / mở khoá (khoá thay cho xoá), cấp / gỡ Admin (luôn còn ít nhất một Admin).
  */
 class UserController extends Controller
 {
     /** Giá trị của ô lọc Dự án: tài khoản chưa vào dự án nào (mã dự án thật luôn viết hoa) */
     private const NO_PROJECT = 'none';
 
-    public function __construct(private InvitationService $invitations, private RolePermissionService $roles) {}
+    public function __construct(private InvitationService $invitations, private RolePermissionService $roles, private MembershipService $members) {}
 
     public function index(Request $request): Response
     {
@@ -46,7 +49,7 @@ class UserController extends Controller
             ->join('projects', 'projects.id', '=', 'model_has_roles.project_id')
             ->where('model_has_roles.model_type', User::class)
             ->whereNull('projects.deleted_at')
-            ->get(['model_has_roles.model_id as user_id', 'projects.code', 'projects.name', 'roles.name as role'])
+            ->get(['model_has_roles.model_id as user_id', 'projects.id', 'projects.code', 'projects.name', 'roles.name as role'])
             ->groupBy('user_id');
 
         // so bằng PHP như mọi ô tìm người: "dang" ra "Đặng", "%" và "_" là chữ thường
@@ -68,6 +71,7 @@ class UserController extends Controller
                 'status' => $this->status($u),
                 'invited_at' => $u->invited_at?->toIso8601String(),
                 'projects' => collect($memberships->get($u->id, []))->groupBy('code')->map(fn ($rows, $code) => [
+                    'id' => (int) $rows->first()->id,
                     'code' => $code,
                     'name' => $rows->first()->name,
                     'roles' => $rows->pluck('role')->values(),
@@ -104,6 +108,46 @@ class UserController extends Controller
         }
 
         $this->invite($user, $request->user());
+
+        return back();
+    }
+
+    /**
+     * Đổi vai trò của một người ở nhiều project trong một lần lưu; vai trò để trống là gỡ khỏi project đó. Project không gửi
+     * lên thì giữ nguyên, để không gỡ nhầm project vừa được người khác thêm.
+     */
+    public function updateProjects(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('update', $user);
+        $data = $request->validate([
+            'projects' => ['required', 'array', 'min:1'],
+            'projects.*.id' => ['required', 'integer', 'distinct', Rule::exists('projects', 'id')->whereNull('deleted_at')],
+            'projects.*.roles' => ['present', 'array'],
+            'projects.*.roles.*' => [Rule::in($this->roles->names())],
+        ]);
+        $projects = Project::query()->findMany(array_column($data['projects'], 'id'))->keyBy('id');
+
+        DB::transaction(function () use ($data, $projects, $user, $request): void {
+            $errors = [];
+
+            foreach ($data['projects'] as $i => $row) {
+                $project = $projects->get((int) $row['id']);
+                $roles = array_values(array_unique($row['roles']));
+                sort($roles); // cùng thứ tự với rolesInProject: không đổi gì thì không ghi nhật ký
+
+                if (! in_array(ProjectRole::ProjectManager->value, $roles, true) && $this->members->isLastManager($project, $user)) {
+                    $errors["projects.{$i}.roles"] = __('projects.last_manager');
+                } elseif ($roles !== $user->rolesInProject($project)) {
+                    $this->members->setRoles($project, $user, $roles, $request->user());
+                }
+            }
+
+            // một project không đổi được thì không ghi project nào
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+        });
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.member_updated', ['name' => $user->name])]);
 
         return back();
     }

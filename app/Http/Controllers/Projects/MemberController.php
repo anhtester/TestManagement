@@ -259,13 +259,10 @@ class MemberController extends Controller
         $losesManager = $request->isMethod('delete')
             || ($request->has('roles') && ! in_array(ProjectRole::ProjectManager->value, (array) $request->input('roles'), true));
 
-        if ($targetIsManager && $losesManager) {
-            $managers = $project->members()->where('roles.name', ProjectRole::ProjectManager->value)->count();
-            if ($managers <= 1) {
-                Inertia::flash('toast', ['type' => 'error', 'message' => __('projects.last_manager')]);
+        if ($losesManager && $this->members->isLastManager($project, $member)) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('projects.last_manager')]);
 
-                throw new HttpResponseException(back());
-            }
+            throw new HttpResponseException(back());
         }
     }
 }

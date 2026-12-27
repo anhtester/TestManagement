@@ -163,6 +163,68 @@ class UserManagementTest extends TestCase
         $this->assertSame([$dev->id], $ids(['q' => $dev->email, 'project' => 'CRM', 'status' => 'disabled']));
     }
 
+    public function test_admin_changes_roles_in_several_projects_at_once()
+    {
+        [$crm, $bk, $shop] = [$this->project(), $this->project('BK'), $this->project('SHOP')];
+        $admin = $this->admin();
+        $user = $this->member($crm, ['ba']);
+        app(MembershipService::class)->setRoles($bk, $user, ['developer'], null);
+        app(MembershipService::class)->setPermission($bk, $user, 'test_run.manage', true, null);
+        $save = fn (array $rows) => $this->actingAs($admin)->put("/admin/users/{$user->id}/projects", ['projects' => $rows]);
+        $logged = fn () => DB::table('activity_log')->where('log_name', 'member')->count();
+        $before = $logged();
+
+        $save([
+            ['id' => $crm->id, 'roles' => ['qa', 'developer']],
+            ['id' => $bk->id, 'roles' => []],
+            ['id' => $shop->id, 'roles' => ['project_manager']],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(['developer', 'qa'], $user->rolesInProject($crm));
+        $this->assertSame([], $user->rolesInProject($bk));
+        $this->assertSame(['project_manager'], $user->rolesInProject($shop));
+        $this->assertDatabaseMissing('model_has_permissions', ['model_id' => $user->id, 'project_id' => $bk->id]);
+        $this->assertSame($before + 3, $logged());
+        $this->assertSame($admin->id, (int) DB::table('activity_log')->where('log_name', 'member')->latest('id')->value('causer_id'));
+
+        // dự án không gửi lên thì giữ nguyên; gửi đúng vai trò đang có thì không ghi nhật ký
+        $save([['id' => $crm->id, 'roles' => ['qa', 'developer']]])->assertSessionHasNoErrors();
+        $this->assertSame(['project_manager'], $user->rolesInProject($shop));
+        $this->assertSame($before + 3, $logged());
+    }
+
+    public function test_changing_roles_never_leaves_a_project_without_a_manager()
+    {
+        [$crm, $bk] = [$this->project(), $this->project('BK')];
+        $pm = $this->member($bk, ['project_manager']);
+        $rows = [['id' => $crm->id, 'roles' => ['qa']], ['id' => $bk->id, 'roles' => []]];
+        $url = "/admin/users/{$pm->id}/projects";
+
+        $this->actingAs($this->admin())->put($url, ['projects' => $rows])->assertSessionHasErrors('projects.1.roles');
+        // hỏng một dự án thì không ghi dự án nào
+        $this->assertSame([], $pm->rolesInProject($crm));
+        $this->assertSame(['project_manager'], $pm->rolesInProject($bk));
+
+        $this->member($bk, ['project_manager']);
+        $this->put($url, ['projects' => $rows])->assertSessionHasNoErrors();
+        $this->assertSame(['qa'], $pm->rolesInProject($crm));
+        $this->assertSame([], $pm->rolesInProject($bk));
+    }
+
+    public function test_role_changes_are_checked_and_admin_only()
+    {
+        $project = $this->project();
+        $pm = $this->member($project, ['project_manager']);
+        $user = $this->member($project, ['qa']);
+        $url = "/admin/users/{$user->id}/projects";
+
+        $this->actingAs($pm)->put($url, ['projects' => [['id' => $project->id, 'roles' => ['project_manager']]]])->assertForbidden();
+        $this->actingAs($this->admin())->put($url, ['projects' => []])->assertSessionHasErrors('projects');
+        $this->put($url, ['projects' => [['id' => $project->id, 'roles' => ['khong_co']]]])->assertSessionHasErrors('projects.0.roles.0');
+        $this->put($url, ['projects' => [['id' => $project->id]]])->assertSessionHasErrors('projects.0.roles');
+        $this->put($url, ['projects' => [['id' => 9999, 'roles' => ['qa']]]])->assertSessionHasErrors('projects.0.id');
+        $this->assertSame(['qa'], $user->rolesInProject($project));
+    }
+
     public function test_there_is_always_at_least_one_admin()
     {
         $admin = $this->admin();

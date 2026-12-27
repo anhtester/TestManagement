@@ -38,6 +38,13 @@ class MembershipService
         }
     }
 
+    /** Đang là Project Manager duy nhất của project: không gỡ, không đổi vai trò đó được (mỗi project luôn còn ít nhất một) */
+    public function isLastManager(Project $project, User $user): bool
+    {
+        return in_array(ProjectRole::ProjectManager->value, $user->rolesInProject($project), true)
+            && $project->members()->where('roles.name', ProjectRole::ProjectManager->value)->count() <= 1;
+    }
+
     /**
      * Quyền của thành viên: mặc định theo vai trò, cộng / trừ ghi đè.
      *
