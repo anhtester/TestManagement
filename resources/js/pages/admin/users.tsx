@@ -57,7 +57,13 @@ type UserRow = {
     is_admin: boolean;
     status: 'active' | 'invited' | 'disabled';
     invited_at: string | null;
-    projects: { id: number; code: string; name: string; roles: string[] }[];
+    projects: {
+        id: number;
+        code: string;
+        name: string;
+        roles: string[];
+        last_manager: boolean;
+    }[];
     is_self: boolean;
 };
 

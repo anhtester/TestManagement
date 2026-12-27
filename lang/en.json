@@ -382,7 +382,7 @@
     "projects.invite_too_many": "Invite up to :values people at a time.",
     "projects.invite_disabled": "These accounts are locked: :values. Ask an Admin to unlock them first.",
     "projects.invite_admin_only": "No account yet: :values. Ask an Admin to invite them, or to let Project Managers invite new people.",
-    "projects.last_manager": "A project must keep at least one Project Manager.",
+    "projects.no_manager_left": "The project will have no Project Manager. Only Admins can manage its members and approve the queue until a new one is assigned.",
     "projects.permissions": "Detailed permissions",
     "projects.permissions_of": "Permissions of :name in this project",
     "projects.permissions_help": "Roles are the default set. Turn individual permissions on or off for this person only, in this project only. Viewing is always allowed.",

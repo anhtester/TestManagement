@@ -16,7 +16,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -51,6 +50,7 @@ class UserController extends Controller
             ->whereNull('projects.deleted_at')
             ->get(['model_has_roles.model_id as user_id', 'projects.id', 'projects.code', 'projects.name', 'roles.name as role'])
             ->groupBy('user_id');
+        $managers = $memberships->flatten(1)->where('role', ProjectRole::ProjectManager->value)->countBy('id');
 
         // so bằng PHP như mọi ô tìm người: "dang" ra "Đặng", "%" và "_" là chữ thường
         $words = Search::words($filters['q']);
@@ -75,6 +75,7 @@ class UserController extends Controller
                     'code' => $code,
                     'name' => $rows->first()->name,
                     'roles' => $rows->pluck('role')->values(),
+                    'last_manager' => $rows->contains('role', ProjectRole::ProjectManager->value) && $managers[$rows->first()->id] === 1,
                 ])->values(),
                 'is_self' => $u->id === $request->user()->id,
             ]),
@@ -114,7 +115,8 @@ class UserController extends Controller
 
     /**
      * Đổi vai trò của một người ở nhiều project trong một lần lưu; vai trò để trống là gỡ khỏi project đó. Project không gửi
-     * lên thì giữ nguyên, để không gỡ nhầm project vừa được người khác thêm.
+     * lên thì giữ nguyên, để không gỡ nhầm project vừa được người khác thêm. Gỡ được cả Project Manager cuối cùng: Admin vẫn
+     * quản lý được project đó.
      */
     public function updateProjects(Request $request, User $user): RedirectResponse
     {
@@ -128,23 +130,14 @@ class UserController extends Controller
         $projects = Project::query()->findMany(array_column($data['projects'], 'id'))->keyBy('id');
 
         DB::transaction(function () use ($data, $projects, $user, $request): void {
-            $errors = [];
-
-            foreach ($data['projects'] as $i => $row) {
+            foreach ($data['projects'] as $row) {
                 $project = $projects->get((int) $row['id']);
                 $roles = array_values(array_unique($row['roles']));
                 sort($roles); // cùng thứ tự với rolesInProject: không đổi gì thì không ghi nhật ký
 
-                if (! in_array(ProjectRole::ProjectManager->value, $roles, true) && $this->members->isLastManager($project, $user)) {
-                    $errors["projects.{$i}.roles"] = __('projects.last_manager');
-                } elseif ($roles !== $user->rolesInProject($project)) {
+                if ($roles !== $user->rolesInProject($project)) {
                     $this->members->setRoles($project, $user, $roles, $request->user());
                 }
-            }
-
-            // một project không đổi được thì không ghi project nào
-            if ($errors !== []) {
-                throw ValidationException::withMessages($errors);
             }
         });
         Inertia::flash('toast', ['type' => 'success', 'message' => __('projects.member_updated', ['name' => $user->name])]);

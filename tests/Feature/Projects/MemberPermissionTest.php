@@ -94,7 +94,7 @@ class MemberPermissionTest extends TestCase
         $this->assertDatabaseHas('activity_log', ['event' => 'permission_changed', 'subject_id' => $project->id]);
     }
 
-    public function test_pm_cannot_touch_self_or_other_managers_and_last_pm_stays()
+    public function test_pm_cannot_touch_self_or_other_managers_but_admin_may_remove_even_the_last_one()
     {
         $project = $this->project();
         $pm = $this->member($project, ['project_manager']);
@@ -106,9 +106,12 @@ class MemberPermissionTest extends TestCase
         $this->actingAs($qa)->post("/projects/CRM/members/{$pm->id}/permission", ['permission' => 'bug.edit', 'allowed' => false])->assertForbidden();
 
         $admin = $this->admin();
+        $last = fn () => collect($this->actingAs($admin)->get('/projects/CRM/members')->assertOk()->inertiaProps('members'))->pluck('last_manager', 'id')->all();
+        $this->assertSame([false, false], [$last()[$pm->id], $last()[$pm2->id]]);
         $this->actingAs($admin)->delete("/projects/CRM/members/{$pm2->id}")->assertRedirect();
-        $this->actingAs($admin)->delete("/projects/CRM/members/{$pm->id}")->assertSessionHas('inertia.flash_data.toast.type', 'error'); // PM cuối cùng
-        $this->assertTrue($pm->fresh()->isMemberOf($project));
+        $this->assertSame([true, false], [$last()[$pm->id], $last()[$qa->id]]);
+        $this->actingAs($admin)->delete("/projects/CRM/members/{$pm->id}")->assertSessionHas('inertia.flash_data.toast.type', 'success'); // PM cuối cùng
+        $this->assertFalse($pm->fresh()->isMemberOf($project));
     }
 
     public function test_removed_member_loses_access_and_overrides()

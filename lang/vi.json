@@ -382,7 +382,7 @@
     "projects.invite_too_many": "Mời tối đa :values người một lần.",
     "projects.invite_disabled": "Tài khoản đang bị khoá: :values. Nhờ Admin mở khoá trước.",
     "projects.invite_admin_only": "Chưa có tài khoản: :values. Nhờ Admin mời những người này, hoặc nhờ Admin cho phép Project Manager mời người mới.",
-    "projects.last_manager": "Dự án phải còn ít nhất một Project Manager.",
+    "projects.no_manager_left": "Dự án sẽ không còn Project Manager. Chỉ Admin quản lý được thành viên và duyệt hàng chờ, cho tới khi có Project Manager mới.",
     "projects.permissions": "Phân quyền chi tiết",
     "projects.permissions_of": "Quyền của :name trong dự án",
     "projects.permissions_help": "Vai trò là bộ quyền mặc định. Bật thêm hoặc tắt bớt từng quyền cho riêng người này; chỉ có hiệu lực trong dự án này. Quyền xem luôn có.",

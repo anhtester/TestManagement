@@ -174,13 +174,6 @@ class BugSweepTest extends TestCase
             ->assertInertia(fn ($p) => $p->where('notices.total', 2)->where('notices.current_page', 1)->has('notices.data', 2));
     }
 
-    public function test_removing_the_last_manager_shows_a_message_instead_of_an_error_page()
-    {
-        $this->actingAs($this->admin())->from('/projects/CRM/members')->delete("/projects/CRM/members/{$this->pm->id}")
-            ->assertRedirect('/projects/CRM/members')->assertSessionHas('inertia.flash_data.toast.type', 'error');
-        $this->assertTrue($this->pm->refresh()->isMemberOf($this->project));
-    }
-
     public function test_a_list_page_past_the_end_shows_the_last_page()
     {
         $this->actingAs($this->qa)->get('/projects/CRM/test-cases?page=9')

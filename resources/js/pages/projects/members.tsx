@@ -16,6 +16,7 @@ import { useState } from 'react';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import InputError from '@/components/input-error';
+import NoManagerNote from '@/components/no-manager-note';
 import RolePill from '@/components/role-pill';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,8 @@ type Member = {
     /** Đã gửi lời mời, chưa đặt mật khẩu */
     invited: boolean;
     roles: string[];
+    /** Đang là Project Manager duy nhất */
+    last_manager: boolean;
     permissions: Record<string, Permission> | null;
 };
 
@@ -414,6 +417,11 @@ function EditRolesDialog({
                                 onChange={setSelected}
                                 allowManager={allowManager}
                             />
+                            {member.last_manager &&
+                                selected.length > 0 &&
+                                !selected.includes('project_manager') && (
+                                    <NoManagerNote />
+                                )}
                             <InputError
                                 message={errors.roles ?? errors['roles.0']}
                             />
@@ -598,6 +606,7 @@ function RemoveMemberDialog({
                         project: project.code,
                     })}
                 </DialogDescription>
+                {member.last_manager && <NoManagerNote />}
                 <DialogFooter className="gap-2">
                     <DialogClose asChild>
                         <Button type="button" variant="neutral">

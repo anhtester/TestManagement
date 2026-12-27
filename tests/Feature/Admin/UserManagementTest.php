@@ -192,22 +192,29 @@ class UserManagementTest extends TestCase
         $this->assertSame($before + 3, $logged());
     }
 
-    public function test_changing_roles_never_leaves_a_project_without_a_manager()
+    public function test_admin_may_remove_the_last_manager_and_is_warned_first()
     {
         [$crm, $bk] = [$this->project(), $this->project('BK')];
         $pm = $this->member($bk, ['project_manager']);
         $rows = [['id' => $crm->id, 'roles' => ['qa']], ['id' => $bk->id, 'roles' => []]];
         $url = "/admin/users/{$pm->id}/projects";
 
-        $this->actingAs($this->admin())->put($url, ['projects' => $rows])->assertSessionHasErrors('projects.1.roles');
-        // hỏng một dự án thì không ghi dự án nào
-        $this->assertSame([], $pm->rolesInProject($crm));
-        $this->assertSame(['project_manager'], $pm->rolesInProject($bk));
+        $admin = $this->admin();
+        $warned = fn () => collect($this->actingAs($admin)->get('/admin/users')->assertOk()->inertiaProps('users'))->firstWhere('id', $pm->id)['projects'][0]['last_manager'];
 
-        $this->member($bk, ['project_manager']);
+        // còn người khác làm Project Manager thì không cảnh báo
+        $other = $this->member($bk, ['project_manager']);
+        $this->assertFalse($warned());
+        app(MembershipService::class)->setRoles($bk, $other, ['qa'], null);
+        $this->assertTrue($warned());
+
         $this->put($url, ['projects' => $rows])->assertSessionHasNoErrors();
         $this->assertSame(['qa'], $pm->rolesInProject($crm));
         $this->assertSame([], $pm->rolesInProject($bk));
+        // dự án không còn Project Manager thì Admin vẫn vào, vẫn chỉ định được người mới
+        $this->get('/projects/BK/members')->assertOk();
+        $this->patch("/projects/BK/members/{$other->id}", ['roles' => ['project_manager']])->assertSessionHasNoErrors();
+        $this->assertSame(['project_manager'], $other->rolesInProject($bk));
     }
 
     public function test_role_changes_are_checked_and_admin_only()

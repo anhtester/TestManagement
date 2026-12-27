@@ -10,7 +10,6 @@ use App\Services\InvitationService;
 use App\Services\MembershipService;
 use App\Services\RolePermissionService;
 use App\Support\Search;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -43,10 +42,11 @@ class MemberController extends Controller
         $words = Search::words($filters['q']);
 
         $all = $project->members()->orderBy('users.name')->get()->groupBy('id');
+        $managers = $all->filter(fn ($rows) => $rows->contains('project_role', ProjectRole::ProjectManager->value));
         $members = $all->filter(fn ($rows) => Search::matches($words, $rows->first()->name, $rows->first()->email)
             && ($filters['role'] === '' || $rows->contains('project_role', $filters['role']))
             && ($filters['status'] === '' || ($rows->first()->disabled_at !== null) === ($filters['status'] === 'disabled'))
-        )->map(function ($rows) use ($project, $canManage, $user) {
+        )->map(function ($rows) use ($project, $canManage, $user, $managers) {
             $member = $rows->first();
 
             return [
@@ -58,6 +58,7 @@ class MemberController extends Controller
                 'disabled' => $member->disabled_at !== null,
                 'invited' => self::waiting($member),
                 'roles' => $rows->pluck('project_role')->sort()->values(),
+                'last_manager' => $managers->count() === 1 && $managers->has($member->id),
                 // grantable: không cấp được quyền mà chính người cấp không có
                 'permissions' => $canManage ? collect($this->members->permissionMatrix($project, $member))
                     ->map(fn (array $state, string $permission) => [...$state, 'grantable' => $user->canInProject($project, $permission)]) : null,
@@ -243,7 +244,7 @@ class MemberController extends Controller
         }
     }
 
-    /** PM không sửa chính mình và không động tới PM khác; Admin thì được (nhưng không bỏ PM cuối cùng). */
+    /** PM không sửa chính mình và không động tới PM khác; Admin thì được, kể cả gỡ PM cuối cùng. */
     private function guardTarget(Request $request, Project $project, User $member): void
     {
         $this->authorize('manageMembers', $project);
@@ -253,16 +254,6 @@ class MemberController extends Controller
 
         if (! $user->can('assignManager', $project)) {
             abort_if($member->id === $user->id || $targetIsManager, 403);
-        }
-
-        // mỗi project luôn còn ít nhất một PM
-        $losesManager = $request->isMethod('delete')
-            || ($request->has('roles') && ! in_array(ProjectRole::ProjectManager->value, (array) $request->input('roles'), true));
-
-        if ($losesManager && $this->members->isLastManager($project, $member)) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => __('projects.last_manager')]);
-
-            throw new HttpResponseException(back());
         }
     }
 }

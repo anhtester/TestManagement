@@ -2,6 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import { KeyRound, Undo2, UserMinus } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import NoManagerNote from '@/components/no-manager-note';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
@@ -22,6 +23,8 @@ type Row = Project & {
     roles: string[];
     /** Vai trò đang có; rỗng là dự án vừa thêm trong hộp này */
     saved: string[];
+    /** Đang là Project Manager duy nhất */
+    last_manager: boolean;
     removing: boolean;
 };
 
@@ -40,7 +43,7 @@ export default function UserRolesDialog({
         name: string;
         email: string;
         is_admin: boolean;
-        projects: (Project & { roles: string[] })[];
+        projects: (Project & { roles: string[]; last_manager: boolean })[];
     };
     projects: Project[];
     roles: string[];
@@ -236,6 +239,12 @@ export default function UserRolesDialog({
                                                 ))}
                                             </div>
                                         )}
+                                        {r.last_manager &&
+                                            (r.removing ||
+                                                (r.roles.length > 0 &&
+                                                    !r.roles.includes(
+                                                        'project_manager',
+                                                    ))) && <NoManagerNote />}
                                         <InputError
                                             message={
                                                 !r.removing &&
@@ -284,6 +293,7 @@ export default function UserRolesDialog({
                                                         ...p,
                                                         roles: ['qa'],
                                                         saved: [],
+                                                        last_manager: false,
                                                         removing: false,
                                                     },
                                                 ]);
