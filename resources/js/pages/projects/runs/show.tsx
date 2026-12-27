@@ -14,6 +14,7 @@ import {
     CirclePlay,
     Copy,
     GitCompareArrows,
+    History,
     ListPlus,
     Pencil,
     RotateCcw,
@@ -828,6 +829,7 @@ export default function RunShow({
                             aria-expanded={showHistory}
                             onClick={() => setShowHistory((s) => !s)}
                         >
+                            <History />
                             {t('audit.history')}
                         </Button>
                         <DownloadButton

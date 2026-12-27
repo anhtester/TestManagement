@@ -423,7 +423,8 @@ class RunController extends Controller
         $manage = $user->canInProject($project, 'test_run.manage');
         $access = new WorkItemAccess($user, $project);
         $bugs = WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)
-            ->whereHas('bug', fn ($q) => $q->where('test_case_id', $case->id))->with('bug')->orderByDesc('number')->limit(20)->get();
+            ->whereHas('bug', fn ($q) => $q->where('test_case_id', $case->id))->with('bug')->orderByDesc('number')->limit(20)->get()
+            ->each(fn (WorkItem $b) => $b->setRelation('project', $project));
 
         return [
             'id' => $r->id, 'key' => $case->tc_id, 'title' => $case->scenario, 'priority' => $case->priority?->value, 'deprecated' => $case->is_deprecated,

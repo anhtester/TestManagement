@@ -21,6 +21,7 @@ use App\TestRuns\TestRunService;
 use App\WorkItems\Statuses;
 use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ProjectFixtures;
 use Tests\TestCase;
 
@@ -229,6 +230,29 @@ class ReportTest extends TestCase
         $this->assertSame([['CRM_LOGIN_TC_002', 'new_fail', 1], ['CRM_LOGIN_TC_001', 'repeated', 0]], array_map(fn ($c) => [$c['key'], $c['kind'], count($c['bugs'])], $report['cases']));
         $this->assertSame(2, array_sum(array_column($report['months'], 'found')));
         $this->actingAs($this->qa)->get('/projects/CRM/reports/trends')->assertInertia(fn ($p) => $p->where('report.total', 2));
+    }
+
+    public function test_more_bugs_do_not_mean_more_queries()
+    {
+        Milestone::create(['project_id' => $this->project->id, 'slug' => 'r1', 'name' => 'R1', 'status' => 'active']);
+        $this->results(1, ['fail']);
+        $count = function (string $path): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($this->qa)->get($path)->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+        $paths = ['/dashboard', '/projects/CRM/plans', '/projects/CRM/plans/r1', '/projects/CRM/reports/trends'];
+        $this->bug(['test_case_id' => $this->ids[1], 'severity' => 'major']);
+        array_map($count, $paths); // lần đầu còn nạp quyền, cài đặt vào bộ nhớ đệm
+        $before = array_map($count, $paths);
+
+        foreach (range(1, 8) as $n) {
+            $this->bug(['test_case_id' => $this->ids[1], 'severity' => 'major', 'title' => "Lỗi {$n}"]);
+        }
+
+        $this->assertSame($before, array_map($count, $paths));
     }
 
     public function test_agents_read_the_release_report()

@@ -8,7 +8,7 @@ import { useLinkContext } from '@/hooks/use-link-context';
 import { toEditor as keepTags } from '@/lib/editor-markdown';
 import { highlight } from '@/lib/highlight';
 import { rehypeItemLinks } from '@/lib/item-links';
-import { cellToMarkdown, isBlank } from '@/lib/markdown';
+import { cellToMarkdown, isBlank, keepDashes } from '@/lib/markdown';
 import { rehypeFitColumns } from '@/lib/markdown-table';
 import { cn } from '@/lib/utils';
 
@@ -211,7 +211,7 @@ export default function Markdown({
     }
 
     // <TOKEN>, <b>… trong nội dung là chữ người viết gõ, phải hiện ra chứ không được mất
-    const content = keepTags(cellToMarkdown(text));
+    const content = keepTags(keepDashes(cellToMarkdown(text)));
 
     return (
         <div className={cn('md', className)}>

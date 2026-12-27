@@ -146,6 +146,7 @@ class ReleaseReport
 
         return WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Bug)->open()
             ->with(['bug.testCase', 'module'])->orderByDesc('number')->get()
+            ->each(fn (WorkItem $b) => $b->setRelation('project', $project)) // tên trạng thái đọc từ dự án: không lấy lại dự án cho từng bug
             ->filter(function (WorkItem $b) use ($scope, $inScope): bool {
                 $module = $b->module_id ?? $b->bug?->testCase?->module_id;
                 $platform = $b->bug?->platform;

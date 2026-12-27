@@ -28,6 +28,14 @@ export function cellToMarkdown(text: string): string {
     }, '');
 }
 
+/**
+ * "1. -": bước không có gì để ghi. Markdown đọc dấu gạch là danh sách con rỗng và vẽ ra một chấm tròn; ở đây nó là chữ.
+ * Chỉ dùng lúc hiện ra, không đổi nội dung đưa vào trình soạn thảo.
+ */
+export function keepDashes(markdown: string): string {
+    return markdown.replace(/^(\s*\d+[.)][ \t]+)([-*+])[ \t]*$/gm, '$1\\$2');
+}
+
 /** Ô để trống trong bảng của repo skills ghi "—" */
 export function isBlank(text: string | null | undefined): boolean {
     return !text || /^[\s—–-]*$/.test(text);

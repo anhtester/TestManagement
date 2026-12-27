@@ -185,3 +185,7 @@ export default function PersonalTokens({
         </>
     );
 }
+
+PersonalTokens.layout = {
+    breadcrumbs: [{ title: 'tokens.personal', href: URL }],
+};

@@ -129,7 +129,7 @@ final class RelatedItems
 
         return $this->group($kind, $query, fn (WorkItem $w) => [
             'key' => "{$this->project->code}-{$w->number}", 'title' => $w->title, 'url' => "{$this->root}/ticket/{$this->project->code}-{$w->number}",
-            'status' => $w->status, 'status_info' => $w->statuses()->info($w->status),
+            'status' => $w->status, 'status_info' => $w->setRelation('project', $this->project)->statuses()->info($w->status),
         ], $more);
     }
 

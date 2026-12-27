@@ -610,6 +610,19 @@ function Overlay({ steps, onEnd }: { steps: TourStep[]; onEnd: () => void }) {
         };
     }, [step, go]);
 
+    // tour cuộn trang tới từng mục: đóng lại thì trả trang về chỗ người dùng đang đứng lúc mở
+    useEffect(() => {
+        const page = document.scrollingElement ?? document.documentElement;
+        const top = page.scrollTop;
+        const path = window.location.pathname;
+
+        return () => {
+            if (window.location.pathname === path) {
+                page.scrollTo({ top, behavior: 'instant' });
+            }
+        };
+    }, []);
+
     // người dùng cuộn (cả khung cuộn riêng như cột menu): khung và hộp đi liền theo phần tử, ngừng cuộn mới chọn lại chỗ đứng
     useLayoutEffect(() => {
         let timer = 0;

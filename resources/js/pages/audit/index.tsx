@@ -238,7 +238,7 @@ function Actor({ causer }: { causer: LogRow['causer'] }) {
     return (
         <span className="grid gap-0.5">
             <span className="font-semibold">{causer.name}</span>
-            <span className="[overflow-wrap:anywhere] text-[var(--muted)]">
+            <span className="whitespace-nowrap text-[var(--muted)]">
                 {causer.email}
             </span>
             {roles.length > 0 && (
