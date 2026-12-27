@@ -31,7 +31,7 @@ function Toaster({ ...props }: ToasterProps) {
                     '--normal-bg': 'var(--surface)',
                     '--normal-text': 'var(--text)',
                     '--normal-border': 'var(--border)',
-                    '--success-bg': 'var(--tint-pass)',
+                    '--success-bg': 'var(--surface)',
                     '--success-border': 'color-mix(in srgb, var(--pass) 35%, transparent)',
                     '--success-text': 'var(--text)',
                     '--error-bg': 'var(--tint-fail)',

@@ -167,11 +167,10 @@
 }
 
 /*
-  Nền của khung lớn (hộp lưu ý, thông báo nổi): nhạt hơn nền nhãn nhỏ, tô đậm cả khung thì chói. Khung xanh lá không tô nền,
-  chỉ có viền và icon (người dùng yêu cầu 28-12-2026).
+  Nền của khung lớn (hộp lưu ý, thông báo nổi): nhạt hơn nền nhãn nhỏ, tô đậm cả khung thì chói. Không có nền xanh lá: khung báo tốt
+  dùng --tint-blue kèm icon xanh lá, thông báo nổi thì nền trắng (người dùng yêu cầu 28-12-2026).
 */
 :root, [data-theme] {
-  --tint-pass: var(--surface);
   --tint-fail: color-mix(in srgb, var(--fail-bg) 45%, var(--surface));
   --tint-block: color-mix(in srgb, var(--block-bg) 45%, var(--surface));
   --tint-blue: color-mix(in srgb, var(--blue-bg) 45%, var(--surface));
