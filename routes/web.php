@@ -421,6 +421,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('notifications/test-email', [NotificationChannelController::class, 'testEmail'])->name('notifications.test-email');
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('audit/export', [AuditLogController::class, 'export'])->name('audit.export');
+        Route::get('audit/clearable', [AuditLogController::class, 'clearable'])->name('audit.clearable');
         Route::delete('audit', [AuditLogController::class, 'clear'])->name('audit.clear');
     });
 });

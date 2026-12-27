@@ -9,7 +9,7 @@ use Spatie\Activitylog\Models\Activity;
 
 /**
  * Audit log (bảng activity_log của spatie/laravel-activitylog) - KHÔNG sửa được (rule bao-mat).
- * - Chặn update / delete ở tầng model. Chỉ một chỗ xoá được: Admin bấm Xoá nhật ký ở trang Nhật ký hoạt động
+ * - Chặn update / delete ở tầng model. Chỉ một chỗ xoá được: Admin bấm Xoá theo ngày, Xoá tất cả ở trang Nhật ký hoạt động
  *   (AuditTrail::clear, người dùng yêu cầu 28-12-2026); API, MCP và Project Manager không xoá được.
  * - Mỗi bản ghi tự kèm IP và trình duyệt của người thao tác.
  * - Không chạy lệnh activitylog:clean: không tự xoá, chỉ mất khi Admin bấm.

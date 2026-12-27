@@ -87,9 +87,6 @@ class AuditTrail
     /** Đối tượng có mã riêng trong project */
     public const PROJECT_ITEMS = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'project_document' => ProjectDocument::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class, 'milestone' => Milestone::class, 'test_suite' => TestSuite::class, 'checklist' => Checklist::class, 'change_request' => ChangeRequest::class];
 
-    /** Tuổi (ngày) chọn được khi xoá nhật ký; 0 là mọi thời gian */
-    public const CLEAR_DAYS = [30, 90, 180, 365, 0];
-
     /** Giá trị lọc "người làm" cho dòng không gắn tài khoản nào */
     public const SYSTEM = 'system';
 
@@ -151,27 +148,28 @@ class AuditTrail
     }
 
     /**
-     * Các dòng Admin xoá được: đúng bộ lọc, cũ hơn số ngày đã chọn. Dòng ghi những lần xoá trước luôn được giữ, để còn biết
-     * ai đã xoá, lúc nào, bao nhiêu dòng.
+     * Các dòng Admin xoá được: đúng bộ lọc, tạo từ ngày đã chọn trở về trước (null: mọi ngày). Dòng ghi những lần xoá trước
+     * luôn được giữ, để còn biết ai đã xoá, lúc nào, bao nhiêu dòng.
      *
      * @param  AuditFilters  $filters
      * @return Builder<AuditLog>
      */
-    public static function clearable(array $filters, int $days): Builder
+    public static function clearable(array $filters, ?string $before): Builder
     {
         return self::filter(self::query(null), $filters)
             ->where(fn ($q) => $q->whereNull('event')->orWhere('event', '!=', 'audit_cleared'))
-            ->when($days > 0, fn ($q) => $q->where('created_at', '<', now()->subDays($days)));
+            ->when($before !== null, fn ($q) => self::filter($q, [...array_fill_keys(['log', 'event', 'causer', 'from', 'q'], ''), 'to' => (string) $before, 'tz' => $filters['tz']]));
     }
 
     /**
-     * Xoá hẳn nhật ký (chỉ trang Quản trị gọi, người dùng yêu cầu 28-12-2026). Xoá từng đợt để bảng lớn không bị khoá lâu.
+     * Xoá hẳn nhật ký (chỉ trang Quản trị gọi, người dùng yêu cầu 28-12-2026). Xoá từng đợt để bảng lớn không bị khoá lâu;
+     * dòng ghi thêm trong lúc đang xoá thì để lại.
      *
      * @param  AuditFilters  $filters
      */
-    public static function clear(array $filters, int $days): int
+    public static function clear(array $filters, ?string $before): int
     {
-        $query = self::clearable($filters, $days);
+        $query = self::clearable($filters, $before)->where('id', '<=', (int) AuditLog::query()->max('id'));
         $deleted = 0;
 
         // truy vấn thẳng: model AuditLog chặn xoá từng dòng

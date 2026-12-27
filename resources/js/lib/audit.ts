@@ -118,7 +118,7 @@ function show(
         return formatDateTime(text, locale);
     }
 
-    if (field === 'due_date' || field === 'found_on') {
+    if (['due_date', 'found_on', 'before'].includes(field)) {
         return formatDate(text, locale);
     }
 

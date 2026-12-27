@@ -14,7 +14,6 @@ import AuditEvent, {
     isDangerous,
 } from '@/components/audit-event';
 import AuditClear from '@/components/audit-clear';
-import type { Clearable } from '@/components/audit-clear';
 import AuditLines from '@/components/audit-lines';
 import ColumnMenu from '@/components/column-menu';
 import DataTable from '@/components/data-table';
@@ -298,7 +297,6 @@ export default function AuditIndex({
     causers,
     counts,
     logs,
-    clearable,
 }: {
     project: ProjectSummary | null;
     can: ProjectAbilities | null;
@@ -308,7 +306,6 @@ export default function AuditIndex({
     /** Số dòng của từng phân hệ theo các bộ lọc còn lại */
     counts: Record<string, number>;
     logs: Paginated<LogRow>;
-    clearable?: Clearable;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -452,13 +449,6 @@ export default function AuditIndex({
                 end={
                     <>
                         <ColumnMenu columns={columns} />
-                        {!project && (
-                            <AuditClear
-                                clearable={clearable}
-                                query={{ ...toQuery(filters), ...sort.params }}
-                                filtered={filtered}
-                            />
-                        )}
                         <DownloadButton
                             href={`${url}/export?${new URLSearchParams(toQuery({ ...filters, q }))}`}
                             data-test="audit-export"
@@ -584,6 +574,13 @@ export default function AuditIndex({
                     <Heading
                         title={t('nav.audit')}
                         description={t('audit.description_system')}
+                        actionTour="audit-clear"
+                        action={
+                            <AuditClear
+                                query={{ ...toQuery(filters), ...sort.params }}
+                                filtered={filtered}
+                            />
+                        }
                     />
                     {body}
                 </div>

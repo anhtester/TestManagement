@@ -334,6 +334,7 @@ return [
         'copy_from' => 'vai trò nguồn',
         'criteria' => 'tiêu chí exit',
         'current_password' => 'mật khẩu hiện tại',
+        'before' => 'ngày',
         'days' => 'hạn dùng',
         'expires_on' => 'hạn dùng',
         'decision' => 'quyết định',

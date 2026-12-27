@@ -129,49 +129,66 @@ class AuditLogViewTest extends TestCase
         return $entry;
     }
 
-    public function test_admin_deletes_old_entries_and_the_deletion_is_recorded()
+    public function test_admin_deletes_entries_up_to_a_date_and_the_deletion_is_recorded()
     {
         $admin = $this->admin();
         [$old, $recent] = [$this->entry(100), $this->entry(10)];
+        $day = now()->subDays(90)->toDateString();
 
-        // hộp xoá hiện đúng số dòng sẽ mất ở từng mức
-        $this->actingAs($admin)->get('/admin/audit')->assertInertia(fn ($p) => $p->missing('clearable')
-            ->reloadOnly('clearable', fn ($r) => $r->where('clearable', fn ($ages) => collect($ages)->pluck('count', 'days')->only([90, 180])->all() === [90 => 1, 180 => 0])));
+        // hộp thoại hiện đúng số dòng sẽ mất
+        $this->actingAs($admin)->getJson("/admin/audit/clearable?before={$day}")->assertOk()->assertExactJson(['data' => 1]);
+        $this->getJson('/admin/audit/clearable?before='.now()->subDays(101)->toDateString())->assertExactJson(['data' => 0]);
 
-        $this->delete('/admin/audit', ['days' => 90, 'sort' => 'time', 'dir' => 'asc'])
+        $this->delete('/admin/audit', ['before' => $day, 'sort' => 'time', 'dir' => 'asc'])
             ->assertRedirect('/admin/audit?'.http_build_query(['tz' => config('app.timezone'), 'sort' => 'time', 'dir' => 'asc']));
         $this->assertDatabaseMissing('activity_log', ['id' => $old->id]);
         $this->assertDatabaseHas('activity_log', ['id' => $recent->id]);
         $mark = AuditLog::query()->where('event', 'audit_cleared')->sole();
-        $this->assertSame([$admin->id, 1, 90], [$mark->causer_id, $mark->properties['rows'], $mark->properties['days']]);
+        $this->assertSame([$admin->id, 1, $day], [$mark->causer_id, $mark->properties['rows'], $mark->properties['before']]);
 
-        // xoá hết cũng không xoá được dấu vết của những lần xoá
-        $this->delete('/admin/audit', ['days' => 0])->assertSessionHasNoErrors();
+        // xoá tất cả cũng không xoá được dấu vết của những lần xoá
+        $this->delete('/admin/audit', ['all' => '1'])->assertSessionHasNoErrors();
         $this->assertSame(['audit_cleared', 'audit_cleared'], AuditLog::query()->orderBy('id')->pluck('event')->all());
-        $this->delete('/admin/audit', ['days' => 0])->assertSessionHasNoErrors();
+        $this->delete('/admin/audit', ['all' => '1'])->assertSessionHasNoErrors();
         $this->assertSame(2, AuditLog::query()->count()); // không còn gì để xoá thì không ghi thêm
+    }
+
+    public function test_the_chosen_day_is_included_in_the_timezone_of_the_admin()
+    {
+        $entry = $this->entry(0);
+        // 23:30 ngày 10 ở Việt Nam, và 00:30 ngày 11 (vẫn là ngày 10 theo UTC)
+        DB::table('activity_log')->where('id', $entry->id)->update(['created_at' => '2026-12-10 16:30:00']);
+        $next = $this->entry(0);
+        DB::table('activity_log')->where('id', $next->id)->update(['created_at' => '2026-12-10 17:30:00']);
+
+        $this->actingAs($this->admin())->delete('/admin/audit', ['before' => '2026-12-10', 'tz' => 'Asia/Ho_Chi_Minh'])->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('activity_log', ['id' => $entry->id]);
+        $this->assertDatabaseHas('activity_log', ['id' => $next->id]);
     }
 
     public function test_deleting_entries_stays_inside_the_filters()
     {
-        [$project, $login, $recent] = [$this->entry(100), $this->entry(100, 'auth', 'login'), $this->entry(1, 'auth', 'login')];
+        [$project, $login] = [$this->entry(100), $this->entry(100, 'auth', 'login')];
 
-        $this->actingAs($this->admin())->delete('/admin/audit', ['days' => 30, 'log' => 'auth'])->assertSessionHasNoErrors();
-        $this->assertSame([$project->id, $recent->id], AuditLog::query()->whereKey([$project->id, $login->id, $recent->id])->orderBy('id')->pluck('id')->all());
+        $this->actingAs($this->admin())->getJson('/admin/audit/clearable?all=1&log=auth')->assertExactJson(['data' => 1]);
+        $this->delete('/admin/audit', ['all' => '1', 'log' => 'auth'])->assertSessionHasNoErrors();
+        $this->assertSame([$project->id], AuditLog::query()->whereKey([$project->id, $login->id])->pluck('id')->all());
         $this->assertSame(['log' => 'auth'], AuditLog::query()->where('event', 'audit_cleared')->sole()->properties['filters']);
     }
 
-    public function test_only_admin_deletes_entries_and_must_say_how_old()
+    public function test_only_admin_deletes_entries_and_must_say_what()
     {
         $project = $this->project();
         $pm = $this->member($project, ['project_manager']);
         $entry = $this->entry(100);
 
-        $this->actingAs($pm)->delete('/admin/audit', ['days' => 0])->assertForbidden();
-        $this->actingAs($pm)->get('/projects/CRM/audit')->assertInertia(fn ($p) => $p->missing('clearable'));
-        $this->actingAs($this->admin())->delete('/admin/audit')->assertSessionHasErrors('days');
-        $this->delete('/admin/audit', ['days' => 5])->assertSessionHasErrors('days');
-        $this->delete('/admin/audit', ['days' => 0, 'log' => 'khong_co'])->assertSessionHasErrors('log');
+        $this->actingAs($pm)->delete('/admin/audit', ['all' => '1'])->assertForbidden();
+        $this->actingAs($pm)->getJson('/admin/audit/clearable?all=1')->assertForbidden();
+        $this->actingAs($this->admin())->delete('/admin/audit')->assertSessionHasErrors('before');
+        $this->delete('/admin/audit', ['before' => ''])->assertSessionHasErrors('before');
+        $this->delete('/admin/audit', ['before' => '10-12-2026'])->assertSessionHasErrors('before');
+        $this->delete('/admin/audit', ['before' => '2026-12-10', 'all' => '1'])->assertSessionHasErrors('before');
+        $this->delete('/admin/audit', ['all' => '1', 'log' => 'khong_co'])->assertSessionHasErrors('log');
         $this->assertDatabaseHas('activity_log', ['id' => $entry->id]);
     }
 

@@ -14,6 +14,7 @@ export default function Heading({
     description,
     variant = 'default',
     action,
+    actionTour = 'page-action',
     back,
     help,
 }: {
@@ -21,6 +22,8 @@ export default function Heading({
     description?: string;
     variant?: 'default' | 'small';
     action?: React.ReactNode;
+    /** Tour giải thích riêng nhóm nút này thay cho câu chung "nút chính của trang" */
+    actionTour?: string;
     /** Nút (i) mở lại tour của trang, đứng ngay sau tiêu đề */
     help?: React.ReactNode;
     back?: NonNullable<InertiaLinkProps['href']>;
@@ -61,7 +64,7 @@ export default function Heading({
             </div>
             {action && (
                 <div
-                    data-tour="page-action"
+                    data-tour={actionTour}
                     className="flex flex-wrap items-center gap-2"
                 >
                     {action}

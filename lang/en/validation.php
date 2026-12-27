@@ -357,6 +357,7 @@ return [
         'copy_from' => 'source role',
         'criteria' => 'exit criteria',
         'current_password' => 'current password',
+        'before' => 'date',
         'days' => 'expiry',
         'expires_on' => 'expiry',
         'decision' => 'decision',
