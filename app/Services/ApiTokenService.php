@@ -7,7 +7,10 @@ use App\Models\ApiToken;
 use App\Models\IngestBatch;
 use App\Models\Project;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /** Tạo và thu hồi token API / MCP: token của một dự án (tab API) và token cá nhân (Cài đặt → API token). */
 class ApiTokenService
@@ -15,9 +18,33 @@ class ApiTokenService
     public function __construct(private PushService $push) {}
 
     /**
+     * Kiểm tra form tạo token, dùng chung cho token dự án và token cá nhân.
+     * Hạn dùng là một ngày (expires_on) hoặc số ngày có sẵn (days). Nới một ngày ở hai đầu: trình duyệt tính ngày theo múi giờ của nó.
+     *
+     * @return array<string, mixed>
+     */
+    public function validate(Request $request): array
+    {
+        $days = config('ingest.token.days');
+        $today = CarbonImmutable::today((string) config('app.local_timezone'));
+        $range = __('tokens.expires_range', ['days' => max($days)]);
+
+        return $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'agent' => ['nullable', 'string', 'max:50'],
+            'write' => ['required', 'boolean'],
+            'days' => ['required_without:expires_on', 'integer', Rule::in($days)],
+            'expires_on' => [
+                'required_without:days', 'date_format:Y-m-d',
+                'after_or_equal:'.$today->toDateString(), 'before_or_equal:'.$today->addDays(max($days) + 1)->toDateString(),
+            ],
+        ], ['expires_on.after_or_equal' => $range, 'expires_on.before_or_equal' => $range]);
+    }
+
+    /**
      * Trả chuỗi token đúng một lần; hệ thống chỉ giữ bản băm.
      *
-     * @param  array<string, mixed>  $data  name, agent, write, days (đã kiểm tra ở controller)
+     * @param  array<string, mixed>  $data  kết quả của validate()
      * @param  Project|null  $project  null: token cá nhân, dùng cho mọi dự án người này tham gia
      */
     public function create(User $user, ?Project $project, array $data): string
@@ -31,7 +58,10 @@ class ApiTokenService
                 'agent' => $data['agent'] ?? null,
                 'token' => hash('sha256', $plain),
                 'abilities' => $data['write'] ? ApiToken::ABILITIES : ['read'],
-                'expires_at' => now()->addDays((int) $data['days']),
+                // chọn ngày thì dùng được đến hết ngày đó, theo giờ của đội
+                'expires_at' => isset($data['expires_on'])
+                    ? CarbonImmutable::parse($data['expires_on'], (string) config('app.local_timezone'))->endOfDay()->utc()
+                    : now()->addDays((int) $data['days']),
             ]);
             $this->log($token, $user, 'token_created', ['abilities' => $token->abilities, 'expires_at' => $token->expires_at?->toIso8601String()]);
 

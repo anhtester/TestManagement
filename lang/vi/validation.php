@@ -334,6 +334,7 @@ return [
         'criteria' => 'tiêu chí exit',
         'current_password' => 'mật khẩu hiện tại',
         'days' => 'hạn dùng',
+        'expires_on' => 'hạn dùng',
         'decision' => 'quyết định',
         'density' => 'mật độ',
         'text_size' => 'cỡ chữ',

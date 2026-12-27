@@ -10,7 +10,6 @@ use App\Services\ApiTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -65,12 +64,7 @@ class TokenController extends Controller
     public function store(Request $request, Project $project): JsonResponse
     {
         $this->authorize('createToken', $project);
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'agent' => ['nullable', 'string', 'max:50'],
-            'write' => ['required', 'boolean'],
-            'days' => ['required', 'integer', Rule::in(config('ingest.token.days'))],
-        ]);
+        $data = $this->tokens->validate($request);
 
         return response()->json(['token' => $this->tokens->create($request->user(), $project, $data)], 201)->header('Cache-Control', 'no-store');
     }

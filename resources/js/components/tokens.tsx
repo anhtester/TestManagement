@@ -7,6 +7,7 @@ import CopyBox from '@/components/copy-box';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
+import { DatePicker } from '@/components/ui/date-picker';
 import {
     Dialog,
     DialogContent,
@@ -20,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime } from '@/lib/audit';
 import { postJson } from '@/lib/http';
 import { useLocale, useT } from '@/lib/i18n';
+import { daysFromToday, daysUntil } from '@/lib/iso-date';
 import { cn } from '@/lib/utils';
 
 export type TokenFacts = {
@@ -91,6 +93,7 @@ export function TokenCreateDialog({
 }: {
     endpoint: string;
     help: string;
+    /** Số ngày chọn nhanh, tăng dần; số cuối là hạn dài nhất */
     days: number[];
     /** Bỏ trống: token cá nhân chưa biết dùng cho dự án nào, xem cách khai ở ngay trang đó */
     mcpUrl?: string;
@@ -100,7 +103,8 @@ export function TokenCreateDialog({
     const [name, setName] = useState('');
     const [agent, setAgent] = useState('claude-code');
     const [write, setWrite] = useState(true);
-    const [expires, setExpires] = useState(String(days.at(-1)));
+    const longest = days.at(-1) ?? 0;
+    const [expires, setExpires] = useState(() => daysFromToday(longest));
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [token, setToken] = useState<string>();
@@ -115,7 +119,7 @@ export function TokenCreateDialog({
                 name,
                 agent,
                 write,
-                days: Number(expires),
+                expires_on: expires,
             });
 
             if (res.ok) {
@@ -209,18 +213,27 @@ export function TokenCreateDialog({
                                 />
                             </div>
                             <div className="field">
-                                <Label htmlFor="token-days">
+                                <Label htmlFor="token-expires">
                                     {t('tokens.expires')}
                                 </Label>
-                                <Combobox
-                                    id="token-days"
-                                    value={expires}
-                                    onChange={setExpires}
-                                    options={days.map((d) => ({
-                                        value: String(d),
+                                <DatePicker
+                                    id="token-expires"
+                                    required
+                                    min={daysFromToday(1)}
+                                    max={daysFromToday(longest)}
+                                    presets={days.map((d) => ({
+                                        value: daysFromToday(d),
                                         label: t('tokens.days', { count: d }),
                                     }))}
+                                    value={expires}
+                                    onChange={setExpires}
                                 />
+                                <p className="help">
+                                    {t('tokens.expires_help', {
+                                        count: daysUntil(expires),
+                                    })}
+                                </p>
+                                <InputError message={errors.expires_on} />
                             </div>
                         </div>
                         <fieldset className="field">

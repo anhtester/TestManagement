@@ -5,6 +5,7 @@
 
   - select[data-tm-select]     dropdown theo kit; từ 8 lựa chọn (hoặc data-search="true") có ô tìm
   - input[data-tm-date]        chọn ngày; value dạng yyyy-mm-dd, hiển thị theo ngôn ngữ
+                               data-days="30,90,365": nút chọn nhanh, chỉ chọn được từ ngày mai tới số cuối, không có nút Xoá
   - .password                  nút mắt hiện / ẩn mật khẩu
   - label.file                 chọn file: bấm hoặc kéo thả, kiểm accept + data-max-mb
   - [data-tm-menu]             nút mở menu thao tác (aria-controls = id menu)
@@ -38,7 +39,7 @@
       'btn.save': 'Lưu thay đổi', 'btn.saving': 'Đang lưu…', 'btn.filter': 'Lọc kết quả', 'btn.viewAll': 'Xem tất cả',
       'f.title': 'Tên test case', 'f.titleHelp': 'Câu ngắn mô tả hành vi mong đợi.', 'f.prefix': 'Prefix module',
       'f.prefixErr': 'Prefix LOGIN đã có trong project này', 'f.platform': 'Nền tảng', 'f.module': 'Module', 'f.note': 'Ghi chú khi chấm Fail',
-      'f.notePh': 'Bước nào sai, thấy gì', 'f.password': 'Mật khẩu runner', 'f.date': 'Hạn chót', 'f.file': 'Nhập test case từ file',
+      'f.notePh': 'Bước nào sai, thấy gì', 'f.password': 'Mật khẩu runner', 'f.date': 'Hạn chót', 'f.expires': 'Hạn dùng (có chọn nhanh)', 'f.file': 'Nhập test case từ file',
       'f.fileTitle': 'Bấm để chọn file hoặc kéo thả vào đây', 'f.fileMeta': '.md, .csv, .xlsx · tối đa 5 MB', 'f.fileBtn': 'Chọn file',
       'f.smoke': 'Chỉ test case @Smoke', 'f.deprecated': 'Hiện cả test case @Deprecated', 'f.autoQueue': 'Gửi kết quả Fail vào hàng chờ duyệt',
       'f.agent': 'Agent chạy test', 'f.searchPh': 'Tìm theo TC ID, kịch bản, tag…',
@@ -56,7 +57,7 @@
       'dlg.title': 'Thu hồi token của runner?', 'dlg.text': 'Runner may-tester-01 sẽ ngừng nhận job ngay. Muốn chạy lại phải cấp token mới.',
       'dlg.confirm': 'Thu hồi', 'dlg.open': 'Mở hộp xác nhận',
       'btn.copy': 'Sao chép', 'col.title': 'Tuỳ chỉnh cột', 'col.reset': 'Đặt lại', 'col.unpin': 'Bỏ ghim', 'col.show': 'Hiện hoặc ẩn cột', 'col.left': 'Ghim trái', 'col.right': 'Ghim phải', 'flt.toggle': 'Bộ lọc',
-      'cal.today': 'Hôm nay', 'cal.clear': 'Xoá', 'cal.prev': 'Tháng trước', 'cal.next': 'Tháng sau', 'cal.pick': 'Chọn ngày',
+      'cal.today': 'Hôm nay', 'cal.clear': 'Xoá', 'cal.prev': 'Tháng trước', 'cal.next': 'Tháng sau', 'cal.pick': 'Chọn ngày', 'cal.days': 'ngày',
       'cal.month': 'Chọn tháng', 'cal.year': 'Chọn năm', 'cal.prevYear': 'Năm trước', 'cal.nextYear': 'Năm sau', 'cal.prevYears': '12 năm trước', 'cal.nextYears': '12 năm sau',
       'dd.search': 'Tìm…', 'dd.empty': 'Không có lựa chọn phù hợp', 'pw.show': 'Hiện mật khẩu', 'pw.hide': 'Ẩn mật khẩu',
       'file.change': 'Đổi file', 'file.clear': 'Bỏ chọn file', 'file.badType': 'Sai loại file. Chỉ nhận {acc}', 'file.tooBig': 'File quá {mb} MB',
@@ -76,7 +77,7 @@
       'btn.save': 'Save changes', 'btn.saving': 'Saving…', 'btn.filter': 'Filter results', 'btn.viewAll': 'View all',
       'f.title': 'Test case title', 'f.titleHelp': 'A short sentence describing the expected behavior.', 'f.prefix': 'Module prefix',
       'f.prefixErr': 'Prefix LOGIN already exists in this project', 'f.platform': 'Platform', 'f.module': 'Module', 'f.note': 'Note when marking Fail',
-      'f.notePh': 'Which step failed and what you saw', 'f.password': 'Runner password', 'f.date': 'Due date', 'f.file': 'Import test cases from file',
+      'f.notePh': 'Which step failed and what you saw', 'f.password': 'Runner password', 'f.date': 'Due date', 'f.expires': 'Expires (with shortcuts)', 'f.file': 'Import test cases from file',
       'f.fileTitle': 'Click to choose a file or drag and drop it here', 'f.fileMeta': '.md, .csv, .xlsx · up to 5 MB', 'f.fileBtn': 'Choose file',
       'f.smoke': 'Only @Smoke test cases', 'f.deprecated': 'Include @Deprecated test cases', 'f.autoQueue': 'Send failed results to the review queue',
       'f.agent': 'Test agent', 'f.searchPh': 'Search by TC ID, scenario, tag…',
@@ -94,7 +95,7 @@
       'dlg.title': 'Revoke this runner token?', 'dlg.text': 'Runner may-tester-01 will stop receiving jobs immediately. A new token is needed to run again.',
       'dlg.confirm': 'Revoke', 'dlg.open': 'Open confirmation dialog',
       'btn.copy': 'Copy', 'col.title': 'Customize columns', 'col.reset': 'Reset', 'col.unpin': 'Unpin all', 'col.show': 'Show or hide column', 'col.left': 'Pin left', 'col.right': 'Pin right', 'flt.toggle': 'Filters',
-      'cal.today': 'Today', 'cal.clear': 'Clear', 'cal.prev': 'Previous month', 'cal.next': 'Next month', 'cal.pick': 'Choose date',
+      'cal.today': 'Today', 'cal.clear': 'Clear', 'cal.prev': 'Previous month', 'cal.next': 'Next month', 'cal.pick': 'Choose date', 'cal.days': 'days',
       'cal.month': 'Pick a month', 'cal.year': 'Pick a year', 'cal.prevYear': 'Previous year', 'cal.nextYear': 'Next year', 'cal.prevYears': 'Previous 12 years', 'cal.nextYears': 'Next 12 years',
       'dd.search': 'Search…', 'dd.empty': 'No matching options', 'pw.show': 'Show password', 'pw.hide': 'Hide password',
       'file.change': 'Change file', 'file.clear': 'Remove file', 'file.badType': 'Wrong file type. Accepted: {acc}', 'file.tooBig': 'File is larger than {mb} MB',
@@ -373,6 +374,15 @@
     wrap.appendChild(pop);
     var grid = pop.querySelector('.calendar__grid');
     var mode = 'days', focusDay; /* mode: days | months | years */
+    var quick = (input.dataset.days || '').split(',').filter(Boolean).map(Number);
+    var ahead = function (n) { var d = new Date(); return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+    var min = quick.length ? ahead(1) : '', max = quick.length ? ahead(quick[quick.length - 1]) : '9999';
+    var outside = function (from, to) { return (to || from) < min || from > max; };
+    var clamp = function (d) { return iso(d) < min ? parseIso(min) : iso(d) > max ? parseIso(max) : d; };
+    if (quick.length) {
+      pop.insertAdjacentHTML('afterbegin', '<div class="calendar__presets">' + quick.map(function (n) { return '<button type="button" class="chip" data-quick="' + n + '"></button>'; }).join('') + '</div>');
+      pop.querySelector('.calendar__foot').style.display = 'none';
+    }
 
     function renderTrigger() {
       var d = parseIso(input.value);
@@ -394,13 +404,17 @@
       });
       pop.querySelector('[data-step="-1"]').setAttribute('aria-label', t('cal.prev' + unit));
       pop.querySelector('[data-step="1"]').setAttribute('aria-label', t('cal.next' + unit));
+      $$('[data-quick]', pop).forEach(function (b) {
+        b.textContent = b.dataset.quick + ' ' + t('cal.days');
+        b.setAttribute('aria-pressed', String(ahead(+b.dataset.quick) === input.value));
+      });
       grid.classList.toggle('calendar__grid--period', mode !== 'days');
       if (mode !== 'days') {
         var chosen = parseIso(input.value), now = new Date(), y0 = Math.floor(year / 12) * 12, cells = '';
         for (var c = 0; c < 12; c++) {
           var y = mode === 'years' ? y0 + c : year, m = mode === 'years' ? month : c;
           var same = function (x) { return !!x && x.getFullYear() === y && (mode === 'years' || x.getMonth() === m); };
-          cells += '<button type="button" role="gridcell" tabindex="-1" class="calendar__day' + (same(now) ? ' is-today' : '') + (same(focusDay) ? ' is-active' : '') + '" data-year="' + y + '" data-month="' + m + '" aria-selected="' + same(chosen) + '">' + (mode === 'years' ? y : monthName(m)) + '</button>';
+          cells += '<button type="button" role="gridcell" tabindex="-1" class="calendar__day' + (same(now) ? ' is-today' : '') + (same(focusDay) ? ' is-active' : '') + '" data-year="' + y + '" data-month="' + m + '"' + (outside(iso(new Date(y, mode === 'years' ? 0 : m, 1)), iso(new Date(y, mode === 'years' ? 12 : m + 1, 0))) ? ' disabled' : '') + ' aria-selected="' + same(chosen) + '">' + (mode === 'years' ? y : monthName(m)) + '</button>';
         }
         grid.innerHTML = cells;
         return;
@@ -414,13 +428,13 @@
         var d = new Date(start); d.setDate(start.getDate() + i);
         var k = iso(d);
         var cls = 'calendar__day' + (d.getMonth() !== month ? ' is-other' : '') + (k === today ? ' is-today' : '') + (k === iso(focusDay) ? ' is-active' : '');
-        html += '<button type="button" role="gridcell" tabindex="-1" class="' + cls + '" data-day="' + k + '" aria-selected="' + (k === sel) + '" aria-label="' + d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '">' + d.getDate() + '</button>';
+        html += '<button type="button" role="gridcell" tabindex="-1" class="' + cls + '" data-day="' + k + '"' + (outside(k) ? ' disabled' : '') + ' aria-selected="' + (k === sel) + '" aria-label="' + d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '">' + d.getDate() + '</button>';
       }
       grid.innerHTML = html;
     }
     function open() {
       closeOpen(false);
-      focusDay = parseIso(input.value) || new Date();
+      focusDay = clamp(parseIso(input.value) || new Date());
       mode = 'days';
       renderGrid();
       pop.hidden = false;
@@ -445,7 +459,7 @@
     }
     function moveTo(year, month) { /* giữ nguyên ngày; tháng mới ngắn hơn thì lấy ngày cuối tháng */
       var last = new Date(year, month + 1, 0).getDate();
-      focusDay = new Date(year, month, Math.min(focusDay.getDate(), last));
+      focusDay = clamp(new Date(year, month, Math.min(focusDay.getDate(), last)));
       renderGrid();
     }
     function step(n) { /* sang tháng, sang năm hoặc sang 12 năm khác theo màn đang xem */
@@ -462,6 +476,8 @@
       if (sw) { show(mode === sw.dataset.view ? 'days' : sw.dataset.view); return; }
       var period = e.target.closest('[data-year]');
       if (period) { moveTo(+period.dataset.year, +period.dataset.month); show('days'); return; }
+      var fast = e.target.closest('[data-quick]');
+      if (fast) { pick(ahead(+fast.dataset.quick)); return; }
       var day = e.target.closest('[data-day]');
       if (day) { pick(day.dataset.day); return; }
       var act = e.target.closest('[data-act]');
@@ -478,7 +494,7 @@
         e.preventDefault();
         if (mode === 'years') moveTo(y + move, m);
         else if (mode === 'months') moveTo(y, m + move);
-        else { focusDay = new Date(y, m, focusDay.getDate() + move); renderGrid(); }
+        else { focusDay = clamp(new Date(y, m, focusDay.getDate() + move)); renderGrid(); }
       } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (mode === 'days') pick(iso(focusDay)); else show('days'); }
     });
     refreshers.push(function () { renderTrigger(); if (!pop.hidden) renderGrid(); });

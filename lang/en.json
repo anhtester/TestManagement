@@ -928,6 +928,8 @@
     "tokens.access.write_help": "Also push requirements and test cases; every batch can be reverted",
     "tokens.expires": "Expires",
     "tokens.days": ":count days",
+    "tokens.expires_help": "Days left: :count, through end of day.",
+    "tokens.expires_range": "Choose an expiry date from today to at most :days days ahead.",
     "tokens.created_title": "Token created",
     "tokens.copy_now": "Copy it now: it is shown only once. Do not paste it into documents or commit it to Git.",
     "tokens.done": "I have copied it",

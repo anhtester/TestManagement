@@ -659,6 +659,18 @@ async (page) => {
     await go('/settings/tokens');
     await test('create-token').click();
     await page.fill('#token-name', 'Máy của tôi');
+    // hạn dùng: chọn nhanh, rồi chọn thẳng một ngày trên lịch
+    const expires = page.locator('#token-expires');
+    const first = await expires.textContent();
+    await expires.click();
+    await page.locator('.calendar__presets .chip').first().click();
+    const quick = await expires.textContent();
+    await expires.click();
+    await shot('token-han-dung');
+    await page.locator('.calendar__grid').press('ArrowLeft');
+    await page.locator('.calendar__grid').press('Enter');
+    const picked = await expires.textContent();
+    if (new Set([first, quick, picked]).size !== 3) throw new Error(`chọn hạn dùng không đổi: ${first} | ${quick} | ${picked}`);
     await page.locator('[role=dialog] button[type=submit]').click();
     await test('new-token').waitFor();
     const token = ((await test('new-token').textContent()) ?? '').match(/\d+\|\w+/)?.[0];

@@ -10,20 +10,8 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { returnFocusForKeyboard } from '@/lib/focus';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
+import { parseIso, toIso } from '@/lib/iso-date';
 import { cn } from '@/lib/utils';
-
-/** Date → yyyy-mm-dd theo giờ máy người dùng (toISOString lệch ngày vì đổi sang UTC) */
-function toIso(date: Date): string {
-    const pad = (n: number) => String(n).padStart(2, '0');
-
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function parseIso(value: string): Date | null {
-    return /^\d{4}-\d{2}-\d{2}$/.test(value)
-        ? new Date(`${value}T00:00:00`)
-        : null;
-}
 
 const MOVES: Record<string, [days: number, months: number]> = {
     ArrowLeft: [-1, 0],
@@ -45,6 +33,22 @@ const PERIOD_MOVES: Record<string, number> = {
 type View = 'days' | 'months' | 'years';
 
 const YEARS_PER_PAGE = 12;
+
+/** Bề rộng khung lịch (.calendar) kèm khoảng hở */
+const CALENDAR_WIDTH = 340;
+
+/** Lịch mở bên dưới (hoặc bên trên) ô; màn hình thấp không đủ chỗ cho cả hai thì mở sang bên cạnh để không bị cắt đáy */
+function sideFor(trigger: HTMLElement | null, height: number) {
+    if (!trigger) {
+        return 'bottom';
+    }
+
+    const box = trigger.getBoundingClientRect();
+    const vertical = Math.max(box.top, window.innerHeight - box.bottom);
+    const beside = Math.max(box.left, window.innerWidth - box.right);
+
+    return vertical < height && beside >= CALENDAR_WIDTH ? 'right' : 'bottom';
+}
 
 /** Đuôi khoá dịch của hai nút mũi tên theo màn đang xem */
 const STEP_KEY: Record<View, string> = {
@@ -72,6 +76,10 @@ export function DatePicker({
     className,
     trigger,
     label,
+    min,
+    max,
+    presets,
+    required = false,
 }: {
     id?: string;
     value: string;
@@ -80,11 +88,20 @@ export function DatePicker({
     /** Nút bấm riêng thay cho ô ngày: className là toàn bộ kiểu của nút, label là tên đọc lên (như Combobox) */
     trigger?: ReactNode;
     label?: string;
+    /** Ngày sớm nhất, muộn nhất chọn được (yyyy-mm-dd) */
+    min?: string;
+    max?: string;
+    /** Nút chọn nhanh ở đầu lịch */
+    presets?: { label: string; value: string }[];
+    /** Luôn phải có ngày: bỏ nút Xoá */
+    required?: boolean;
 }) {
     const t = useT();
     const locale = useLocale();
     const intl = locale === 'en' ? 'en-US' : 'vi-VN';
     const grid = useRef<HTMLDivElement>(null);
+    const button = useRef<HTMLButtonElement>(null);
+    const [side, setSide] = useState<'bottom' | 'right'>('bottom');
     const [open, setOpen] = useState(false);
     const [focusDay, setFocusDay] = useState(() => new Date());
 
@@ -99,6 +116,26 @@ export function DatePicker({
         month: 'long',
         year: 'numeric',
     });
+    // yyyy-mm-dd so sánh như chuỗi là đúng thứ tự ngày
+    const outside = (from: string, to = from) =>
+        (min !== undefined && to < min) || (max !== undefined && from > max);
+    const clamp = (day: Date): Date => {
+        const iso = toIso(day);
+        const edge =
+            min !== undefined && iso < min
+                ? min
+                : max !== undefined && iso > max
+                  ? max
+                  : null;
+
+        return (edge && parseIso(edge)) || day;
+    };
+    /** Cả tháng (hoặc cả năm khi không có tháng) nằm ngoài khoảng chọn được */
+    const periodOutside = (y: number, m?: number) =>
+        outside(
+            toIso(new Date(y, m ?? 0, 1)),
+            toIso(new Date(y, (m ?? 11) + 1, 0)),
+        );
     // tuần bắt đầu thứ Hai
     const lead = (new Date(year, month, 1).getDay() + 6) % 7;
     const days = Array.from(
@@ -137,6 +174,10 @@ export function DatePicker({
             selected: same(chosen),
             current: same(now),
             active: same(focusDay),
+            disabled:
+                view === 'years'
+                    ? periodOutside(cell.year)
+                    : periodOutside(cell.year, cell.month),
         };
     });
     const activeId = `${prefix}-${
@@ -151,7 +192,7 @@ export function DatePicker({
         const target = new Date(toYear, toMonth, 1); // tháng 13 → tháng 1 năm sau
 
         setFocusDay(
-            withMonth(focusDay, target.getFullYear(), target.getMonth()),
+            clamp(withMonth(focusDay, target.getFullYear(), target.getMonth())),
         );
     };
 
@@ -177,6 +218,26 @@ export function DatePicker({
         } else {
             moveTo(year + n * (view === 'years' ? YEARS_PER_PAGE : 1), month);
         }
+    };
+
+    /** Bấm mũi tên đó thì không còn ngày nào chọn được */
+    const stepBlocked = (n: number) => {
+        if (view === 'days') {
+            const target = new Date(year, month + n, 1);
+
+            return periodOutside(target.getFullYear(), target.getMonth());
+        }
+
+        if (view === 'months') {
+            return periodOutside(year + n);
+        }
+
+        const from = firstYear + n * YEARS_PER_PAGE;
+
+        return outside(
+            toIso(new Date(from, 0, 1)),
+            toIso(new Date(from + YEARS_PER_PAGE - 1, 11, 31)),
+        );
     };
 
     const onPeriodKeyDown = (e: KeyboardEvent) => {
@@ -212,7 +273,9 @@ export function DatePicker({
             if (move[1]) {
                 step(move[1]);
             } else {
-                setFocusDay(new Date(year, month, focusDay.getDate() + move[0]));
+                setFocusDay(
+                    clamp(new Date(year, month, focusDay.getDate() + move[0])),
+                );
             }
         } else if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -225,14 +288,16 @@ export function DatePicker({
             open={open}
             onOpenChange={(next) => {
                 if (next) {
-                    setFocusDay(parseIso(value) ?? new Date());
+                    setFocusDay(clamp(parseIso(value) ?? new Date()));
                     setView('days');
+                    setSide(sideFor(button.current, presets ? 480 : 430));
                 }
 
                 setOpen(next);
             }}
         >
             <PopoverPrimitive.Trigger
+                ref={button}
                 id={id}
                 aria-label={label}
                 data-tip={trigger ? label : undefined}
@@ -264,13 +329,14 @@ export function DatePicker({
             <PopoverPrimitive.Portal>
                 <PopoverPrimitive.Content
                     onCloseAutoFocus={returnFocusForKeyboard}
+                    side={side}
                     align="start"
                     sideOffset={6}
                     collisionPadding={8}
                     aria-label={t('calendar.pick')}
                     className="popover calendar"
                     // vị trí do Radix đặt ở khung ngoài
-                    style={{ position: 'static', maxWidth: 'calc(100vw - 16px)' }}
+                    style={{ position: 'static', maxWidth: 'calc(100vw - 16px)', maxHeight: 'var(--radix-popover-content-available-height)', overflowY: 'auto' }}
                     onEscapeKeyDown={(e) => {
                         if (view !== 'days') {
                             e.preventDefault();
@@ -282,12 +348,28 @@ export function DatePicker({
                         grid.current?.focus({ preventScroll: true });
                     }}
                 >
+                    {presets && (
+                        <div className="calendar__presets">
+                            {presets.map((p) => (
+                                <button
+                                    key={p.value}
+                                    type="button"
+                                    className="chip"
+                                    aria-pressed={p.value === value}
+                                    onClick={() => pick(p.value)}
+                                >
+                                    {p.label}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                     <div className="calendar__head">
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon-sm"
                             aria-label={t(`calendar.prev${STEP_KEY[view]}`)}
+                            disabled={stepBlocked(-1)}
                             onClick={() => step(-1)}
                         >
                             <ChevronLeft />
@@ -319,6 +401,7 @@ export function DatePicker({
                             variant="ghost"
                             size="icon-sm"
                             aria-label={t(`calendar.next${STEP_KEY[view]}`)}
+                            disabled={stepBlocked(1)}
                             onClick={() => step(1)}
                         >
                             <ChevronRight />
@@ -365,6 +448,7 @@ export function DatePicker({
                                         type="button"
                                         role="gridcell"
                                         tabIndex={-1}
+                                        disabled={outside(iso)}
                                         aria-selected={iso === value}
                                         aria-label={d.toLocaleDateString(intl, {
                                             weekday: 'long',
@@ -394,6 +478,7 @@ export function DatePicker({
                                     type="button"
                                     role="gridcell"
                                     tabIndex={-1}
+                                    disabled={p.disabled}
                                     aria-selected={p.selected}
                                     className={cn(
                                         'calendar__day',
@@ -409,24 +494,31 @@ export function DatePicker({
                                 </button>
                             ))}
                     </div>
-                    <div className="calendar__foot">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => pick('')}
-                        >
-                            {t('calendar.clear')}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="soft"
-                            size="sm"
-                            onClick={() => pick(today)}
-                        >
-                            {t('calendar.today')}
-                        </Button>
-                    </div>
+                    {(!required || !outside(today)) && (
+                        <div className="calendar__foot">
+                            {!required && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => pick('')}
+                                >
+                                    {t('calendar.clear')}
+                                </Button>
+                            )}
+                            {!outside(today) && (
+                                <Button
+                                    type="button"
+                                    variant="soft"
+                                    size="sm"
+                                    className="ml-auto"
+                                    onClick={() => pick(today)}
+                                >
+                                    {t('calendar.today')}
+                                </Button>
+                            )}
+                        </div>
+                    )}
                 </PopoverPrimitive.Content>
             </PopoverPrimitive.Portal>
         </PopoverPrimitive.Root>

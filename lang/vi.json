@@ -928,6 +928,8 @@
     "tokens.access.write_help": "Đẩy thêm requirement, test case; hoàn tác được từng lô",
     "tokens.expires": "Hạn dùng",
     "tokens.days": ":count ngày",
+    "tokens.expires_help": "Còn :count ngày, đến hết ngày này.",
+    "tokens.expires_range": "Chọn hạn dùng từ hôm nay đến tối đa :days ngày tới.",
     "tokens.created_title": "Đã tạo token",
     "tokens.copy_now": "Sao chép ngay: token chỉ hiện một lần này. Đừng dán vào tài liệu hay commit lên Git.",
     "tokens.done": "Tôi đã sao chép",

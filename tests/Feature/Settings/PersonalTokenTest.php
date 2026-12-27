@@ -64,6 +64,27 @@ class PersonalTokenTest extends TestCase
         $this->api('POST', '/api/v1/runner/hello', $token)->assertForbidden();
     }
 
+    public function test_expiry_is_a_chosen_day_and_lasts_until_the_end_of_it()
+    {
+        // 23:30 ngày 27 giờ UTC đã là ngày 28 ở Việt Nam
+        $this->travelTo('2026-12-27 23:30:00');
+        $create = fn (string $day) => $this->actingAs($this->qa)->postJson('/settings/tokens', ['name' => 'Của tôi', 'write' => true, 'expires_on' => $day]);
+
+        $create('2027-02-14')->assertCreated();
+        $this->assertSame('2027-02-14 16:59:59', ApiToken::sole()->expires_at?->utc()->format('Y-m-d H:i:s'));
+
+        foreach (['2026-12-27', '2027-12-30', '14/02/2027', ''] as $wrong) {
+            $create($wrong)->assertUnprocessable()->assertJsonValidationErrors('expires_on');
+        }
+        $this->assertSame('Chọn hạn dùng từ hôm nay đến tối đa 365 ngày tới.', $create('2027-12-30')->json('errors.expires_on.0'));
+        $create('2027-12-28')->assertCreated();
+
+        // token của dự án dùng chung luật này
+        $this->postJson('/projects/CRM/tokens', ['name' => 'Máy QA', 'write' => true, 'expires_on' => '2027-12-30'])->assertJsonValidationErrors('expires_on');
+        $this->postJson('/projects/CRM/tokens', ['name' => 'Máy QA', 'write' => true, 'expires_on' => '2027-02-14'])->assertCreated();
+        $this->assertSame(3, ApiToken::query()->count());
+    }
+
     public function test_it_follows_the_role_in_each_project_and_stops_when_the_owner_leaves()
     {
         $token = $this->token();

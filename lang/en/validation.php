@@ -357,6 +357,7 @@ return [
         'criteria' => 'exit criteria',
         'current_password' => 'current password',
         'days' => 'expiry',
+        'expires_on' => 'expiry',
         'decision' => 'decision',
         'density' => 'density',
         'text_size' => 'text size',
