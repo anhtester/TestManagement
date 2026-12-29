@@ -29,3 +29,4 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Nâng cấp và khôi phục trên web](nang-cap-va-khoi-phuc.md) - làm 24-12-2026; dừng cả hệ thống khi còn migration, nhật ký trở về theo bản sao lưu: chờ góp ý; chưa thử trên cPanel thật
 - [Kết nối Jira, GitLab](ket-noi-jira-gitlab.md) - làm 24-12-2026, tuỳ chọn; issue hai chiều và kết quả CI đã chạy thật với Jira Cloud, gitlab.com, GitHub; lựa chọn chờ góp ý, ý học từ Jira
 - [Bố cục trang Tổng quan](bo-cuc-tong-quan.md) - làm 25-12-2026; nhiều hàng 1 đến 4 cột, khung gợi ý khi kéo, biểu đồ, lịch; thử kéo thả phải ở cỡ cửa sổ thật
+- [Mật khẩu thử](mat-khau-thu.md) - mật khẩu thử trong tài liệu test thì tự xác nhận và nhập luôn, không hỏi (29-12-2026); bí mật thật vẫn dừng; cách nhập file bị `tm sync push` chặn
