@@ -1,0 +1,28 @@
+{
+  "mac-dinh": "duc-huy",
+  "giong": {
+    "duc-huy": {
+      "ten": "Đức Huy (SaydiVoice)",
+      "kieu": "file",
+      "cach-tao": "Gọi công cụ MCP saydivoice_generate_long với text là nội dung file can-doc.txt và đúng các tham số trong \"tham-so\". Gọi saydivoice_get_job tới khi xong, rồi đưa link audio cho lệnh giong --nhap.",
+      "tham-so": {
+        "voice_id": "vi-uc-huy",
+        "pause_ms": 1300,
+        "speed": 0.97,
+        "response_format": "wav",
+        "pronunciations": { "TestManagement": "Test Management", "AI": "ây ai", "MCP": "em xi pi", "CI": "xi ai", "API": "ây pi ai", "PO": "pi âu", "BA": "bi ây", "QA": "kiu ây", "JUnit": "Jay Unit", "JSON": "Jay sơn", "UI": "diu ai", "GitLab": "Git Lab", "GitHub": "Git Hub", "tm": "ti em" }
+      }
+    },
+    "windows-an": {
+      "ten": "Microsoft An (có sẵn trong Windows, miễn phí, để dựng nháp)",
+      "kieu": "lenh",
+      "lenh": ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{cong-cu}/lib/windows-tts.ps1", "-Text", "{van-ban}", "-Out", "{ra}", "-Voice", "Microsoft An"]
+    },
+    "tu-thu": {
+      "ten": "Tự thu âm hoặc lấy file từ nơi khác",
+      "kieu": "file",
+      "cach-tao": "Đọc lần lượt từng đoạn trong can-doc.txt, nghỉ khoảng 1,5 giây giữa hai đoạn, lưu thành một file âm thanh."
+    },
+    "khong-giong": { "ten": "Không có giọng đọc, chỉ nhạc và chữ", "kieu": "khong" }
+  }
+}

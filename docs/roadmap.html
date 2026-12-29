@@ -162,7 +162,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:16px}
 
 <script>
 {
-const UPDATED='28-12-2026';
+const UPDATED='29-12-2026';
 
 /* Giai đoạn đang làm. Việc còn sót của giai đoạn trước vẫn nằm trong danh sách, không kéo mốc này lùi lại. */
 const CURRENT=8;
@@ -457,7 +457,8 @@ const ITEMS=[
 {p:8,g:12,s:'done',d:'27-12-2026',n:'Người dùng yêu cầu 27-12-2026: mẫu cũ xấu, chữ to, màu xanh dương theo màu đang chọn. Màu theo từng người nhận, logo nhúng trong thư vì hộp thư không tải được ảnh từ máy nội bộ. Một mẫu cho mọi loại thư',t:'Thiết kế lại email; ô nhập địa chỉ nhận email thử ở Kênh thông báo'},
 {p:8,g:1,s:'done',d:'28-12-2026',n:'Người dùng hỏi 28-12-2026 vì sao trang này không cho sửa quyền: trước đó chỉ đổi được vai trò ở trang Thành viên của từng dự án. Nút bút chì mở hộp Đổi vai trò: mọi dự án của một người, thêm, đổi, gỡ rồi lưu một lần. Chỉ gửi dự án có thay đổi; dự án mất Project Manager cuối cùng thì báo trước rồi vẫn cho lưu (người dùng chốt 28-12-2026, L-95). Bật tắt từng quyền vẫn ở trang Thành viên, có nút sang thẳng',t:'Đổi vai trò của một người ở mọi dự án ngay trên trang Người dùng'},
 {p:8,g:12,s:'done',d:'28-12-2026',n:'Người dùng yêu cầu 28-12-2026: để lâu nhật ký bị nặng. Hai nút Xoá theo ngày (chọn nhanh, gõ số ngày, chọn trên lịch) và Xoá tất cả theo mẫu LMS, trong bộ lọc đang bật; hiện số dòng trước khi xoá. Chỉ Admin, chỉ trên web; mỗi lần xoá vẫn để lại một dòng ghi ai xoá, bao nhiêu dòng',t:'Admin xoá nhật ký hoạt động cũ'},
-{p:8,g:8,s:'done',d:'29-12-2026',n:'Ba chế độ ở đầu trang Runner: cả hai, cá nhân, dùng chung. Hết hạn mức thì tạo job mới cho phần còn lại: agent khác cùng máy, máy khác của người giao, máy dùng chung chạy API key. Không xoay vòng nhiều gói cá nhân của cùng một hãng vì có thể trái điều khoản. Runner 1.3.0 báo gói cá nhân hay API key, không gửi email, khoá. Chưa chạy thật: chuyển tài khoản khi hết hạn mức thật (mới thử bằng test)',t:'Chọn tài khoản AI theo dự án, tự chuyển tài khoản khi hết hạn mức'}
+{p:8,g:8,s:'done',d:'29-12-2026',n:'Ba chế độ ở đầu trang Runner: cả hai, cá nhân, dùng chung. Hết hạn mức thì tạo job mới cho phần còn lại: agent khác cùng máy, máy khác của người giao, máy dùng chung chạy API key. Không xoay vòng nhiều gói cá nhân của cùng một hãng vì có thể trái điều khoản. Runner 1.3.0 báo gói cá nhân hay API key, không gửi email, khoá. Chưa chạy thật: chuyển tài khoản khi hết hạn mức thật (mới thử bằng test)',t:'Chọn tài khoản AI theo dự án, tự chuyển tài khoản khi hết hạn mức'},
+{p:8,g:12,s:'done',d:'29-12-2026',n:'tools/video/: dựng bản sao từ mã đã commit và dữ liệu sao chép (cổng riêng, chặn gửi ra ngoài), quay Chrome và VS Code thật ở 4K đúng 1:1 điểm ảnh, ghép thẻ chữ, giọng đọc, nhạc tự tạo, phụ đề. Giọng đọc khai ở giong-doc.json, đổi nhà cung cấp không phải sửa mã. Ghép và nén bằng GPU (Vulkan, NVENC / QSV / AMF), tự nhận theo máy. Lệnh kiem đo độ đậm của viền so với lúc quay. Hai kịch bản mẫu: giới thiệu cả hệ thống, hướng dẫn đồng bộ bằng lệnh tm',t:'Skill tao-video: tạo video giới thiệu và video hướng dẫn'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -772,7 +773,8 @@ const LOG=[
 {d:'28-12-2026',t:'Admin gỡ được Project Manager cuối cùng khỏi dự án; hộp thoại báo trước là dự án không còn Project Manager.'},
 {d:'28-12-2026',t:'Trang Nhật ký hoạt động có nút Xoá theo ngày và Xoá tất cả cho Admin, xem số dòng rồi mới xoá.'},
 {d:'28-12-2026',t:'Khung lưu ý và thông báo nổi không còn nền xanh lá: khung báo tốt (trang Chạy nền…) dùng nền xanh dương nhạt, các màu khác nhạt lại cho đỡ chói.'},
-{d:'29-12-2026',t:'Project Manager chọn AI chạy bằng tài khoản cá nhân của mỗi người hay tài khoản chung; hết hạn mức thì phần còn lại tự chuyển sang tài khoản kế tiếp.'}
+{d:'29-12-2026',t:'Project Manager chọn AI chạy bằng tài khoản cá nhân của mỗi người hay tài khoản chung; hết hạn mức thì phần còn lại tự chuyển sang tài khoản kế tiếp.'},
+{d:'29-12-2026',t:'Thêm skill tao-video và công cụ quay video 4K (tools/video), kèm video giới thiệu và video hướng dẫn lệnh tm'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
