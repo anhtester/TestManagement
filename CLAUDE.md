@@ -4,6 +4,8 @@ Hệ thống quản lý test case tự host, làm tầng quản lý phía trên 
 
 ## Bắt đầu phiên làm việc
 
+**Tuyệt đối luôn pull source mới nhất trước khi bắt đầu bất kỳ task nào**, kể cả task chỉ chạy app hay trả lời về mã: lệnh đầu tiên là `git pull --ff-only origin main`, trước cả khi đọc memory, rule hay bật server (người dùng nhắc lại 29-12-2026). Pull xong thì đọc lại rule, memory vừa đổi; có thư viện, migration hay giao diện mới thì cài, migrate, build lại. Chi tiết: rule `git-va-tien-do`.
+
 Repo này mang theo toàn bộ ngữ cảnh để làm tiếp trên bất kỳ máy nào: pull về là đủ, không cần gì ở thư mục người dùng.
 
 1. Đọc trang lộ trình [docs/roadmap.html](docs/roadmap.html) (dữ liệu nằm trong biến `ITEMS` và `LOG`): đã xong gì, đang làm gì, việc tiếp theo là gì.
