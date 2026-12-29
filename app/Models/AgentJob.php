@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 
 /**
@@ -29,6 +30,8 @@ use Illuminate\Support\Collection;
  * @property string|null $model
  * @property array<string, string>|null $options
  * @property int $timeout_minutes
+ * @property string $on_limit hết hạn mức thì: next (tự chuyển tài khoản kế tiếp) | stop
+ * @property int|null $previous_id job hết hạn mức mà job này làm tiếp
  * @property string $status
  * @property string|null $error
  * @property string|null $message
@@ -45,7 +48,7 @@ use Illuminate\Support\Collection;
  * @property Runner $runner
  */
 #[Fillable([
-    'project_id', 'number', 'runner_id', 'test_run_id', 'result_ids', 'work_item_id', 'module_id', 'platform', 'created_by', 'token_id', 'workflow', 'agent', 'model', 'options', 'timeout_minutes',
+    'project_id', 'number', 'runner_id', 'test_run_id', 'result_ids', 'work_item_id', 'module_id', 'platform', 'created_by', 'token_id', 'workflow', 'agent', 'model', 'options', 'timeout_minutes', 'on_limit', 'previous_id',
     'status', 'error', 'message', 'summary', 'usage', 'event_count', 'started_at', 'heartbeat_at', 'cancel_requested_at', 'cancelled_by', 'finished_at',
 ])]
 class AgentJob extends Model
@@ -54,13 +57,16 @@ class AgentJob extends Model
 
     public const ACTIVE = ['queued', 'running'];
 
+    /** Tài khoản AI hết hạn mức thì làm gì; giá trị đầu là mặc định */
+    public const ON_LIMIT = ['next', 'stop'];
+
     /** Lý do hỏng runner được báo về */
     public const RUNNER_ERRORS = ['agent_missing', 'not_logged_in', 'usage_limit', 'timeout', 'agent_error', 'refused', 'mcp_failed', 'runner_stopped'];
 
     /** Mọi lý do hỏng; thêm lý do mới thì thêm chữ jobs.error.* */
-    public const ERRORS = [...self::RUNNER_ERRORS, 'runner_lost', 'runner_restarted', 'runner_removed', 'queue_expired', 'no_permission', 'run_closed', 'target_gone', 'no_result'];
+    public const ERRORS = [...self::RUNNER_ERRORS, 'runner_lost', 'runner_restarted', 'runner_removed', 'queue_expired', 'no_permission', 'account_mode', 'run_closed', 'target_gone', 'no_result'];
 
-    protected $attributes = ['status' => 'queued', 'event_count' => 0];
+    protected $attributes = ['status' => 'queued', 'event_count' => 0, 'on_limit' => 'stop'];
 
     protected function casts(): array
     {
@@ -116,6 +122,18 @@ class AgentJob extends Model
     public function token(): BelongsTo
     {
         return $this->belongsTo(ApiToken::class, 'token_id');
+    }
+
+    /** @return BelongsTo<AgentJob, $this> */
+    public function previous(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'previous_id');
+    }
+
+    /** @return HasOne<AgentJob, $this> */
+    public function next(): HasOne
+    {
+        return $this->hasOne(self::class, 'previous_id');
     }
 
     /** @return HasMany<AgentJobEvent, $this> */
@@ -185,6 +203,12 @@ class AgentJob extends Model
         return $this->token_id === null ? collect() : IngestBatchItem::query()->where('entity_type', 'test_result')->whereIn('result', ['created', 'updated'])
             ->whereIn('ingest_batch_id', IngestBatch::query()->where('token_id', $this->token_id)->select('id'))
             ->whereIn('entity_id', $this->result_ids ?? [])->distinct()->pluck('entity_id');
+    }
+
+    /** Model người giao đã chọn. Runner báo về tên đầy đủ (claude-haiku-5-5): đổi lại thành lựa chọn trong danh sách (haiku). */
+    public function pickedModel(): ?string
+    {
+        return collect((array) config("runner.agents.{$this->agent}"))->first(fn (string $name): bool => in_array($name, explode('-', (string) $this->model), true));
     }
 
     public function isActive(): bool

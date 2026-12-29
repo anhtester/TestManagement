@@ -43,6 +43,7 @@ class JobService
             'model' => ['nullable', 'string', 'max:100'],
             'timeout_minutes' => ['required', 'integer', Rule::in(config('runner.timeouts'))],
             'options' => ['nullable', 'array'],
+            'on_limit' => ['nullable', Rule::in(AgentJob::ON_LIMIT)],
         ];
     }
 
@@ -64,7 +65,7 @@ class JobService
             $target instanceof WorkItem => ($target->bug->platform ?? $target->bug?->testCase?->platform)?->value,
             default => $data['platform'] ?? null,
         };
-        $runner = Runner::query()->where('project_id', $project->id)->usableBy($user)->whereKey((int) $data['runner_id'])->first() ?? $this->fail('runner_id', 'jobs.fail.runner');
+        $runner = Runner::query()->usableBy($user, $project)->whereKey((int) $data['runner_id'])->first() ?? $this->fail('runner_id', 'jobs.fail.runner');
         $given = (array) ($data['options'] ?? []);
         $options = [];
 
@@ -113,7 +114,7 @@ class JobService
             $job = AgentJob::query()->create([
                 'project_id' => $project->id, 'number' => $number, 'runner_id' => $runner->id, $column => $target->id, 'result_ids' => $picks, 'platform' => $platform, 'created_by' => $user->id,
                 'workflow' => $data['workflow'], 'agent' => $data['agent'], 'model' => $data['model'] ?? null, 'options' => $options,
-                'timeout_minutes' => (int) $data['timeout_minutes'],
+                'timeout_minutes' => (int) $data['timeout_minutes'], 'on_limit' => $data['on_limit'] ?? AgentJob::ON_LIMIT[0], 'previous_id' => $data['previous_id'] ?? null,
             ])->setRelation('project', $project);
             $this->log($job, $user, 'job_created', ['runner' => $runner->name, 'agent' => $job->agent, 'run' => $job->target($project->code)['key'] ?? null, 'workflow' => $job->workflow,
                 ...($picks === null ? [] : ['count' => count($picks)])]);
@@ -194,8 +195,10 @@ class JobService
 
         // quyền có thể đã đổi từ lúc giao tới lúc chạy
         if ($creator === null || $creator->isDisabled() || ! $creator->canInProject($job->project_id, 'runner.manage')
-            || ! $creator->canInProject($job->project_id, 'test_run.manage') || (! $runner->is_shared && $runner->user_id !== $creator->id)) {
-            $this->close($job, 'failed', 'no_permission');
+            || ! $creator->canInProject($job->project_id, 'test_run.manage') || ! $runner->allows($creator)) {
+            // chế độ mặc định vẫn cho chạy thì lý do là Project Manager vừa đổi chế độ tài khoản, không phải mất quyền
+            $mode = $creator !== null && ! $runner->allows($creator) && ($runner->is_shared || $runner->user_id === $creator->id);
+            $this->close($job, 'failed', $mode ? 'account_mode' : 'no_permission');
 
             return ['job' => $job, 'token' => null];
         }
@@ -273,7 +276,85 @@ class JobService
             [$status, $error] = ['failed', 'no_result'];
         }
 
+        if ($status === 'failed' && $error === 'usage_limit' && $job->on_limit === 'next') {
+            $this->closeAndContinue($job);
+
+            return;
+        }
+
         $this->close($job, $status, $error, $job->runner->owner);
+    }
+
+    /** Hết hạn mức: đóng job, giao phần còn lại cho tài khoản kế tiếp. Chuyển được thì không báo hỏng, người giao nhận tin khi job cuối xong. */
+    private function closeAndContinue(AgentJob $job): void
+    {
+        DB::transaction(function () use ($job): void {
+            if ($this->close($job, 'failed', 'usage_limit', $job->runner->owner, notify: false) && $this->continueElsewhere($job) === null) {
+                $this->notify($job);
+            }
+        });
+    }
+
+    /**
+     * Tài khoản kế tiếp: agent khác trên chính máy đó trước, rồi máy của người giao, rồi máy dùng chung; chỉ máy đang mở và đúng
+     * chế độ tài khoản của dự án. Điều khoản của nhà cung cấp AI không cho lách hạn mức hay dùng tài khoản của người khác, nên không
+     * chuyển từ gói cá nhân này sang gói cá nhân khác của cùng một agent, và máy của người khác chỉ dùng khi agent chạy bằng API key.
+     */
+    private function continueElsewhere(AgentJob $job): ?AgentJob
+    {
+        $creator = $job->creator;
+        $target = $job->testRun ?? $job->workItem ?? $job->module;
+
+        if ($creator === null || $target === null || $this->nothingLeft($job)) {
+            return null;
+        }
+
+        $tried = collect();
+
+        for ($step = $job; $step !== null; $step = $step->previous) {
+            $tried->push($step);
+        }
+
+        $options = Runner::query()->usableBy($creator, $job->project)->orderBy('name')->orderBy('id')->get()
+            ->filter(fn (Runner $r): bool => $r->state() === 'online')
+            ->sortBy(fn (Runner $r): int => match (true) {
+                $r->id === $job->runner_id => 0,
+                $r->user_id === $creator->id => 1,
+                default => 2,
+            })
+            ->flatMap(fn (Runner $r) => array_map(fn (array $a): array => [$r, $a], $r->agents ?? []))
+            ->filter(function (array $option) use ($creator, $tried): bool {
+                [$runner, $agent] = $option;
+                $same = $tried->where('agent', $agent['id']);
+
+                return ($agent['logged_in'] ?? true) && ($runner->usesApiKey($agent['id'])
+                    ? ! $same->contains('runner_id', $runner->id)
+                    : $runner->user_id === $creator->id && $same->every(fn (AgentJob $j): bool => $j->runner->usesApiKey($j->agent)));
+            });
+
+        foreach ($options as [$runner, $agent]) {
+            try {
+                return $this->create($job->project, $creator, $target->setRelation('project', $job->project), [
+                    ...$job->only(['platform', 'workflow', 'options', 'timeout_minutes', 'on_limit']),
+                    ...($job->result_ids === null ? [] : ['result_ids' => $job->pendingResultIds()]),
+                    'runner_id' => $runner->id, 'agent' => $agent['id'], 'model' => $agent['id'] === $job->agent ? $job->pickedModel() : null, 'previous_id' => $job->id,
+                ]);
+            } catch (ValidationException) {
+                continue; // máy này không chạy được việc này (thiếu workflow, runner bản cũ): thử tài khoản sau
+            }
+        }
+
+        return null;
+    }
+
+    /** Agent dừng vì hết hạn mức sau khi đã ghi đủ kết quả: giao lại chỉ làm thêm lần nữa */
+    private function nothingLeft(AgentJob $job): bool
+    {
+        return match (true) {
+            $job->test_run_id !== null => $job->pendingResultIds() === [],
+            $job->work_item_id !== null => $this->retested($job),
+            default => IngestBatch::query()->where('token_id', $job->token_id)->exists(),
+        };
     }
 
     /** Job này đã ghi kết quả retest cho bug của nó chưa: nhận ra bằng token riêng của job */
@@ -311,9 +392,9 @@ class JobService
      *
      * @return bool false: job đã kết thúc từ trước
      */
-    public function close(AgentJob $job, string $status, ?string $error = null, ?User $by = null, bool $log = true): bool
+    public function close(AgentJob $job, string $status, ?string $error = null, ?User $by = null, bool $log = true, bool $notify = true): bool
     {
-        return DB::transaction(function () use ($job, $status, $error, $by, $log): bool {
+        return DB::transaction(function () use ($job, $status, $error, $by, $log, $notify): bool {
             $current = AgentJob::query()->whereKey($job->id)->lockForUpdate()->first();
 
             if ($current === null || ! $current->isActive()) {
@@ -328,14 +409,21 @@ class JobService
                 $this->log($job, $by, 'job_finished', array_filter(['status' => $status, 'reason' => $error, 'model' => $job->model]));
             }
 
-            $creator = $job->creator;
-
-            if ($status !== 'cancelled' && $creator !== null && ! $creator->isDisabled() && $creator->wantsNotification('job_finished')) {
-                $creator->notify(new AgentJobNotification($job));
+            if ($status !== 'cancelled' && $notify) {
+                $this->notify($job);
             }
 
             return true;
         });
+    }
+
+    private function notify(AgentJob $job): void
+    {
+        $creator = $job->creator;
+
+        if ($creator !== null && ! $creator->isDisabled() && $creator->wantsNotification('job_finished')) {
+            $creator->notify(new AgentJobNotification($job));
+        }
     }
 
     /** Dọn job treo: runner mất kết nối giữa chừng, quá giờ, hoặc xếp hàng quá lâu. */

@@ -22,11 +22,14 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property array<string, int>|null $review_limits ngưỡng chờ duyệt riêng, null = mức chung (ReviewLimits)
  * @property string|null $bug_priority priority của bug mới, null = theo test case (BugDefaults)
  * @property bool $bug_auto_assign module chưa đặt người nhận bug thì hệ thống tự chọn
+ * @property string $runner_mode AI chạy bằng tài khoản nào: any | own | shared (Runner::MODES)
  */
-#[Fillable(['code', 'name', 'namespace', 'description', 'review_limits', 'bug_priority', 'bug_auto_assign', 'created_by'])]
+#[Fillable(['code', 'name', 'namespace', 'description', 'review_limits', 'bug_priority', 'bug_auto_assign', 'runner_mode', 'created_by'])]
 class Project extends Model
 {
     use LogsActivity, SoftDeletes;
+
+    protected $attributes = ['runner_mode' => 'any'];
 
     protected static function booted(): void
     {

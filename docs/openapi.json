@@ -3254,6 +3254,7 @@
                     "left": [
                       "CRM_LOGIN_TC_001"
                     ],
+                    "next": null,
                     "summary": null,
                     "created_at": "2026-12-26T09:30:00+00:00",
                     "started_at": null,
@@ -3332,6 +3333,7 @@
                     "left": [
                       "CRM_LOGIN_TC_001"
                     ],
+                    "next": null,
                     "summary": null,
                     "created_at": "2026-12-26T09:30:00+00:00",
                     "started_at": null,
@@ -8111,6 +8113,7 @@
           "runner",
           "runner_state",
           "left",
+          "next",
           "summary",
           "created_at",
           "started_at",
@@ -8172,6 +8175,11 @@
               "type": "string"
             },
             "description": "TC ID còn phải chạy, tối đa 200"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mã job làm tiếp khi hết hạn mức; theo dõi tiếp job đó"
           },
           "summary": {
             "type": "string",
@@ -8247,6 +8255,14 @@
               240,
               480
             ]
+          },
+          "on_limit": {
+            "type": "string",
+            "enum": [
+              "next",
+              "stop"
+            ],
+            "description": "AI hết hạn mức: next (mặc định) chuyển phần còn lại sang agent khác hoặc máy dùng API key, thành job mới; stop thì báo hỏng"
           },
           "options": {
             "type": "object",

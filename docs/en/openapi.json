@@ -3254,6 +3254,7 @@
                     "left": [
                       "CRM_LOGIN_TC_001"
                     ],
+                    "next": null,
                     "summary": null,
                     "created_at": "2026-12-26T09:30:00+00:00",
                     "started_at": null,
@@ -3332,6 +3333,7 @@
                     "left": [
                       "CRM_LOGIN_TC_001"
                     ],
+                    "next": null,
                     "summary": null,
                     "created_at": "2026-12-26T09:30:00+00:00",
                     "started_at": null,
@@ -8111,6 +8113,7 @@
           "runner",
           "runner_state",
           "left",
+          "next",
           "summary",
           "created_at",
           "started_at",
@@ -8172,6 +8175,11 @@
               "type": "string"
             },
             "description": "TC IDs still to run, at most 200"
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Job that continues the rest after the quota ran out; follow that one"
           },
           "summary": {
             "type": "string",
@@ -8247,6 +8255,14 @@
               240,
               480
             ]
+          },
+          "on_limit": {
+            "type": "string",
+            "enum": [
+              "next",
+              "stop"
+            ],
+            "description": "When the AI account runs out of quota: next (default) moves the rest to another agent or an API key machine as a new job; stop fails the job"
           },
           "options": {
             "type": "object",

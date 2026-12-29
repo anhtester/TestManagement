@@ -4,6 +4,7 @@ import {
     Clock,
     ListChecks,
     OctagonX,
+    Repeat,
     RotateCcw,
 } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
@@ -303,7 +304,46 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                             </span>
                         </p>
                     )}
-                    {job.error && (
+                    {job.previous && (
+                        <p
+                            className="callout callout-blue"
+                            data-test="job-previous"
+                        >
+                            <Repeat className="i" aria-hidden="true" />
+                            <span>
+                                {t('jobs.continues')}{' '}
+                                <Link
+                                    className="text-link text-link--inline"
+                                    href={`${base}/job/${job.previous}`}
+                                >
+                                    {job.previous}
+                                </Link>
+                            </span>
+                        </p>
+                    )}
+                    {job.next && (
+                        <p
+                            className="callout callout-amber"
+                            data-test="job-next"
+                        >
+                            <Repeat className="i" aria-hidden="true" />
+                            <span>
+                                {t('jobs.moved', {
+                                    agent: agentName(job.next.agent),
+                                    runner: job.next.runner,
+                                })}{' '}
+                                <Link
+                                    className="text-link text-link--inline"
+                                    href={`${base}/job/${job.next.key}`}
+                                >
+                                    {t('jobs.active_open', {
+                                        key: job.next.key,
+                                    })}
+                                </Link>
+                            </span>
+                        </p>
+                    )}
+                    {job.error && !job.next && (
                         <div className="callout callout-red" role="alert">
                             <CircleAlert className="i" aria-hidden="true" />
                             <span className="grid gap-1">
@@ -327,7 +367,7 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                             })}
                         </p>
                     )}
-                    {ended && left > 0 && (
+                    {ended && left > 0 && !job.next && (
                         <p className="callout callout-amber">
                             <ListChecks className="i" aria-hidden="true" />
                             <span>
@@ -365,6 +405,9 @@ function JobView({ project, can, keeps, ...initial }: Props) {
                         )}
                         <Fact label={t('jobs.timeout')}>
                             {t('jobs.minutes', { count: job.timeout_minutes })}
+                        </Fact>
+                        <Fact label={t('jobs.on_limit')}>
+                            {t(`jobs.on_limit.${job.on_limit}`)}
                         </Fact>
                         {job.usage?.turns !== undefined && (
                             <Fact label={t('jobs.usage')}>

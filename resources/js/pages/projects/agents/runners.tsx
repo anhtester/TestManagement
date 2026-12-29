@@ -11,7 +11,11 @@ import {
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import AgentTabs from '@/components/agents/agent-tabs';
-import { agentName, RunnerStatePill } from '@/components/agents/pills';
+import {
+    accountLabel,
+    agentName,
+    RunnerStatePill,
+} from '@/components/agents/pills';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import CopyBox from '@/components/copy-box';
@@ -34,7 +38,8 @@ import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { postJson } from '@/lib/http';
 import { useLocale, useT } from '@/lib/i18n';
-import type { RunnerRow } from '@/types/job';
+import { RUNNER_MODES } from '@/types/job';
+import type { RunnerAgent, RunnerMode, RunnerRow } from '@/types/job';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 
 /** TM_RUNNER_TOKEN, hoặc TM_RUNNER_TOKEN_BOOK_API với hệ thống _book-api (cùng quy ước với tm sync) */
@@ -45,6 +50,15 @@ const suffix = (namespace: string | null) =>
               .replace(/[^a-z0-9]+/gi, '_')
               .toUpperCase()}`
         : '';
+
+/** "Claude Code 2.1.339 (gói cá nhân)" */
+const agentLine = (agent: RunnerAgent, t: ReturnType<typeof useT>): string => {
+    const account = accountLabel(agent);
+
+    return [agentName(agent.id), agent.version, account && `(${t(account)})`]
+        .filter(Boolean)
+        .join(' ');
+};
 
 /** Token mới và hai bước mở runner. Token chỉ hiện một lần nên chỉ đóng được bằng nút. */
 function SetupDialog({
@@ -97,20 +111,109 @@ function SetupDialog({
     );
 }
 
+/** Tài khoản AI của dự án: Project Manager chọn, người khác chỉ xem đang ở chế độ nào */
+function ModeCard({
+    project,
+    mode,
+    editable,
+}: {
+    project: string;
+    mode: RunnerMode;
+    editable: boolean;
+}) {
+    const t = useT();
+    const [picked, setPicked] = useState<RunnerMode>(mode);
+    const [busy, setBusy] = useState(false);
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        router.put(
+            `/projects/${project}/jobs/runner-mode`,
+            { mode: picked },
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+
+    return (
+        <section className="card grid gap-5" data-tour="runner-mode">
+            <Heading
+                variant="small"
+                title={t('runners.mode')}
+                description={t(
+                    editable ? 'runners.mode_help' : 'runners.mode_view',
+                )}
+            />
+            {editable ? (
+                <form noValidate className="grid gap-5" onSubmit={submit}>
+                    <fieldset>
+                        <legend className="sr-only">{t('runners.mode')}</legend>
+                        <div className="select-cards">
+                            {RUNNER_MODES.map((value) => (
+                                <label
+                                    key={value}
+                                    className="select-card flex-[1_1_16rem]"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="mode"
+                                        value={value}
+                                        checked={picked === value}
+                                        onChange={() => setPicked(value)}
+                                    />
+                                    <span>
+                                        <span className="select-card__name">
+                                            {t(`runners.mode.${value}`)}
+                                        </span>
+                                        <span className="select-card__meta">
+                                            {t(`runners.mode.${value}_help`)}
+                                        </span>
+                                    </span>
+                                </label>
+                            ))}
+                        </div>
+                    </fieldset>
+                    <div className="form-actions">
+                        <Button
+                            type="submit"
+                            disabled={busy || picked === mode}
+                            data-test="save-runner-mode"
+                        >
+                            {busy && <Spinner />}
+                            {t('common.save')}
+                        </Button>
+                    </div>
+                </form>
+            ) : (
+                <p data-test="runner-mode">
+                    <strong>{t(`runners.mode.${mode}`)}</strong>
+                    <span className="muted block">
+                        {t(`runners.mode.${mode}_help`)}
+                    </span>
+                </p>
+            )}
+        </section>
+    );
+}
+
 function RunnerForm({
     base,
+    mode,
     runner,
     onCreated,
     onClose,
 }: {
     base: string;
+    mode: RunnerMode;
     runner: RunnerRow | null;
     onCreated: (token: string) => void;
     onClose: () => void;
 }) {
     const t = useT();
     const [name, setName] = useState(runner?.name ?? '');
-    const [shared, setShared] = useState(runner?.shared ?? false);
+    const [shared, setShared] = useState(runner?.shared ?? mode === 'shared');
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -206,6 +309,11 @@ function RunnerForm({
                                 );
                             })}
                         </div>
+                        {shared !== (mode === 'shared') && mode !== 'any' && (
+                            <p className="help">
+                                {t(`runners.mode_conflict.${mode}`)}
+                            </p>
+                        )}
                     </fieldset>
                     <DialogFooter className="gap-2">
                         <Button
@@ -235,11 +343,13 @@ export default function Runners({
     project,
     can,
     serverUrl,
+    mode,
     runners,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
     serverUrl: string;
+    mode: RunnerMode;
     runners: RunnerRow[];
 }) {
     const t = useT();
@@ -294,6 +404,12 @@ export default function Runners({
                 }
             >
                 <AgentTabs project={project.code} can={can} />
+                <ModeCard
+                    key={mode}
+                    project={project.code}
+                    mode={mode}
+                    editable={can.update}
+                />
                 <section className="card grid gap-5">
                     <Heading
                         variant="small"
@@ -332,6 +448,16 @@ export default function Runners({
                                             <ExpiryPill
                                                 at={runner.expires_at}
                                             />
+                                            {mode === 'shared' &&
+                                                !runner.shared && (
+                                                    <span className="pill pill-no-dot pill-amber">
+                                                        <TriangleAlert
+                                                            className="size-4 shrink-0"
+                                                            aria-hidden="true"
+                                                        />
+                                                        {t('runners.off_mode')}
+                                                    </span>
+                                                )}
                                             {runner.shared && (
                                                 <span className="pill pill-no-dot pill-purple">
                                                     <Users
@@ -390,27 +516,47 @@ export default function Runners({
                                             )}
                                         </span>
                                     </div>
+                                    {runner.shared &&
+                                        mode !== 'own' &&
+                                        runner.agents.some(
+                                            (a) => a.auth === 'subscription',
+                                        ) && (
+                                            <p
+                                                className="callout callout-amber"
+                                                data-test="shared-subscription"
+                                            >
+                                                <TriangleAlert
+                                                    className="i"
+                                                    aria-hidden="true"
+                                                />
+                                                <span>
+                                                    {t(
+                                                        'runners.shared_subscription',
+                                                    )}
+                                                </span>
+                                            </p>
+                                        )}
                                     <dl className="facts">
-                                        <div>
+                                        <div className="sm:col-span-2">
                                             <dt>{t('runners.agents')}</dt>
                                             <dd>
                                                 {runner.state === 'new'
                                                     ? '-'
-                                                    : runner.agents
-                                                          .map((a) =>
-                                                              [
-                                                                  agentName(
-                                                                      a.id,
-                                                                  ),
-                                                                  a.version,
-                                                              ]
-                                                                  .filter(
-                                                                      Boolean,
-                                                                  )
-                                                                  .join(' '),
-                                                          )
-                                                          .join(', ') ||
-                                                      t('runners.no_agents')}
+                                                    : runner.agents.length === 0
+                                                      ? t('runners.no_agents')
+                                                      : runner.agents.map(
+                                                            (a) => (
+                                                                <span
+                                                                    key={a.id}
+                                                                    className="block"
+                                                                >
+                                                                    {agentLine(
+                                                                        a,
+                                                                        t,
+                                                                    )}
+                                                                </span>
+                                                            ),
+                                                        )}
                                             </dd>
                                         </div>
                                         <div>
@@ -465,6 +611,7 @@ export default function Runners({
             {form !== null && (
                 <RunnerForm
                     base={base}
+                    mode={mode}
                     runner={form === 'new' ? null : form}
                     onCreated={(created) => {
                         setForm(null);

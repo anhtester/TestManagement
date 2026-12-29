@@ -110,11 +110,12 @@ class JobController extends Controller
     public static function choices(User $user, Project $project): array
     {
         return [
-            'runners' => Runner::query()->where('project_id', $project->id)->usableBy($user)->with('owner')->orderBy('name')->get()
+            'runners' => Runner::query()->usableBy($user, $project)->with('owner')->orderBy('name')->get()
                 ->map(fn (Runner $r) => RunnerController::props($r, $user)),
             'agents' => config('runner.agents'),
             'workflows' => array_map(fn (array $w) => ['target' => $w['target'], 'platforms' => $w['platforms'], 'options' => $w['options']], (array) config('runner.workflows')),
             'timeouts' => config('runner.timeouts'),
+            'mode' => $project->runner_mode,
         ];
     }
 
@@ -152,10 +153,9 @@ class JobController extends Controller
         $picks = $old->result_ids === null ? [] : ['result_ids' => $old->pendingResultIds() ?: $old->result_ids];
         $job = $this->jobs->create($project, $request->user(), $target->setRelation('project', $project), [
             ...$picks,
-            ...$old->only(['runner_id', 'platform', 'workflow', 'agent', 'options', 'timeout_minutes']),
-            // runner báo về tên đầy đủ (claude-haiku-5-5): đổi lại thành lựa chọn trong danh sách (haiku). Bỏ trống là chạy bằng
-            // model mặc định của máy, có thể đắt hơn hẳn model đã chọn (gặp khi chạy thật 25-12-2026)
-            'model' => collect((array) config("runner.agents.{$old->agent}"))->first(fn (string $name): bool => in_array($name, explode('-', (string) $old->model), true)),
+            ...$old->only(['runner_id', 'platform', 'workflow', 'agent', 'options', 'timeout_minutes', 'on_limit']),
+            // bỏ trống là chạy bằng model mặc định của máy, có thể đắt hơn hẳn model đã chọn (gặp khi chạy thật 25-12-2026)
+            'model' => $old->pickedModel(),
         ]);
 
         return $this->to($project, $job);
@@ -200,7 +200,7 @@ class JobController extends Controller
     private function find(Project $project, int $number): AgentJob
     {
         return AgentJob::query()->where('project_id', $project->id)->where('number', $number)
-            ->with(['runner.owner', 'creator', 'canceller', 'testRun', 'workItem.bug.testCase', 'module'])->firstOrFail()->setRelation('project', $project);
+            ->with(['runner.owner', 'creator', 'canceller', 'testRun', 'workItem.bug.testCase', 'module', 'previous', 'next.runner'])->firstOrFail()->setRelation('project', $project);
     }
 
     private function mayCancel(User $user, Project $project, AgentJob $job): bool
@@ -238,12 +238,16 @@ class JobController extends Controller
                 'options' => (object) ($job->options ?? []), 'timeout_minutes' => $job->timeout_minutes, 'message' => $job->message, 'summary' => $job->summary,
                 'usage' => $job->usage, 'cancelling' => $job->status === 'running' && $job->cancel_requested_at !== null, 'cancelled_by' => $job->canceller?->name,
                 'runner_state' => $job->runner->state(),
+                // hết hạn mức thì tự chuyển tài khoản: job này làm tiếp job nào, job nào làm tiếp job này
+                'on_limit' => $job->on_limit,
+                'previous' => $job->previous === null ? null : "{$project->code}-J{$job->previous->number}",
+                'next' => $job->next === null ? null : ['key' => "{$project->code}-J{$job->next->number}", 'agent' => $job->next->agent, 'runner' => $job->next->runner->name],
                 // job chạy các mục được chọn: đã ghi được mấy mục
                 'picks' => $job->result_ids === null ? null : ['total' => count($job->result_ids), 'left' => count($job->pendingResultIds())],
                 'can' => [
                     'cancel' => $job->isActive() && $job->cancel_requested_at === null && $this->mayCancel($user, $project, $job),
-                    'again' => ! $job->isActive() && $job->target($project->code) !== null && $user->can('runJobs', $project)
-                        && $job->runner->revoked_at === null && ($job->runner->is_shared || $job->runner->user_id === $user->id)
+                    'again' => ! $job->isActive() && $job->next === null && $job->target($project->code) !== null && $user->can('runJobs', $project)
+                        && $job->runner->allows($user)
                         && ($run === null || $job->result_ids !== null || ($run->status === 'open' && $run->results()->whereNull('result')->exists())),
                 ],
             ],

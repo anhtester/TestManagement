@@ -27,7 +27,7 @@ class JobGateway
     /** @return list<array<string, mixed>> */
     public function runners(Project $project, User $user): array
     {
-        return array_values(Runner::query()->where('project_id', $project->id)->usableBy($user)->with('owner')->orderBy('name')->get()
+        return array_values(Runner::query()->usableBy($user, $project)->with('owner')->orderBy('name')->get()
             ->map(function (Runner $r) use ($user): array {
                 $props = RunnerController::props($r, $user);
 
@@ -51,18 +51,19 @@ class JobGateway
             'model' => ['nullable', 'string', 'max:100'],
             'timeout_minutes' => ['nullable', 'integer', Rule::in(config('runner.timeouts'))],
             'options' => ['nullable', 'array'],
+            'on_limit' => ['nullable', Rule::in(AgentJob::ON_LIMIT)],
         ])->validate();
         $run = TestRun::query()->forKey($project, $data['run'])->firstOrFail()->setRelation('project', $project);
         $runner = isset($data['runner_id'])
-            ? Runner::query()->where('project_id', $project->id)->usableBy($user)->whereKey((int) $data['runner_id'])->first() : $this->pick($project, $user);
+            ? Runner::query()->usableBy($user, $project)->whereKey((int) $data['runner_id'])->first() : $this->pick($project, $user);
 
         if ($runner === null) {
-            throw ValidationException::withMessages(['runner_id' => __(isset($data['runner_id']) ? 'jobs.fail.runner' : 'jobs.fail.no_runner')]);
+            throw ValidationException::withMessages(['runner_id' => __(isset($data['runner_id']) ? 'jobs.fail.runner' : ($project->runner_mode === 'shared' ? 'jobs.fail.no_shared_runner' : 'jobs.fail.no_runner'))]);
         }
 
         return $this->jobs->create($project, $user, $run, [
             'workflow' => self::WORKFLOW, 'runner_id' => $runner->id, 'agent' => $data['agent'] ?? $runner->agentIds()[0] ?? '', 'model' => $data['model'] ?? null,
-            'timeout_minutes' => $data['timeout_minutes'] ?? 120, 'options' => $data['options'] ?? [],
+            'timeout_minutes' => $data['timeout_minutes'] ?? 120, 'options' => $data['options'] ?? [], 'on_limit' => $data['on_limit'] ?? null,
             ...(isset($data['tc_ids']) ? ['result_ids' => $this->results($run, $data['tc_ids'])] : ['cases' => $data['cases'] ?? 'untested']),
         ]);
     }
@@ -72,7 +73,7 @@ class JobGateway
         $this->jobs->sweep();
         $number = preg_match('/^(?:'.preg_quote($project->code, '/').'-J)?(\d{1,9})$/i', $key, $m) === 1 ? (int) $m[1] : 0;
 
-        return AgentJob::query()->where('project_id', $project->id)->where('number', $number)->with(['runner', 'testRun', 'workItem', 'module'])->firstOrFail()->setRelation('project', $project);
+        return AgentJob::query()->where('project_id', $project->id)->where('number', $number)->with(['runner', 'testRun', 'workItem', 'module', 'next'])->firstOrFail()->setRelation('project', $project);
     }
 
     /** @return array<string, mixed> */
@@ -86,6 +87,8 @@ class JobGateway
             'target' => $target === null ? null : $target['key'], 'agent' => $job->agent, 'model' => $job->model,
             'runner' => $job->runner->name, 'runner_state' => $job->runner->state(),
             'left' => TestCase::withTrashed()->whereIn('id', TestResult::query()->whereIn('id', $left)->select('test_case_id'))->orderBy('tc_id')->limit(200)->pluck('tc_id')->all(),
+            // hết hạn mức và đã tự chuyển tài khoản: theo dõi tiếp job này
+            'next' => $job->next === null ? null : "{$job->project->code}-J{$job->next->number}",
             'summary' => $job->summary, 'created_at' => $job->created_at?->toIso8601String(), 'started_at' => $job->started_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
             'url' => url("/projects/{$job->project->code}/job/{$job->key()}"),
         ];
@@ -93,7 +96,7 @@ class JobGateway
 
     private function pick(Project $project, User $user): ?Runner
     {
-        return Runner::query()->where('project_id', $project->id)->usableBy($user)->get()
+        return Runner::query()->usableBy($user, $project)->get()
             ->filter(fn (Runner $r): bool => $r->agentIds() !== [] && in_array(self::WORKFLOW, $r->workflows ?? [], true))
             ->sortByDesc(fn (Runner $r): int => ($r->state() === 'online' ? 2 : 0) + ($r->user_id === $user->id ? 1 : 0))->first();
     }

@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('tm_get_job')]
-#[Description('Status of one runner job: queued, running, done, failed, or cancelled, with the test cases still left. Results are in the test run (tm_get_run). A test case takes minutes: wait at least a minute between checks.')]
+#[Description('Status of one runner job: queued, running, done, failed, or cancelled, with the test cases still left. Results are in the test run (tm_get_run). A test case takes minutes: wait at least a minute between checks. If next is set, the AI account ran out of quota and that job continues the rest: follow it instead.')]
 #[IsReadOnly]
 class GetJob extends TmTool
 {

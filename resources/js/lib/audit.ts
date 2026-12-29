@@ -70,6 +70,7 @@ const VALUES: Record<string, string[]> = {
     text_weight: ['preferences.text_weight'],
     resolution: ['bugs.resolution'],
     retest: ['bugs.retest'],
+    runner_mode: ['runners.mode'],
 };
 
 /**

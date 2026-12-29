@@ -14,6 +14,19 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export type RunnerState = 'new' | 'online' | 'offline' | 'revoked';
 
+/** Dự án chạy AI bằng tài khoản nào; Project Manager chọn */
+export const RUNNER_MODES = ['any', 'own', 'shared'] as const;
+
+export type RunnerMode = (typeof RUNNER_MODES)[number];
+
+export type RunnerAgent = {
+    id: string;
+    version: string | null;
+    /** gói cá nhân hay API key; thiếu là runner bản cũ hoặc không rõ */
+    auth?: 'subscription' | 'api_key' | null;
+    logged_in?: boolean | null;
+};
+
 export type RunnerOption = {
     id: number;
     name: string;
@@ -22,7 +35,7 @@ export type RunnerOption = {
     shared: boolean;
     state: RunnerState;
     /** agent runner tìm thấy trên máy */
-    agents: { id: string; version: string | null }[];
+    agents: RunnerAgent[];
     workflows: string[];
     /** thiết bị mobile khai trong capabilities.json */
     devices: string[];
@@ -79,6 +92,11 @@ export type JobDetail = Job & {
     cancelling: boolean;
     cancelled_by: string | null;
     runner_state: RunnerState;
+    on_limit: 'next' | 'stop';
+    /** job hết hạn mức mà job này làm tiếp */
+    previous: string | null;
+    /** hết hạn mức: đã tự chuyển phần còn lại sang job này */
+    next: { key: string; agent: string; runner: string } | null;
     /** job chạy các mục được chọn: tổng số và số còn lại */
     picks: { total: number; left: number } | null;
     can: { cancel: boolean; again: boolean };

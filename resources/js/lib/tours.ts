@@ -338,6 +338,12 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.reference.token_title',
             text: 'tour.reference.token_text',
         },
+        // Agent → Runner: tài khoản AI của dự án
+        {
+            el: '[data-tour="runner-mode"]',
+            title: 'tour.runners.mode_title',
+            text: 'tour.runners.mode_text',
+        },
         // Thành viên dự án: mời qua email
         {
             el: '[data-tour="member-invite"]',

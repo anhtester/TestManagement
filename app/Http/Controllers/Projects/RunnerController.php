@@ -13,6 +13,7 @@ use App\Support\MobileDevice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,6 +32,7 @@ class RunnerController extends Controller
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($user, $project),
             'serverUrl' => url('/'),
+            'mode' => $project->runner_mode,
             'runners' => fn () => Runner::query()->where('project_id', $project->id)->whereNull('revoked_at')->with(['owner', 'token'])
                 ->withCount(['jobs as active_jobs' => fn ($q) => $q->whereIn('status', AgentJob::ACTIVE), 'jobs'])->orderBy('name')->get()
                 ->map(fn (Runner $r) => [
@@ -75,6 +77,16 @@ class RunnerController extends Controller
         abort_unless($this->mayRevoke($request->user(), $project, $runner), 403);
         $this->runners->revoke($runner, $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => __('runners.toast.revoked', ['name' => $runner->name])]);
+
+        return back();
+    }
+
+    /** Project Manager chọn AI chạy bằng tài khoản nào. Job đang chờ trên máy không còn hợp chế độ sẽ báo hỏng khi runner nhận. */
+    public function mode(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorize('update', $project);
+        $project->update(['runner_mode' => $request->validate(['mode' => ['required', Rule::in(Runner::MODES)]])['mode']]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('runners.toast.mode')]);
 
         return back();
     }

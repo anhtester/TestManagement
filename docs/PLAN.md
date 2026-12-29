@@ -485,6 +485,8 @@ Cài đặt, bảo mật từng lớp, giao thức: [RUNNER.md](RUNNER.md). Lu�
 
 **Runner là của từng người** (22-12-2026): mặc định chỉ chủ máy giao job được, vì agent chạy bằng tài khoản AI của họ. Chủ máy bật dùng chung được khi agent dùng API key của tổ chức.
 
+**Chế độ tài khoản** (người dùng yêu cầu 29-12-2026): Project Manager chọn cho cả dự án: cả hai (mặc định), tài khoản cá nhân của mỗi người, hoặc tài khoản chung (`projects.runner_mode`). **Hết hạn mức thì tự chuyển** phần còn lại sang tài khoản kế tiếp thành job mới (`agent_jobs.previous_id`): agent khác trên cùng máy, máy khác của người giao, máy dùng chung chạy API key. Không xoay vòng nhiều gói cá nhân của cùng một agent, vì có thể trái điều khoản của nhà cung cấp. Runner chỉ báo kiểu đăng nhập (gói cá nhân hay API key), không gửi email hay khoá.
+
 ### 6.5. Chat AI qua GitHub Actions
 
 Người dùng chốt 22-12-2026. Hướng dẫn cài đặt: [AI-CHAT.md](AI-CHAT.md).

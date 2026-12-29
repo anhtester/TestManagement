@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Models\AgentJob;
 use App\Runners\JobGateway;
 use App\Runners\JobService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -27,6 +28,7 @@ class StartJob extends TmTool
             'agent' => $schema->string()->enum(array_keys((array) config('runner.agents')))->description('Leave out to use the first agent on that machine.'),
             'model' => $schema->string()->description('For claude-code: haiku, sonnet, or opus. Leave out for the default of that machine.'),
             'timeout_minutes' => $schema->integer()->enum((array) config('runner.timeouts')),
+            'on_limit' => $schema->string()->enum(AgentJob::ON_LIMIT)->description('When the AI account runs out of quota. next (default): the rest continues on another agent or an API key machine you may use, as a new job (next in tm_get_job). stop: the job fails.'),
             'options' => $schema->object([
                 'shared_environment' => $schema->string()->enum(['yes', 'no'])->description('yes (default): other people use this environment, so destructive test cases are skipped.'),
                 'video' => $schema->string()->enum(['fail_only', 'yes', 'no']),

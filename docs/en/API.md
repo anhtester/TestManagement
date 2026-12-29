@@ -245,7 +245,7 @@ A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work
 |---|---|
 | `POST /projects/{code}/runs` | Create: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Replace `tc_ids` with `suite` (a saved suite of the same platform) or `filter` (`module`, `priority`, `tag`, `round`, `automation`, `result`: latest result, `fail` collects everything failing now). `milestone` (a release milestone code) makes the results count toward it |
 | `POST /projects/{code}/runs/{CRM-R12}/results` | Record up to 200 results: `{"results": [{"tc_id": "CRM_LOGIN_TC_001", "result": "fail", "failed_step": "4", "actual": "Blank page", "duration": 95}], "finish": true}`. `duration` (seconds, optional) is how long that test case took |
-| `POST /projects/{code}/jobs` | Give a run to AI on a runner machine: `{"run": "CRM-R12", "cases": "failed"}`. `cases`: `untested` (default), `failed`, `all`; or `tc_ids` to run exactly a few test cases. Also needs permission to use runners |
+| `POST /projects/{code}/jobs` | Give a run to AI on a runner machine: `{"run": "CRM-R12", "cases": "failed"}`. `cases`: `untested` (default), `failed`, `all`; or `tc_ids` to run exactly a few test cases. `on_limit`: `next` (default) switches accounts when the AI runs out of quota, `stop` ends the job. Also needs permission to use runners |
 | `POST /projects/{code}/uploads` | Ask for an upload link: `{"run": "CRM-R12", "tc_id": "CRM_LOGIN_TC_001", "name": "error.png", "size": 48213}`. To attach to a ticket, send `key` instead of `run` and `tc_id` |
 
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Recording the same test case again replaces its result; the old one stays in the history of the test run.
@@ -256,7 +256,7 @@ A test run has a key like `CRM-R12`; the `run_…` codes of the skills repo work
 
 1. `POST /projects/CRM/runs` with `{"name": "Rerun failures", "platform": "web", "filter": {"result": "fail"}}`; the key `CRM-R12` is in `results[0].key`. For several platforms or environments, create one run each.
 2. `POST /projects/CRM/jobs` with `{"run": "CRM-R12"}` returns a key such as `CRM-J5`. Without `runner_id`, the token owner's online machine is used.
-3. Call `GET /projects/CRM/jobs/CRM-J5` once a minute until `status` is `done`, `failed`, or `cancelled`, then read the results at `GET /projects/CRM/runs/CRM-R12`.
+3. Call `GET /projects/CRM/jobs/CRM-J5` once a minute until `status` is `done`, `failed`, or `cancelled`; if `next` is set, follow that job instead (the AI ran out of quota and the rest moved to another account). Then read the results at `GET /projects/CRM/runs/CRM-R12`.
 
 A job uses the AI account of the runner machine's owner. AI cannot run API test cases yet. A closed run can be run again with `cases: "failed"`, `"all"`, or `tc_ids`.
 

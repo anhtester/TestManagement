@@ -3,7 +3,7 @@ import { Bot, CircleAlert, ListPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { platformIcon } from '@/components/asset-pills';
-import { agentName } from '@/components/agents/pills';
+import { accountLabel, agentName } from '@/components/agents/pills';
 import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import ExternalLink from '@/components/external-link';
@@ -24,7 +24,7 @@ import { useStored } from '@/hooks/use-stored';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { cleanSuggestions } from '@/lib/run-configs';
 import type { Platform } from '@/types/asset';
-import type { RunnerOption } from '@/types/job';
+import type { RunnerMode, RunnerOption } from '@/types/job';
 
 /** Trang cài chính thức của từng agent */
 const AGENT_DOWNLOADS = [
@@ -46,6 +46,7 @@ type Options = {
         }
     >;
     timeouts: number[];
+    mode: RunnerMode;
     /** Chỉ có ở hộp chạy nhanh: người này có giao job được không, môi trường gợi ý */
     can_run_jobs?: boolean;
     environments?: string[];
@@ -148,6 +149,9 @@ function StartForm({
             ]),
         ),
     );
+    const [onLimit, setOnLimit] = useState(
+        last.onLimit === 'stop' ? 'stop' : 'next',
+    );
     const [timeout, setTimeoutMinutes] = useState(
         String(isOne(target) ? ONE_TIMEOUT : DEFAULT_TIMEOUT),
     );
@@ -181,12 +185,13 @@ function StartForm({
                 model: models.includes(model) ? model : null,
                 timeout_minutes: Number(timeout),
                 options: values,
+                on_limit: onLimit,
             },
             {
                 preserveScroll: true,
                 onStart: () => setBusy(true),
                 onSuccess: () => {
-                    store({ agent, model, options: values });
+                    store({ agent, model, options: values, onLimit });
                     onClose();
                     onStarted?.();
                 },
@@ -239,10 +244,16 @@ function StartForm({
                             setPicked(value);
                             setModel('');
                         }}
-                        options={runner.agents.map((a) => ({
-                            value: a.id,
-                            label: agentName(a.id),
-                        }))}
+                        options={runner.agents.map((a) => {
+                            const account = accountLabel(a);
+
+                            return {
+                                value: a.id,
+                                label: [agentName(a.id), account && t(account)]
+                                    .filter(Boolean)
+                                    .join(' · '),
+                            };
+                        })}
                     />
                     <InputError message={errors.agent} />
                 </div>
@@ -327,6 +338,21 @@ function StartForm({
                     />
                 </div>
             ))}
+            <div className="field">
+                <Label htmlFor="job-on-limit">{t('jobs.on_limit')}</Label>
+                <Combobox
+                    id="job-on-limit"
+                    value={onLimit}
+                    onChange={setOnLimit}
+                    options={['next', 'stop'].map((value) => ({
+                        value,
+                        label: t(`jobs.on_limit.${value}`),
+                    }))}
+                />
+                {onLimit === 'next' && (
+                    <p className="help">{t('jobs.on_limit_help')}</p>
+                )}
+            </div>
             <InputError
                 message={
                     errors.workflow ??
@@ -534,9 +560,19 @@ export default function StartJob({
                                 <>
                                     <div className="empty">
                                         <strong className="text-[var(--text)]">
-                                            {t('jobs.no_runner')}
+                                            {t(
+                                                options.mode === 'shared'
+                                                    ? 'jobs.no_shared_runner'
+                                                    : 'jobs.no_runner',
+                                            )}
                                         </strong>
-                                        <span>{t('jobs.no_runner_help')}</span>
+                                        <span>
+                                            {t(
+                                                options.mode === 'shared'
+                                                    ? 'jobs.no_shared_runner_help'
+                                                    : 'jobs.no_runner_help',
+                                            )}
+                                        </span>
                                         <Button asChild>
                                             <Link
                                                 href={`/projects/${project}/jobs/runners`}

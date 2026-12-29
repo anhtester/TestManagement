@@ -11,11 +11,19 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { AGENTS } from '@/components/agent-setup';
 import { useT } from '@/lib/i18n';
-import type { Job, JobStatus, RunnerState } from '@/types/job';
+import type { Job, JobStatus, RunnerAgent, RunnerState } from '@/types/job';
 
 /** Tên hiển thị của agent; agent lạ thì giữ nguyên mã */
 export const agentName = (id: string): string =>
     AGENTS.find(([value]) => value === id)?.[1] ?? id;
+
+/** Mã chữ nói agent đang dùng tài khoản kiểu nào; null khi runner không báo */
+export const accountLabel = (agent: RunnerAgent): string | null =>
+    agent.logged_in === false
+        ? 'runners.account.none'
+        : agent.auth
+          ? `runners.account.${agent.auth}`
+          : null;
 
 /** Trang của mục job đang làm: lần chạy, bug, hoặc test case của module */
 export const targetUrl = (

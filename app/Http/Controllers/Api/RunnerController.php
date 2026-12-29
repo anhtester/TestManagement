@@ -32,6 +32,9 @@ class RunnerController extends Controller
             'agents' => ['present', 'array', 'max:10'],
             'agents.*.id' => ['required', Rule::in(array_keys((array) config('runner.agents')))],
             'agents.*.version' => ['nullable', 'string', 'max:60'],
+            // từ runner 1.3.0: đăng nhập bằng gói cá nhân hay API key; không nhận email, không nhận khoá
+            'agents.*.auth' => ['nullable', Rule::in(['subscription', 'api_key'])],
+            'agents.*.logged_in' => ['nullable', 'boolean'],
             'workflows' => ['present', 'array', 'max:50'],
             'workflows.*' => ['string', 'max:50'],
             ...MobileDevice::rules('devices'), // từ runner 1.2.0
@@ -39,7 +42,7 @@ class RunnerController extends Controller
         $this->jobs->runnerStarted($runner);
         $runner->update([
             ...array_diff_key($data, ['agents' => 1, 'workflows' => 1]), 'devices' => $data['devices'] ?? [], 'last_seen_at' => now(),
-            'agents' => array_values(array_map(fn (array $a): array => ['id' => $a['id'], 'version' => $a['version'] ?? null], $data['agents'])),
+            'agents' => array_values(array_map(fn (array $a): array => ['id' => $a['id'], 'version' => $a['version'] ?? null, 'auth' => $a['auth'] ?? null, 'logged_in' => $a['logged_in'] ?? null], $data['agents'])),
             // workflow lạ thì bỏ qua: hệ thống chỉ giao việc trong danh sách của mình
             'workflows' => array_values(array_intersect(array_keys((array) config('runner.workflows')), $data['workflows'])),
         ]);

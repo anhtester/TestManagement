@@ -15,6 +15,11 @@ Làm ngày 22-12-2026. Cách dùng và thiết kế: `docs/RUNNER.md`. Mã runne
 - AI giao job được qua MCP / REST (`tm_start_job`): dùng gói AI của chủ máy runner; token của job không giao thêm job.
 - Retest xong mà chưa ghi kết quả thì job báo hỏng (`no_result`), không báo xong (25-12-2026).
 
+**Tài khoản AI (29-12-2026):** người dùng hỏi về đăng nhập tài khoản cá nhân, "nối tiếp nhiều tài khoản khi tài khoản đầu hết token", và để Project Manager chọn tài khoản chung hay cá nhân. Đã làm chế độ theo dự án và tự chuyển khi hết hạn mức. Claude tự quyết, chờ góp ý:
+- Không xoay vòng nhiều gói cá nhân của cùng một agent. **Why:** điều khoản Anthropic cấm chia sẻ tài khoản và lách biện pháp bảo vệ; không câu nào nói thẳng về xoay vòng nên chọn phía an toàn. Đừng thêm danh sách `CLAUDE_CONFIG_DIR` để xoay vòng.
+- Mặc định của ô "Khi tài khoản AI hết hạn mức" là tự chuyển; chế độ mặc định của dự án là cả hai, như trước.
+- Chưa chạy thật: hết hạn mức thật rồi chuyển sang Codex hoặc máy dùng API key. Kiểu đăng nhập của Codex đọc theo chữ nó in ra, chưa thử trên máy có Codex.
+
 **Người dùng chốt 26-12-2026:** muốn chạy bằng AI thì bắt buộc có runner đã kết nối; chạy được từng test case, nhóm đã chọn, mục Fail, cả bộ; nhiều nền tảng, môi trường trong một lần. Mobile trên GitHub không chạy với thiết bị trực tiếp mà nối device cloud (BrowserStack, Sauce Labs, Applitools…). Server ở cPanel: trình duyệt mở trên máy có runner, không mở trên cPanel.
 
 **Runner thật trên cổng 8000 (26-12-2026):** dự án CRM có runner `LAPTOP ANHTESTER` (tên người dùng đặt) của tài khoản Admin; token ở `TM_RUNNER_TOKEN` trong `.env` của repo skills `D:\TestingSkills\claude-testing-skills-new`. Người dùng dặn **giữ lại runner và dữ liệu thử để chạy lâu dài**, không dọn. Mở bằng `node scripts/test-management/tm-runner.mjs` ở repo đó. Lần chạy thật đầu tiên: `CRM-R6` / `CRM-J1`, haiku, 50 giây. Chưa chạy thật: chạy lại đúng một mục trong lần chạy đã kết thúc.

@@ -245,7 +245,7 @@ Mã lần chạy là `CRM-R12`; mã `run_…` của repo skills cũng nhận. C�
 |---|---|
 | `POST /projects/{mã}/runs` | Tạo: `{"name": "Login · Smoke", "platform": "web", "tc_ids": ["CRM_LOGIN_TC_001"]}`. Thay `tc_ids` bằng `suite` (tên bộ test cùng nền tảng) hoặc `filter` (`module`, `priority`, `tag`, `round`, `automation`, `result`: kết quả gần nhất, `fail` là gom mọi mục đang Fail). `milestone` (mã mốc release) để kết quả tính vào mốc đó |
 | `POST /projects/{mã}/runs/{CRM-R12}/results` | Ghi tối đa 200 kết quả: `{"results": [{"tc_id": "CRM_LOGIN_TC_001", "result": "fail", "failed_step": "4", "actual": "Trang trắng", "duration": 95}], "finish": true}`. `duration` (giây, tuỳ chọn) là thời gian chạy test case đó |
-| `POST /projects/{mã}/jobs` | Giao lần chạy cho AI trên máy runner: `{"run": "CRM-R12", "cases": "failed"}`. `cases`: `untested` (mặc định), `failed`, `all`; hoặc `tc_ids` để chạy đúng vài test case. Cần thêm quyền dùng runner |
+| `POST /projects/{mã}/jobs` | Giao lần chạy cho AI trên máy runner: `{"run": "CRM-R12", "cases": "failed"}`. `cases`: `untested` (mặc định), `failed`, `all`; hoặc `tc_ids` để chạy đúng vài test case. `on_limit`: `next` (mặc định) tự chuyển tài khoản khi AI hết hạn mức, `stop` thì dừng. Cần thêm quyền dùng runner |
 | `POST /projects/{mã}/uploads` | Xin link tải file: `{"run": "CRM-R12", "tc_id": "CRM_LOGIN_TC_001", "name": "loi.png", "size": 48213}`. Đính vào ticket thì gửi `key` thay cho `run`, `tc_id` |
 
 - `result`: `pass`, `fail`, `blocked`, `skipped`. Ghi lại cùng test case là thay kết quả; kết quả cũ còn trong lịch sử lần chạy.
@@ -256,7 +256,7 @@ Mã lần chạy là `CRM-R12`; mã `run_…` của repo skills cũng nhận. C�
 
 1. `POST /projects/CRM/runs` với `{"name": "Chạy lại mục Fail", "platform": "web", "filter": {"result": "fail"}}`, lấy mã `CRM-R12` ở `results[0].key`. Nhiều nền tảng hay môi trường thì tạo mỗi thứ một lần chạy.
 2. `POST /projects/CRM/jobs` với `{"run": "CRM-R12"}`, nhận mã `CRM-J5`. Không nêu `runner_id` thì chọn máy đang mở của chủ token.
-3. `GET /projects/CRM/jobs/CRM-J5` mỗi phút một lần tới khi `status` là `done`, `failed` hoặc `cancelled`, rồi đọc kết quả ở `GET /projects/CRM/runs/CRM-R12`.
+3. `GET /projects/CRM/jobs/CRM-J5` mỗi phút một lần tới khi `status` là `done`, `failed` hoặc `cancelled`; có `next` thì theo dõi tiếp job đó (AI hết hạn mức, phần còn lại đã chuyển tài khoản). Rồi đọc kết quả ở `GET /projects/CRM/runs/CRM-R12`.
 
 Job chạy bằng tài khoản AI của chủ máy runner. Test case API chưa chạy bằng AI được. Lần chạy đã kết thúc vẫn chạy lại được với `cases: "failed"`, `"all"` hoặc `tc_ids`.
 

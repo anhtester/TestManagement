@@ -24,6 +24,8 @@ The machine needs [Node.js 20 or later](https://nodejs.org/en/download), the [sk
    node scripts/test-management/tm-runner.mjs
    ```
 
+The agent runs on **the account signed in on this machine**. The web app has no Claude sign-in button: Anthropic's terms do not let other apps take or keep sign-in details. To change accounts, sign in to the agent again (`claude auth login`), then restart the runner. The Runner page shows whether each agent uses a personal plan or an API key; emails and keys are never sent.
+
 Press `Ctrl+C` to stop. If a job is in progress, the agent is stopped and the job is marked as failed; results already recorded are kept.
 
 A **Mac** goes to sleep when nobody is using it, so the runner loses its connection and the job is marked as failed. To keep the Mac and its display awake while the runner is open, start it with this command; once the runner stops, the Mac sleeps as usual. Closing the lid still puts it to sleep.
@@ -52,11 +54,20 @@ The agent opens the browser (web) or the app (mobile), follows each step, record
 | The runner is off | The job waits and runs once the runner starts; it is dropped after 24 hours |
 | Someone presses **Stop job** | The agent and the browser it opened are closed within seconds |
 | The machine is off or offline for more than 5 minutes | The job is marked as failed; press **Run the rest** to assign it again |
-| The agent is out of quota or not signed in | The job is marked as failed, with what to do next |
+| The agent is out of quota | The rest moves to the next account, see below. If there is none, the job is marked as failed |
+| The agent is not signed in | The job is marked as failed, with what to do next |
 | The agent finishes a retest without recording it | The job is marked as failed and the bug is unchanged; the agent's summary is still there |
 | The agent finishes with test cases left | The job page shows how many are left, with a button to continue |
 
 A runner does one job at a time; later jobs wait in line. A test case is never in two jobs at once.
+
+**Switching accounts when the quota runs out**: **When the AI account hits its limit** is set to switch by default. The system creates a new job for the rest, in this order:
+
+1. Another agent on the same machine, for example from Claude Code to Codex.
+2. Another machine of the person who gave the job.
+3. A shared machine whose agent uses an API key.
+
+Only machines that are online and match the project's account mode count. **It never switches between several personal plans of the same agent**: Anthropic's terms forbid bypassing their protective measures, and nothing in them allows rotating accounts. To continue with the same agent, use your organization's API key or buy extra usage for that same account. The system needs `tm-runner` 1.3.0 or later to know which machines use an API key.
 
 **Mobile devices**: the runner reads `capabilities.json` in the root of the skills repo and sends the system, version, device name, device type, and device cloud name (BrowserStack, Sauce Labs, LambdaTest, Applitools) so you can pick them when creating a run; device IDs and cloud accounts stay on the machine. Letting the runner itself run on a device cloud has not been tested.
 
@@ -71,6 +82,16 @@ A runner does one job at a time; later jobs wait in line. A test case is never i
 A bug needs a platform (or a linked test case) before it can be assigned for retest. The last two workflows need `tm-runner` 1.1.1 or later (1.1.0 can finish a retest without recording it): pull the skills repo and restart the runner.
 
 ## Who can use which runner
+
+**The Project Manager chooses the AI account for the whole project**, at the top of the Runner page:
+
+| Mode | Who can use which machine |
+|---|---|
+| Both (default) | Your own machine, and shared ones |
+| Each person's own account | Only your own machine, even if others are shared |
+| Shared account | Only shared machines |
+
+Jobs waiting on a machine that no longer fits the mode are marked as failed; running jobs keep going.
 
 - By default, **only the owner of the machine** can assign jobs to their runner: the agent runs on that person's AI account.
 - The owner can **share** it with everyone who may assign jobs. Do this only when the agent uses an organization's API key: Anthropic's terms do not allow a personal plan to run work for other people.

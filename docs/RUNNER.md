@@ -24,6 +24,8 @@ Máy cần [Node.js 20 trở lên](https://nodejs.org/en/download), [repo skills
    node scripts/test-management/tm-runner.mjs
    ```
 
+Agent chạy bằng **tài khoản đang đăng nhập trên máy này**. Web không có nút đăng nhập Claude: điều khoản của Anthropic không cho ứng dụng khác nhận hay giữ thông tin đăng nhập. Đổi tài khoản thì đăng nhập lại agent (`claude auth login`), rồi mở lại runner. Trang Runner hiện agent đang dùng gói cá nhân hay API key; email và khoá không gửi lên.
+
 `Ctrl+C` để tắt. Đang có job thì agent bị dừng và job báo hỏng; kết quả đã ghi vẫn giữ.
 
 **Máy Mac** tự ngủ khi không ai dùng, runner sẽ mất kết nối và job báo hỏng. Để máy và màn hình thức trong lúc runner chạy, mở runner bằng lệnh này; tắt runner thì máy lại ngủ như cũ. Gập nắp máy vẫn ngủ.
@@ -52,11 +54,20 @@ Agent mở trình duyệt (web) hoặc ứng dụng (mobile), làm từng bướ
 | Runner đang tắt | Job chờ, mở runner thì chạy; quá 24 giờ thì bỏ |
 | Bấm **Dừng job** | Agent và trình duyệt nó mở bị tắt trong vài giây |
 | Máy tắt, mất mạng quá 5 phút | Job báo hỏng, bấm **Chạy tiếp phần còn lại** để giao lại |
-| Agent hết hạn mức, chưa đăng nhập | Job báo hỏng kèm việc cần làm |
+| Agent hết hạn mức | Tự chuyển phần còn lại sang tài khoản kế tiếp, xem mục dưới. Không còn tài khoản nào thì job báo hỏng |
+| Agent chưa đăng nhập | Job báo hỏng kèm việc cần làm |
 | Agent retest xong mà chưa ghi kết quả | Job báo hỏng, bug giữ nguyên; lời kết của agent vẫn xem được |
 | Agent xong mà còn test case chưa chạy | Trang job báo số còn lại, có nút chạy tiếp |
 
 Mỗi runner làm một job một lúc, các job sau xếp hàng. Một test case không nằm trong hai job cùng lúc.
+
+**Hết hạn mức thì chuyển tài khoản**: ô **Khi tài khoản AI hết hạn mức** mặc định là tự chuyển. Hệ thống tạo job mới cho phần còn lại, theo thứ tự:
+
+1. Agent khác trên cùng máy, ví dụ từ Claude Code sang Codex.
+2. Máy khác của người giao.
+3. Máy dùng chung có agent chạy bằng API key.
+
+Chỉ tính máy đang mở và đúng chế độ tài khoản của dự án. **Không tự chuyển giữa nhiều gói cá nhân của cùng một agent**: điều khoản của Anthropic cấm lách các biện pháp bảo vệ của họ và không có câu nào cho phép xoay vòng tài khoản. Muốn chạy tiếp bằng cùng một agent thì dùng API key của tổ chức, hoặc mua thêm mức dùng cho chính tài khoản đó. Cần `tm-runner` từ bản 1.3.0 để hệ thống biết máy nào dùng API key.
 
 **Thiết bị mobile**: runner đọc `capabilities.json` ở gốc repo skills rồi gửi hệ điều hành, phiên bản, tên máy, loại máy và tên device cloud (BrowserStack, Sauce Labs, LambdaTest, Applitools) lên để chọn khi tạo lần chạy; mã máy và tài khoản cloud ở lại máy. Runner tự chạy trên device cloud thì chưa thử.
 
@@ -71,6 +82,16 @@ Mỗi runner làm một job một lúc, các job sau xếp hàng. Một test cas
 Bug phải có nền tảng (hoặc gắn test case) thì mới giao retest được. Hai workflow sau cần `tm-runner` từ bản 1.1.1 (bản 1.1.0 có thể retest xong mà không ghi được kết quả): kéo repo skills về rồi mở lại runner.
 
 ## Ai dùng được runner nào
+
+**Project Manager chọn tài khoản AI cho cả dự án**, ở đầu trang Runner:
+
+| Chế độ | Ai giao được cho máy nào |
+|---|---|
+| Cả hai (mặc định) | Máy của mình, và máy được bật dùng chung |
+| Tài khoản cá nhân của mỗi người | Chỉ máy của mình, kể cả khi máy khác đang bật dùng chung |
+| Tài khoản chung | Chỉ máy được bật dùng chung |
+
+Job đang chờ trên máy không còn hợp chế độ sẽ báo hỏng; job đang chạy vẫn chạy tiếp.
 
 - Mặc định **chỉ chủ máy** giao job cho runner của mình: agent chạy bằng tài khoản AI của người đó.
 - Chủ máy bật được **dùng chung** cho mọi người có quyền giao job. Chỉ bật khi agent dùng API key của tổ chức: điều khoản của Anthropic không cho dùng gói cá nhân để chạy việc cho người khác.

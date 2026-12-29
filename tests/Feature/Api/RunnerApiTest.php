@@ -518,6 +518,103 @@ class RunnerApiTest extends TestCase
         $this->delete("/projects/BK/jobs/runners/{$runner->id}")->assertNotFound();
     }
 
+    /** @param  list<array<string, mixed>>  $agents */
+    private function open(string $token, array $agents, string $instance = self::INSTANCE): void
+    {
+        $this->runner('hello', ['instance' => $instance, 'version' => '1.3.0', 'os' => 'Windows', 'host' => 'PC', 'agents' => $agents, 'workflows' => ['execute-test-cases', 'retest-fixed-bugs']], $token, $instance)->assertOk();
+    }
+
+    public function test_the_project_manager_chooses_whose_ai_account_runs()
+    {
+        $this->hello();
+        $pm = $this->member($this->project, ['project_manager']);
+        $other = $this->member($this->project, ['qa']);
+        $runner = Runner::sole();
+        $mode = fn (string $value, User $by): TestResponse => $this->actingAs($by)->put('/projects/CRM/jobs/runner-mode', ['mode' => $value]);
+
+        $mode('shared', $this->qa)->assertForbidden();
+        $mode('everyone', $pm)->assertSessionHasErrors('mode');
+        $this->assertSame('any', $this->project->refresh()->runner_mode);
+
+        // tài khoản chung: máy để riêng không nhận việc, kể cả của chính chủ máy; job đang chờ cũng dừng và nói đúng lý do
+        $this->give()->assertSessionHasNoErrors();
+        $mode('shared', $pm)->assertSessionHasNoErrors();
+        $this->give()->assertSessionHasErrors('runner_id');
+        $this->actingAs($this->qa)->getJson('/projects/CRM/jobs/options')->assertJsonPath('mode', 'shared')->assertJsonCount(0, 'runners');
+        $this->runner('jobs/next')->assertJsonPath('data', null);
+        $this->assertSame(['failed', 'account_mode'], [AgentJob::sole()->status, AgentJob::sole()->error]);
+        $this->actingAs($this->qa)->get('/projects/CRM/job/CRM-J1')->assertInertia(fn ($p) => $p->where('job.can.again', false));
+
+        $runner->update(['is_shared' => true]);
+        $this->give(user: $other)->assertRedirect('/projects/CRM/job/CRM-J2');
+        AgentJob::query()->update(['status' => 'cancelled']);
+
+        // tài khoản cá nhân: máy có bật dùng chung cũng chỉ nhận việc của chủ máy
+        $mode('own', $pm);
+        $this->give(user: $other)->assertSessionHasErrors('runner_id');
+        $this->give()->assertRedirect('/projects/CRM/job/CRM-J3');
+        $this->actingAs($other)->get('/projects/CRM/jobs/runners')->assertInertia(fn ($p) => $p->where('mode', 'own')->where('can.update', false));
+        $this->assertTrue(AuditLog::where('log_name', 'project')->where('causer_id', $pm->id)->where('subject_id', $this->project->id)->exists());
+    }
+
+    public function test_a_job_moves_to_the_next_account_when_the_quota_runs_out()
+    {
+        $claude = ['id' => 'claude-code', 'version' => '2', 'auth' => 'subscription', 'logged_in' => true];
+        $this->open($this->runnerToken, [$claude, ['id' => 'antigravity', 'logged_in' => false], ['id' => 'codex', 'auth' => 'subscription', 'logged_in' => true]]);
+        $limit = ['status' => 'failed', 'error' => 'usage_limit', 'model' => 'claude-haiku-5-5'];
+
+        $this->give(['model' => 'haiku', 'on_limit' => 'next'])->assertSessionHasNoErrors();
+        $token = $this->runner('jobs/next')->json('data.mcp.token');
+        $this->mcp($token, 'tools/call', ['name' => 'tm_report_result', 'arguments' => ['run' => 'CRM-R1', 'results' => [['tc_id' => 'CRM_LOGIN_TC_001', 'result' => 'pass']]]]);
+        $this->runner('jobs/1/finish', $limit)->assertJsonPath('data.status', 'failed');
+        $this->runner('jobs/1/finish', $limit)->assertOk(); // gửi lại không giao thêm job
+
+        // agent chưa đăng nhập thì bỏ qua; model của Claude không đem sang Codex
+        $second = AgentJob::where('number', 2)->sole();
+        $this->assertSame(['codex', null, 'next', 'queued', 2], [$second->agent, $second->model, $second->on_limit, $second->status, AgentJob::count()]);
+        $this->assertCount(1, $second->pendingResultIds());
+        $this->assertSame(0, $this->qa->notifications()->count()); // chưa phải tin hỏng
+        $this->actingAs($this->qa)->get('/projects/CRM/job/CRM-J1')->assertInertia(fn ($p) => $p->where('job.next.key', 'CRM-J2')->where('job.can.again', false));
+        $this->get('/projects/CRM/job/CRM-J2')->assertInertia(fn ($p) => $p->where('job.previous', 'CRM-J1'));
+
+        // máy khác của cùng người, cũng gói cá nhân: không xoay vòng gói cùng hãng. Máy dùng chung của người khác bằng gói cá nhân cũng không
+        $this->open($this->register($this->qa), [$claude], '1b0e7a52-7a3b-4c55-9d0f-0a1b2c3d4e5f');
+        $owner = $this->member($this->project, ['qa']);
+        $org = $this->register($owner, shared: true);
+        $this->open($org, [$claude, ['id' => 'antigravity', 'logged_in' => true]], '2b0e7a52-7a3b-4c55-9d0f-0a1b2c3d4e5f');
+        $this->runner('jobs/next');
+        $this->runner('jobs/2/finish', ['status' => 'failed', 'error' => 'usage_limit']);
+        $this->assertSame(2, AgentJob::count());
+        $this->assertSame('job_failed', $this->qa->notifications()->sole()->data['kind']);
+
+        // máy dùng chung chạy bằng API key thì chuyển sang được, giữ model đã chọn
+        $this->open($org, [[...$claude, 'auth' => 'api_key']], '2b0e7a52-7a3b-4c55-9d0f-0a1b2c3d4e5f');
+        $this->give(['model' => 'haiku', 'on_limit' => 'next'])->assertSessionHasNoErrors();
+        $this->runner('jobs/next');
+        Runner::where('user_id', $this->qa->id)->oldest('id')->first()->update(['agents' => [$claude]]);
+        $this->runner('jobs/3/finish', $limit);
+        $moved = AgentJob::where('number', 4)->sole();
+        $this->assertSame([$owner->id, 'claude-code', 'haiku'], [$moved->runner->user_id, $moved->agent, $moved->model]);
+
+        // chế độ tài khoản cá nhân: không chuyển sang máy của người khác
+        AgentJob::query()->update(['status' => 'cancelled']);
+        $this->project->update(['runner_mode' => 'own']);
+        $this->give(['on_limit' => 'next'])->assertSessionHasNoErrors();
+        $this->runner('jobs/next');
+        $this->runner('jobs/5/finish', $limit);
+        $this->assertSame(5, AgentJob::count());
+    }
+
+    public function test_a_job_told_to_stop_at_the_quota_stops()
+    {
+        $this->open($this->runnerToken, [['id' => 'claude-code'], ['id' => 'codex']]);
+        $this->give(['on_limit' => 'stop']);
+        $this->runner('jobs/next');
+        $this->runner('jobs/1/finish', ['status' => 'failed', 'error' => 'usage_limit']);
+        $this->assertSame(['usage_limit', 1, 1], [AgentJob::sole()->error, AgentJob::count(), $this->qa->notifications()->count()]);
+        $this->give(['on_limit' => 'khac'])->assertSessionHasErrors('on_limit');
+    }
+
     public function test_cancel_and_remove_runner()
     {
         $this->hello();

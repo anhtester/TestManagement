@@ -292,6 +292,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('job/{number}/cancel', [JobController::class, 'cancel'])->where('number', ItemKey::PATTERN)->name('jobs.cancel');
         Route::post('job/{number}/again', [JobController::class, 'again'])->where('number', ItemKey::PATTERN)->name('jobs.again');
         Route::post('jobs/runners', [RunnerController::class, 'store'])->name('runners.store');
+        Route::put('jobs/runner-mode', [RunnerController::class, 'mode'])->name('runners.mode');
         Route::patch('jobs/runners/{runner}', [RunnerController::class, 'update'])->withoutScopedBindings()->name('runners.update');
         Route::post('jobs/runners/{runner}/token', [RunnerController::class, 'token'])->withoutScopedBindings()->name('runners.token');
         Route::delete('jobs/runners/{runner}', [RunnerController::class, 'destroy'])->withoutScopedBindings()->name('runners.destroy');
