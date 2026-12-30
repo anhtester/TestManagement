@@ -1,13 +1,13 @@
 # Test Cases - Module Module mẫu (`SAMPLE`) · Web
 
-> File mẫu để nhập test case vào TestManagement. Thay các dòng ví dụ bằng dữ liệu của bạn rồi nhập ở tab "Nhập dữ liệu".
+> File mẫu để nhập test case vào TestManagement. Thay các dòng ví dụ bằng dữ liệu của bạn rồi bấm "Nhập từ file" ở trang Test case.
 >
 > **Cách điền**
 >
 > - Dòng tiêu đề đầu file: đổi `Module mẫu` thành tên module, `SAMPLE` thành prefix của module (chữ in hoa, ví dụ `LOGIN`), và chọn nền tảng `Web`, `Mobile` hoặc `API`.
-> - Giữ nguyên tên 13 cột. Mỗi test case là một dòng của bảng.
+> - Giữ nguyên tên cột. Hai cột `Automation`, `Auto Type` bỏ được nếu chỉ test tay; cột riêng của bạn (ví dụ `Note`) thêm vào cuối, hệ thống giữ nguyên. Mỗi test case là một dòng của bảng.
 > - `TC ID` dạng `{{CODE}}_<PREFIX>_TC_001`, trong đó `{{CODE}}` là mã dự án này. Không trùng và không đổi về sau. Nhập lại cùng mã là cập nhật, hệ thống giữ lịch sử.
-> - `REQ ID`: requirement mà test case kiểm. Nhiều mã thì cách nhau bằng dấu phẩy.
+> - `REQ ID`: requirement mà test case kiểm. Nhiều mã thì cách nhau bằng dấu phẩy. Mã khác (dòng checklist, ticket) được giữ ở mục `Mã tham chiếu`.
 > - `Risk Level` và `Priority`: `Critical`, `High`, `Medium` hoặc `Low`.
 > - `Automation`: `Yes`, `Partial` hoặc `No`. `Auto Type`: `UI`, `API` hoặc `N/A`.
 > - `Tags`: mỗi tag bắt đầu bằng `@`, ví dụ `@Smoke, @Regression`. Test case không dùng nữa thì thêm `@Deprecated`, đừng xoá dòng.

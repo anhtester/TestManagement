@@ -142,7 +142,7 @@ class TestCaseController extends Controller
         $data = $request->validate([
             'keys' => ['required', 'array', 'min:1', 'max:'.self::BULK_MAX],
             'keys.*' => ['string', 'max:60'],
-            'action' => ['required', Rule::in(['priority', 'add_tag', 'remove_tag', 'deprecate', 'restore', 'review', 'delete'])],
+            'action' => ['required', Rule::in(['priority', 'add_tag', 'remove_tag', 'deprecate', 'restore', 'review', 'duplicate', 'delete'])],
             'value' => ['nullable', 'string', 'max:100'],
         ]);
         $action = $data['action'];
@@ -182,6 +182,12 @@ class TestCaseController extends Controller
                 }
             });
             Inertia::flash('toast', ['type' => 'success', 'message' => __('assets.bulk.done', ['updated' => $changed, 'unchanged' => $cases->count() - $changed])]);
+
+            return back();
+        }
+
+        if ($action === 'duplicate') {
+            BulkResult::flash($project, $editor->duplicateMany($project, $request->user(), TestCase::query()->whereIn('id', $cases->pluck('id'))->with('module')->orderBy('id')->get()), false);
 
             return back();
         }

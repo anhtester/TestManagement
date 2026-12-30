@@ -5,6 +5,7 @@ namespace App\Ingest;
 use App\Models\Module;
 use App\Models\Project;
 use App\Models\ProjectDocument;
+use App\Models\TestCase;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -59,9 +60,9 @@ final class AssetEditor
      * @param  list<array<string, mixed>>  $rows  mỗi dòng có mã và các trường cần đổi
      * @return array{stats: array<string, int>, batch: string|null, message: string|null}
      */
-    public function updateMany(Project $project, User $user, string $kind, array $rows): array
+    public function updateMany(Project $project, User $user, string $kind, array $rows, bool $acceptSuspects = false): array
     {
-        $file = $this->ingest->apply($project, $user, [new JsonDocument([self::LISTS[$kind] => $rows])], false, new Origin('web'))[0];
+        $file = $this->ingest->apply($project, $user, [new JsonDocument([self::LISTS[$kind] => $rows])], $acceptSuspects, new Origin('web'))[0];
 
         if ($file['errors'] !== []) {
             throw ValidationException::withMessages(['form' => implode(' ', $file['errors'])]);
@@ -70,6 +71,44 @@ final class AssetEditor
         $blocked = array_values(array_filter($file['rows'], fn (array $r) => $r['result'] === 'blocked'));
 
         return ['stats' => $file['stats'], 'batch' => $file['batch'], 'message' => $blocked === [] ? null : "{$blocked[0]['key']}: {$blocked[0]['message']}"];
+    }
+
+    /**
+     * Nhân bản nhiều test case trong một lô: nội dung y nguyên, TC ID mới, không mang lịch sử chạy hay @Deprecated.
+     *
+     * @param  iterable<TestCase>  $cases
+     * @return array{stats: array<string, int>, batch: string|null, message: string|null}
+     */
+    public function duplicateMany(Project $project, User $user, iterable $cases): array
+    {
+        return DB::transaction(function () use ($project, $user, $cases): array {
+            $rows = $next = [];
+
+            foreach ($cases as $case) {
+                $module = $case->module;
+
+                // giữ module tới khi ghi xong: người khác tạo test case cùng lúc không lấy trùng số
+                if (! isset($next[$module->id])) {
+                    Module::query()->whereKey($module->id)->lockForUpdate()->value('id');
+                    $next[$module->id] = IdAllocator::next($module->setRelation('project', $project), 'test_case');
+                }
+
+                $rows[] = [
+                    'tc_id' => $next[$module->id],
+                    ...$case->only(['pre_condition', 'steps', 'test_data', 'expected_result', 'auto_type', 'round', 'group_code', 'group_name', 'req_ids', 'extra']),
+                    'scenario' => __('runs.copy_name', ['name' => $case->scenario]),
+                    'platform' => $case->platform->value,
+                    'risk_level' => $case->risk_level?->value,
+                    'priority' => $case->priority?->value,
+                    'automation' => $case->automation?->value,
+                    'tags' => array_values(array_filter($case->tags ?? [], fn (string $tag) => ! TestCase::isDeprecatedTag($tag))),
+                ];
+                // CRM_LOGIN_TC_009 → CRM_LOGIN_TC_010, giữ số chữ số
+                $next[$module->id] = (string) preg_replace_callback('/\d+$/', fn (array $m) => str_pad((string) ((int) $m[0] + 1), strlen($m[0]), '0', STR_PAD_LEFT), $next[$module->id]);
+            }
+
+            return $this->updateMany($project, $user, 'test_case', $rows, acceptSuspects: true); // chữ đã có sẵn trong hệ thống
+        });
     }
 
     /**

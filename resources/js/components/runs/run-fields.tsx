@@ -110,6 +110,7 @@ export default function RunFields({
                                     <TokenField
                                         id={`run-${kind}`}
                                         value={choices[kind].value}
+                                        complete={/\S/}
                                         suggestions={choices[
                                             kind
                                         ].suggestions.map((value) => ({

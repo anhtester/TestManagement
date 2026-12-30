@@ -2,198 +2,27 @@ import { Form, Head, Link, router } from '@inertiajs/react';
 import HScroll from '@/components/h-scroll';
 import DownloadButton from '@/components/download-button';
 import { tableWidth } from '@/lib/utils';
-import { Boxes, Pencil, Plus, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { Boxes, Upload } from 'lucide-react';
+import { useRef } from 'react';
 import BugDefaults from '@/components/bug-defaults';
 import type { BugDefaultsData } from '@/components/bug-defaults';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import ModuleDialog from '@/components/module-dialog';
+import type { ModuleRow } from '@/components/module-dialog';
 import Progress from '@/components/runs/progress';
 import type { OpenBugs, ProjectProgress } from '@/components/runs/progress';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { oneLine } from '@/lib/one-line';
 import { handOver } from '@/lib/pending-files';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
-
-/** Ô tên dài xuống dòng thay vì bị cắt, nhưng tên vẫn là một dòng: Enter gửi form như ô một dòng */
-const oneLine = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter') {
-        e.preventDefault();
-        e.currentTarget.form?.requestSubmit();
-    }
-};
-
-type ModuleRow = {
-    id: number;
-    prefix: string;
-    name: string;
-    folder: string | null;
-    description: string | null;
-    requirements_count: number;
-    test_cases_count: number;
-};
-
-function ModuleDialog({
-    project,
-    module,
-}: {
-    project: ProjectSummary;
-    module?: ModuleRow;
-}) {
-    const t = useT();
-    const [open, setOpen] = useState(false);
-    const editing = module !== undefined;
-    const locked =
-        editing && module.requirements_count + module.test_cases_count > 0;
-
-    return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-                {editing ? (
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t('projects.module_edit', {
-                            prefix: module.prefix,
-                        })}
-                    >
-                        <Pencil />
-                    </Button>
-                ) : (
-                    <Button>
-                        <Plus />
-                        {t('projects.module_add')}
-                    </Button>
-                )}
-            </DialogTrigger>
-            <DialogContent>
-                <DialogTitle>
-                    {editing
-                        ? t('projects.module_edit', { prefix: module.prefix })
-                        : t('projects.module_add')}
-                </DialogTitle>
-                <DialogDescription>
-                    <CodeText text={t('projects.module_help')} />
-                </DialogDescription>
-                <Form
-                    noValidate
-                    action={
-                        editing
-                            ? `/projects/${project.code}/modules/${module.id}`
-                            : `/projects/${project.code}/modules`
-                    }
-                    method={editing ? 'patch' : 'post'}
-                    onSuccess={() => setOpen(false)}
-                    options={{ preserveScroll: true }}
-                    className="grid gap-5"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="field">
-                                <Label htmlFor="prefix">
-                                    {t('projects.prefix')}
-                                </Label>
-                                <Input
-                                    id="prefix"
-                                    name="prefix"
-                                    required
-                                    maxLength={30}
-                                    defaultValue={module?.prefix}
-                                    readOnly={locked}
-                                    placeholder="LOGIN"
-                                    className="font-mono uppercase"
-                                    aria-describedby="prefix-help"
-                                    aria-invalid={
-                                        errors.prefix ? true : undefined
-                                    }
-                                />
-                                <p id="prefix-help" className="help">
-                                    <CodeText
-                                        text={t(
-                                            locked
-                                                ? 'projects.prefix_locked'
-                                                : 'projects.prefix_help',
-                                        )}
-                                    />
-                                </p>
-                                <InputError message={errors.prefix} />
-                            </div>
-                            <div className="field">
-                                <Label htmlFor="module-name">
-                                    {t('projects.module_name')}
-                                </Label>
-                                <Textarea
-                                    rows={1}
-                                    autosize
-                                    id="module-name"
-                                    name="name"
-                                    required
-                                    maxLength={255}
-                                    defaultValue={module?.name}
-                                    onKeyDown={oneLine}
-                                    aria-invalid={
-                                        errors.name ? true : undefined
-                                    }
-                                />
-                                <InputError message={errors.name} />
-                            </div>
-                            <div className="field">
-                                <Label htmlFor="folder">
-                                    {t('projects.folder')}
-                                </Label>
-                                <Input
-                                    id="folder"
-                                    name="folder"
-                                    maxLength={100}
-                                    defaultValue={module?.folder ?? ''}
-                                    placeholder="login"
-                                    className="font-mono"
-                                    aria-describedby="folder-help"
-                                    aria-invalid={
-                                        errors.folder ? true : undefined
-                                    }
-                                />
-                                <p id="folder-help" className="help">
-                                    <CodeText
-                                        text={t('projects.folder_help')}
-                                    />
-                                </p>
-                                <InputError message={errors.folder} />
-                            </div>
-                            <DialogFooter className="gap-2">
-                                <DialogClose asChild>
-                                    <Button type="button" variant="neutral">
-                                        {t('common.cancel')}
-                                    </Button>
-                                </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {processing && <Spinner />}
-                                    {t('common.save')}
-                                </Button>
-                            </DialogFooter>
-                        </>
-                    )}
-                </Form>
-            </DialogContent>
-        </Dialog>
-    );
-}
 
 /** Số lượng của module, bấm vào thì mở danh sách đã lọc theo module đó */
 function CountLink({ count, href }: { count: number; href: string | null }) {
@@ -407,7 +236,7 @@ export default function ProjectShow({
                             />
                         </div>
                         {can.manageModules && (
-                            <ModuleDialog project={project} />
+                            <ModuleDialog project={project.code} />
                         )}
                     </div>
 
@@ -490,7 +319,7 @@ export default function ProjectShow({
                                             {can.manageModules && (
                                                 <td className="text-right">
                                                     <ModuleDialog
-                                                        project={project}
+                                                        project={project.code}
                                                         module={m}
                                                     />
                                                 </td>

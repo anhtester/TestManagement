@@ -16,6 +16,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Support\Preferences;
 use App\Support\Sort;
+use App\Support\Undo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -76,11 +77,6 @@ class ImportController extends Controller
         return Inertia::render('projects/imports/create', [
             'project' => ProjectController::projectProps($project),
             'can' => ProjectController::abilities($request->user(), $project),
-            'limits' => [
-                'files' => (int) config('ingest.max_files'),
-                'fileKb' => (int) config('ingest.max_file_kb'),
-                'totalKb' => ImportFiles::maxTotalKb(),
-            ],
         ]);
     }
 
@@ -122,19 +118,27 @@ class ImportController extends Controller
         set_time_limit(300); // vài nghìn dòng trên shared hosting
 
         $stats = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'blocked' => 0];
+        $batches = [];
 
         foreach ($this->ingest->apply($project, $request->user(), $documents, $acceptSuspects, $origin) as $report) {
             foreach ($report['stats'] as $key => $count) {
                 $stats[$key] += $count;
             }
+
+            $batches[] = $report['batch'];
         }
 
-        Inertia::flash('toast', [
-            'type' => $stats['blocked'] > 0 ? 'warning' : 'success',
-            'message' => __('imports.done', $stats),
-        ]);
+        $type = $stats['blocked'] > 0 ? 'warning' : 'success';
+        $message = __($stats['blocked'] > 0 ? 'imports.done_blocked' : 'imports.done', $stats);
+        $batches = array_values(array_filter($batches));
 
-        return redirect()->route('projects.imports.index', $project);
+        // một file là một lô: hoàn tác được ngay từ thông báo, không phải đi tìm lô
+        count($batches) === 1 && $stats['created'] + $stats['updated'] > 0
+            ? Undo::batch($message, $project, $batches[0], $type)
+            : Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+
+        // nhập từ hộp thoại trên trang Test case, Requirement…: ở lại trang đó, danh sách tự có mục mới
+        return $request->boolean('stay') ? back() : redirect()->route('projects.imports.index', $project);
     }
 
     public function show(Request $request, Project $project, IngestBatch $batch): Response

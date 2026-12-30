@@ -6,6 +6,7 @@
  *
  * - match: có đủ cột ở all và ít nhất min cột ở any thì là bảng loại này.
  * - core: thiếu một cột là không nhập bảng. Cột khác thiếu thì vẫn nhập, giữ giá trị đang có và nhắc.
+ * - optional: thiếu là chuyện thường, không nhắc.
  * - columns: tên chuẩn (dùng khi xuất) => các tên khác cùng nghĩa.
  * Cột không có ở đây: test case, requirement giữ lại nguyên văn ở "cột thêm"; bảng khác thì bỏ qua.
  */
@@ -39,6 +40,8 @@ return [
                 'Auto Type' => ['Automation Type', 'Loại automation'],
                 'Tags' => ['Tag', 'Nhãn'],
             ],
+            // đội chỉ test tay không có hai cột này: chuyện thường, không nhắc
+            'optional' => ['Automation', 'Auto Type'],
         ],
         'requirement' => [
             'match' => ['all' => ['REQ ID'], 'any' => ['Tên yêu cầu', 'Mô tả', 'Acceptance Criteria'], 'min' => 2],
@@ -78,8 +81,8 @@ return [
                 'Trạng thái' => ['Status'],
                 'Kết luận' => ['Conclusion', 'Câu trả lời'],
             ],
-            // chỉ có ở file index của module; báo cáo phân tích ticket không có hai cột này
-            'optional' => ['Trạng thái', 'Kết luận'],
+            // Trạng thái, Kết luận chỉ có ở file index của module; bảng Assumptions trong file test case chỉ có mã, câu hỏi, giả định
+            'optional' => ['Nguy cơ', 'Mức độ', 'Trạng thái', 'Kết luận'],
         ],
         'risk' => [
             'match' => ['all' => ['Mã', 'Rủi ro'], 'any' => ['Mô tả', 'Mitigation'], 'min' => 1],
@@ -100,8 +103,10 @@ return [
                 'REQ ảnh hưởng' => ['Affected REQ', 'REQ bị ảnh hưởng'],
                 'Loại' => ['Type'],
                 'Tóm tắt thay đổi' => ['Summary', 'Tóm tắt'],
-                'TC cần xử lý' => ['Affected TC', 'TC bị ảnh hưởng'],
+                'TC cần xử lý' => ['Affected TC', 'TC bị ảnh hưởng', 'TC ảnh hưởng'],
             ],
+            // nhật ký trong file test case chỉ nói TC, trong file requirement chỉ nói REQ
+            'optional' => ['REQ ảnh hưởng', 'TC cần xử lý'],
         ],
     ],
 

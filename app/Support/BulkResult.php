@@ -12,13 +12,15 @@ final class BulkResult
     public static function flash(Project $project, array $done, bool $trashed): void
     {
         $stats = $done['stats'];
-        $message = $trashed
-            ? __('assets.bulk.trashed', ['count' => $stats['deleted'] ?? 0])
-            : __('assets.bulk.done', ['updated' => $stats['updated'] ?? 0, 'unchanged' => $stats['unchanged'] ?? 0]);
+        $message = match (true) {
+            $trashed => __('assets.bulk.trashed', ['count' => $stats['deleted'] ?? 0]),
+            ($stats['created'] ?? 0) > 0 => __('assets.bulk.duplicated', ['count' => $stats['created']]),
+            default => __('assets.bulk.done', ['updated' => $stats['updated'] ?? 0, 'unchanged' => $stats['unchanged'] ?? 0]),
+        };
         $message .= $done['message'] === null ? '' : ' '.__('assets.bulk.blocked', ['count' => $stats['blocked'] ?? 0, 'reason' => $done['message']]);
         $type = ($stats['blocked'] ?? 0) > 0 ? 'warning' : 'success';
 
-        ($stats['updated'] ?? 0) + ($stats['deleted'] ?? 0) > 0 && $done['batch'] !== null
+        ($stats['created'] ?? 0) + ($stats['updated'] ?? 0) + ($stats['deleted'] ?? 0) > 0 && $done['batch'] !== null
             ? Undo::batch($message, $project, $done['batch'], $type)
             : Inertia::flash('toast', ['type' => $type, 'message' => $message]);
     }

@@ -67,6 +67,38 @@ class TestCaseBulkTest extends TestCase
         $this->bulk(['keys' => $keys, 'action' => 'add_tag', 'value' => 'Regression'])->assertSessionHasErrors(['tags.0' => 'Mỗi tag phải bắt đầu bằng `@`, sau đó chỉ gồm chữ, số, `_` và `-`, không có khoảng trắng. VD `@Smoke`.']);
     }
 
+    public function test_duplicates_get_new_ids_in_one_batch_that_undoes_as_a_whole()
+    {
+        $this->case('002')->update(['tags' => ['@Smoke', '@Deprecated'], 'is_deprecated' => true, 'steps' => '1. Mở<br>2. Nhìn', 'extra' => ['Note' => 'riêng']]);
+        $this->bulk(['keys' => ['CRM_LOGIN_TC_001', 'CRM_LOGIN_TC_002'], 'action' => 'duplicate'])->assertSessionHasNoErrors();
+        $undo = (string) session('inertia.flash_data.toast.undo.url');
+
+        $this->assertSame(5, TestCaseModel::count());
+        $copy = $this->case('005');
+        $this->assertSame(
+            ['Bản sao: Kịch bản 002', '1. Mở<br>2. Nhìn', ['@Smoke'], false, ['Note' => 'riêng'], 'low', 'draft'],
+            [$copy->scenario, $copy->steps, $copy->tags, $copy->is_deprecated, $copy->extra, $copy->priority->value, $copy->review_status->value],
+        );
+        $this->assertSame('Kịch bản 002', $this->case('002')->scenario);
+
+        $this->post($undo)->assertRedirect();
+        $this->assertSame(3, TestCaseModel::count());
+        $this->bulk(['keys' => ['CRM_LOGIN_TC_001'], 'action' => 'duplicate'], $this->member($this->project, ['developer']))->assertForbidden();
+    }
+
+    public function test_a_tag_can_change_its_letter_case()
+    {
+        $form = fn (array $tags) => ['platform' => 'web', 'scenario' => 'Kịch bản 001', 'tags' => $tags];
+        $this->actingAs($this->qa)->patch('/projects/CRM/test-cases/CRM_LOGIN_TC_001', $form(['@smoke']))->assertSessionHasNoErrors();
+        $this->assertSame(['@smoke'], $this->case('001')->tags);
+        $this->patch('/projects/CRM/test-cases/CRM_LOGIN_TC_001', $form(['@Smoke']))->assertSessionHasNoErrors();
+        $this->assertSame(['@Smoke'], $this->case('001')->tags);
+
+        // gõ thường cũng là gỡ test case, giống nút Deprecated
+        $this->patch('/projects/CRM/test-cases/CRM_LOGIN_TC_001', $form(['@deprecated']))->assertSessionHasNoErrors();
+        $this->assertTrue($this->case('001')->is_deprecated);
+    }
+
     public function test_deprecate_review_and_trash_follow_permissions()
     {
         $this->bulk(['keys' => ['CRM_LOGIN_TC_001', 'CRM_LOGIN_TC_002'], 'action' => 'deprecate'])->assertSessionHasNoErrors();

@@ -15,6 +15,7 @@ import PersonRow from '@/components/person-row';
 import MentionTextarea from '@/components/tickets/mention-textarea';
 import { fromEditor, toEditor } from '@/lib/editor-markdown';
 import { useT } from '@/lib/i18n';
+import { LinkFollowsText } from '@/lib/link-text';
 import { applyMarkdownTool } from '@/lib/markdown-tools';
 import type { MarkdownTool } from '@/lib/markdown-tools';
 import { cellToMarkdown } from '@/lib/markdown';
@@ -111,6 +112,7 @@ export default function RichEditor({
         // ảnh trong nội dung: comment có ảnh dán vào
         Image.configure({ HTMLAttributes: { class: 'md__img' } }),
         Markdown,
+        LinkFollowsText,
         mentionSuggestion({
             members: () => latest.current.members,
             onPick: (person) => latest.current.onMention?.(person),

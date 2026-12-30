@@ -1,6 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { CircleDashed, FileInput, Plus, UserRound } from 'lucide-react';
-import { useRef } from 'react';
+import { CircleDashed, Plus, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { severityIcon } from '@/components/runs/pills';
 import { levelIcon, platformIcon } from '@/components/asset-pills';
@@ -18,11 +17,11 @@ import SavedFilters from '@/components/tickets/saved-filters';
 import StatusManager from '@/components/tickets/status-manager';
 import TicketDialog from '@/components/tickets/ticket-dialog';
 import TypeManager from '@/components/tickets/type-manager';
+import ImportButton from '@/components/import-button';
 import { Button } from '@/components/ui/button';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
-import { handOver } from '@/lib/pending-files';
 import { ticketPages } from '@/lib/project-tabs';
 import type { ProjectAbilities } from '@/types/project';
 import { SEVERITIES } from '@/types/run';
@@ -80,7 +79,6 @@ export default function TicketToolbar({
     const typeOptions = useTypeOptions();
     const { currentUrl, isCurrentUrl } = useCurrentUrl();
     const { filters } = context;
-    const bugFiles = useRef<HTMLInputElement>(null);
     const keys = [
         'type',
         ...(showStatus ? ['status'] : []),
@@ -188,35 +186,12 @@ export default function TicketToolbar({
                         />
                     )}
                     {can.import && (
-                        <>
-                            <input
-                                ref={bugFiles}
-                                type="file"
-                                multiple
-                                hidden
-                                accept=".md"
-                                data-test="bug-files"
-                                onChange={(e) => {
-                                    const files = [...(e.target.files ?? [])];
-                                    e.target.value = ''; // chọn lại đúng file đó vẫn được
-
-                                    if (files.length > 0) {
-                                        handOver(files);
-                                        router.visit(
-                                            `/projects/${project}/imports/new`,
-                                        );
-                                    }
-                                }}
-                            />
-                            <Button
-                                variant="neutral"
-                                data-test="import-bugs"
-                                onClick={() => bugFiles.current?.click()}
-                            >
-                                <FileInput />
-                                {t('tickets.import_bugs')}
-                            </Button>
-                        </>
+                        <ImportButton
+                            variant="neutral"
+                            label={t('tickets.import_bugs')}
+                            help={t('imports.in.bugs')}
+                            accept=".md"
+                        />
                     )}
                     <TicketDialog
                         project={project}

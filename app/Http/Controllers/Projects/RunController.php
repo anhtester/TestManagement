@@ -468,7 +468,7 @@ class RunController extends Controller
             'name' => mb_substr("{$change->code} · {$change->title}", 0, 255), 'platform' => $platform->value,
             'test_cases' => TestCase::query()->where('project_id', $project->id)->where('platform', $platform)->where('is_deprecated', false)
                 ->where(fn ($q) => $q->whereIn('tc_id', $change->cases->pluck('tc_key')->filter())
-                    ->orWhere(fn ($w) => $w->where('module_id', $change->module_id)->whereJsonContains('tags', '@Smoke')))
+                    ->orWhere(fn ($w) => $w->where('module_id', $change->module_id)->where(fn ($s) => $s->whereJsonContains('tags', '@Smoke')->orWhereJsonContains('tags', '@smoke'))))
                 ->pluck('id')->map(fn ($v) => (int) $v),
         ];
     }

@@ -65,7 +65,7 @@ class TestSelection
             }
 
             $module = (string) $t->module?->prefix;
-            $tags = $t->tags ?? [];
+            $tags = array_map(strtolower(...), $t->tags ?? []); // @smoke hay @Smoke đều là smoke
             $unit = $module.'|'.$t->platform->value;
 
             if ($t->is_deprecated) {
@@ -76,7 +76,7 @@ class TestSelection
 
             $isDependent = in_array($t->module_id, $dependent, true);
 
-            if ($isDependent && array_intersect(['@Smoke', '@CriticalPath'], $tags) === []) {
+            if ($isDependent && array_intersect(['@smoke', '@criticalpath'], $tags) === []) {
                 $excluded[] = ['tc' => $t->tc_id, 'why' => 'dependent'];
 
                 continue;
@@ -103,12 +103,12 @@ class TestSelection
             $score += self::PRIORITY[$priority] ?? 5;
             $why[] = ['priority', $priority ?? '-', self::PRIORITY[$priority] ?? 5];
 
-            if (in_array('@Smoke', $tags, true)) {
+            if (in_array('@smoke', $tags, true)) {
                 [$score, $tier] = [$score + 10, min($tier, 1)];
                 $why[] = ['smoke'];
             }
 
-            if (in_array('@CriticalPath', $tags, true)) {
+            if (in_array('@criticalpath', $tags, true)) {
                 $score += 10;
                 $why[] = ['critical_path'];
             }
@@ -145,7 +145,7 @@ class TestSelection
                 'estimated' => isset($minutes[$unit]), 'reqs' => $t->req_ids ?? [], 'last' => $trend['last'] ?? null,
             ];
 
-            if (in_array('@PersonalOnly', $tags, true)) {
+            if (in_array('@personalonly', $tags, true)) {
                 $personal[] = $item;
             } else {
                 $candidates[] = $item;

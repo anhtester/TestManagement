@@ -1,8 +1,12 @@
+/** Mức nhập file mà máy chủ chịu được */
+export type ImportLimits = { files: number; fileKb: number; totalKb: number };
+
 export type ProjectSummary = {
     code: string;
     name: string;
     namespace: string | null;
     description: string | null;
+    limits: ImportLimits;
 };
 
 export type ProjectAbilities = {

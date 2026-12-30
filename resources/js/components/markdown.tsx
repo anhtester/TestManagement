@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import type { PluggableList } from 'unified';
 import { useLinkContext } from '@/hooks/use-link-context';
 import { toEditor as keepTags } from '@/lib/editor-markdown';
+import { hrefOf } from '@/lib/href';
 import { highlight } from '@/lib/highlight';
 import { rehypeItemLinks } from '@/lib/item-links';
 import { cellToMarkdown, isBlank, keepDashes } from '@/lib/markdown';
@@ -119,7 +120,10 @@ const BLOCK: Components = {
     a: ({ href, children }) =>
         href && EXTERNAL.test(href) ? (
             <a
-                href={href}
+                // chữ là một địa chỉ thì mở đúng địa chỉ đang hiện
+                href={
+                    typeof children === 'string' ? hrefOf(children, href) : href
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-link text-link--inline"

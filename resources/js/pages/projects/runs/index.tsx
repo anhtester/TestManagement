@@ -1,6 +1,6 @@
 import DateTime from '@/components/date-time';
 import { Head, Link, router } from '@inertiajs/react';
-import { CirclePlay, FileInput, Plus } from 'lucide-react';
+import { CirclePlay, Plus } from 'lucide-react';
 import StartJob from '@/components/agents/start-job';
 import { assetUrl } from '@/components/asset-browser';
 import CodeText from '@/components/code-text';
@@ -19,6 +19,7 @@ import {
 } from '@/components/runs/pills';
 import LatestBar from '@/components/runs/latest-bar';
 import type { LatestCounts } from '@/components/runs/latest-bar';
+import ImportButton from '@/components/import-button';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
@@ -197,14 +198,11 @@ export default function RunIndex({
                             </span>
                             <span className="flex flex-wrap justify-center gap-3">
                                 {can.import && (
-                                    <Button variant="outline" asChild>
-                                        <Link
-                                            href={`/projects/${project.code}/imports/new`}
-                                        >
-                                            <FileInput />
-                                            {t('imports.new')}
-                                        </Link>
-                                    </Button>
+                                    <ImportButton
+                                        variant="outline"
+                                        help={t('imports.in.runs')}
+                                        accept=".md"
+                                    />
                                 )}
                                 {create}
                             </span>
@@ -245,6 +243,12 @@ export default function RunIndex({
                             end={
                                 <>
                                     <ColumnMenu columns={columns} />
+                                    {can.import && (
+                                        <ImportButton
+                                            help={t('imports.in.runs')}
+                                            accept=".md"
+                                        />
+                                    )}
                                     {create}
                                 </>
                             }

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { FileInput, GitPullRequestArrow, Plus } from 'lucide-react';
+import { GitPullRequestArrow, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ChangeKindPill } from '@/components/change-pills';
 import CodeText from '@/components/code-text';
@@ -8,6 +8,7 @@ import DataTable from '@/components/data-table';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import RequirementTabs from '@/components/requirement-tabs';
+import ImportButton from '@/components/import-button';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
@@ -154,14 +155,11 @@ export default function ChangeRequestIndex({
                             </span>
                             <span className="flex flex-wrap justify-center gap-3">
                                 {can.import && (
-                                    <Button variant="outline" asChild>
-                                        <Link
-                                            href={`/projects/${project.code}/imports/new`}
-                                        >
-                                            <FileInput />
-                                            {t('imports.new')}
-                                        </Link>
-                                    </Button>
+                                    <ImportButton
+                                        variant="outline"
+                                        help={t('imports.in.changes')}
+                                        accept=".md"
+                                    />
                                 )}
                                 {create}
                             </span>
@@ -190,6 +188,12 @@ export default function ChangeRequestIndex({
                             end={
                                 <>
                                     <ColumnMenu columns={columns} />
+                                    {can.import && (
+                                        <ImportButton
+                                            help={t('imports.in.changes')}
+                                            accept=".md"
+                                        />
+                                    )}
                                     {create}
                                 </>
                             }

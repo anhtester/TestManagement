@@ -1,4 +1,5 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
+import { getMarkRange } from '@tiptap/react';
 import { useEditorState } from '@tiptap/react';
 import type { Editor } from '@tiptap/react';
 import {
@@ -112,8 +113,18 @@ function LinkTool({ editor, active }: { editor: Editor; active: boolean }) {
         }
 
         const chain = editor.chain().focus().extendMarkRange('link');
+        // link mà chữ hiện ra là địa chỉ: đổi địa chỉ thì chữ đổi theo, không để hai bên khác nhau
+        const { from, to } = active
+            ? (getMarkRange(
+                  editor.state.selection.$from,
+                  editor.schema.marks.link,
+              ) ?? editor.state.selection)
+            : editor.state.selection;
+        const isUrl = /^(?:https?:\/\/|www\.)\S+$/i.test(
+            editor.state.doc.textBetween(from, to),
+        );
 
-        if (editor.state.selection.empty && !active) {
+        if (isUrl || (editor.state.selection.empty && !active)) {
             chain
                 .insertContent({
                     type: 'text',

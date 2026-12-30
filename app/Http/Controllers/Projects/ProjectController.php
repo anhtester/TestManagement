@@ -6,6 +6,7 @@ use App\Enums\Priority;
 use App\Enums\ProjectRole;
 use App\Export\ProjectExporter;
 use App\Http\Controllers\Controller;
+use App\Ingest\ImportFiles;
 use App\Ingest\ReviewLimits;
 use App\Models\Project;
 use App\Models\User;
@@ -185,7 +186,7 @@ class ProjectController extends Controller
     /** @return array<string, mixed> */
     public static function projectProps(Project $project): array
     {
-        return ['code' => $project->code, 'name' => $project->name, 'namespace' => $project->namespace, 'description' => $project->description];
+        return ['code' => $project->code, 'name' => $project->name, 'namespace' => $project->namespace, 'description' => $project->description, 'limits' => ImportFiles::limits()];
     }
 
     /** @return array<string, bool> */

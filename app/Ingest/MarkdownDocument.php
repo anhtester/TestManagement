@@ -24,6 +24,8 @@ class MarkdownDocument extends TableDocument
         foreach (MarkdownTables::read($markdown) as $table) {
             $this->readTable($table);
         }
+
+        $this->finish();
     }
 
     /** Tiêu đề file, rồi tên file và thư mục, cuối cùng là dòng "Nền tảng" ở bảng thông tin */

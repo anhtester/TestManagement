@@ -1,6 +1,6 @@
 import DateTime from '@/components/date-time';
 import { Head, Link } from '@inertiajs/react';
-import { ClipboardCheck, FileInput, Plus } from 'lucide-react';
+import { ClipboardCheck, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import CodeText from '@/components/code-text';
@@ -10,6 +10,7 @@ import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
 import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
 import SubTabs from '@/components/sub-tabs';
+import ImportButton from '@/components/import-button';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
@@ -141,12 +142,11 @@ export default function ChecklistIndex({
                             </span>
                             <span className="flex flex-wrap justify-center gap-3">
                                 {can.import && (
-                                    <Button variant="outline" asChild>
-                                        <Link href={`${root}/imports/new`}>
-                                            <FileInput />
-                                            {t('imports.new')}
-                                        </Link>
-                                    </Button>
+                                    <ImportButton
+                                        variant="outline"
+                                        help={t('imports.in.checklists')}
+                                        accept=".md"
+                                    />
                                 )}
                                 {create}
                             </span>
@@ -175,6 +175,12 @@ export default function ChecklistIndex({
                             end={
                                 <>
                                     <ColumnMenu columns={columns} />
+                                    {can.import && (
+                                        <ImportButton
+                                            help={t('imports.in.checklists')}
+                                            accept=".md"
+                                        />
+                                    )}
                                     {create}
                                 </>
                             }

@@ -3,6 +3,7 @@ import {
     ArchiveRestore,
     Check,
     ClipboardCheck,
+    Copy,
     SignalHigh,
     Tags,
     Trash2,
@@ -41,6 +42,13 @@ export default function TestCaseBulk({
     const actions: BulkAction[] = [
         ...(can.editTestCases
             ? [
+                  {
+                      value: 'duplicate',
+                      direct: true,
+                      icon: <Copy />,
+                      label: label('duplicate'),
+                      confirm: t('assets.bulk.confirm.duplicate', { count }),
+                  },
                   {
                       value: 'priority',
                       icon: <SignalHigh />,

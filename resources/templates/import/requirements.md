@@ -1,6 +1,6 @@
 # Đặc tả Yêu cầu - Module Module mẫu (`SAMPLE`) · Nền tảng **Web**
 
-> File mẫu để nhập requirement vào TestManagement. Thay các dòng ví dụ bằng dữ liệu của bạn rồi nhập ở tab "Nhập dữ liệu".
+> File mẫu để nhập requirement vào TestManagement. Thay các dòng ví dụ bằng dữ liệu của bạn rồi bấm "Nhập từ file" ở trang Requirement.
 >
 > **Cách điền**
 >

@@ -1,3 +1,5 @@
+import { hrefOf } from '@/lib/href';
+
 /**
  * Cầu nối giữa trình soạn thảo (Tiptap) và Markdown lưu trong cơ sở dữ liệu.
  *
@@ -29,16 +31,28 @@ export function toEditor(markdown: string): string {
     );
 }
 
+/**
+ * Link mà chữ hiện ra là một địa chỉ khác với địa chỉ ẩn (dữ liệu lưu trước 30-12-2026): lấy theo chữ đang hiện, viết thành
+ * địa chỉ trần.
+ */
+export function fixLinks(markdown: string): string {
+    return outsideCode(markdown, (part) =>
+        part.replace(
+            /(?<!!)\[((?:\\.|[^\]\\])+)\]\(((?:https?:\/\/|mailto:)[^\s()]+)\)/g,
+            (link, label: string, url: string) => {
+                const text = label.replace(/\\(.)/g, '$1');
+
+                return text === url || hrefOf(text, url) !== url ? text : link;
+            },
+        ),
+    );
+}
+
 /** Trình soạn thảo → Markdown để lưu */
 export function fromEditor(markdown: string): string {
-    return outsideCode(markdown, (part) =>
+    // link mà chữ hiện ra chính là địa chỉ: để địa chỉ trần
+    return outsideCode(fixLinks(markdown), (part) =>
         part
-            // link mà chữ hiện ra chính là địa chỉ: để địa chỉ trần
-            .replace(
-                /(?<!!)\[((?:\\.|[^\]\\])+)\]\((https?:\/\/[^\s()]+)\)/g,
-                (link, label: string, url: string) =>
-                    label.replace(/\\(.)/g, '$1') === url ? url : link,
-            )
             // email trình soạn thảo tự đổi thành link mailto: để chữ trần như người dùng gõ
             .replace(
                 /(?<!!)\[([^\]\\]+@[^\]\\]+)\]\(mailto:([^\s()]+)\)/g,

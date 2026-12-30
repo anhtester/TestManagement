@@ -33,6 +33,12 @@ class ImportFiles
         return self::capTotalKb((int) config('ingest.max_total_kb'), $post, $memory);
     }
 
+    /** @return array{files: int, fileKb: int, totalKb: int} Mức nhập cho giao diện báo trước khi gửi */
+    public static function limits(): array
+    {
+        return ['files' => (int) config('ingest.max_files'), 'fileKb' => (int) config('ingest.max_file_kb'), 'totalKb' => self::maxTotalKb()];
+    }
+
     /** 0 (post_max_size) và -1 (memory_limit) là không giới hạn */
     public static function capTotalKb(int $kb, int $post, int $memory): int
     {

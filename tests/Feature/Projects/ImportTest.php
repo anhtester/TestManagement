@@ -318,7 +318,7 @@ class ImportTest extends TestCase
         $big = $this->tcFile([$this->tc()])."\n".str_repeat('a', 700 * 1024);
         $this->actingAs($pm)->postJson('/projects/CRM/imports/preview', $this->payload(['a.md' => $big, 'b.md' => $big]))
             ->assertJsonPath('errors.files.0', __('ingest.total_too_large', ['mb' => 1]));
-        $this->get('/projects/CRM/imports/new')->assertInertia(fn ($p) => $p->where('limits.totalKb', 1024)->where('limits.files', 1000));
+        $this->get('/projects/CRM/imports/new')->assertInertia(fn ($p) => $p->where('project.limits.totalKb', 1024)->where('project.limits.files', 1000));
     }
 
     public function test_choosing_the_whole_docs_folder_only_takes_this_project()
@@ -387,6 +387,46 @@ class ImportTest extends TestCase
             $report = $this->postJson('/projects/CRM/imports/preview', ['files' => [['path' => $name, 'content' => $format === 'md' ? $file : base64_encode($file)]]])->assertOk()->json('files.0');
             $this->assertSame([2, []], [$report['stats']['unchanged'], $report['errors']], $format);
         }
+    }
+
+    public function test_a_manual_testers_file_imports_without_errors_and_loses_nothing()
+    {
+        [$project, $pm] = $this->setUpProject();
+        $head = '| TC ID | REQ ID | Module | Risk Level | Test Scenario | Pre-Condition | Test Steps | Test Data | Expected Result | Priority | Tags | Note |';
+        $row = fn (string $n, string $ref, string $note) => "| CRM_CART_TC_{$n} | {$ref} | CART | High | Xoá sản phẩm | - | 1. Mở giỏ | - | 1. Giỏ mở | High | @Smoke @Desktop | {$note} |";
+        $markdown = implode("\n", [
+            '# Test Cases - CART (giỏ hàng) · Web', '', '## 1. Desktop', '', $head, '|'.str_repeat('---|', 12), $row('001', 'CL-01, CL-02', 'Chọn sản phẩm lúc chạy'), '',
+            '## 2. Mobile', '', $head, '|'.str_repeat('---|', 12), $row('002', 'REQ-CART-01', '-'), '',
+            '## Assumptions', '', '| Mã | Điểm chưa rõ | Giả định |', '|---|---|---|', '| - | Không có | Không có |', '',
+            '## Nhật ký thay đổi', '', '| Ngày | Nguồn | TC ảnh hưởng | Loại | Tóm tắt |', '|---|---|---|---|---|', '| 30-12-2026 | Checklist | CRM_CART_TC_001 | New | Sinh lần đầu |',
+        ]);
+        [$file] = $this->preview($pm, ['test_cases_123.md' => $markdown]);
+        $this->assertSame([0, 3, []], [$file['stats']['blocked'], $file['stats']['created'], $file['errors']]);
+        // chỉ một lời nhắc cho cả file: cột Note được giữ
+        $this->assertCount(1, $file['notices']);
+        $this->assertStringContainsString('Note', $file['notices'][0]);
+
+        $this->import($pm, ['test_cases_123.md' => $markdown]);
+        [$first, $second] = TestCaseModel::orderBy('tc_id')->get()->all();
+        $this->assertEqualsCanonicalizing(['Note' => 'Chọn sản phẩm lúc chạy', 'Mã tham chiếu' => 'CL-01, CL-02'], $first->extra);
+        $this->assertSame([['REQ-CART-01'], ['Note' => '-']], [$second->req_ids, $second->extra ?? ['Note' => '-']]);
+        $change = $project->requirementChanges()->sole();
+        $this->assertSame(['CART', 'CRM_CART_TC_001'], [$change->module->prefix, $change->affected_test_cases]);
+
+        // nhập lại, và xuất ra rồi nhập lại, đều không đổi gì
+        $this->assertSame(3, $this->preview($pm, ['test_cases_123.md' => $markdown])[0]['stats']['unchanged']);
+        $export = $this->actingAs($pm)->get('/projects/CRM/test-cases/export?format=md')->assertOk()->streamedContent();
+        $this->assertSame(2, $this->preview($pm, ['test_cases_cart_web.md' => $export])[0]['stats']['unchanged']);
+    }
+
+    public function test_importing_from_the_test_case_page_stays_there_and_can_be_undone()
+    {
+        [, $pm] = $this->setUpProject();
+        $payload = [...$this->payload(['test_cases_login_web.md' => $this->tcFile([$this->tc()])]), 'stay' => true];
+        $this->actingAs($pm)->from('/projects/CRM/test-cases?module=LOGIN')->post('/projects/CRM/imports', $payload)
+            ->assertRedirect('/projects/CRM/test-cases?module=LOGIN')
+            ->assertInertiaFlash('toast.undo.url', '/projects/CRM/imports/'.IngestBatch::sole()->code.'/revert');
+        $this->assertSame(1, TestCaseModel::count());
     }
 
     public function test_common_english_column_names_of_a_customised_repo_import()

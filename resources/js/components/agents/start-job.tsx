@@ -410,6 +410,7 @@ function QuickForm({
                 <TokenField
                     id="job-environments"
                     value={environments}
+                    complete={/\S/}
                     suggestions={cleanSuggestions(
                         'environment',
                         options.environments ?? [],

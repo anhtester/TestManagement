@@ -42,6 +42,8 @@ class ExcelDocument extends TableDocument
         } finally {
             $reader->close();
         }
+
+        $this->finish();
     }
 
     /**

@@ -16,6 +16,7 @@ import DataTable from '@/components/data-table';
 import ExportMenu from '@/components/export-menu';
 import FilterBar from '@/components/filter-bar';
 import { FoldHead, useFold } from '@/components/fold';
+import ImportButton from '@/components/import-button';
 import { HistoryList } from '@/components/history-list';
 import type { HistoryType } from '@/components/history-list';
 import Markdown from '@/components/markdown';
@@ -326,6 +327,15 @@ export default function AssetBrowser<T extends Row>({
             ),
         })),
     ]);
+    // file tài liệu tự do phải có đường dẫn trong docs/ nên vẫn nhập ở trang Nhập dữ liệu
+    const importer = (variant: 'default' | 'outline') =>
+        canImport && template ? (
+            <ImportButton
+                variant={variant}
+                help={t(`imports.in.${template}`)}
+                templates={[template]}
+            />
+        ) : null;
     const isEmpty = tree.every((m) => m.count === 0);
     const reset = () => {
         search.send('');
@@ -349,15 +359,19 @@ export default function AssetBrowser<T extends Row>({
                     {create}
                     {canImport && (
                         <>
-                            <Button
-                                asChild
-                                variant={create ? 'outline' : 'default'}
-                            >
-                                <Link href={`/projects/${project}/imports/new`}>
-                                    <FileInput />
-                                    {t('imports.new')}
-                                </Link>
-                            </Button>
+                            {importer(create ? 'outline' : 'default') ?? (
+                                <Button
+                                    asChild
+                                    variant={create ? 'outline' : 'default'}
+                                >
+                                    <Link
+                                        href={`/projects/${project}/imports/new`}
+                                    >
+                                        <FileInput />
+                                        {t('imports.new')}
+                                    </Link>
+                                </Button>
+                            )}
                             {template && (
                                 <>
                                     <span>{t('imports.template_help')}</span>
@@ -464,6 +478,7 @@ export default function AssetBrowser<T extends Row>({
                                         formats={exportFormats}
                                     />
                                 )}
+                                {importer('outline')}
                                 {create}
                             </>
                         }

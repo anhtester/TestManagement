@@ -1,6 +1,6 @@
 import { formatDateTime } from '@/lib/audit';
 import { Head, Link, router } from '@inertiajs/react';
-import { FileClock, FileInput, SearchX } from 'lucide-react';
+import { FileClock, SearchX } from 'lucide-react';
 import { assetUrl, Fact } from '@/components/asset-browser';
 import FilterBar from '@/components/filter-bar';
 import FilterSelect from '@/components/filter-select';
@@ -9,7 +9,7 @@ import Pager from '@/components/pager';
 import type { Paginated } from '@/components/pager';
 import RequirementTabs from '@/components/requirement-tabs';
 import TemplateLinks from '@/components/template-links';
-import { Button } from '@/components/ui/button';
+import ImportButton from '@/components/import-button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -140,14 +140,11 @@ export default function Changes({
                             </strong>
                             {can.import && (
                                 <>
-                                    <Button asChild>
-                                        <Link
-                                            href={`/projects/${project.code}/imports/new`}
-                                        >
-                                            <FileInput />
-                                            {t('imports.new')}
-                                        </Link>
-                                    </Button>
+                                    <ImportButton
+                                        variant="default"
+                                        help={t('imports.in.requirements')}
+                                        templates={['requirements']}
+                                    />
                                     <span>{t('imports.template_help')}</span>
                                     <TemplateLinks
                                         projectCode={project.code}

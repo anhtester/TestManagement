@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { levelIcon, platformIcon } from '@/components/asset-pills';
+import ModuleField from '@/components/assets/module-field';
 import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import RichText from '@/components/editor/rich-text';
@@ -22,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { fixLinks } from '@/lib/editor-markdown';
 import { useT } from '@/lib/i18n';
 import { cellToMarkdown, isBlank, keepCell } from '@/lib/markdown';
 import type { AutomationValue, Level, Platform } from '@/types/asset';
@@ -77,7 +79,7 @@ type Form = {
 };
 
 const cell = (text: string | null) =>
-    isBlank(text) ? '' : cellToMarkdown(text ?? '');
+    isBlank(text) ? '' : fixLinks(cellToMarkdown(text ?? ''));
 
 function initial(
     item: EditableCase | null,
@@ -246,24 +248,14 @@ function CaseForm({
                             <p className="help">{t('assets.id_fixed')}</p>
                         </div>
                     ) : (
-                        <div className="field">
-                            <Label htmlFor="c-module">
-                                {t('assets.module')}
-                            </Label>
-                            <Combobox
-                                id="c-module"
-                                searchable
-                                value={data.module}
-                                placeholder={t('common.choose')}
-                                options={modules.map((m) => ({
-                                    value: m.prefix,
-                                    label: `${m.prefix} · ${m.name}`,
-                                }))}
-                                onChange={(v) => form.setData('module', v)}
-                            />
-                            <InputError message={err.module} />
-                            <p className="help">{t('assets.id_auto')}</p>
-                        </div>
+                        <ModuleField
+                            id="c-module"
+                            project={project}
+                            value={data.module}
+                            modules={modules}
+                            error={err.module}
+                            onChange={(v) => form.setData('module', v)}
+                        />
                     )}
                     {select(
                         'platform',
@@ -352,6 +344,7 @@ function CaseForm({
                                     ? tag
                                     : `@${tag}`;
                             }}
+                            complete={/^@[\p{L}\d_-]+$/u}
                             placeholder="@Smoke"
                             invalid={!!firstError('tags')}
                             describedBy="c-tags-help"
@@ -372,6 +365,7 @@ function CaseForm({
                                 label: r.title,
                             }))}
                             normalize={(v) => v.trim().toUpperCase()}
+                            complete={/^REQ(-[A-Z0-9]+)+-\d+$/}
                             placeholder="REQ-LOGIN-01"
                             invalid={!!firstError('req_ids')}
                             onChange={(v) => form.setData('req_ids', v)}
@@ -380,11 +374,6 @@ function CaseForm({
                     </div>
                 </div>
             </div>
-            {!item && modules.length === 0 && (
-                <div className="callout callout-amber">
-                    <CodeText text={t('assets.no_modules')} />
-                </div>
-            )}
             {!err.suspect && <InputError message={err.form} />}
             <SecretWarning
                 message={err.suspect ? err.form : undefined}

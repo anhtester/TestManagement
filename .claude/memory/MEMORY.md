@@ -31,3 +31,4 @@ Mỗi dòng trỏ tới một file trong thư mục này. Cách ghi: xem mục "
 - [Bố cục trang Tổng quan](bo-cuc-tong-quan.md) - làm 25-12-2026; nhiều hàng 1 đến 4 cột, khung gợi ý khi kéo, biểu đồ, lịch; thử kéo thả phải ở cỡ cửa sổ thật
 - [Mật khẩu thử](mat-khau-thu.md) - mật khẩu thử trong tài liệu test thì tự xác nhận và nhập luôn, không hỏi (29-12-2026); bí mật thật vẫn dừng; cách nhập file bị `tm sync push` chặn
 - [Video](video.md) - giới thiệu và hướng dẫn, skill `tao-video` (29-12-2026); giữ giọng và nội dung bản đã duyệt, hình phải nét viền, giọng đọc đổi được nhà cung cấp; mọi xử lý video phải dùng GPU, cả trên laptop
+- [Làm hết trên một màn hình](mot-man-hinh.md) - 30-12-2026: tạo, nhập file, thêm module bằng hộp thoại ngay trên trang, không nhảy sang trang khác; nhập file dùng `ImportButton`

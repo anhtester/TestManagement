@@ -220,6 +220,7 @@ export default function SelectPage({
                             <TokenField
                                 id="s-change"
                                 value={form.change}
+                                complete={/\S/}
                                 suggestions={changes.map((c) => ({
                                     value: c.code,
                                     label: c.title,
@@ -243,6 +244,7 @@ export default function SelectPage({
                             <TokenField
                                 id="s-req"
                                 value={form.req}
+                                complete={/^REQ(-[A-Z0-9]+)+-\d+$/}
                                 suggestions={requirements.map((r) => ({
                                     value: r.key,
                                     label: r.title,

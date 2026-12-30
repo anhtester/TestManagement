@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { platformIcon } from '@/components/asset-pills';
+import ModuleField from '@/components/assets/module-field';
 import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import RichText from '@/components/editor/rich-text';
@@ -24,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { fixLinks } from '@/lib/editor-markdown';
 import { useT } from '@/lib/i18n';
 import { cellToMarkdown, isBlank, keepCell } from '@/lib/markdown';
 
@@ -181,7 +183,7 @@ const toForm = (spec: FieldSpec, value: unknown): string | string[] => {
     return spec.type === 'rich' || spec.type === 'title'
         ? isBlank(text)
             ? ''
-            : cellToMarkdown(text)
+            : fixLinks(cellToMarkdown(text))
         : text;
 };
 
@@ -391,33 +393,18 @@ function AssetForm({
                             <p className="help">{t('assets.id_never')}</p>
                         </div>
                     ) : (
-                        <div className="field">
-                            <Label htmlFor="a-module">
-                                {t('assets.module')}
-                            </Label>
-                            <Combobox
-                                id="a-module"
-                                searchable
-                                value={form.data.module as string}
-                                placeholder={t('common.choose')}
-                                options={modules.map((m) => ({
-                                    value: m.prefix,
-                                    label: `${m.prefix} · ${m.name}`,
-                                }))}
-                                onChange={(v) => form.setData('module', v)}
-                            />
-                            <InputError message={err.module} />
-                            <p className="help">{t('assets.id_auto')}</p>
-                        </div>
+                        <ModuleField
+                            id="a-module"
+                            project={project}
+                            value={form.data.module as string}
+                            modules={modules}
+                            error={err.module}
+                            onChange={(v) => form.setData('module', v)}
+                        />
                     )}
                     {fields.filter((f) => f.side).map(field)}
                 </div>
             </div>
-            {!item && modules.length === 0 && (
-                <div className="callout callout-amber">
-                    <CodeText text={t('assets.no_modules')} />
-                </div>
-            )}
             {!err.suspect && <InputError message={err.form} />}
             <SecretWarning
                 message={err.suspect ? err.form : undefined}

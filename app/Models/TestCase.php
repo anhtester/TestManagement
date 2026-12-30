@@ -88,6 +88,12 @@ class TestCase extends Model
         ];
     }
 
+    /** Tag ngừng dùng của repo skills; gõ @deprecated hay @Deprecated đều là nó */
+    public static function isDeprecatedTag(string $tag): bool
+    {
+        return strcasecmp($tag, '@Deprecated') === 0;
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logOnly(['tc_id', 'version', 'review_status', 'review_note', 'is_deprecated', 'deleted_by', 'purged_at'])

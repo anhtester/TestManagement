@@ -9,6 +9,7 @@ use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\RequirementStatus;
 use App\Enums\RiskLevel;
+use App\Models\TestCase;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -212,7 +213,7 @@ class JsonDocument extends Document
             // @Deprecated là hợp đồng của repo skills: test case ngừng dùng thì gắn tag, không xoá
             if (array_key_exists('tags', $row)) {
                 $attributes['tags'] = array_values(array_unique($row['tags'] ?? []));
-                $attributes['is_deprecated'] = in_array('@Deprecated', $attributes['tags'], true);
+                $attributes['is_deprecated'] = array_any($attributes['tags'], TestCase::isDeprecatedTag(...));
             }
         }
 

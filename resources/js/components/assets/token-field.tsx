@@ -20,6 +20,7 @@ export default function TokenField({
     onChange,
     suggestions,
     normalize = (v) => v.trim(),
+    complete,
     placeholder,
     invalid,
     describedBy,
@@ -30,6 +31,11 @@ export default function TokenField({
     suggestions: { value: string; label?: string | null }[];
     /** Sửa giá trị gõ vào cho đúng dạng: thêm @ cho tag, viết hoa REQ ID */
     normalize?: (raw: string) => string;
+    /**
+     * Dạng của một giá trị gõ đủ. Gõ đủ thì chính chữ vừa gõ đứng đầu danh sách, Enter là thêm đúng chữ đó: gõ @Smoke không bị
+     * đổi thành @smoke, gõ @Login không bị đổi thành @LoginPage (người dùng báo 30-12-2026). Mục khác chọn bằng mũi tên hoặc chuột.
+     */
+    complete?: RegExp;
     placeholder?: string;
     invalid?: boolean;
     describedBy?: string;
@@ -39,7 +45,13 @@ export default function TokenField({
     const [text, setText] = useState('');
     const [active, setActive] = useState(0);
     const [focused, setFocused] = useState(false);
-    const shown = suggestions
+    const typed = normalize(text);
+    const isWhole = text.trim() !== '' && !!complete?.test(typed);
+    const isNew =
+        isWhole &&
+        !value.includes(typed) &&
+        !suggestions.some((s) => s.value === typed);
+    const found = suggestions
         .filter(
             (s) =>
                 !value.includes(s.value) &&
@@ -47,14 +59,24 @@ export default function TokenField({
                     matches(text, s.value) ||
                     (s.label ? matches(text, s.label) : false)),
         )
+        .sort((a, b) =>
+            isWhole ? +(b.value === typed) - +(a.value === typed) : 0,
+        )
         .slice(0, SHOWN);
+    const shown = isNew
+        ? [{ value: typed, label: t('assets.token_new') }, ...found]
+        : found;
     const open = focused && shown.length > 0;
 
     const add = (raw: string) => {
         const next = normalize(raw);
 
         if (next !== '' && !value.includes(next)) {
-            onChange([...value, next]);
+            // chỉ khác chữ hoa, thường thì là sửa lại cách viết, không phải thêm một mục nữa
+            onChange([
+                ...value.filter((v) => v.toLowerCase() !== next.toLowerCase()),
+                next,
+            ]);
         }
 
         setText('');
@@ -70,7 +92,11 @@ export default function TokenField({
             setActive((active - 1 + shown.length) % shown.length);
         } else if ((e.key === 'Enter' || e.key === ',') && text.trim()) {
             e.preventDefault();
-            add(shown[active]?.value ?? text);
+            add(
+                isWhole && active === 0
+                    ? typed
+                    : (shown[active]?.value ?? text),
+            );
         } else if (e.key === 'Escape' && (text || open)) {
             // đóng danh sách trước, không đóng cả hộp thoại
             e.stopPropagation();

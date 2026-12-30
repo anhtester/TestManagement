@@ -78,6 +78,67 @@ async (page) => {
     await see('CRM_LOGIN_TC_002');
   });
 
+  await step('Nhập file ngay trên trang Test case, không sang trang khác', async () => {
+    await go(`${P}/test-cases?module=LOGIN`);
+    await test('import-open').click();
+    const head = '| TC ID | REQ ID | Module | Risk Level | Test Scenario | Pre-Condition | Test Steps | Test Data | Expected Result | Priority | Tags | Note |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n';
+    await test('import-dialog').locator('input[type=file]').setInputFiles([{ name: 'test_cases_123.md', mimeType: 'text/markdown', buffer: Buffer.from(`# Test Cases - LOGIN · Web\n\n${head}| CRM_LOGIN_TC_050 | CL-01 | LOGIN | High | Nhập từ hộp thoại | - | Gửi GET http://localhost:3000/products/abc | - | 1. Thấy | High | - | Ghi chú riêng |\n\n## Assumptions\n\n| Mã | Điểm chưa rõ | Giả định |\n|---|---|---|\n| - | Không có | Không có |\n`) }]);
+    await test('import-save').waitFor();
+    if (await test('import-dialog').locator('.pill-red').count()) throw new Error('dòng "Không có" vẫn bị báo chặn');
+    if (await test('import-notice').count() !== 1) throw new Error(`có ${await test('import-notice').count()} lời nhắc, cần 1`);
+    await shot('nhap-tren-trang-test-case');
+    await test('import-save').click();
+    await test('import-dialog').waitFor({ state: 'detached' });
+    if (!page.url().includes('/test-cases?module=LOGIN')) throw new Error('nhập xong bị chuyển sang trang khác');
+    await see('CRM_LOGIN_TC_050');
+  });
+
+  await step('Sửa chữ của link thì địa chỉ đổi theo; gõ lại tag khác chữ hoa thường được giữ', async () => {
+    await go(`${P}/test-cases?open=CRM_LOGIN_TC_050`);
+    const open = async () => { await test('edit-case').click(); await page.locator('#c-steps').waitFor(); };
+    const save = async () => { await test('save-case').click(); await test('case-form').waitFor({ state: 'detached' }); };
+    await open();
+    await page.locator('#c-steps').click();
+    await page.keyboard.press('Control+End');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+    await page.keyboard.type('1');
+    await page.fill('#c-tags', '@smoke');
+    await page.keyboard.press('Enter');
+    await save();
+    const link = test('detail').locator('a[href*="localhost:3000"]');
+    if (await link.getAttribute('href') !== 'http://localhost:3000/products/1abc') throw new Error(`link mở ${await link.getAttribute('href')}`);
+
+    await open();
+    await test('case-form').locator('.token__remove').first().click();
+    await page.fill('#c-tags', '@Smoke');
+    await page.keyboard.press('Enter');
+    await shot('go-lai-tag');
+    await save();
+    const tags = await test('detail').locator('.tag').allInnerTexts();
+    if (!tags.includes('@Smoke') || tags.includes('@smoke')) throw new Error(`tag còn là ${tags.join(', ')}`);
+  });
+
+  await step('Thêm module ngay trong hộp tạo test case; nhân bản từ danh sách', async () => {
+    await go(`${P}/test-cases?module=LOGIN`);
+    await test('new-case').click();
+    await page.fill('#c-scenario', 'Đang viết dở');
+    await test('add-module').click();
+    await page.fill('#prefix', 'NEWMOD');
+    await page.fill('#module-name', 'Module mới');
+    await page.locator('[role=dialog]').last().locator('button[type=submit]').click();
+    await page.locator('#prefix').waitFor({ state: 'detached' });
+    if (!(await page.locator('#c-module').innerText()).includes('NEWMOD')) throw new Error('module vừa thêm chưa được chọn sẵn');
+    if (await page.inputValue('#c-scenario') !== 'Đang viết dở') throw new Error('mất chữ đang viết');
+    await test('save-case').click();
+    await test('case-form').waitFor({ state: 'detached' });
+    await see('CRM_NEWMOD_TC_001');
+    await go(`${P}/test-cases?module=NEWMOD`);
+    await test('pick-row').first().click();
+    await test('bulk-duplicate').click();
+    await page.locator('[role=alertdialog] button, [role=dialog] button').filter({ hasText: 'Áp dụng' }).click();
+    await see('CRM_NEWMOD_TC_002');
+  });
+
   await step('Viết tài liệu', async () => {
     await go(`${P}/requirements/documents`);
     await test('new-document').first().click();
@@ -850,11 +911,10 @@ async (page) => {
     await test('import-save').click();
     await page.waitForURL(/\/imports(\/|$|\?)(?!new)/);
     const names = () => page.locator('[data-test=tree] .tree__name').allInnerTexts();
-    const rows = () => page.locator('[data-test=tree] > ul > li').count();
     await go(`${P}/requirements`);
-    const all = await rows();
+    if (!(await names()).includes('EMPTY')) throw new Error(`trang Requirement thiếu module EMPTY: ${(await names()).join(', ')}`);
     await go(`${P}/test-cases`);
-    if (await rows() >= all) throw new Error(`cây ở trang Test case vẫn liệt kê module trống: ${(await names()).join(', ')}`);
+    if ((await names()).includes('EMPTY')) throw new Error(`cây ở trang Test case vẫn liệt kê module trống: ${(await names()).join(', ')}`);
     // đang chọn nó thì vẫn thấy
     await go(`${P}/test-cases?module=EMPTY`);
     if (await page.locator('[data-test=tree] [aria-current]').count() !== 1) throw new Error('mở từ link tới module trống mà cây không cho biết đang ở đâu');

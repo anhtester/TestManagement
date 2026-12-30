@@ -9,6 +9,7 @@ use App\Enums\Platform;
 use App\Enums\Priority;
 use App\Enums\RequirementStatus;
 use App\Enums\RiskLevel;
+use App\Models\TestCase;
 
 /**
  * File có bảng của repo skills (Markdown hoặc Excel) → story, requirement, test case, AMB, RISK, nhật ký thay đổi
@@ -37,10 +38,16 @@ abstract class TableDocument extends Document
 
     public const CHANGE_COLUMNS = ['Ngày', 'Nguồn', 'REQ ảnh hưởng', 'Loại', 'Tóm tắt thay đổi', 'TC cần xử lý'];
 
+    /** Cột thêm giữ chữ ở ô REQ ID khi ô đó không có REQ ID nào (mã dòng checklist, AC của ticket) */
+    private const REFERENCE = 'Mã tham chiếu';
+
     private const STORY = '/\bSTORY(?:-[A-Z0-9]+)+-\d+\b/';
 
     /** @var array{prefix: string, name: string}|null Module ghi ở tiêu đề file */
     public ?array $module = null;
+
+    /** @var array{absent: array<string, true>, extra: array<string, true>} Cột thiếu, cột lạ của mọi bảng: nhắc một lần cho cả file */
+    private array $columns = ['absent' => [], 'extra' => []];
 
     /** File có tiêu đề mục để nói nhóm, vòng và Story hay không. Excel thì không */
     protected bool $hasSections = true;
@@ -78,7 +85,7 @@ abstract class TableDocument extends Document
         }
 
         if ($other !== []) {
-            $this->notices[] = Message::get('absent_columns', ['line' => $table['line'], 'columns' => implode(', ', $other)]);
+            $this->columns['absent'] += array_fill_keys($other, true);
         }
 
         $extra = array_values(array_filter(array_diff($table['headers'], array_keys($map)), fn (string $h) => $h !== '' && ! preg_match('/^#\d*$/', $h)));
@@ -86,9 +93,7 @@ abstract class TableDocument extends Document
         if (in_array($type, ['test_case', 'requirement'], true)) {
             $extra = array_slice($extra, 0, (int) config('formats.max_extra'));
 
-            if ($extra !== []) {
-                $this->notices[] = Message::get('extra_columns', ['line' => $table['line'], 'columns' => mb_substr(implode(', ', $extra), 0, 200)]);
-            }
+            $this->columns['extra'] += array_fill_keys($extra, true);
         }
 
         foreach ($table['rows'] as $i => $row) {
@@ -101,6 +106,9 @@ abstract class TableDocument extends Document
             $table['rows'][$i]['cells'] = $cells;
         }
 
+        // "- | Không có | Không có": người viết báo là không có gì, không phải một mục
+        $table['rows'] = array_values(array_filter($table['rows'], fn (array $row) => $row['error'] !== null || array_filter($row['cells'], fn (string $cell) => ! self::isNone($cell)) !== []));
+
         match ($type) {
             'test_case' => $this->readTestCases($table, $extra),
             'requirement' => $this->readRequirements($table, $extra),
@@ -108,6 +116,39 @@ abstract class TableDocument extends Document
             'change' => $this->readChanges($table),
             default => $this->readNotes($table, $type),
         };
+    }
+
+    /** Gọi sau khi đọc hết các bảng: gộp lời nhắc về cột, rồi tìm module cho nhật ký thay đổi */
+    protected function finish(): void
+    {
+        foreach ($this->columns as $kind => $names) {
+            if ($names !== []) {
+                $this->notices[] = Message::get($kind.'_columns', ['columns' => mb_substr(implode(', ', array_keys($names)), 0, 200)]);
+            }
+        }
+
+        // tiêu đề file không ghi "Module … (`PREFIX`)" nhưng mọi mã trong file cùng một module thì đã rõ là module nào
+        if ($this->module === null && $this->changes !== []) {
+            $prefixes = [];
+
+            foreach ([...$this->testCases, ...$this->requirements] as $entry) {
+                if ($entry['error'] === null) {
+                    $parts = explode($entry['type'] === 'test_case' ? '_' : '-', $entry['key']);
+                    $prefixes[$entry['type'] === 'test_case' ? $parts[1] : $parts[count($parts) - 2]] = true;
+                }
+            }
+
+            if (count($prefixes) === 1) {
+                foreach (array_keys($this->changes) as $i) {
+                    $this->changes[$i]['module'] = (string) array_key_first($prefixes);
+                }
+            }
+        }
+    }
+
+    private static function isNone(string $cell): bool
+    {
+        return self::text($cell) === null || preg_match('/^(?:không(?: có(?: gì)?)?|chưa có|none|nothing|n\/?a|nil)\.?$/iu', MarkdownTables::plain($cell)) === 1;
     }
 
     /**
@@ -248,13 +289,18 @@ abstract class TableDocument extends Document
                         'expected_result' => ['Expected Result', $keep],
                         'auto_type' => ['Auto Type', fn (string $cell) => mb_substr(MarkdownTables::plain($cell), 0, 10)],
                         'tags' => ['Tags', self::tags(...)],
-                        'is_deprecated' => ['Tags', fn (string $cell) => in_array('@Deprecated', self::tags($cell), true)],
+                        'is_deprecated' => ['Tags', fn (string $cell) => array_any(self::tags($cell), TestCase::isDeprecatedTag(...))],
                     ]),
                     ...$this->choice('risk_level', 'Risk Level', RiskLevel::fromLabel(...), $c, $warnings),
                     ...$this->choice('priority', 'Priority', Priority::fromLabel(...), $c, $warnings),
                     ...$this->choice('automation', 'Automation', Automation::fromLabel(...), $c, $warnings),
                     ...self::extra($c, $extra),
                 ];
+
+                // ô REQ ID ghi mã khác (CL-01): giữ lại thay vì âm thầm bỏ
+                if (($attributes['req_ids'] ?? null) === [] && ! self::isNone($c['REQ ID'])) {
+                    $attributes['extra'] = [...($attributes['extra'] ?? []), self::REFERENCE => $c['REQ ID']];
+                }
 
                 if (! preg_match('/^[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+$/', $id)) {
                     $error = Message::get('bad_tc_id');
