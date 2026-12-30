@@ -5,11 +5,146 @@ namespace App\Ingest;
 /**
  * Đọc bảng Markdown kèm tiêu đề mục chứa nó. Không biết gì về requirement hay test case.
  *
- * @phpstan-type Row array{line: int, cells: array<string, string>, error: string|null, repaired: bool}
+ * @phpstan-type Row array{line: int, cells: array<string, string>, error: string|null, repaired: bool, group?: string}
  * @phpstan-type Table array{line: int, headers: list<string>, headings: array<int, string>, rows: list<Row>}
  */
 class MarkdownTables
 {
+    /** Số dòng tối đa của một ô bị xuống dòng thật giữa chừng */
+    private const MAX_BROKEN = 40;
+
+    /**
+     * Nắn những cách viết lệch mà nghĩa vẫn rõ, trước khi đọc bảng: BOM ở đầu file, cả file bọc trong ```markdown, bảng không có
+     * dấu | ở hai đầu, ô bị xuống dòng thật thay vì <br>. Số dòng giữ nguyên để thông báo chỉ đúng chỗ.
+     *
+     * compact: bỏ hẳn các dòng đã gộp vào dòng trên (dùng khi ghi lại file), số dòng khi đó tính theo nội dung trả về.
+     */
+    public static function repair(string $markdown, bool $compact = false): string
+    {
+        $markdown = str_replace("\u{FEFF}", '', $markdown);
+        $lines = preg_split('/\R/u', $markdown) ?: [];
+        $original = $lines;
+        $merged = [];
+        self::unwrap($lines);
+        $fenced = false;
+        $width = 0; // số cột của bảng đang đọc, 0 là ngoài bảng
+        $count = count($lines);
+
+        for ($i = 0; $i < $count; $i++) {
+            $line = trim($lines[$i]);
+
+            if (preg_match('/^(```|~~~)/', $line)) {
+                $fenced = ! $fenced;
+                $width = 0;
+            }
+
+            if ($fenced || $line === '') {
+                continue;
+            }
+
+            $next = trim($lines[$i + 1] ?? '');
+
+            if (str_contains($line, '|') && preg_match('/^\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?$/', $next)) {
+                [$lines[$i], $lines[$i + 1]] = [self::outer($lines[$i]), self::outer($lines[$i + 1])];
+                $width = count(self::split($lines[$i]));
+                $i++;
+
+                continue;
+            }
+
+            if ($width === 0 || ! str_contains($line, '|') || str_starts_with($line, '#')) {
+                $width = 0;
+
+                continue;
+            }
+
+            if (! str_starts_with($line, '|')) {
+                $lines[$i] = self::outer($lines[$i]);
+            } elseif (! str_ends_with($line, '|') && count(self::split($line)) < $width) {
+                self::join($lines, $i, $width, $merged);
+            }
+        }
+
+        if ($lines === $original) {
+            return $markdown;
+        }
+
+        return implode(str_contains($markdown, "\r\n") ? "\r\n" : "\n", $compact ? array_diff_key($lines, $merged) : $lines);
+    }
+
+    /**
+     * Cả file nằm trong một khối ```: AI hay trả lời như vậy rồi người dùng lưu nguyên.
+     *
+     * @param  array<int, string>  $lines
+     */
+    private static function unwrap(array &$lines): void
+    {
+        $used = array_keys(array_filter($lines, fn (string $l) => trim($l) !== ''));
+        $fences = array_keys(array_filter($lines, fn (string $l) => (bool) preg_match('/^\s*(```|~~~)/', $l)));
+
+        if (count($fences) < 2 || $fences[0] !== $used[0] || end($fences) !== end($used) || ! preg_match('/^\s*(?:```+|~~~+)\s*(markdown|md)?\s*$/i', $lines[$fences[0]], $m)) {
+            return;
+        }
+
+        // không ghi là markdown thì phải chắc chỉ có đúng một khối
+        if (isset($m[1]) || count($fences) === 2) {
+            $lines[$fences[0]] = $lines[end($fences)] = '';
+        }
+    }
+
+    /** Thêm dấu | ở hai đầu dòng nếu thiếu */
+    private static function outer(string $line): string
+    {
+        $line = trim($line);
+
+        return (str_starts_with($line, '|') ? '' : '| ').$line.(preg_match('/(?<!\\\\)\|$/', $line) ? '' : ' |');
+    }
+
+    /**
+     * Ô bị xuống dòng thật: gộp các dòng sau vào tới khi đủ số cột. Không đủ được thì để nguyên cho người dùng tự sửa.
+     *
+     * @param  array<int, string>  $lines
+     * @param  array<int, true>  $merged
+     */
+    private static function join(array &$lines, int $at, int $width, array &$merged): void
+    {
+        $row = rtrim($lines[$at]);
+        $taken = [];
+
+        for ($j = $at + 1; $j < min(count($lines), $at + self::MAX_BROKEN); $j++) {
+            $line = trim($lines[$j]);
+
+            if ($line === '') {
+                $taken[$j] = true;
+
+                continue;
+            }
+
+            if (preg_match('/^(?:\||#{1,6}\s|```|~~~)/', $line)) {
+                return;
+            }
+
+            $row .= '<br>'.$line;
+            $taken[$j] = true;
+            $cells = count(self::split($row));
+
+            if ($cells === $width && str_ends_with($line, '|')) {
+                $lines[$at] = $row;
+                $merged += $taken;
+
+                foreach (array_keys($taken) as $k) {
+                    $lines[$k] = '';
+                }
+
+                return;
+            }
+
+            if ($cells > $width) {
+                return;
+            }
+        }
+    }
+
     /** @return list<Table> */
     public static function read(string $markdown): array
     {
@@ -100,13 +235,20 @@ class MarkdownTables
             }
         }
 
+        // ô trống thừa ở cuối, hoặc cả dòng chỉ có một ô (dòng tên nhóm): không mất chữ nào khi nắn cho đủ cột
+        if (count($cells) > count($headers) && implode('', array_slice($cells, count($headers))) === '') {
+            $cells = array_slice($cells, 0, count($headers));
+        } elseif (count($cells) === 1) {
+            $cells = array_pad($cells, count($headers), '');
+        }
+
         $ok = count($cells) === count($headers);
 
         return [
             'line' => $number,
             // lệch cột thì vẫn trả ô đầu để người dùng biết là dòng nào
             'cells' => $ok ? array_combine($headers, $cells) : [$headers[0] => $cells[0] ?? ''],
-            'error' => $ok ? null : Message::get('columns_mismatch', ['got' => count($cells), 'want' => count($headers)]),
+            'error' => $ok ? null : Message::get(count($cells) < count($headers) ? 'columns_short' : 'columns_mismatch', ['got' => count($cells), 'want' => count($headers)]),
             'repaired' => $repaired,
         ];
     }

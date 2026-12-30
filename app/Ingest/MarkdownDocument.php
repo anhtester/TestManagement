@@ -36,8 +36,19 @@ class MarkdownDocument extends TableDocument
         }
 
         // file index ghi mọi nền tảng ở dòng này nên không dùng để đoán
-        return $this->platformFromPath() ?? (! str_contains(basename($this->path), '_SUMMARY')
-            && preg_match('/^\|\s*\*{0,2}Nền tảng\*{0,2}\s*\|\s*\*{0,2}([^|·]+)/mu', $markdown, $m)
-            && preg_match('/^(Web|Mobile|Android|iOS|API)\b/u', trim($m[1]), $m) ? self::platform($m[1]) : null);
+        if (($found = $this->platformFromPath()) !== null || str_contains(basename($this->path), '_SUMMARY')) {
+            return $found;
+        }
+
+        if (preg_match('/^\|\s*\*{0,2}Nền tảng\*{0,2}\s*\|\s*\*{0,2}([^|·]+)/mu', $markdown, $m) && preg_match('/^(Web|Mobile|Android|iOS|API)\b/u', trim($m[1]), $m)) {
+            return self::platform($m[1]);
+        }
+
+        // "… (web)", "… - Web" ở tiêu đề; "Nền tảng: Web", "| Platform | web |" ở dòng riêng. Ghi hai nền tảng thì không đoán
+        $name = '(web|mobile|android|ios|api)';
+        $line = preg_match('/^[\s>|*+-]*(?:Nền tảng|Platform)[*\s]*[:|][*\s`]*(.+)$/miu', $markdown, $m) ? $m[1] : '';
+
+        return (preg_match('/[(\[·|–—-]\s*'.$name.'\s*[)\]]?\s*$/iu', $title, $m) === 1 || (preg_match_all('/\b'.$name.'\b/iu', $line, $all) === 1 && preg_match('/^'.$name.'\b/iu', $line, $m) === 1))
+            ? self::platform($m[1]) : null;
     }
 }

@@ -34,9 +34,10 @@ class Columns
     {
         $map = $taken = [];
 
-        foreach ([true, false] as $exact) {
+        // cách viết càng gần tên chuẩn càng được nhận trước: đúng từng chữ, bỏ ký hiệu, bỏ phần trong ngoặc, một vế của "Steps / Các bước"
+        foreach (range(0, 3) as $pass) {
             foreach ($headers as $header) {
-                $name = self::canonical($type, $header, $exact);
+                $name = self::canonical($type, $header, $pass);
 
                 if ($name !== null && ! isset($map[$header]) && ! isset($taken[$name])) {
                     $map[$header] = $name;
@@ -88,18 +89,22 @@ class Columns
         return config('formats.values')[$column][mb_strtolower(trim($cell))] ?? $cell;
     }
 
-    private static function canonical(string $type, string $header, bool $exact): ?string
+    private static function canonical(string $type, string $header, int $pass): ?string
     {
         $columns = self::tables()[$type]['columns'];
 
-        if ($exact) {
+        if ($pass === 0) {
             return isset($columns[$header]) ? $header : null;
         }
 
-        $plain = self::plain($header);
+        $forms = array_filter(array_map(self::plain(...), match ($pass) {
+            1 => [$header],
+            2 => [(string) preg_replace('/\([^)]*\)/u', '', $header)],
+            default => preg_split('~\s*[/|]\s*~u', $header) ?: [],
+        }), fn (string $form) => $form !== '');
 
         foreach ($columns as $name => $aliases) {
-            if (in_array($plain, array_map(self::plain(...), [$name, ...$aliases]), true)) {
+            if (array_intersect($forms, array_map(self::plain(...), [$name, ...$aliases])) !== []) {
                 return $name;
             }
         }
@@ -107,9 +112,10 @@ class Columns
         return null;
     }
 
+    /** TC-ID, tc_id, 🆔 TC ID → tc id */
     private static function plain(string $name): string
     {
-        return (string) preg_replace('/\s+/u', ' ', mb_strtolower(trim($name)));
+        return trim((string) preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', mb_strtolower($name)));
     }
 
     /** @return array<string, array{match: array{all: list<string>, any: list<string>, min: int}, core: list<string>, columns: array<string, list<string>>, optional?: list<string>}> */

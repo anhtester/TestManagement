@@ -227,7 +227,8 @@ class PullService
      */
     private function planFile(Project $project, string $path, ?string $content, array $items, bool $theirs): array
     {
-        $content ??= '';
+        $original = $content ??= '';
+        $content = MarkdownTables::repair($content, compact: true); // ghi lại đúng bảng mà bộ nhập đã hiểu
         $lines = $content === '' ? [] : (preg_split('/\R/u', $content) ?: []);
         $eol = str_contains($content, "\r\n") ? "\r\n" : "\n";
         $tables = MarkdownTables::read($content);
@@ -288,6 +289,10 @@ class PullService
 
         foreach ($fresh as $type => $rows) {
             $edits[] = ['line' => PHP_INT_MAX, 'append' => $this->newTable($type, $rows), 'type' => $type];
+        }
+
+        if ($edits === []) {
+            return [$original, $results];
         }
 
         // sửa từ dưới lên để số dòng phía trên không lệch

@@ -2,7 +2,7 @@ import type { ImportFile } from '@/types/import';
 
 /** File không có một trong các cột này thì không có bảng dữ liệu để nhập */
 const HAS_TABLE =
-    /TC ID|REQ ID|Story ID|Assumption tạm|Tóm tắt thay đổi|^# \[BUG\]|Mã bug/m;
+    /(?:TC|REQ|Story|Case|Test|Requirement)[ _-]?ID|Mã (?:TC|REQ|test case|yêu cầu|bug)|Assumption tạm|Tóm tắt thay đổi|^# \[BUG\]/im;
 
 export const isExcel = (name: string) => /\.xlsx$/i.test(name);
 export const isZip = (name: string) => /\.zip$/i.test(name);

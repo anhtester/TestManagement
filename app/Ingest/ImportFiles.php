@@ -169,6 +169,8 @@ class ImportFiles
             return new TextDocument($path, $content);
         }
 
+        $raw = $content;
+        $content = MarkdownTables::repair($content);
         $class = match (true) {
             ReportDocument::matches($content) => ReportDocument::class,
             BugDocument::matches($content) => BugDocument::class,
@@ -179,7 +181,7 @@ class ImportFiles
 
         $document = new $class($path, $content, isset($file['platform']) ? Platform::from($file['platform']) : null);
 
-        return $document instanceof MarkdownDocument && TextDocument::matches($path, $content, $document) ? new TextDocument($path, $content, $document->notices) : $document;
+        return $document instanceof MarkdownDocument && TextDocument::matches($path, $raw, $document) ? new TextDocument($path, $raw, $document->notices) : $document;
     }
 
     /**
@@ -192,7 +194,9 @@ class ImportFiles
      */
     public static function parkable(array $file, array $blocked): array
     {
-        $lines = preg_split('/\R/u', (string) ($file['content'] ?? '')) ?: [];
+        // nền tảng có thể ghi ở một dòng chữ thường, mà dòng đó không được giữ lại
+        $platform = $file['platform'] ?? self::document($file)->platform?->value;
+        $lines = preg_split('/\R/u', MarkdownTables::repair((string) ($file['content'] ?? ''))) ?: [];
         $skip = array_flip($blocked);
 
         foreach ($lines as $i => $line) {
@@ -201,6 +205,6 @@ class ImportFiles
             }
         }
 
-        return [...$file, 'content' => implode("\n", $lines)];
+        return [...$file, ...($platform === null ? [] : ['platform' => $platform]), 'content' => implode("\n", $lines)];
     }
 }

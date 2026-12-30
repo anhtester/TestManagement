@@ -10,6 +10,7 @@ use App\Ingest\MarkdownTables;
 use App\Ingest\Origin;
 use App\Ingest\PushService;
 use App\Ingest\TableDocument;
+use App\Ingest\TextDocument;
 use App\Models\IngestBatch;
 use App\Models\IngestBatchItem;
 use App\Models\Project;
@@ -219,9 +220,15 @@ class ImportController extends Controller
      */
     private function input(Request $request): array
     {
-        $data = $request->validate([...ImportFiles::rules(excel: true), 'accept_suspects' => ['boolean'], 'overwrite_web' => ['boolean']]);
+        $data = $request->validate([...ImportFiles::rules(excel: true), 'accept_suspects' => ['boolean'], 'overwrite_web' => ['boolean'], 'stay' => ['boolean']]);
+        $documents = ImportFiles::read(array_values($data['files']));
 
-        return [ImportFiles::read(array_values($data['files'])), (bool) ($data['accept_suspects'] ?? false), new Origin(overwriteWeb: (bool) ($data['overwrite_web'] ?? false))];
+        // nhập ngay trên trang Test case, Requirement…: file không có bảng nào đọc được thì không âm thầm thành tài liệu
+        if ($data['stay'] ?? false) {
+            $documents = array_map(fn (TableDocument $d) => $d instanceof TextDocument ? $d->withoutDocument() : $d, $documents);
+        }
+
+        return [$documents, (bool) ($data['accept_suspects'] ?? false), new Origin(overwriteWeb: (bool) ($data['overwrite_web'] ?? false))];
     }
 
     /** @return array<string, mixed> */

@@ -127,6 +127,7 @@ export default function ImportPanel({
                     files: list,
                     accept_suspects: acceptSuspects,
                     overwrite_web: overwriteWeb,
+                    stay: embedded,
                 },
             );
 
@@ -265,8 +266,10 @@ export default function ImportPanel({
             return;
         }
 
-        const useful = read.filter(hasData);
-        const empty = read.filter((f) => !hasData(f)).map((f) => f.path);
+        // hộp thoại chỉ chọn đích danh từng file: gửi hết để server nói rõ vì sao file nào không đọc được
+        const wanted = (f: ImportFile) => embedded || hasData(f);
+        const useful = read.filter(wanted);
+        const empty = read.filter((f) => !wanted(f)).map((f) => f.path);
         setSkipped(empty.length > 0 ? { [t('ingest.no_table')]: empty } : {});
         // đếm byte như server: chữ có dấu chiếm 2–3 byte
         const size = new Blob(useful.map((f) => f.content)).size;
@@ -629,7 +632,7 @@ export default function ImportPanel({
                     )}
 
                     {skippedCount > 0 && (
-                        <details>
+                        <details open={reports.length === 0}>
                             <summary className="cursor-pointer text-[var(--muted)]">
                                 {t('imports.skipped', {
                                     count: formatNumber(skippedCount, locale),

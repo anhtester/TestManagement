@@ -10,11 +10,14 @@ use Normalizer;
  */
 class TextDocument extends TableDocument
 {
+    /** @var list<string> */
+    private array $tableNotices;
+
     /** @param  list<string>  $notices  nhắc nhở của bộ đọc bảng (bảng giống dữ liệu mà thiếu cột nhận dạng) */
     public function __construct(string $path, string $markdown, array $notices = [])
     {
         $this->path = $path;
-        $this->notices = $notices;
+        $this->notices = $this->tableNotices = $notices;
         // máy Windows và Linux ghi xuống dòng khác nhau; đường HTTP cắt khoảng trắng ở hai đầu: đưa về một dạng để không sinh phiên bản thừa
         $markdown = trim(str_replace(["\r\n", "\r", "\u{FEFF}"], ["\n", "\n", ''], $markdown))."\n";
         $title = self::title($path, $markdown);
@@ -23,7 +26,10 @@ class TextDocument extends TableDocument
         $limit = (int) config('ingest.max_document_kb');
 
         // tên file của bảng dữ liệu mà không đọc được bảng nào: vẫn cất, nhưng nói ra để người dùng biết không có mục nào được nhập
-        if ($notices === [] && preg_match('/^(?:test_cases|requirements|checklist|execution_report|BUG)(?!.*_SUMMARY)/i', basename($path)) && ! self::matches($path, $markdown)) {
+        $looksLikeData = preg_match('/^(?:test_cases|requirements|checklist|execution_report|BUG)(?!.*_SUMMARY)/i', basename($path))
+            || (! str_contains($path, 'docs/') && preg_match('/\b[A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+/', $markdown) && preg_match('/Test Steps|Expected|Các bước|Kết quả mong đợi|\bBước \d/iu', $markdown));
+
+        if ($notices === [] && $looksLikeData && ! self::matches($path, $markdown)) {
             $this->notices[] = Message::get('kept_as_document');
         }
 
@@ -38,6 +44,14 @@ class TextDocument extends TableDocument
                 default => null,
             },
         ];
+    }
+
+    /** Người dùng đang nhập test case, requirement: file không đọc được bảng nào thì báo lý do, không cất thành tài liệu */
+    public function withoutDocument(): self
+    {
+        [$this->documents, $this->notices] = [[], $this->tableNotices];
+
+        return $this;
     }
 
     /**

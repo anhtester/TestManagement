@@ -159,6 +159,22 @@ class PullApiTest extends TestCase
         $this->assertMatchesRegularExpression('/\| CRM_LOGIN_TC_002 \| Quên mật khẩu \|/u', $content);
     }
 
+    public function test_pull_into_a_file_with_broken_cells_keeps_the_table_whole()
+    {
+        // ô Test Steps bị xuống dòng thật: bộ nhập hiểu được thì ghi lại cũng phải ra một dòng, không để sót nửa dòng cũ
+        $file = $this->file([$this->row(1, 'Mở trang', "1. Mở\n2. Bấm"), $this->row(2, 'Đăng xuất')]);
+        $this->assertSame(['applied', []], [$this->push($file)->json('data.0.status'), $this->push($file)->json('data.0.errors')]);
+        $this->actingAs($this->qa)->patch('/projects/CRM/test-cases/CRM_LOGIN_TC_001', ['platform' => 'web', 'scenario' => 'Mở trang mới', 'steps' => '1. Mở<br>2. Bấm', 'expected_result' => 'Vào trang chủ', 'priority' => 'high', 'tags' => ['@Smoke'], 'req_ids' => ['REQ-LOGIN-01'], 'risk_level' => 'high', 'automation' => 'no'])->assertSessionHasNoErrors();
+
+        $content = $this->plan($file)['content'];
+        $this->assertStringContainsString('| Mở trang mới |', $content);
+        $this->assertStringContainsString('| 1. Mở<br>2. Bấm |', $content);
+        $this->assertSame(1, substr_count($content, '2. Bấm'));
+        $this->assertStringContainsString('Đoạn văn cuối file.', $content);
+        // file không có gì cần đổi thì trả y nguyên, không tự sửa cách viết
+        $this->assertStringContainsString($this->row(2, 'Đăng xuất'), $content);
+    }
+
     public function test_extra_fields_through_a_json_batch()
     {
         $send = fn (array $extra) => $this->api('POST', 'projects/CRM/batches', ['test_cases' => [['tc_id' => 'CRM_LOGIN_TC_001', 'platform' => 'web', 'scenario' => 'Mở trang', 'extra' => $extra]]]);

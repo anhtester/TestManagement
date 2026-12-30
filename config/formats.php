@@ -30,7 +30,7 @@ return [
                 'REQ ID' => ['Requirement ID', 'REQ_ID', 'Mã REQ', 'REQ IDs'],
                 'Module' => [],
                 'Risk Level' => ['Risk', 'Mức rủi ro'],
-                'Test Scenario' => ['Test Title', 'Title', 'Scenario', 'Test Name', 'Test Case Name', 'Name', 'Kịch bản', 'Kịch bản test', 'Tiêu đề', 'Tên test case'],
+                'Test Scenario' => ['Test Title', 'Title', 'Scenario', 'Test Name', 'Test Case Name', 'Test Case', 'Test Case Description', 'Test Description', 'Name', 'Kịch bản', 'Kịch bản test', 'Tiêu đề', 'Tên test case'],
                 'Pre-Condition' => ['Pre-Conditions', 'Precondition', 'Preconditions', 'Điều kiện trước', 'Tiền điều kiện'],
                 'Test Steps' => ['Steps', 'Step', 'Steps to Reproduce', 'Các bước', 'Các bước thực hiện', 'Bước thực hiện'],
                 'Test Data' => ['Data', 'Dữ liệu test', 'Dữ liệu kiểm thử'],

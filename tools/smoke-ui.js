@@ -81,6 +81,10 @@ async (page) => {
   await step('Nhập file ngay trên trang Test case, không sang trang khác', async () => {
     await go(`${P}/test-cases?module=LOGIN`);
     await test('import-open').click();
+    // file không có bảng: nói rõ cần cột gì, không âm thầm cất thành tài liệu
+    await test('import-dialog').locator('input[type=file]').setInputFiles([{ name: 'ghi-chu.md', mimeType: 'text/markdown', buffer: Buffer.from('# Ghi chú\n\nBước 1: mở trang') }]);
+    await test('skipped-group').getByText('Test Scenario').waitFor();
+    await shot('khong-co-bang');
     const head = '| TC ID | REQ ID | Module | Risk Level | Test Scenario | Pre-Condition | Test Steps | Test Data | Expected Result | Priority | Tags | Note |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n';
     await test('import-dialog').locator('input[type=file]').setInputFiles([{ name: 'test_cases_123.md', mimeType: 'text/markdown', buffer: Buffer.from(`# Test Cases - LOGIN · Web\n\n${head}| CRM_LOGIN_TC_050 | CL-01 | LOGIN | High | Nhập từ hộp thoại | - | Gửi GET http://localhost:3000/products/abc | - | 1. Thấy | High | - | Ghi chú riêng |\n\n## Assumptions\n\n| Mã | Điểm chưa rõ | Giả định |\n|---|---|---|\n| - | Không có | Không có |\n`) }]);
     await test('import-save').waitFor();

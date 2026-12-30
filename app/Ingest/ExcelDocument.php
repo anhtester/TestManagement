@@ -18,6 +18,9 @@ use OpenSpout\Reader\XLSX\Reader;
  */
 class ExcelDocument extends TableDocument
 {
+    /** Tên bảng, người viết, ngày… hay nằm trên dòng tên cột: tìm tên cột trong chừng này dòng đầu có chữ */
+    private const HEADER_WITHIN = 30;
+
     /** Số dòng tối đa đọc từ một file */
     private const MAX_ROWS = 20000;
 
@@ -47,7 +50,7 @@ class ExcelDocument extends TableDocument
     }
 
     /**
-     * Dòng đầu có chữ là tên cột. Sheet không phải bảng test case, requirement, AMB, RISK (ví dụ sheet hướng dẫn) thì bỏ qua.
+     * Dòng đầu tiên có tên cột nhận ra được là dòng tiêu đề, các dòng trên nó là phần giới thiệu. Sheet không phải bảng test case, requirement, AMB, RISK (ví dụ sheet hướng dẫn) thì bỏ qua.
      * Bỏ qua vẫn đọc hết sheet: dừng giữa chừng thì thư viện còn giữ file, Windows không xoá được file tạm (lỗi 500).
      *
      * @param  iterable<int, Row>  $rows
@@ -57,6 +60,7 @@ class ExcelDocument extends TableDocument
     {
         $table = null;
         $skip = false;
+        $seen = 0;
 
         foreach ($rows as $number => $row) {
             if ($skip) {
@@ -78,12 +82,13 @@ class ExcelDocument extends TableDocument
             $values = array_values(array_replace(array_fill(0, (int) array_key_last($cells) + 1, ''), $cells));
 
             if ($table === null) {
-                $headers = array_map(MarkdownTables::plain(...), array_values(array_filter($values, fn ($v) => $v !== '')));
+                // cột không tên ở giữa: giữ chỗ, để các cột sau không lệch
+                $headers = array_map(fn (string $v, int $i) => MarkdownTables::plain($v) ?: __('ingest.unnamed_column', ['n' => $i + 1]), $values, array_keys($values));
 
                 $known = Columns::type($headers) !== null || in_array('TC ID', Columns::map('test_case', $headers), true) || in_array('REQ ID', Columns::map('requirement', $headers), true);
 
                 if (! $known) {
-                    $skip = true;
+                    $skip = ++$seen >= self::HEADER_WITHIN;
 
                     continue;
                 }

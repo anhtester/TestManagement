@@ -16,6 +16,7 @@ use App\Models\TestCase;
  * (docs/PLAN.md mục 2.2). Nhận theo CỘT của bảng, không theo tên file.
  *
  * @phpstan-import-type Table from MarkdownTables
+ * @phpstan-import-type Row from MarkdownTables
  * @phpstan-import-type Entry from Document
  */
 abstract class TableDocument extends Document
@@ -77,6 +78,13 @@ abstract class TableDocument extends Document
         $map = Columns::map($type, $table['headers']);
         [$core, $other] = Columns::missing($type, array_values($map));
 
+        // bảng câu hỏi, rủi ro không có cột mã: ghi chú của người viết, không phải lỗi
+        if ($core === ['Mã'] && in_array($type, ['ambiguity', 'risk'], true)) {
+            $this->notices[] = Message::get('notes_without_code', ['line' => $table['line'], 'count' => count($table['rows']), 'example' => $type === 'risk' ? 'RISK-LOGIN-01' : 'AMB-LOGIN-01']);
+
+            return;
+        }
+
         if ($core !== []) {
             // sai tên cột thì báo, không đoán (docs/PLAN.md mục 2.2); tên khác cùng nghĩa khai ở config/formats.php
             $this->errors[] = Message::get('missing_columns', ['line' => $table['line'], 'columns' => implode(', ', $core)]);
@@ -88,12 +96,13 @@ abstract class TableDocument extends Document
             $this->columns['absent'] += array_fill_keys($other, true);
         }
 
-        $extra = array_values(array_filter(array_diff($table['headers'], array_keys($map)), fn (string $h) => $h !== '' && ! preg_match('/^#\d*$/', $h)));
+        $extra = array_values(array_filter(array_diff($table['headers'], array_keys($map)), fn (string $h) => $h !== '' && ! preg_match('/^(?:#\d*|stt|no\.?|số thứ tự)$/iu', $h)));
 
         if (in_array($type, ['test_case', 'requirement'], true)) {
             $extra = array_slice($extra, 0, (int) config('formats.max_extra'));
 
-            $this->columns['extra'] += array_fill_keys($extra, true);
+            // cột cả bảng không có chữ nào thì không có gì để nhắc
+            $this->columns['extra'] += array_fill_keys(array_filter($extra, fn (string $h) => array_filter($table['rows'], fn (array $row) => trim($row['cells'][$h] ?? '') !== '') !== []), true);
         }
 
         foreach ($table['rows'] as $i => $row) {
@@ -109,6 +118,10 @@ abstract class TableDocument extends Document
         // "- | Không có | Không có": người viết báo là không có gì, không phải một mục
         $table['rows'] = array_values(array_filter($table['rows'], fn (array $row) => $row['error'] !== null || array_filter($row['cells'], fn (string $cell) => ! self::isNone($cell)) !== []));
 
+        if (in_array($type, ['test_case', 'requirement'], true)) {
+            $table['rows'] = self::tidyRows($table['rows'], $type, joins: ! $this->hasSections);
+        }
+
         match ($type) {
             'test_case' => $this->readTestCases($table, $extra),
             'requirement' => $this->readRequirements($table, $extra),
@@ -116,6 +129,64 @@ abstract class TableDocument extends Document
             'change' => $this->readChanges($table),
             default => $this->readNotes($table, $type),
         };
+    }
+
+    /**
+     * Dòng không phải một mục: dòng tổng; dòng tên nhóm chen giữa bảng (thành nhóm của các dòng sau); dòng để trống mã vì ô mã
+     * được gộp trong Excel, chỉ ghi tiếp bước hay kết quả (nối vào dòng trên). File Markdown thì không nối: tm sync pull sửa từng dòng,
+     * nối ở đây sẽ ghi lặp các bước.
+     *
+     * @param  list<Row>  $rows
+     * @return list<Row>
+     */
+    private static function tidyRows(array $rows, string $type, bool $joins): array
+    {
+        $key = $type === 'test_case' ? 'TC ID' : 'REQ ID';
+        $text = $type === 'test_case' ? ['Pre-Condition', 'Test Steps', 'Test Data', 'Expected Result'] : ['Mô tả', 'Acceptance Criteria'];
+        $out = [];
+        $group = null;
+
+        foreach ($rows as $row) {
+            $id = MarkdownTables::plain($row['cells'][$key] ?? '');
+            $filled = array_filter($row['cells'], fn (string $cell, string $name) => $name !== $key && ! self::isNone($cell), ARRAY_FILTER_USE_BOTH);
+            $last = array_key_last($out);
+
+            // cột STT đứng trước cột mã: tên nhóm, chữ Tổng nằm ở cột đầu
+            if ($id === '' && array_keys($filled) === [array_key_first($row['cells'])] && preg_match('/\p{L}{2}/u', (string) reset($filled))) {
+                [$id, $filled] = [MarkdownTables::plain((string) reset($filled)), []];
+            }
+
+            if ($row['error'] === null && preg_match('/^(?:tổng|total|sum)\b/iu', $id)) {
+                continue;
+            }
+
+            if ($row['error'] === null && $filled === [] && $id !== '' && ! preg_match('/(?:TC|REQ)[\s_-]*\d|_\d/i', $id)) {
+                $group = $id;
+
+                continue;
+            }
+
+            if ($joins && $row['error'] === null && $id === '' && $last !== null && $out[$last]['error'] === null && array_diff(array_keys($filled), $text) === []) {
+                foreach ($filled as $name => $cell) {
+                    $out[$last]['cells'][$name] = self::isNone($out[$last]['cells'][$name]) ? $cell : $out[$last]['cells'][$name].'<br>'.$cell;
+                }
+
+                continue;
+            }
+
+            $out[] = $group === null ? $row : [...$row, 'group' => $group];
+        }
+
+        return $out;
+    }
+
+    /** Mã viết lệch nhưng chắc chắn là mã đó: chữ thường, gạch ngang, có link hay icon kèm theo. Không chắc thì trả nguyên. */
+    private static function looseId(string $cell, string $pattern, string $separator): string
+    {
+        $id = MarkdownTables::plain($cell);
+        $text = (string) preg_replace('/\[([^\]]+)\]\([^)]*\)/u', '$1', $id);
+
+        return preg_match('/^[^\p{L}\p{N}]*('.$pattern.')[^\p{L}\p{N}]*$/iu', $text, $m) ? strtoupper((string) preg_replace('/[-_]/', $separator, $m[1])) : $id;
     }
 
     /** Gọi sau khi đọc hết các bảng: gộp lời nhắc về cột, rồi tìm module cho nhật ký thay đổi */
@@ -267,9 +338,10 @@ abstract class TableDocument extends Document
 
         foreach ($table['rows'] as $row) {
             $c = $row['cells'];
-            $id = MarkdownTables::plain($c['TC ID'] ?? '');
+            $id = self::looseId($c['TC ID'] ?? '', '[A-Z][A-Z0-9]*[-_][A-Z][A-Z0-9]*[-_]TC[-_]\d+', '_');
             $error = $row['error'];
             $attributes = $warnings = [];
+            [$code, $name, $loop] = isset($row['group']) ? $this->group([2 => $row['group']]) : [$groupCode, $groupName, $round];
 
             if ($error === null) {
                 $error = $this->platform === null && $this->hasSections ? Message::get('no_platform') : null;
@@ -277,9 +349,9 @@ abstract class TableDocument extends Document
                 $attributes = [
                     'tc_id' => $id,
                     'platform' => $this->platform?->value,
-                    'group_code' => $groupCode,
-                    'group_name' => $groupName,
-                    'round' => $round,
+                    'group_code' => $code,
+                    'group_name' => $name,
+                    'round' => $loop ?? $round,
                     ...self::pick($c, [
                         'req_ids' => ['REQ ID', self::requirementIds(...)],
                         'scenario' => ['Test Scenario', $keep],
@@ -309,7 +381,7 @@ abstract class TableDocument extends Document
                 }
             }
 
-            if (! $this->hasSections) {
+            if (! $this->hasSections && ! isset($row['group'])) {
                 unset($attributes['group_code'], $attributes['group_name'], $attributes['round']);
             }
 
@@ -335,7 +407,7 @@ abstract class TableDocument extends Document
 
         foreach ($table['rows'] as $row) {
             $c = $row['cells'];
-            $id = MarkdownTables::plain($c['REQ ID'] ?? '');
+            $id = self::looseId($c['REQ ID'] ?? '', 'REQ(?:[-_][A-Z0-9]+)+[-_]\d+', '-');
             $error = $row['error'];
             $attributes = [];
 
@@ -400,10 +472,20 @@ abstract class TableDocument extends Document
     private function readNotes(array $table, string $kind): void
     {
         $name = $kind === 'risk' ? 'Rủi ro' : 'Câu hỏi';
+        $prefix = $kind === 'risk' ? 'RISK' : 'AMB';
+        $uncoded = 0;
 
         foreach ($table['rows'] as $row) {
             $c = $row['cells'];
             $id = MarkdownTables::plain($c['Mã'] ?? '');
+
+            // A1, ASM-01: mã riêng của người viết, không phải AMB / RISK viết sai
+            if ($row['error'] === null && ! preg_match('/^'.$prefix.'/i', $id)) {
+                $uncoded++;
+
+                continue;
+            }
+
             $error = $row['error'];
             $attributes = $warnings = [];
 
@@ -421,6 +503,10 @@ abstract class TableDocument extends Document
             }
 
             $this->notes[] = $this->entry($kind, $id, $row, $c[$name] ?? '', null, $attributes, $error, $warnings);
+        }
+
+        if ($uncoded > 0) {
+            $this->notices[] = Message::get('notes_without_code', ['line' => $table['line'], 'count' => $uncoded, 'example' => $prefix.'-LOGIN-01']);
         }
     }
 
@@ -452,9 +538,11 @@ abstract class TableDocument extends Document
             $attributes = [];
 
             if ($error === null) {
-                $valid = preg_match('/^(\d{2})-(\d{2})-(\d{4})(?:[ ,]+((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?))?$/', MarkdownTables::plain($c['Ngày']), $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3]);
+                // 30/12/2026, 30.12.2026, 2026-12-30 đều về dd-mm-yyyy
+                $day = (string) preg_replace(['~^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})~', '~^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})~'], ['$3-$2-$1', '$1-$2-$3'], MarkdownTables::plain($c['Ngày']));
+                $valid = preg_match('/^(\d{1,2})-(\d{1,2})-(\d{4})(?:[ ,]+((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?))?$/', $day, $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3]);
                 $attributes = [
-                    'changed_on' => $valid ? "{$m[3]}-{$m[2]}-{$m[1]}" : null,
+                    'changed_on' => $valid ? sprintf('%s-%02d-%02d', $m[3], $m[2], $m[1]) : null,
                     'changed_time' => $m[4] ?? null,
                     'type' => self::text(mb_substr(MarkdownTables::plain($c['Loại'] ?? ''), 0, 100)),
                     'source' => self::text($c['Nguồn'] ?? ''),
@@ -564,12 +652,23 @@ abstract class TableDocument extends Document
     {
         preg_match_all('/\bREQ(?:-[A-Z0-9]+)+-\d+\b/', $cell, $m);
 
+        // không có mã nào đúng dạng: REQ_LOGIN_01, req-login-01 vẫn là mã đó
+        if ($m[0] === [] && preg_match_all('/\bREQ(?:[-_][A-Z0-9]+)+[-_]\d+\b/i', $cell, $m)) {
+            $m[0] = array_map(fn (string $id) => strtoupper(str_replace('_', '-', $id)), $m[0]);
+        }
+
         return array_values(array_unique($m[0]));
     }
 
     /** @return list<string> */
     private static function tags(string $cell): array
     {
+        // quên @, hoặc viết #Smoke: vẫn là tag, bỏ đi thì mất mà không ai biết
+        if (! str_contains($cell, '@') && ! self::isNone($cell)) {
+            $words = preg_split(preg_match('/[,;·]|<br/iu', $cell) ? '/[,;·]|<br\s*\/?>/iu' : '/\s+/u', MarkdownTables::plain($cell)) ?: [];
+            $cell = implode(' ', array_map(fn (string $word) => '@'.preg_replace(['/^[#\s]+|\s+$/u', '/\s+/u'], ['', '-'], $word), array_filter($words, fn (string $word) => preg_match('/[\p{L}\d]/u', $word) === 1)));
+        }
+
         preg_match_all('/@[\p{L}\d_-]+/u', $cell, $m);
 
         return array_values(array_unique($m[0]));
@@ -604,7 +703,10 @@ abstract class TableDocument extends Document
             return [];
         }
 
-        $value = $read(Columns::value($column, MarkdownTables::plain($cells[$column])));
+        $plain = MarkdownTables::plain($cells[$column]);
+        // "🔴 High", "High (P1)": chữ kèm icon hay chú thích
+        $bare = trim((string) preg_replace(['/\([^)]*\)/u', '/[^\p{L}\p{M}\p{N}\s]+/u', '/\s+/u'], ['', '', ' '], $plain));
+        $value = $read(Columns::value($column, $plain)) ?? $read(Columns::value($column, $bare));
 
         if ($value === null && self::text($cells[$column]) !== null) {
             $warnings[] = Message::get('unknown_value', ['column' => $column, 'value' => mb_substr($cells[$column], 0, 30)]);

@@ -243,7 +243,7 @@ class IngestService
         ];
 
         if ($d->isEmpty()) {
-            return [...$report, 'status' => 'ignored', 'message' => Message::get('no_table')];
+            return [...$report, 'status' => 'ignored', 'message' => $d->notices[0] ?? Message::get('no_table')];
         }
 
         // chọn cả thư mục docs/ có nhiều hệ thống: chỉ lấy phần của project này
