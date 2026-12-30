@@ -50,6 +50,17 @@ function DialogOverlay({
   )
 }
 
+/**
+ * Tầng của nền và hộp theo độ lồng nhau: nền luôn dưới hộp của nó, hộp con luôn trên hộp cha. Không dựa vào thứ tự gắn vào trang:
+ * đóng rồi mở lại ngay khi hộp còn đang mờ dần thì thứ tự đảo, nền đè lên hộp và không bấm được gì (gặp 31-12-2026).
+ * Từ 41 tới 50: trên thanh nổi (40), không quá menu, tooltip (50) và popover (60) mở từ trong hộp.
+ */
+const Depth = React.createContext(0)
+const layer = (depth: number) => {
+  const base = 41 + Math.min(depth, 4) * 2
+  return { overlay: { zIndex: base }, content: { zIndex: base + 1 } }
+}
+
 const CONTENT =
   "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed inset-0 m-auto h-fit z-50 grid max-h-[calc(100svh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto gap-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-lg)] duration-200 sm:max-w-lg"
 
@@ -61,6 +72,7 @@ function DialogContent({
   className,
   children,
   guard = true,
+  style,
   onEscapeKeyDown,
   onInteractOutside,
   onPointerDownCapture,
@@ -69,6 +81,9 @@ function DialogContent({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { guard?: boolean }) {
   const t = useT()
+  const depth = React.useContext(Depth)
+  const own = layer(depth)
+  const inner = layer(depth + 1)
   const box = React.useRef<HTMLDivElement>(null)
   const closer = React.useRef<HTMLButtonElement>(null)
   // giá trị các ô lúc mở, chốt lại ở lần chạm đầu tiên (danh sách có thể tải xong sau khi mở)
@@ -122,7 +137,7 @@ function DialogContent({
 
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay style={own.overlay} />
       <DialogPrimitive.Content
         ref={mount}
         onCloseAutoFocus={returnFocusForKeyboard}
@@ -153,8 +168,9 @@ function DialogContent({
           }
         }}
         {...props}
+        style={{ ...own.content, ...style }}
       >
-        {children}
+        <Depth.Provider value={depth + 1}>{children}</Depth.Provider>
         <DialogPrimitive.Close
           className="dialog-close"
           onClick={(e) => {
@@ -170,8 +186,9 @@ function DialogContent({
         <DialogPrimitive.Close ref={closer} hidden tabIndex={-1} />
         <Dialog open={asking} onOpenChange={setAsking}>
           <DialogPortal>
-            <DialogOverlay />
+            <DialogOverlay style={inner.overlay} />
             <DialogPrimitive.Content
+              style={inner.content}
               data-slot="dialog-content"
               data-test="discard-dialog"
               className={CONTENT}

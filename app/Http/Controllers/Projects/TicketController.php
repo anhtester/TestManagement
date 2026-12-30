@@ -110,6 +110,8 @@ class TicketController extends Controller
             ...$this->shared($access, $filters),
             // nút Chọn tất cả của thanh sửa hàng loạt: chỉ hỏi khi bấm
             'allKeys' => Inertia::optional(fn () => WorkItemQuery::filtered($project, $access->user, $filters)->orderByDesc('number')->limit(self::BULK_MAX)->pluck('number')),
+            // chưa ticket nào đặt hạn thì danh sách không hiện cột Hạn
+            'usesDue' => fn () => WorkItem::query()->where('project_id', $project->id)->whereNotNull('due_date')->exists(),
             'items' => function () use ($request, $access, $filters): array {
                 $page = ListPage::clamp($request, fn () => Sort::apply(WorkItemQuery::filtered($access->project, $access->user, $filters), $request, WorkItemQuery::sortColumns($access->project))
                     ->orderByDesc('number')->paginate(Preferences::perPage($request), ['id'])->appends($request->except('page')));

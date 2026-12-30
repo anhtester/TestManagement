@@ -108,6 +108,8 @@ class NoteController extends Controller
             'can' => ProjectController::abilities($request->user(), $project),
             'kind' => $kind,
             'filters' => $filters,
+            // chưa giao ai trả lời thì danh sách không hiện cột đó
+            'usesAssignee' => fn () => ModuleNote::query()->where('project_id', $project->id)->where('kind', $kind)->whereNotNull('assignee_id')->exists(),
             'members' => fn () => $kind === 'risk' ? [] : Mentions::options($project),
             'tree' => fn () => $this->tree($project, $kind),
             // số AMB còn chờ trả lời trong module đang chọn

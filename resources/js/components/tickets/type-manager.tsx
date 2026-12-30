@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Pencil, Shapes, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
@@ -16,7 +16,6 @@ import {
     DialogContent,
     DialogDescription,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -190,9 +189,11 @@ function TypeForm({
 export default function TypeManager({
     project,
     types,
+    onClose,
 }: {
     project: string;
     types: TicketTypeDef[];
+    onClose: () => void;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -201,17 +202,7 @@ export default function TypeManager({
     const [removing, setRemoving] = useState<TicketTypeDef | null>(null);
 
     return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button
-                    variant="ghost"
-                    data-test="types"
-                    data-tour="ticket-types"
-                >
-                    <Shapes />
-                    {t('tickets.types')}
-                </Button>
-            </DialogTrigger>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
                 <DialogTitle>{t('tickets.types')}</DialogTitle>
                 <DialogDescription>{t('tickets.types_help')}</DialogDescription>

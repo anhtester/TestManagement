@@ -86,6 +86,13 @@ class TestCaseBulkTest extends TestCase
         $this->bulk(['keys' => ['CRM_LOGIN_TC_001'], 'action' => 'duplicate'], $this->member($this->project, ['developer']))->assertForbidden();
     }
 
+    public function test_the_list_says_whether_anyone_records_automation()
+    {
+        $this->actingAs($this->qa)->get('/projects/CRM/test-cases')->assertInertia(fn ($p) => $p->where('usesAutomation', false));
+        $this->case('001')->update(['automation' => 'no']);
+        $this->get('/projects/CRM/test-cases')->assertInertia(fn ($p) => $p->where('usesAutomation', true));
+    }
+
     public function test_a_tag_can_change_its_letter_case()
     {
         $form = fn (array $tags) => ['platform' => 'web', 'scenario' => 'Kịch bản 001', 'tags' => $tags];

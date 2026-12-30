@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
+import MoreFields from '@/components/more-fields';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import SecretWarning from '@/components/tickets/secret-warning';
@@ -175,29 +176,6 @@ export default function MilestoneEdit({
                                 <InputError message={errors.name} />
                             </div>
                             <div className="field">
-                                <Label htmlFor="m-slug">
-                                    {t('plans.slug')}
-                                </Label>
-                                <Input
-                                    id="m-slug"
-                                    maxLength={60}
-                                    value={data.slug}
-                                    placeholder="release_2.0"
-                                    className="font-mono"
-                                    aria-describedby="m-slug-help"
-                                    aria-invalid={
-                                        errors.slug ? true : undefined
-                                    }
-                                    onChange={(e) =>
-                                        setData('slug', e.target.value)
-                                    }
-                                />
-                                <p id="m-slug-help" className="help">
-                                    <CodeText text={t('plans.slug_help')} />
-                                </p>
-                                <InputError message={errors.slug} />
-                            </div>
-                            <div className="field">
                                 <Label htmlFor="m-version">
                                     {t('plans.version')}
                                 </Label>
@@ -267,6 +245,36 @@ export default function MilestoneEdit({
                             </div>
                         </div>
                         {area('objectives')}
+                        <MoreFields
+                            name="milestone"
+                            remember={!milestone}
+                            filled={data.slug !== ''}
+                            error={!!errors.slug}
+                        >
+                            <div className="field">
+                                <Label htmlFor="m-slug">
+                                    {t('plans.slug')}
+                                </Label>
+                                <Input
+                                    id="m-slug"
+                                    maxLength={60}
+                                    value={data.slug}
+                                    placeholder="release_2.0"
+                                    className="font-mono"
+                                    aria-describedby="m-slug-help"
+                                    aria-invalid={
+                                        errors.slug ? true : undefined
+                                    }
+                                    onChange={(e) =>
+                                        setData('slug', e.target.value)
+                                    }
+                                />
+                                <p id="m-slug-help" className="help">
+                                    <CodeText text={t('plans.slug_help')} />
+                                </p>
+                                <InputError message={errors.slug} />
+                            </div>
+                        </MoreFields>
                     </section>
 
                     <section className="card grid gap-5">

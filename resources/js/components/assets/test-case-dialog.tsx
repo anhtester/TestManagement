@@ -8,6 +8,7 @@ import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
+import MoreFields from '@/components/more-fields';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
@@ -38,6 +39,16 @@ const TEXTS = [
     'steps',
     'test_data',
     'expected_result',
+] as const;
+
+/** Nằm trong mục "Thêm trường" */
+const MORE = [
+    'risk_level',
+    'automation',
+    'round',
+    'group_code',
+    'group_name',
+    'req_ids',
 ] as const;
 
 /** Test case đang có, dạng lưu (ô bảng có <br>) */
@@ -276,61 +287,6 @@ function CaseForm({
                             icon: levelIcon(l),
                         })),
                     )}
-                    {select(
-                        'risk_level',
-                        'Risk Level',
-                        LEVELS.map((l) => ({
-                            value: l,
-                            label: t(`assets.level.${l}`),
-                            icon: levelIcon(l),
-                        })),
-                    )}
-                    {select(
-                        'automation',
-                        'Automation',
-                        AUTOMATION.map((a) => ({
-                            value: a,
-                            label: t(`assets.automation.${a}`),
-                        })),
-                    )}
-                    {select(
-                        'round',
-                        t('audit.field.round'),
-                        ROUNDS.map((r) => ({ value: r, label: r })),
-                    )}
-                    <div className="field">
-                        <Label htmlFor="c-group_name">
-                            {t('assets.group')}
-                        </Label>
-                        <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-2">
-                            <Input
-                                id="c-group_code"
-                                aria-label={t('assets.group_code')}
-                                placeholder="A"
-                                maxLength={10}
-                                value={data.group_code}
-                                onChange={(e) =>
-                                    form.setData('group_code', e.target.value)
-                                }
-                            />
-                            <Textarea
-                                id="c-group_name"
-                                rows={1}
-                                autosize
-                                maxLength={255}
-                                value={data.group_name}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'group_name',
-                                        e.target.value.replace(/\n+/g, ' '),
-                                    )
-                                }
-                            />
-                        </div>
-                        <InputError
-                            message={err.group_code ?? err.group_name}
-                        />
-                    </div>
                     <div className="field">
                         <Label htmlFor="c-tags">Tags</Label>
                         <TokenField
@@ -355,23 +311,89 @@ function CaseForm({
                         </p>
                         <InputError message={firstError('tags')} />
                     </div>
-                    <div className="field">
-                        <Label htmlFor="c-req">Requirement</Label>
-                        <TokenField
-                            id="c-req"
-                            value={data.req_ids}
-                            suggestions={requirements.map((r) => ({
-                                value: r.key,
-                                label: r.title,
-                            }))}
-                            normalize={(v) => v.trim().toUpperCase()}
-                            complete={/^REQ(-[A-Z0-9]+)+-\d+$/}
-                            placeholder="REQ-LOGIN-01"
-                            invalid={!!firstError('req_ids')}
-                            onChange={(v) => form.setData('req_ids', v)}
-                        />
-                        <InputError message={firstError('req_ids')} />
-                    </div>
+                    {/* tester làm tay hiếm khi cần: gập lại, có dữ liệu thì mở sẵn để không ai tưởng là mất */}
+                    <MoreFields
+                        name="case"
+                        remember={!item}
+                        filled={MORE.some((k) => data[k].length > 0)}
+                        error={MORE.some((k) => !!firstError(k))}
+                    >
+                        {select(
+                            'risk_level',
+                            'Risk Level',
+                            LEVELS.map((l) => ({
+                                value: l,
+                                label: t(`assets.level.${l}`),
+                                icon: levelIcon(l),
+                            })),
+                        )}
+                        {select(
+                            'automation',
+                            'Automation',
+                            AUTOMATION.map((a) => ({
+                                value: a,
+                                label: t(`assets.automation.${a}`),
+                            })),
+                        )}
+                        {select(
+                            'round',
+                            t('audit.field.round'),
+                            ROUNDS.map((r) => ({ value: r, label: r })),
+                        )}
+                        <div className="field">
+                            <Label htmlFor="c-group_name">
+                                {t('assets.group')}
+                            </Label>
+                            <div className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-2">
+                                <Input
+                                    id="c-group_code"
+                                    aria-label={t('assets.group_code')}
+                                    placeholder="A"
+                                    maxLength={10}
+                                    value={data.group_code}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'group_code',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <Textarea
+                                    id="c-group_name"
+                                    rows={1}
+                                    autosize
+                                    maxLength={255}
+                                    value={data.group_name}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'group_name',
+                                            e.target.value.replace(/\n+/g, ' '),
+                                        )
+                                    }
+                                />
+                            </div>
+                            <InputError
+                                message={err.group_code ?? err.group_name}
+                            />
+                        </div>
+                        <div className="field">
+                            <Label htmlFor="c-req">Requirement</Label>
+                            <TokenField
+                                id="c-req"
+                                value={data.req_ids}
+                                suggestions={requirements.map((r) => ({
+                                    value: r.key,
+                                    label: r.title,
+                                }))}
+                                normalize={(v) => v.trim().toUpperCase()}
+                                complete={/^REQ(-[A-Z0-9]+)+-\d+$/}
+                                placeholder="REQ-LOGIN-01"
+                                invalid={!!firstError('req_ids')}
+                                onChange={(v) => form.setData('req_ids', v)}
+                            />
+                            <InputError message={firstError('req_ids')} />
+                        </div>
+                    </MoreFields>
                 </div>
             </div>
             {!err.suspect && <InputError message={err.form} />}

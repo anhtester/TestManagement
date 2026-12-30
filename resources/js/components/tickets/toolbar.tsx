@@ -1,5 +1,14 @@
 import { Link, router } from '@inertiajs/react';
-import { CircleDashed, Plus, UserRound } from 'lucide-react';
+import {
+    CircleDashed,
+    Columns3,
+    Plus,
+    Settings2,
+    Shapes,
+    Tags,
+    UserRound,
+} from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { severityIcon } from '@/components/runs/pills';
 import { levelIcon, platformIcon } from '@/components/asset-pills';
@@ -17,8 +26,10 @@ import SavedFilters from '@/components/tickets/saved-filters';
 import StatusManager from '@/components/tickets/status-manager';
 import TicketDialog from '@/components/tickets/ticket-dialog';
 import TypeManager from '@/components/tickets/type-manager';
+import MoreMenu from '@/components/more-menu';
 import ImportButton from '@/components/import-button';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
@@ -51,6 +62,13 @@ const sources = (keys: string[], current: string, none: string) => [
         .filter((key) => key !== '' && key !== 'none')
         .map((value) => ({ value, label: value })),
 ];
+
+/** Việc chỉ làm lúc dựng dự án: gom vào một menu */
+const SETUP = [
+    { id: 'statuses', icon: Columns3, label: 'tickets.statuses' },
+    { id: 'types', icon: Shapes, label: 'tickets.types' },
+    { id: 'labels', icon: Tags, label: 'tickets.labels' },
+] as const;
 
 /**
  * Thanh trên của Kanban, Backlog, Danh sách: chuyển màn (giữ bộ lọc), tìm, lọc, nhãn, tạo ticket.
@@ -144,6 +162,10 @@ export default function TicketToolbar({
         });
     };
     const mine = filters.assignee === 'me';
+    const [setup, setSetup] = useState<(typeof SETUP)[number]['id'] | null>(
+        null,
+    );
+    const closeSetup = () => setSetup(null);
     const unfinished = filters.state === 'open';
 
     return (
@@ -168,21 +190,43 @@ export default function TicketToolbar({
                 </nav>
                 <div className="flex flex-wrap items-center gap-2">
                     {can.manageModules && (
+                        <MoreMenu
+                            test="ticket-setup"
+                            tour="ticket-types"
+                            icon={<Settings2 />}
+                            label={t('tickets.setup')}
+                        >
+                            {SETUP.map(({ id, icon: Icon, label }) => (
+                                <DropdownMenuItem
+                                    key={id}
+                                    data-test={id}
+                                    onSelect={() => setSetup(id)}
+                                >
+                                    <Icon />
+                                    {t(label)}
+                                </DropdownMenuItem>
+                            ))}
+                        </MoreMenu>
+                    )}
+                    {setup === 'statuses' && (
                         <StatusManager
                             project={project}
                             statuses={context.statuses}
+                            onClose={closeSetup}
                         />
                     )}
-                    {can.manageModules && (
+                    {setup === 'types' && (
                         <TypeManager
                             project={project}
                             types={context.ticketTypes}
+                            onClose={closeSetup}
                         />
                     )}
-                    {can.manageModules && (
+                    {setup === 'labels' && (
                         <LabelManager
                             project={project}
                             labels={context.labels}
+                            onClose={closeSetup}
                         />
                     )}
                     {can.import && (

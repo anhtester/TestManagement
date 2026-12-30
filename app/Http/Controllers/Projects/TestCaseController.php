@@ -63,6 +63,8 @@ class TestCaseController extends Controller
                     ? Requirement::query()->where('project_id', $project->id)->has('testCases')->orderByRaw('length(req_id)')->orderBy('req_id')->pluck('req_id')->all() : [],
             ],
             'items' => fn () => $this->items($request, $project, $filters),
+            // đội chỉ test tay: chưa test case nào ghi Automation thì danh sách không hiện cột đó
+            'usesAutomation' => fn () => TestCase::query()->where('project_id', $project->id)->whereNotNull('automation')->exists(),
             // hàng nút lọc nhanh theo kết quả gần nhất; người không xem được lần chạy thì không có
             'latest' => fn () => $user->can('viewRuns', $project) ? TestCaseQuery::latest($project, $filters) : null,
             // nút Chọn tất cả của thanh sửa hàng loạt: chỉ hỏi khi bấm; request trống để luôn lấy từ trang đầu

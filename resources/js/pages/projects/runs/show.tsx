@@ -13,8 +13,10 @@ import {
     CircleCheck,
     CirclePlay,
     Copy,
+    Download,
     GitCompareArrows,
     History,
+    Images,
     ListPlus,
     Pencil,
     RotateCcw,
@@ -30,7 +32,6 @@ import StartJob from '@/components/agents/start-job';
 import { Fact } from '@/components/asset-browser';
 import { PlatformLabel } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
-import DownloadButton from '@/components/download-button';
 import { FoldHead, useFold } from '@/components/fold';
 import type { Fold } from '@/components/fold';
 import { HistoryList } from '@/components/history-list';
@@ -52,7 +53,10 @@ import type { RunValues } from '@/components/runs/run-fields';
 import RunItemPanel from '@/components/runs/run-item';
 import SecretWarning from '@/components/tickets/secret-warning';
 import InputError from '@/components/input-error';
+import MoreMenu from '@/components/more-menu';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { useDownload } from '@/hooks/use-download';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
 import {
@@ -112,15 +116,16 @@ function EditDialog({
     run,
     modules,
     milestones,
+    onClose,
 }: {
     url: string;
     run: RunDetail;
     modules: ModuleRef[];
     milestones: MilestoneRef[];
+    onClose: () => void;
 }) {
     const t = useT();
-    const [open, setOpen] = useState(false);
-    const saved = (): RunValues & { milestone_id: number | null } => ({
+    const form = useForm<RunValues & { milestone_id: number | null }>({
         name: run.name ?? '',
         module_id: run.module?.id ?? null,
         milestone_id: run.milestone?.id ?? null,
@@ -129,16 +134,6 @@ function EditDialog({
         device: run.device ?? '',
         note: run.note ?? '',
     });
-    const form = useForm(saved());
-    // đóng bằng Huỷ rồi mở lại: thấy dữ liệu đang lưu, không phải chữ đã huỷ
-    const toggle = (next: boolean) => {
-        if (next) {
-            form.setData(saved());
-            form.clearErrors();
-        }
-
-        setOpen(next);
-    };
     const errors = form.errors as Record<string, string | undefined>;
     const submit = (accept = false) => {
         form.transform((data) => ({
@@ -147,18 +142,12 @@ function EditDialog({
         }));
         form.patch(url, {
             preserveScroll: true,
-            onSuccess: () => setOpen(false),
+            onSuccess: onClose,
         });
     };
 
     return (
-        <Dialog open={open} onOpenChange={toggle}>
-            <DialogTrigger asChild>
-                <Button variant="outline" data-test="edit-run">
-                    <Pencil />
-                    {t('tickets.edit')}
-                </Button>
-            </DialogTrigger>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
                 <DialogTitle>{t('runs.edit', { key: run.key })}</DialogTitle>
                 <DialogDescription>{t('runs.edit_help')}</DialogDescription>
@@ -193,7 +182,7 @@ function EditDialog({
                         <Button
                             type="button"
                             variant="neutral"
-                            onClick={() => setOpen(false)}
+                            onClick={onClose}
                         >
                             {t('common.cancel')}
                         </Button>
@@ -665,6 +654,8 @@ export default function RunShow({
     }, [working, start, stop]);
 
     const toRetest = stats.fail + stats.blocked;
+    const [tool, setTool] = useState<'edit' | 'evidence' | null>(null);
+    const exporting = useDownload();
     // đang tạo lần chạy mới: khoá nút, bấm đúp không thành hai lần chạy
     const [creating, setCreating] = useState(false);
     const once = {
@@ -813,43 +804,104 @@ export default function RunShow({
                         )}
                     </dl>
                     <Related groups={related} />
-                    <div className="flex flex-wrap gap-3">
-                        {can.manageRuns && (
-                            <Button
-                                variant="ghost-danger"
-                                data-test="delete-run"
-                                onClick={() => setDeleting(true)}
-                            >
-                                <Trash2 />
-                                {t('common.delete')}
-                            </Button>
-                        )}
-                        <Button
-                            variant="ghost"
-                            aria-expanded={showHistory}
-                            onClick={() => setShowHistory((s) => !s)}
-                        >
-                            <History />
-                            {t('audit.history')}
-                        </Button>
-                        <DownloadButton
-                            variant="ghost"
-                            href={`${url}/report.md`}
-                            data-test="export-run"
-                            data-tip={t('runs.export_help')}
-                        >
-                            {t('runs.export')}
-                        </DownloadButton>
-                        <span className="ml-auto flex flex-wrap justify-end gap-3">
+                    <div className="flex flex-wrap justify-end gap-3">
+                        <MoreMenu test="run-menu" busy={exporting.busy}>
                             {can.manageRuns && (
                                 <>
-                                    <EditDialog
-                                        key={run.name}
-                                        url={url}
-                                        run={run}
-                                        modules={modules}
-                                        milestones={milestones}
-                                    />
+                                    <DropdownMenuItem
+                                        data-test="edit-run"
+                                        onSelect={() => setTool('edit')}
+                                    >
+                                        <Pencil />
+                                        {t('tickets.edit')}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        data-test="bulk-evidence"
+                                        onSelect={() => setTool('evidence')}
+                                    >
+                                        <Images />
+                                        {t('runs.bulk_evidence')}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        data-test="duplicate-run"
+                                        disabled={saving || creating}
+                                        onSelect={() =>
+                                            router.post(
+                                                `${url}/duplicate`,
+                                                {},
+                                                {
+                                                    preserveState: false,
+                                                    ...once,
+                                                },
+                                            )
+                                        }
+                                    >
+                                        <Copy />
+                                        {t('runs.duplicate')}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            href={`/projects/${project.code}/reports/compare?b=${run.key}`}
+                                            data-test="compare-run"
+                                        >
+                                            <GitCompareArrows />
+                                            {t('reports.compare_short')}
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </>
+                            )}
+                            <DropdownMenuItem
+                                data-test="export-run"
+                                disabled={exporting.busy}
+                                onSelect={() =>
+                                    void exporting.download(`${url}/report.md`)
+                                }
+                            >
+                                <Download />
+                                {t('runs.export')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                data-test="run-history"
+                                onSelect={() => setShowHistory((s) => !s)}
+                            >
+                                <History />
+                                {t(
+                                    showHistory
+                                        ? 'runs.hide_history'
+                                        : 'audit.history',
+                                )}
+                            </DropdownMenuItem>
+                            {can.manageRuns && (
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    data-test="delete-run"
+                                    onSelect={() => setDeleting(true)}
+                                >
+                                    <Trash2 />
+                                    {t('common.delete')}
+                                </DropdownMenuItem>
+                            )}
+                        </MoreMenu>
+                        {tool === 'edit' && (
+                            <EditDialog
+                                url={url}
+                                run={run}
+                                modules={modules}
+                                milestones={milestones}
+                                onClose={() => setTool(null)}
+                            />
+                        )}
+                        {tool === 'evidence' && (
+                            <BulkEvidence
+                                project={project.code}
+                                run={run.number}
+                                results={results}
+                                onClose={() => setTool(null)}
+                            />
+                        )}
+                        <span className="flex flex-wrap justify-end gap-3">
+                            {can.manageRuns && (
+                                <>
                                     {isOpen && (
                                         <AddCasesDialog
                                             project={project.code}
@@ -858,11 +910,6 @@ export default function RunShow({
                                             modules={modules}
                                         />
                                     )}
-                                    <BulkEvidence
-                                        project={project.code}
-                                        run={run.number}
-                                        results={results}
-                                    />
                                     {toRetest > 0 && (
                                         <Button
                                             variant="outline"
@@ -887,33 +934,6 @@ export default function RunShow({
                                             })}
                                         </Button>
                                     )}
-                                    <Button
-                                        variant="outline"
-                                        data-test="duplicate-run"
-                                        disabled={saving || creating}
-                                        onClick={() =>
-                                            router.post(
-                                                `${url}/duplicate`,
-                                                {},
-                                                {
-                                                    preserveState: false,
-                                                    ...once,
-                                                },
-                                            )
-                                        }
-                                    >
-                                        <Copy />
-                                        {t('runs.duplicate')}
-                                    </Button>
-                                    <Button variant="outline" asChild>
-                                        <Link
-                                            href={`/projects/${project.code}/reports/compare?b=${run.key}`}
-                                            data-test="compare-run"
-                                        >
-                                            <GitCompareArrows />
-                                            {t('reports.compare_short')}
-                                        </Link>
-                                    </Button>
                                     {workflow &&
                                         jobs.length === 0 &&
                                         stats.total > 0 && (

@@ -24,6 +24,7 @@ import {
     levelIcon,
 } from '@/components/asset-pills';
 import ConfirmDialog from '@/components/confirm-dialog';
+import MoreFields from '@/components/more-fields';
 import { FoldHead, useFold } from '@/components/fold';
 import type { Fold } from '@/components/fold';
 import { cn } from '@/lib/utils';
@@ -274,6 +275,100 @@ function Side({
             s.key === ticket.status,
     );
     const toId = (value: string) => (value === '' ? null : Number(value));
+    // ô nào đã có giá trị thì hiện, ô còn trống nằm trong "Thêm trường"
+    const optional = [
+        {
+            show: ticket.type !== 'epic' && ticket.type !== 'subtask',
+            set: !!ticket.parent,
+            node: (
+                <div className="field" key="epic">
+                    <Label htmlFor="s-epic">{t('tickets.type.epic')}</Label>
+                    <Combobox
+                        id="s-epic"
+                        searchable
+                        value={String(ticket.parent?.id ?? '')}
+                        options={[
+                            {
+                                value: '',
+                                label: t('tickets.no_epic'),
+                            },
+                            ...parentOptions.map((e) => ({
+                                value: String(e.id),
+                                label: `${e.key} · ${e.title ?? ''}`,
+                            })),
+                        ]}
+                        onChange={(id) => save({ parent_id: toId(id) })}
+                    />
+                    <InputError message={errors.parent_id} />
+                </div>
+            ),
+        },
+        {
+            show: true,
+            set: !!ticket.module,
+            node: (
+                <div className="field" key="module">
+                    <Label htmlFor="s-module">{t('assets.module')}</Label>
+                    <Combobox
+                        id="s-module"
+                        searchable
+                        value={String(ticket.module?.id ?? '')}
+                        options={[
+                            { value: '', label: t('tickets.no_module') },
+                            ...context.modules.map((m) => ({
+                                value: String(m.id),
+                                label: `${m.prefix} · ${m.name}`,
+                            })),
+                        ]}
+                        onChange={(id) => save({ module_id: toId(id) })}
+                    />
+                </div>
+            ),
+        },
+        {
+            show: context.milestones.length > 0,
+            set: !!ticket.milestone,
+            node: (
+                <div className="field" key="milestone">
+                    <Label htmlFor="s-milestone">
+                        {t('audit.field.milestone_id')}
+                    </Label>
+                    <Combobox
+                        id="s-milestone"
+                        searchable
+                        value={String(ticket.milestone?.id ?? '')}
+                        options={[
+                            {
+                                value: '',
+                                label: t('tickets.no_milestone'),
+                            },
+                            // mốc đã xong chỉ còn khi ticket đang gắn vào nó
+                            ...context.milestones
+                                .filter(
+                                    (m) =>
+                                        !m.done ||
+                                        m.id === ticket.milestone?.id,
+                                )
+                                .map((m) => ({
+                                    value: String(m.id),
+                                    label: m.name,
+                                })),
+                        ]}
+                        onChange={(id) => save({ milestone_id: toId(id) })}
+                    />
+                    {ticket.milestone && (
+                        <Link
+                            className="text-link justify-self-start"
+                            href={`/projects/${project.code}/plans/${ticket.milestone.slug}`}
+                            data-test="open-milestone"
+                        >
+                            {t('related.open_milestone')}
+                        </Link>
+                    )}
+                </div>
+            ),
+        },
+    ].filter((o) => o.show);
 
     return (
         <aside
@@ -367,7 +462,7 @@ function Side({
                             }
                         />
                     </div>
-                    {ticket.type === 'subtask' ? (
+                    {ticket.type === 'subtask' && (
                         <div className="field">
                             <Label htmlFor="s-parent">
                                 {t('audit.field.parent_id')}
@@ -390,90 +485,17 @@ function Side({
                             />
                             <InputError message={errors.parent_id} />
                         </div>
-                    ) : (
-                        ticket.type !== 'epic' && (
-                            <div className="field">
-                                <Label htmlFor="s-epic">
-                                    {t('tickets.type.epic')}
-                                </Label>
-                                <Combobox
-                                    id="s-epic"
-                                    searchable
-                                    value={String(ticket.parent?.id ?? '')}
-                                    options={[
-                                        {
-                                            value: '',
-                                            label: t('tickets.no_epic'),
-                                        },
-                                        ...parentOptions.map((e) => ({
-                                            value: String(e.id),
-                                            label: `${e.key} · ${e.title ?? ''}`,
-                                        })),
-                                    ]}
-                                    onChange={(id) =>
-                                        save({ parent_id: toId(id) })
-                                    }
-                                />
-                                <InputError message={errors.parent_id} />
-                            </div>
-                        )
                     )}
-                    <div className="field">
-                        <Label htmlFor="s-module">{t('assets.module')}</Label>
-                        <Combobox
-                            id="s-module"
-                            searchable
-                            value={String(ticket.module?.id ?? '')}
-                            options={[
-                                { value: '', label: t('tickets.no_module') },
-                                ...context.modules.map((m) => ({
-                                    value: String(m.id),
-                                    label: `${m.prefix} · ${m.name}`,
-                                })),
-                            ]}
-                            onChange={(id) => save({ module_id: toId(id) })}
-                        />
-                    </div>
-                    {context.milestones.length > 0 && (
-                        <div className="field">
-                            <Label htmlFor="s-milestone">
-                                {t('audit.field.milestone_id')}
-                            </Label>
-                            <Combobox
-                                id="s-milestone"
-                                searchable
-                                value={String(ticket.milestone?.id ?? '')}
-                                options={[
-                                    {
-                                        value: '',
-                                        label: t('tickets.no_milestone'),
-                                    },
-                                    // mốc đã xong chỉ còn khi ticket đang gắn vào nó
-                                    ...context.milestones
-                                        .filter(
-                                            (m) =>
-                                                !m.done ||
-                                                m.id === ticket.milestone?.id,
-                                        )
-                                        .map((m) => ({
-                                            value: String(m.id),
-                                            label: m.name,
-                                        })),
-                                ]}
-                                onChange={(id) =>
-                                    save({ milestone_id: toId(id) })
-                                }
-                            />
-                            {ticket.milestone && (
-                                <Link
-                                    className="text-link justify-self-start"
-                                    href={`/projects/${project.code}/plans/${ticket.milestone.slug}`}
-                                    data-test="open-milestone"
-                                >
-                                    {t('related.open_milestone')}
-                                </Link>
-                            )}
-                        </div>
+                    {optional.filter((o) => o.set).map((o) => o.node)}
+                    {optional.some((o) => !o.set) && (
+                        <MoreFields
+                            name="ticket-side"
+                            remember
+                            filled={false}
+                            error={!!errors.parent_id}
+                        >
+                            {optional.filter((o) => !o.set).map((o) => o.node)}
+                        </MoreFields>
                     )}
                 </>
             ) : (

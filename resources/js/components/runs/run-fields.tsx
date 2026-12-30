@@ -2,6 +2,7 @@ import TokenField from '@/components/assets/token-field';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import DeviceDialog from '@/components/runs/device-dialog';
+import MoreFields from '@/components/more-fields';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -167,16 +168,23 @@ export default function RunFields({
                     </div>
                 ))}
             </div>
-            <RichText
-                id="run-note"
-                label={t('runs.note')}
-                rows={3}
-                maxLength={20000}
-                value={values.note}
-                placeholder={t('runs.note_placeholder')}
-                error={errors.note}
-                onChange={(note) => onChange({ note })}
-            />
+            <MoreFields
+                name="run"
+                remember={!!choices}
+                filled={values.note !== ''}
+                error={!!errors.note}
+            >
+                <RichText
+                    id="run-note"
+                    label={t('runs.note')}
+                    rows={3}
+                    maxLength={20000}
+                    value={values.note}
+                    placeholder={t('runs.note_placeholder')}
+                    error={errors.note}
+                    onChange={(note) => onChange({ note })}
+                />
+            </MoreFields>
         </>
     );
 }

@@ -6,6 +6,7 @@ import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
 import { CandidatePicker, MultiPicker } from '@/components/tickets/picker';
 import { LabelPill, useTypeOptions } from '@/components/tickets/pills';
+import MoreFields from '@/components/more-fields';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
@@ -206,34 +207,6 @@ function TicketForm({
                             <InputError message={errors.parent_id} />
                         </div>
                     )}
-                    {!parent &&
-                        data.type !== 'subtask' &&
-                        data.type !== 'epic' && (
-                            <div className="field">
-                                <Label htmlFor="t-epic">
-                                    {t('tickets.type.epic')}
-                                </Label>
-                                <Combobox
-                                    id="t-epic"
-                                    searchable
-                                    value={String(data.parent_id ?? '')}
-                                    options={[
-                                        {
-                                            value: '',
-                                            label: t('tickets.no_epic'),
-                                        },
-                                        ...context.epics.map((e) => ({
-                                            value: String(e.id),
-                                            label: `${e.key} · ${e.title ?? ''}`,
-                                        })),
-                                    ]}
-                                    onChange={(id) =>
-                                        setData('parent_id', toId(id))
-                                    }
-                                />
-                                <InputError message={errors.parent_id} />
-                            </div>
-                        )}
                     <div className="field">
                         <Label htmlFor="t-assignee">
                             {t('audit.field.assignee_id')}
@@ -286,81 +259,126 @@ function TicketForm({
                             onChange={(value) => setData('due_date', value)}
                         />
                     </div>
-                    <div className="field">
-                        <Label htmlFor="t-module">{t('assets.module')}</Label>
-                        <Combobox
-                            id="t-module"
-                            searchable
-                            value={String(data.module_id ?? '')}
-                            options={[
-                                { value: '', label: t('tickets.no_module') },
-                                ...context.modules.map((m) => ({
-                                    value: String(m.id),
-                                    label: `${m.prefix} · ${m.name}`,
-                                })),
-                            ]}
-                            onChange={(id) => setData('module_id', toId(id))}
-                        />
-                    </div>
-                    {context.milestones.length > 0 && (
+                    <MoreFields
+                        name="ticket"
+                        remember
+                        filled={false}
+                        error={!!errors.parent_id && data.type !== 'subtask'}
+                    >
+                        {!parent &&
+                            data.type !== 'subtask' &&
+                            data.type !== 'epic' && (
+                                <div className="field">
+                                    <Label htmlFor="t-epic">
+                                        {t('tickets.type.epic')}
+                                    </Label>
+                                    <Combobox
+                                        id="t-epic"
+                                        searchable
+                                        value={String(data.parent_id ?? '')}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: t('tickets.no_epic'),
+                                            },
+                                            ...context.epics.map((e) => ({
+                                                value: String(e.id),
+                                                label: `${e.key} · ${e.title ?? ''}`,
+                                            })),
+                                        ]}
+                                        onChange={(id) =>
+                                            setData('parent_id', toId(id))
+                                        }
+                                    />
+                                    <InputError message={errors.parent_id} />
+                                </div>
+                            )}
                         <div className="field">
-                            <Label htmlFor="t-milestone">
-                                {t('audit.field.milestone_id')}
+                            <Label htmlFor="t-module">
+                                {t('assets.module')}
                             </Label>
                             <Combobox
-                                id="t-milestone"
+                                id="t-module"
                                 searchable
-                                value={String(data.milestone_id ?? '')}
+                                value={String(data.module_id ?? '')}
                                 options={[
                                     {
                                         value: '',
-                                        label: t('tickets.no_milestone'),
+                                        label: t('tickets.no_module'),
                                     },
-                                    ...context.milestones
-                                        .filter((m) => !m.done)
-                                        .map((m) => ({
-                                            value: String(m.id),
-                                            label: m.name,
-                                        })),
+                                    ...context.modules.map((m) => ({
+                                        value: String(m.id),
+                                        label: `${m.prefix} · ${m.name}`,
+                                    })),
                                 ]}
                                 onChange={(id) =>
-                                    setData('milestone_id', toId(id))
+                                    setData('module_id', toId(id))
                                 }
                             />
                         </div>
-                    )}
-                    {context.labels.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            {context.labels
-                                .filter((l) => data.labels.includes(l.id))
-                                .map((l) => (
-                                    <LabelPill
-                                        key={l.id}
-                                        name={l.name}
-                                        color={l.color}
-                                    />
-                                ))}
-                            <MultiPicker
-                                options={context.labels}
-                                value={data.labels}
-                                placeholder={t('tickets.find_label')}
-                                render={(l) => (
-                                    <LabelPill name={l.name} color={l.color} />
-                                )}
-                                onChange={(ids) => setData('labels', ids)}
-                                trigger={
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                    >
-                                        <Plus />
-                                        {t('tickets.labels')}
-                                    </Button>
-                                }
-                            />
-                        </div>
-                    )}
+                        {context.milestones.length > 0 && (
+                            <div className="field">
+                                <Label htmlFor="t-milestone">
+                                    {t('audit.field.milestone_id')}
+                                </Label>
+                                <Combobox
+                                    id="t-milestone"
+                                    searchable
+                                    value={String(data.milestone_id ?? '')}
+                                    options={[
+                                        {
+                                            value: '',
+                                            label: t('tickets.no_milestone'),
+                                        },
+                                        ...context.milestones
+                                            .filter((m) => !m.done)
+                                            .map((m) => ({
+                                                value: String(m.id),
+                                                label: m.name,
+                                            })),
+                                    ]}
+                                    onChange={(id) =>
+                                        setData('milestone_id', toId(id))
+                                    }
+                                />
+                            </div>
+                        )}
+                        {context.labels.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                {context.labels
+                                    .filter((l) => data.labels.includes(l.id))
+                                    .map((l) => (
+                                        <LabelPill
+                                            key={l.id}
+                                            name={l.name}
+                                            color={l.color}
+                                        />
+                                    ))}
+                                <MultiPicker
+                                    options={context.labels}
+                                    value={data.labels}
+                                    placeholder={t('tickets.find_label')}
+                                    render={(l) => (
+                                        <LabelPill
+                                            name={l.name}
+                                            color={l.color}
+                                        />
+                                    )}
+                                    onChange={(ids) => setData('labels', ids)}
+                                    trigger={
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            <Plus />
+                                            {t('tickets.labels')}
+                                        </Button>
+                                    }
+                                />
+                            </div>
+                        )}
+                    </MoreFields>
                 </div>
             </div>
             <SecretWarning

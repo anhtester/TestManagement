@@ -118,6 +118,14 @@ class TicketTest extends TestCase
         }
     }
 
+    public function test_the_list_says_whether_any_ticket_has_a_due_date()
+    {
+        $this->ticket();
+        $this->actingAs($this->pm)->get('/projects/CRM/tickets/list')->assertInertia(fn ($p) => $p->where('usesDue', false));
+        $this->ticket('task', ['due_date' => now()->addDay()->toDateString()]);
+        $this->get('/projects/CRM/tickets/list')->assertInertia(fn ($p) => $p->where('usesDue', true));
+    }
+
     public function test_board_backlog_list_and_filters()
     {
         $epic = $this->ticket('epic', ['title' => 'Nền tảng']);

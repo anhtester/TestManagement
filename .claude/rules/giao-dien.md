@@ -110,6 +110,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 - **Số trên trang đi theo bộ lọc**: tải lại một phần (`only: […]`) phải kể đủ mọi prop tính theo bộ lọc, nhất là prop mà nút hành động dùng (chạy lại, duyệt, xuất).
 - **Phân trang hiện đủ số trang**, bấm thẳng tới trang cần (`components/pager.tsx`, `lib/page-numbers.ts`; người dùng yêu cầu 26-12-2026).
 - **Nút, phím ngược chiều nhau xếp theo chiều đi**: lùi bên trái, tới bên phải; J lùi, K tới (người dùng chốt 26-12-2026).
+- **Màn hình gọn, ẩn bớt chứ không bỏ** (người dùng yêu cầu 31-12-2026, từ góp ý của học viên test tay): trường ít dùng của form nằm trong `components/more-fields.tsx` ("Thêm trường", có dữ liệu hay có lỗi thì tự mở); hàng nút tối đa khoảng 4 việc chính, còn lại vào menu "⋯" `components/more-menu.tsx`, kể cả Xoá; cột chưa có dữ liệu trong cả dự án thì khai `empty` ở `useColumns`. Không làm chế độ đơn giản riêng. Chữ trên màn hình không nhắc "repo skills" trừ chỗ thật sự nói về nối repo.
 - **Việc cần điều kiện thì báo trước khi bấm** (người dùng yêu cầu 26-12-2026: phải nối runner rồi mới cho chạy bằng AI), kèm nút tới chỗ làm điều kiện đó. Từ nghiệp vụ trên nút (Duyệt, Mở lại) có câu giải thích bấm thì xảy ra gì.
 - **Chữ của AI hiện đúng định dạng Markdown** (`<Markdown rich>`), kể cả nhật ký chạy và tóm tắt job (người dùng yêu cầu 26-12-2026).
 - Bố cục hai ngăn cho danh sách / chi tiết; bàn phím là chính (Ctrl+K, phím P / F / B / S khi chạy test); mật độ chỉnh được.

@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { router, useForm } from '@inertiajs/react';
-import { Columns3, GripVertical, Pencil, Trash2 } from 'lucide-react';
+import { GripVertical, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
@@ -22,7 +22,6 @@ import {
     DialogDescription,
     DialogFooter,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -328,9 +327,11 @@ export function RemoveDialog({
 export default function StatusManager({
     project,
     statuses,
+    onClose,
 }: {
     project: string;
     statuses: TicketStatusDef[];
+    onClose: () => void;
 }) {
     const t = useT();
     const view = useStatus();
@@ -370,13 +371,7 @@ export default function StatusManager({
     };
 
     return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" data-test="statuses">
-                    <Columns3 />
-                    {t('tickets.statuses')}
-                </Button>
-            </DialogTrigger>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
                 <DialogTitle>{t('tickets.statuses')}</DialogTitle>
                 <DialogDescription>

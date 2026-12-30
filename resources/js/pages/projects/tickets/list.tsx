@@ -161,11 +161,14 @@ export default function TicketList({
     project,
     can,
     items,
+    usesDue,
     ...context
 }: TicketContext & {
     project: ProjectSummary;
     can: ProjectAbilities;
     items: Paginated<Card>;
+    /** Có ticket nào đặt hạn chưa */
+    usesDue: boolean;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -271,6 +274,7 @@ export default function TicketList({
         },
         {
             id: 'due',
+            empty: !usesDue,
             sort: true,
             label: t('audit.field.due_date'),
             className: `${side} whitespace-nowrap`,

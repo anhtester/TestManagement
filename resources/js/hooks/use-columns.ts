@@ -22,6 +22,8 @@ export type Column<T> = {
     sortFirst?: SortDir;
     /** Cột rộng: mặc định chỉ hiện ở màn rất rộng, người dùng vẫn bật lên được */
     wideOnly?: boolean;
+    /** Chưa dòng nào có dữ liệu ở cột này: không hiện, cũng không có trong menu; lựa chọn đã lưu vẫn giữ */
+    empty?: boolean;
 };
 
 type Layout = {
@@ -86,18 +88,20 @@ export function useColumns<T>(table: string, columns: Column<T>[]) {
         (id) => rest.find((c) => c.id === id) ?? [],
     );
     const shown: PlacedColumn<T>[] = ordered
-        .filter((c) => !layout.hidden.includes(c.id))
+        .filter((c) => !c.empty && !layout.hidden.includes(c.id))
         .map((c) => ({ ...c, pin: layout.pins[c.id] }));
     const left = shown.filter((c) => c.pin === 'left');
 
     return {
         /** Các cột trong menu, theo thứ tự đã chọn */
-        items: ordered.map((c) => ({
-            id: c.id,
-            label: c.label,
-            hidden: layout.hidden.includes(c.id),
-            pin: layout.pins[c.id],
-        })),
+        items: ordered
+            .filter((c) => !c.empty)
+            .map((c) => ({
+                id: c.id,
+                label: c.label,
+                hidden: layout.hidden.includes(c.id),
+                pin: layout.pins[c.id],
+            })),
         /** Các cột hiện trong bảng: tên dòng, ghim trái, thường, ghim phải */
         shown: [
             // có cột ghim trái thì tên dòng đứng yên cùng, để không bị cột ghim che mất
@@ -111,7 +115,15 @@ export function useColumns<T>(table: string, columns: Column<T>[]) {
         pinned: Object.keys(layout.pins).length > 0,
         reset: () => save(null),
         unpin: () => save({ ...layout, pins: {} }),
-        reorder: (order: string[]) => save({ ...layout, order }),
+        // menu không liệt kê cột trống: sắp xong vẫn giữ chỗ cho nó
+        reorder: (order: string[]) =>
+            save({
+                ...layout,
+                order: [
+                    ...order,
+                    ...layout.order.filter((id) => !order.includes(id)),
+                ],
+            }),
         toggle: (id: string) =>
             save({
                 ...layout,

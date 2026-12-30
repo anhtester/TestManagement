@@ -9,6 +9,7 @@ import CodeText from '@/components/code-text';
 import ConfirmDialog from '@/components/confirm-dialog';
 import RichText from '@/components/editor/rich-text';
 import InputError from '@/components/input-error';
+import MoreFields from '@/components/more-fields';
 import SecretWarning from '@/components/tickets/secret-warning';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -43,6 +44,8 @@ export type FieldSpec = {
     side?: boolean;
     options?: { value: string; label: string }[];
     help?: string;
+    /** Ít dùng: nằm trong "Thêm trường" của cột phải */
+    more?: boolean;
 };
 
 /** Các trường của từng loại, đúng cột của file Markdown repo skills (JsonDocument) */
@@ -71,7 +74,12 @@ export function assetFields(
                 label: t('audit.field.acceptance_criteria'),
                 type: 'rich',
             },
-            { name: 'source', label: t('audit.field.source'), type: 'rich' },
+            {
+                name: 'source',
+                label: t('audit.field.source'),
+                type: 'rich',
+                more: true,
+            },
             {
                 name: 'status',
                 label: t('audit.field.status'),
@@ -88,6 +96,7 @@ export function assetFields(
                 label: t('audit.field.status_note'),
                 type: 'line',
                 side: true,
+                more: true,
                 help: t('assets.status_note_help'),
             },
             {
@@ -146,6 +155,7 @@ export function assetFields(
                 label: t('audit.field.status_note'),
                 type: 'line',
                 side: true,
+                more: true,
                 help: t('assets.status_note_help'),
             },
         ];
@@ -369,6 +379,8 @@ function AssetForm({
         );
     };
 
+    const more = fields.filter((f) => f.more);
+
     return (
         <form
             noValidate
@@ -381,7 +393,7 @@ function AssetForm({
         >
             <div className="form-split">
                 <div className="grid content-start gap-5">
-                    {fields.filter((f) => !f.side).map(field)}
+                    {fields.filter((f) => !f.side && !f.more).map(field)}
                 </div>
                 <div className="form-split__side">
                     {item ? (
@@ -402,7 +414,17 @@ function AssetForm({
                             onChange={(v) => form.setData('module', v)}
                         />
                     )}
-                    {fields.filter((f) => f.side).map(field)}
+                    {fields.filter((f) => f.side && !f.more).map(field)}
+                    {more.length > 0 && (
+                        <MoreFields
+                            name={kind}
+                            remember={!item}
+                            filled={more.some((f) => form.data[f.name]?.length)}
+                            error={more.some((f) => !!err[f.name])}
+                        >
+                            {more.map(field)}
+                        </MoreFields>
+                    )}
                 </div>
             </div>
             {!err.suspect && <InputError message={err.form} />}

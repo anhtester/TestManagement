@@ -42,11 +42,13 @@ import TestCaseDialog, {
 } from '@/components/assets/test-case-dialog';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FilterSelect from '@/components/filter-select';
+import MoreMenu from '@/components/more-menu';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
 import ReasonDialog from '@/components/reason-dialog';
 import { CaseHistory } from '@/components/runs/run-item';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -325,41 +327,44 @@ function CaseActions({
                             </Button>
                         }
                     />
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        data-test="deprecate-case"
-                        onClick={() =>
-                            router.patch(
-                                `${url}/deprecate`,
-                                { deprecated: !item.deprecated },
-                                {
-                                    preserveScroll: true,
-                                    preserveState: true,
-                                    onError: (e) => toast.error(e.form),
-                                },
-                            )
-                        }
-                    >
-                        {item.deprecated ? <ArchiveRestore /> : <Archive />}
-                        {t(
-                            item.deprecated
-                                ? 'assets.undeprecate'
-                                : 'assets.deprecate',
-                        )}
-                    </Button>
                 </>
             )}
-            {edit.can.deleteTestCases && (
-                <Button
-                    variant="ghost-danger"
-                    size="sm"
-                    data-test="delete-case"
-                    onClick={() => setRemoving(true)}
-                >
-                    <Trash2 />
-                    {t('common.delete')}
-                </Button>
+            {(edit.can.editTestCases || edit.can.deleteTestCases) && (
+                <MoreMenu test="case-menu" size="icon-sm">
+                    {edit.can.editTestCases && (
+                        <DropdownMenuItem
+                            data-test="deprecate-case"
+                            onSelect={() =>
+                                router.patch(
+                                    `${url}/deprecate`,
+                                    { deprecated: !item.deprecated },
+                                    {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                        onError: (e) => toast.error(e.form),
+                                    },
+                                )
+                            }
+                        >
+                            {item.deprecated ? <ArchiveRestore /> : <Archive />}
+                            {t(
+                                item.deprecated
+                                    ? 'assets.undeprecate'
+                                    : 'assets.deprecate',
+                            )}
+                        </DropdownMenuItem>
+                    )}
+                    {edit.can.deleteTestCases && (
+                        <DropdownMenuItem
+                            variant="destructive"
+                            data-test="delete-case"
+                            onSelect={() => setRemoving(true)}
+                        >
+                            <Trash2 />
+                            {t('common.delete')}
+                        </DropdownMenuItem>
+                    )}
+                </MoreMenu>
             )}
             {removing && (
                 <ConfirmDialog
@@ -558,6 +563,7 @@ export default function TestCases({
     canReview,
     requirementOptions,
     latest,
+    usesAutomation,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -575,6 +581,8 @@ export default function TestCases({
     canReview: boolean;
     requirementOptions: { key: string; title: string | null }[];
     latest: LatestCounts | null;
+    /** Dự án có test case nào ghi Automation chưa */
+    usesAutomation: boolean;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -702,6 +710,7 @@ export default function TestCases({
                         },
                         {
                             id: 'automation',
+                            empty: !usesAutomation,
                             sort: true,
                             sortFirst: 'desc',
                             label: 'Automation',

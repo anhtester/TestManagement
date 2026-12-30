@@ -183,6 +183,7 @@ export default function Notes({
     filters,
     tree,
     waiting,
+    usesAssignee,
     members,
     items,
     item,
@@ -194,6 +195,8 @@ export default function Notes({
     tree: TreeModule[];
     /** Số AMB chưa có câu trả lời trong module đang chọn */
     waiting: number;
+    /** Đã giao câu hỏi nào cho ai trả lời chưa */
+    usesAssignee: boolean;
     members: Member[];
     items: Paginated<Row>;
     item: Item | null;
@@ -272,6 +275,7 @@ export default function Notes({
                                   },
                                   {
                                       id: 'assignee',
+                                      empty: !usesAssignee,
                                       sort: true,
                                       label: t('notes.assignee'),
                                       wide: true,

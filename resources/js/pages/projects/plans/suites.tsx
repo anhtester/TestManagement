@@ -19,7 +19,9 @@ import ColumnMenu from '@/components/column-menu';
 import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
 import QuickRun from '@/components/runs/quick-run';
 import SubTabs from '@/components/sub-tabs';
+import MoreMenu from '@/components/more-menu';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useColumns } from '@/hooks/use-columns';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
@@ -160,38 +162,30 @@ export default function SuiteIndex({
                         </Button>
                     )}
                     {can.managePlans && (
-                        <>
-                            <Button variant="ghost" size="icon-sm" asChild>
-                                <Link
-                                    href={`${base}/${s.id}/edit`}
-                                    aria-label={t('suites.edit')}
-                                >
+                        <MoreMenu test={`suite-menu-${s.id}`} size="icon-sm">
+                            <DropdownMenuItem asChild>
+                                <Link href={`${base}/${s.id}/edit`}>
                                     <Pencil />
+                                    {t('suites.edit')}
                                 </Link>
-                            </Button>
-                            <Button variant="ghost" size="icon-sm" asChild>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
                                 <Link
                                     href={`${base}/new?copy=${s.id}`}
-                                    aria-label={t('suites.duplicate', {
-                                        name: s.name,
-                                    })}
-                                    data-tip={t('suites.duplicate', {
-                                        name: s.name,
-                                    })}
                                     data-test={`copy-suite-${s.id}`}
                                 >
                                     <Copy />
+                                    {t('assets.copy')}
                                 </Link>
-                            </Button>
-                            <Button
-                                variant="ghost-danger"
-                                size="icon-sm"
-                                aria-label={t('common.delete')}
-                                onClick={() => setDeleting(s)}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                variant="destructive"
+                                onSelect={() => setDeleting(s)}
                             >
                                 <Trash2 />
-                            </Button>
-                        </>
+                                {t('common.delete')}
+                            </DropdownMenuItem>
+                        </MoreMenu>
                     )}
                 </span>
             ),

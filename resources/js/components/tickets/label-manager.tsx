@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { Check, Pencil, Pipette, Tags, Trash2 } from 'lucide-react';
+import { Check, Pencil, Pipette, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
@@ -11,7 +11,6 @@ import {
     DialogContent,
     DialogDescription,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -174,22 +173,18 @@ function LabelForm({
 export default function LabelManager({
     project,
     labels,
+    onClose,
 }: {
     project: string;
     labels: TicketContext['labels'];
+    onClose: () => void;
 }) {
     const t = useT();
     const [editing, setEditing] = useState<TicketLabel | null>(null);
     const [removing, setRemoving] = useState<TicketLabel | null>(null);
 
     return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" data-test="labels">
-                    <Tags />
-                    {t('tickets.labels')}
-                </Button>
-            </DialogTrigger>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[92svh] overflow-y-auto">
                 <DialogTitle>{t('tickets.labels')}</DialogTitle>
                 <DialogDescription>

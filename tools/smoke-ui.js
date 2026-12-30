@@ -122,6 +122,52 @@ async (page) => {
     if (!tags.includes('@Smoke') || tags.includes('@smoke')) throw new Error(`tag còn là ${tags.join(', ')}`);
   });
 
+  await step('Test case gọn: trường ít dùng gập lại, cột Automation chỉ hiện khi có dữ liệu, menu thao tác khác', async () => {
+    const more = () => test('more-case').evaluate((e) => e.open);
+    const headers = () => page.locator('.split__list thead th').allInnerTexts();
+    await go(`${P}/test-cases?module=LOGIN`);
+    if ((await headers()).some((h) => h.includes('Automation'))) throw new Error('chưa có test case nào ghi Automation mà vẫn hiện cột');
+    await test('new-case').click();
+    if (await more()) throw new Error('tạo mới mà mục Thêm trường mở sẵn');
+    await shot('tao-gon');
+    await test('more-case').locator('summary').click();
+    await page.locator('#c-automation').click();
+    await page.getByRole('option').nth(1).click();
+    await page.fill('#c-scenario', 'Có ghi Automation');
+    await shot('tao-day-du');
+    await test('save-case').click();
+    await test('case-form').waitFor({ state: 'detached' });
+    await test('edit-case').click();
+    if (!(await more())) throw new Error('test case có dữ liệu ở trường gập mà không mở sẵn');
+    await page.locator('[role=dialog]').getByRole('button', { name: 'Huỷ' }).click();
+    await test('case-menu').click();
+    await shot('menu-chi-tiet');
+    await test('deprecate-case').click();
+    await test('detail').getByText('Deprecated', { exact: true }).first().waitFor();
+    await page.locator('[role=menu]').waitFor({ state: 'detached' });
+    await test('case-menu').click();
+    await test('deprecate-case').getByText('Dùng lại').waitFor();
+    await test('delete-case').click();
+    await page.locator('[role=alertdialog] button, [role=dialog] button').filter({ hasText: 'Xoá' }).last().click();
+    await test('detail').waitFor({ state: 'detached' });
+  });
+
+  await step('Đóng rồi mở lại hộp thoại ngay: nền tối không đè lên hộp', async () => {
+    await go(`${P}/test-cases?module=LOGIN`);
+    for (let wait = 0; wait <= 240; wait += 30) {
+      await test('new-case').click();
+      await page.locator('#c-scenario').waitFor();
+      await page.evaluate((ms) => new Promise((done) => {
+        [...document.querySelectorAll('[data-slot=dialog-content] button')].find((b) => b.textContent.trim() === 'Huỷ').click();
+        setTimeout(() => { document.querySelector('[data-test=new-case]').click(); setTimeout(done, 400); }, ms);
+      }), wait);
+      const top = await page.evaluate(() => { const b = document.querySelector('#c-scenario').getBoundingClientRect(); return document.elementFromPoint(b.x + 20, b.y + b.height / 2)?.id; });
+      if (top !== 'c-scenario') throw new Error(`mở lại sau ${wait} ms thì bị che`);
+      await page.locator('[data-slot=dialog-content]').getByRole('button', { name: 'Huỷ' }).click();
+      await page.locator('[data-slot=dialog-content]').waitFor({ state: 'detached' });
+    }
+  });
+
   await step('Thêm module ngay trong hộp tạo test case; nhân bản từ danh sách', async () => {
     await go(`${P}/test-cases?module=LOGIN`);
     await test('new-case').click();
@@ -968,6 +1014,51 @@ async (page) => {
     const status = await page.evaluate(async () => (await fetch('/projects/KHONGCO', { headers: { Accept: 'text/html' } })).status);
     if (status !== 404) throw new Error(`trả ${status}`);
   });
+  await step('Trang gọn: menu của lần chạy, menu Thiết lập của Ticket, trường gập trong form', async () => {
+    const closed = async (name) => { if (await test(name).evaluate((e) => e.open)) throw new Error(`${name} mở sẵn khi chưa có dữ liệu`); };
+    const cancel = () => page.locator('[data-slot=dialog-content]').getByRole('button', { name: 'Huỷ' }).click();
+    // menu còn đang đóng thì chưa bấm mở lại được
+    const menu = async (name) => { await page.locator('[role=menu]').waitFor({ state: 'detached' }); await test(name).click(); };
+    await go(`${P}/runs`);
+    await page.locator('table a[href*="/run/"]').first().click();
+    await test('run-menu').waitFor();
+    await menu('run-menu');
+    await shot('gon-lan-chay');
+    await test('edit-run').click();
+    await page.locator('[data-slot=dialog-content] #run-name').waitFor();
+    await cancel();
+    await menu('run-menu');
+    const file = page.waitForEvent('download');
+    await test('export-run').click();
+    await file;
+    await menu('run-menu');
+    await test('run-history').click();
+    await menu('run-menu');
+    await test('run-history').getByText('Ẩn lịch sử').waitFor();
+    await page.keyboard.press('Escape');
+
+    await go(`${P}/tickets`);
+    for (const id of ['statuses', 'types', 'labels']) {
+      await menu('ticket-setup');
+      await test(id).click();
+      await page.locator('[data-slot=dialog-content]').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('[data-slot=dialog-content]').waitFor({ state: 'detached' });
+    }
+    await test('new-ticket').click();
+    await closed('more-ticket');
+    await shot('gon-tao-ticket');
+    await test('more-ticket').locator('summary').click();
+    await page.locator('#t-module').waitFor();
+    await cancel();
+    await go(`${P}/requirements?open=REQ-LOGIN-01`);
+    await page.locator('button:has-text("Tạo requirement")').first().click();
+    await closed('more-requirement');
+    await cancel();
+    await go(`${P}/plans/new`);
+    await closed('more-milestone');
+  });
+
   await step('Đăng xuất', async () => {
     await go('/dashboard');
     await test('user-menu').click();

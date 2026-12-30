@@ -1,15 +1,12 @@
 import { router } from '@inertiajs/react';
-import { Images } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import CodeText from '@/components/code-text';
 import { AttachmentList, FileButton } from '@/components/tickets/attachments';
-import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import UploadProgress from '@/components/upload-progress';
 import { useUploads } from '@/hooks/use-uploads';
@@ -129,10 +126,12 @@ export function BulkEvidence({
     project,
     run,
     results,
+    onClose,
 }: {
     project: string;
     run: number;
     results: ResultRow[];
+    onClose: () => void;
 }) {
     const t = useT();
     const [skipped, setSkipped] = useState<string[]>([]);
@@ -140,18 +139,7 @@ export function BulkEvidence({
     const uploads = useUploads(() => router.reload({ only: ['item'] }));
 
     return (
-        <Dialog
-            onOpenChange={() => {
-                setSkipped([]);
-                setSent(null);
-            }}
-        >
-            <DialogTrigger asChild>
-                <Button variant="outline" data-test="bulk-evidence">
-                    <Images />
-                    {t('runs.bulk_evidence')}
-                </Button>
-            </DialogTrigger>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[92svh] overflow-y-auto">
                 <DialogTitle>{t('runs.bulk_evidence')}</DialogTitle>
                 <DialogDescription>
