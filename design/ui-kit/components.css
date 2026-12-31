@@ -1395,7 +1395,6 @@ button.dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px;
 [data-theme="dark"] .pill-custom { background: var(--pill-dark-bg); color: var(--pill-dark-ink); }
 
 /* ---------- Chạy test: hàng đợi, bước, nút chấm kết quả ---------- */
-.result-bar { height: 12px; border-radius: 6px; }
 a.outcome-icon { min-height: 24px; }
 .outcome-icon { display: inline-flex; align-items: center; color: var(--muted); }
 .outcome-icon.is-pass { color: var(--pass); }

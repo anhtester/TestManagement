@@ -1,19 +1,7 @@
 name: docker
 
-# Chỉ chạy khi sửa phần Docker, hoặc bấm chạy tay
+# Không tự chạy (người dùng yêu cầu 01-01-2027): cần thì bấm Run workflow. Trên máy: bash docker/smoke.sh
 on:
-  push:
-    branches:
-      - main
-      - 'docker-*'
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - compose.yaml
-      - docker/**
-      - '*.command'
-      - tools/mac/**
-      - .github/workflows/docker.yml
   workflow_dispatch:
 
 permissions:

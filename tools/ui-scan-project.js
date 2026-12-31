@@ -10,7 +10,7 @@
 async (page) => {
   const cfg = globalThis.TM_SCAN ?? {};
   const BASE = cfg.base ?? 'http://127.0.0.1:8000';
-  const SCAN = 'D:/ANHTESTER/TestManagement/tools/ui-scan.js'; // đường dẫn trên máy này
+  const SCAN = 'D:/ANHTESTER/TestManagement-dev/tools/ui-scan.js'; // đường dẫn trên máy này
   const P = cfg.project ?? page.url().match(/\/projects\/([A-Z][A-Z0-9]*)/)?.[1] ?? 'CRM'; // dự án của trang đang mở
   const combos = cfg.combos ?? [['light', 'vi', 1829], ['light', 'vi', 1024], ['light', 'vi', 768], ['light', 'vi', 360],
     ['dark', 'en', 1829], ['dark', 'en', 1024], ['dark', 'en', 768], ['dark', 'en', 360]];

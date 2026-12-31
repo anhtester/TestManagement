@@ -52,7 +52,7 @@ export function CoverageBar({ counts }: { counts: Record<Coverage, number> }) {
 
     return (
         <span
-            className="progress result-bar"
+            className="progress"
             role="img"
             aria-label={
                 parts

@@ -87,10 +87,13 @@ async function phpTests(bin, names, tmp) {
   let total = 0;
   let skipped = 0;
 
-  // TEST_TOKEN riêng để các tiến trình không giẫm lên thư mục của Storage::fake
+  // TEST_TOKEN riêng để các tiến trình không giẫm lên thư mục của Storage::fake; VIEW_COMPILED_PATH riêng vì trên Windows hai tiến
+  // trình cùng biên dịch một view thì một bên bị "Access is denied", báo hỏng oan khi bộ nhớ đệm view vừa bị xoá (gặp 01-01-2027)
   const results = await Promise.all(parts.map(async (part, i) => {
     const log = join(tmp, `junit-${i}.xml`);
-    const { code, out } = await run(bin, ['vendor/bin/phpunit', '--filter', `/\\\\(${part.join('|')})::/`, '--log-junit', log, '--no-progress'], { XDEBUG_MODE: 'off', TEST_TOKEN: `g${i + 1}` });
+    const views = join(tmp, `views-${i}`);
+    mkdirSync(views);
+    const { code, out } = await run(bin, ['vendor/bin/phpunit', '--filter', `/\\\\(${part.join('|')})::/`, '--log-junit', log, '--no-progress'], { XDEBUG_MODE: 'off', TEST_TOKEN: `g${i + 1}`, VIEW_COMPILED_PATH: views });
 
     return { part, code, out, ...junit(log) };
   }));

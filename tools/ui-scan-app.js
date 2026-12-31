@@ -8,7 +8,7 @@
 */
 async (page) => {
   const BASE = 'http://127.0.0.1:8000';
-  const SCAN = 'D:/ANHTESTER/TestManagement/tools/ui-scan.js'; // đường dẫn trên máy này
+  const SCAN = 'D:/ANHTESTER/TestManagement-dev/tools/ui-scan.js'; // đường dẫn trên máy này
   const widths = [1829, 1024, 768, 400, 360, 320];
   const browser = page.context().browser();
   const results = [];
