@@ -3,6 +3,7 @@ import { ListChecks, Play, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { PlatformLabel, platformIcon } from '@/components/asset-pills';
 import RequirementField from '@/components/assets/requirement-field';
+import { useGrowing } from '@/hooks/use-growing';
 import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
@@ -168,6 +169,15 @@ export default function SelectPage({
                 onError: setErrors,
             },
         );
+
+    const picked = useGrowing(
+        result?.picked.length ?? 0,
+        JSON.stringify(input),
+    );
+    const skipped = useGrowing(
+        result?.skipped.length ?? 0,
+        JSON.stringify(input),
+    );
 
     const createRun = () =>
         result &&
@@ -424,15 +434,18 @@ export default function SelectPage({
                             <p className="muted">{t('reports.select_none')}</p>
                         ) : (
                             <ol className="grid" data-test="picked">
-                                {result.picked.map((p) => (
-                                    <Row
-                                        key={p.id}
-                                        item={p}
-                                        project={project.code}
-                                    />
-                                ))}
+                                {result.picked
+                                    .slice(0, picked.limit)
+                                    .map((p) => (
+                                        <Row
+                                            key={p.id}
+                                            item={p}
+                                            project={project.code}
+                                        />
+                                    ))}
                             </ol>
                         )}
+                        {picked.more}
                         {result.skipped.length > 0 && (
                             <details className="more">
                                 <summary>
@@ -441,14 +454,17 @@ export default function SelectPage({
                                     })}
                                 </summary>
                                 <ol className="grid">
-                                    {result.skipped.map((p) => (
-                                        <Row
-                                            key={p.id}
-                                            item={p}
-                                            project={project.code}
-                                        />
-                                    ))}
+                                    {result.skipped
+                                        .slice(0, skipped.limit)
+                                        .map((p) => (
+                                            <Row
+                                                key={p.id}
+                                                item={p}
+                                                project={project.code}
+                                            />
+                                        ))}
                                 </ol>
+                                {skipped.more}
                             </details>
                         )}
                         {result.personal.length > 0 && (

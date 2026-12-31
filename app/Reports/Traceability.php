@@ -5,11 +5,14 @@ namespace App\Reports;
 use App\Automation\AutomationStatus;
 use App\Enums\RequirementStatus;
 use App\Enums\ReviewStatus;
+use App\Enums\WorkItemType;
 use App\Models\Checklist;
 use App\Models\ChecklistItem;
 use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\Requirement;
+use App\Models\TestCase;
+use App\Models\WorkItem;
 use App\Queries\LatestResults;
 use App\WorkItems\Statuses;
 use Illuminate\Support\Facades\DB;
@@ -39,37 +42,78 @@ class Traceability
      */
     public static function requirements(Project $project, ?array $moduleIds = null, ?Milestone $milestone = null, ?string $environment = null): array
     {
+        // đọc thẳng từng dòng, không dựng model: dự án vài nghìn requirement thì riêng việc dựng model đã mất hơn nửa giây
         $requirements = Requirement::query()->where('project_id', $project->id)->when($moduleIds !== null, fn ($q) => $q->whereIn('module_id', $moduleIds))
-            ->with(['story.parent', 'testCases' => fn ($q) => $q->where('is_deprecated', false)->select(['test_cases.id', 'tc_id', 'platform', 'review_status'])])
-            ->orderByRaw('length(req_id)')->orderBy('req_id')->get(['id', 'req_id', 'title', 'status', 'module_id', 'platforms', 'story_id']);
+            ->orderByRaw('length(req_id)')->orderBy('req_id')->toBase()->get(['id', 'req_id', 'title', 'status', 'module_id', 'platforms', 'story_id']);
+        $stories = self::stories($project);
+        $cases = self::cases($project, $milestone, $environment);
+        $checked = self::checklistItems($project);
+        $linked = [];
+
+        foreach (DB::table('requirement_test_case')->whereIn('requirement_id', Requirement::query()->where('project_id', $project->id)
+            ->when($moduleIds !== null, fn ($q) => $q->whereIn('module_id', $moduleIds))->select('id'))->get(['requirement_id', 'test_case_id']) as $link) {
+            if (isset($cases[(int) $link->test_case_id])) {
+                $linked[(int) $link->requirement_id][] = $cases[(int) $link->test_case_id];
+            }
+        }
+
+        return array_values($requirements->map(function (object $r) use ($stories, $linked, $checked): array {
+            $own = $linked[(int) $r->id] ?? [];
+            usort($own, fn (array $a, array $b): int => $a['order'] <=> $b['order']);
+            $cases = array_column($own, 'row');
+            $open = [];
+
+            foreach ($own as $case) {
+                $open += $case['open'];
+            }
+
+            $status = RequirementStatus::from((string) $r->status);
+            $items = $checked[$r->req_id] ?? 0;
+            $story = $stories[(int) $r->story_id] ?? ['story' => null, 'epic' => null];
+
+            return [
+                'id' => (int) $r->id, 'key' => (string) $r->req_id, 'title' => $r->title, 'status' => $status->value, 'module_id' => (int) $r->module_id, 'platforms' => json_decode((string) $r->platforms, true) ?? [],
+                'story' => $story['story'], 'epic' => $story['epic'],
+                'coverage' => self::coverage($status, $cases, $items), 'metrics' => self::metrics($cases), 'test_cases' => $cases, 'checklist_items' => $items, 'open_bugs' => array_values($open),
+            ];
+        })->all());
+    }
+
+    /**
+     * Test case đang dùng, mỗi cái tính một lần dù gắn nhiều requirement. order: thứ tự theo mã; open: bug đang mở.
+     *
+     * @return array<int, array{order: int, row: CaseRow, open: array<int, array{number: int, key: string, severity: string|null}>}> theo id test case
+     */
+    private static function cases(Project $project, ?Milestone $milestone, ?string $environment): array
+    {
         $latest = LatestResults::for($project, null, $milestone, environment: $environment);
         $scripts = AutomationStatus::for($project);
         $bugs = self::openBugs($project);
-        $checked = self::checklistItems($project);
+        $cases = TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->toBase()->get(['id', 'tc_id', 'platform', 'review_status'])->all();
+        // so ở PHP: collation của CSDL xếp chữ hoa, chữ thường, gạch dưới khác với so từng ký tự
+        usort($cases, fn (object $a, object $b): int => [strlen($a->tc_id), $a->tc_id] <=> [strlen($b->tc_id), $b->tc_id]);
+        $rows = [];
 
-        return array_values($requirements->map(function (Requirement $r) use ($project, $latest, $scripts, $bugs, $checked): array {
-            $open = [];
-            $cases = array_values($r->testCases->sortBy(fn ($c) => [strlen($c->tc_id), $c->tc_id])->map(function ($c) use ($latest, $scripts, $bugs, &$open): array {
-                $own = $bugs[$c->id] ?? [];
-                $open += $own;
+        foreach ($cases as $order => $c) {
+            $open = $bugs[(int) $c->id] ?? [];
+            $rows[(int) $c->id] = ['order' => $order, 'open' => $open, 'row' => [
+                'key' => (string) $c->tc_id, 'platform' => (string) $c->platform, 'result' => $latest->get((int) $c->id)?->result,
+                'automated' => isset($scripts[$c->tc_id]), 'flaky' => $scripts[$c->tc_id]['flaky'] ?? false, 'bugs' => count($open),
+                'approved' => $c->review_status === ReviewStatus::Approved->value,
+            ]];
+        }
 
-                return [
-                    'key' => $c->tc_id, 'platform' => $c->platform->value, 'result' => $latest->get($c->id)?->result,
-                    'automated' => isset($scripts[$c->tc_id]), 'flaky' => $scripts[$c->tc_id]['flaky'] ?? false, 'bugs' => count($own),
-                    'approved' => $c->review_status === ReviewStatus::Approved,
-                ];
-            })->all());
-            $story = $r->story;
-            $epic = $story?->parent;
-            $items = $checked[$r->req_id] ?? 0;
+        return $rows;
+    }
 
-            return [
-                'id' => $r->id, 'key' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value, 'module_id' => $r->module_id, 'platforms' => $r->platforms ?? [],
-                'story' => $story === null ? null : ['number' => $story->number, 'key' => "{$project->code}-{$story->number}", 'code' => $story->external_code, 'title' => $story->title],
-                'epic' => $epic === null ? null : ['number' => $epic->number, 'key' => "{$project->code}-{$epic->number}", 'title' => $epic->title],
-                'coverage' => self::coverage($r->status, $cases, $items), 'metrics' => self::metrics($cases), 'test_cases' => $cases, 'checklist_items' => $items, 'open_bugs' => array_values($open),
-            ];
-        })->all());
+    /** @return array<int, array{story: array{number: int, key: string, code: string|null, title: string|null}, epic: array{number: int, key: string, title: string|null}|null}> theo id Story */
+    private static function stories(Project $project): array
+    {
+        return WorkItem::query()->where('project_id', $project->id)->where('type', WorkItemType::Story)->with('parent:id,number,title')->get(['id', 'number', 'external_code', 'title', 'parent_id'])
+            ->mapWithKeys(fn (WorkItem $s) => [$s->id => [
+                'story' => ['number' => $s->number, 'key' => "{$project->code}-{$s->number}", 'code' => $s->external_code, 'title' => $s->title],
+                'epic' => $s->parent === null ? null : ['number' => $s->parent->number, 'key' => "{$project->code}-{$s->parent->number}", 'title' => $s->parent->title],
+            ]])->all();
     }
 
     /**

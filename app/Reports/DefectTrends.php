@@ -172,7 +172,7 @@ class DefectTrends
         $trends = array_filter(TestTrends::for($project), fn (array $t) => in_array($t['kind'], ['new_fail', 'repeated', 'flip', 'fail_once', 'blocked'], true));
         $open = $bugs->filter(self::isOpen(...))->groupBy(fn (WorkItem $b) => (int) $b->bug?->test_case_id);
         $order = array_flip(['new_fail', 'repeated', 'flip', 'fail_once', 'blocked']);
-        $rows = TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->whereIn('id', array_keys($trends))->with('module')->get()
+        $rows = TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->whereIn('id', array_keys($trends))->with('module:id,name')->get(['id', 'module_id', 'tc_id', 'scenario', 'platform'])
             ->map(fn (TestCase $c) => [
                 'key' => $c->tc_id, 'title' => $c->scenario, 'module' => $c->module->name, 'platform' => $c->platform->value, 'kind' => $trends[$c->id]['kind'],
                 'results' => array_reverse($trends[$c->id]['results']),

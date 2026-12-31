@@ -34,6 +34,7 @@ import { Stat } from '@/components/runs/progress';
 import SubTabs from '@/components/sub-tabs';
 import { Button } from '@/components/ui/button';
 import { useFilters } from '@/hooks/use-filters';
+import { useGrowing } from '@/hooks/use-growing';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { percent } from '@/lib/percent';
@@ -42,6 +43,26 @@ import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import { COVERAGES } from '@/types/report';
 import type { CoverageSummary, MatrixRow } from '@/types/report';
 import type { ModuleRef } from '@/types/ticket';
+
+/** Map.groupBy chỉ có từ Safari 17.4, nên tự gom */
+function groupRows(
+    rows: MatrixRow[],
+    keyOf: (row: MatrixRow) => number,
+): Map<number, MatrixRow[]> {
+    const groups = new Map<number, MatrixRow[]>();
+
+    for (const row of rows) {
+        const own = groups.get(keyOf(row));
+
+        if (own) {
+            own.push(row);
+        } else {
+            groups.set(keyOf(row), [row]);
+        }
+    }
+
+    return groups;
+}
 
 /** Một requirement: mức độ phủ, từng test case kèm kết quả gần nhất, bug đang mở */
 function Row({ root, row }: { root: string; row: MatrixRow }) {
@@ -166,11 +187,21 @@ export default function TraceabilityPage({
     const n = (value: number) => formatNumber(value, locale);
     const current = summary.find((m) => m.prefix === filters.module);
     const shown = current ?? overall;
-    const stories = [
-        ...new Map(
-            (matrix ?? []).map((r) => [r.story?.number ?? 0, r]),
-        ).values(),
-    ];
+    // requirement theo Story, theo Epic: gom một lượt, không lọc lại cả danh sách cho từng Story
+    const groups = groupRows(matrix ?? [], (r) => r.story?.number ?? 0);
+    const epics = groupRows(matrix ?? [], (r) => r.epic?.number ?? 0);
+    const growing = useGrowing(
+        matrix?.length ?? 0,
+        new URLSearchParams(filters).toString(),
+    );
+    const stories = [...groups.values()].map((rows, i, all) => ({
+        ...rows[0],
+        rows,
+        // Story này còn được vẽ bao nhiêu dòng, sau khi trừ các Story đứng trước
+        room:
+            growing.limit -
+            all.slice(0, i).reduce((sum, own) => sum + own.length, 0),
+    }));
     const query = new URLSearchParams(
         Object.entries(filters).filter(([, v]) => v !== ''),
     );
@@ -542,12 +573,9 @@ export default function TraceabilityPage({
                             <div className="empty">{t('assets.no_match')}</div>
                         </section>
                     ) : (
-                        stories.map(({ story, epic }) => {
-                            const rows = matrix.filter(
-                                (r) => r.story?.number === story?.number,
-                            );
-
-                            return (
+                        stories
+                            .filter(({ room }) => room > 0)
+                            .map(({ story, epic, rows, room }) => (
                                 <section
                                     key={story?.number ?? 0}
                                     className="card grid gap-3"
@@ -564,12 +592,9 @@ export default function TraceabilityPage({
                                                 {/* cộng dồn lên Epic: mọi requirement của các Story thuộc Epic này */}
                                                 <MetricLine
                                                     {...countMetrics(
-                                                        matrix.filter(
-                                                            (r) =>
-                                                                r.epic
-                                                                    ?.number ===
-                                                                epic.number,
-                                                        ),
+                                                        epics.get(
+                                                            epic.number,
+                                                        ) ?? [],
                                                     )}
                                                 />
                                             </span>
@@ -590,7 +615,7 @@ export default function TraceabilityPage({
                                         <MetricLine {...countMetrics(rows)} />
                                     </header>
                                     <ul className="grid gap-0">
-                                        {rows.map((row) => (
+                                        {rows.slice(0, room).map((row) => (
                                             <Row
                                                 key={row.id}
                                                 root={root}
@@ -599,9 +624,9 @@ export default function TraceabilityPage({
                                         ))}
                                     </ul>
                                 </section>
-                            );
-                        })
+                            ))
                     ))}
+                {growing.more}
             </ProjectLayout>
         </>
     );

@@ -208,31 +208,35 @@ class TestSelection
      */
     private static function minutes(Project $project): array
     {
-        $rates = [];
+        $rates = $measured = [];
+        // một lần đọc cho mọi lần chạy; hỏi riêng từng lần chạy thì dự án chạy nhiều càng lâu càng chậm
+        $units = DB::table('test_results')->join('test_runs', 'test_runs.id', '=', 'test_results.test_run_id')->join('test_cases', 'test_cases.id', '=', 'test_results.test_case_id')
+            ->where('test_runs.project_id', $project->id)->whereNull('test_runs.deleted_at')->groupBy('test_runs.id', 'test_cases.module_id', 'test_cases.platform')->orderBy('test_runs.id')
+            ->selectRaw('test_runs.id, min(test_runs.started_at) as started_at, min(test_runs.finished_at) as finished_at, test_cases.module_id, test_cases.platform, count(test_results.result) as judged, count(test_results.duration_seconds) as timed, sum(test_results.duration_seconds) as seconds')->get();
+        $prefixes = DB::table('modules')->where('project_id', $project->id)->pluck('prefix', 'id');
 
-        foreach (DB::table('test_runs')->where('project_id', $project->id)->whereNull('deleted_at')->whereNotNull('started_at')->whereNotNull('finished_at')
-            ->get(['id', 'started_at', 'finished_at']) as $run) {
-            $units = DB::table('test_results')->join('test_cases', 'test_cases.id', '=', 'test_results.test_case_id')->join('modules', 'modules.id', '=', 'test_cases.module_id')
-                ->where('test_run_id', $run->id)->whereNotNull('result')->get(['modules.prefix', 'test_cases.platform']);
-            $span = (strtotime((string) $run->finished_at) - strtotime((string) $run->started_at)) / 60;
+        foreach ($units->groupBy('id') as $own) {
+            $run = $own->first();
+            $judged = (int) $own->sum('judged');
+            $span = $run->started_at === null || $run->finished_at === null ? 0 : (strtotime((string) $run->finished_at) - strtotime((string) $run->started_at)) / 60;
 
-            if ($units->isEmpty() || $span <= 0) {
-                continue;
-            }
+            foreach ($own as $u) {
+                $unit = ($prefixes[$u->module_id] ?? '').'|'.$u->platform;
+                $measured[$unit] = [($measured[$unit][0] ?? 0) + (int) $u->seconds, ($measured[$unit][1] ?? 0) + (int) $u->timed];
 
-            foreach ($units->map(fn ($u) => $u->prefix.'|'.$u->platform)->unique() as $unit) {
-                $rates[$unit][] = $span / $units->count();
+                if ($span > 0 && (int) $u->judged > 0) {
+                    $rates[$unit][] = $span / $judged;
+                }
             }
         }
 
         $minutes = array_map(fn (array $v) => round(array_sum($v) / count($v), 1), $rates);
 
         // thời gian đo được của từng test case (đồng hồ khi chấm trên web, hoặc agent gửi) đáng tin hơn giờ đầu - cuối của cả lần chạy
-        foreach (DB::table('test_results')->join('test_runs', 'test_runs.id', '=', 'test_results.test_run_id')->join('test_cases', 'test_cases.id', '=', 'test_results.test_case_id')
-            ->join('modules', 'modules.id', '=', 'test_cases.module_id')->where('test_runs.project_id', $project->id)->whereNull('test_runs.deleted_at')
-            ->whereNotNull('test_results.duration_seconds')->groupBy('modules.prefix', 'test_cases.platform')
-            ->selectRaw('modules.prefix, test_cases.platform, avg(test_results.duration_seconds) as seconds')->get() as $row) {
-            $minutes[$row->prefix.'|'.$row->platform] = round((float) $row->seconds / 60, 1);
+        foreach ($measured as $unit => [$seconds, $timed]) {
+            if ($timed > 0) {
+                $minutes[$unit] = round($seconds / $timed / 60, 1);
+            }
         }
 
         return $minutes;

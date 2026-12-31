@@ -5,6 +5,7 @@ import NumberLink from '@/components/number-link';
 import { tableWidth } from '@/lib/utils';
 import { ChartColumn } from 'lucide-react';
 import { useState } from 'react';
+import { useGrowing } from '@/hooks/use-growing';
 import type { ReactNode } from 'react';
 import { PlatformLabel } from '@/components/asset-pills';
 import Markdown from '@/components/markdown';
@@ -67,6 +68,7 @@ export default function TrendsPage({
     const count = (k: string) =>
         report.cases.filter((c) => c.kind === k).length;
     const cases = report.cases.filter((c) => kind === '' || c.kind === kind);
+    const growing = useGrowing(cases.length, kind);
 
     return (
         <>
@@ -400,65 +402,70 @@ export default function TrendsPage({
                                         )}
                                     </div>
                                     <ul className="grid gap-0">
-                                        {cases.map((c) => (
-                                            <li
-                                                key={c.key}
-                                                className="grid gap-2 border-t border-[var(--border)] py-4 first:border-t-0"
-                                            >
-                                                <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                                    <Link
-                                                        className="code-chip"
-                                                        href={`${root}/test-cases?open=${c.key}`}
-                                                    >
-                                                        {c.key}
-                                                    </Link>
-                                                    <span
-                                                        className={`pill pill-no-dot ${c.kind === 'blocked' || c.kind === 'flip' ? 'pill-amber' : 'pill-red'}`}
-                                                    >
-                                                        {t(
-                                                            `reports.kind.${c.kind}`,
-                                                        )}
-                                                    </span>
-                                                    <PlatformLabel
-                                                        platform={c.platform}
-                                                    />
-                                                    <RunCells
-                                                        cells={c.results.map(
-                                                            (r) => ({
-                                                                key: `${project.code}-R${r.run}`,
-                                                                href: `${root}/run/${project.code}-R${r.run}?open=${c.key}`,
-                                                                result: r.result,
-                                                            }),
-                                                        )}
-                                                    />
-                                                    {c.bugs.map((b) => (
+                                        {cases
+                                            .slice(0, growing.limit)
+                                            .map((c) => (
+                                                <li
+                                                    key={c.key}
+                                                    className="grid gap-2 border-t border-[var(--border)] py-4 first:border-t-0"
+                                                >
+                                                    <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
                                                         <Link
-                                                            key={b.number}
-                                                            className="text-link"
-                                                            href={`${root}/ticket/${b.key}`}
+                                                            className="code-chip"
+                                                            href={`${root}/test-cases?open=${c.key}`}
                                                         >
-                                                            {b.key}
+                                                            {c.key}
                                                         </Link>
-                                                    ))}
-                                                    {c.bugs.length === 0 &&
-                                                        c.kind !==
-                                                            'blocked' && (
-                                                            <span className="text-[var(--block)]">
-                                                                {t(
-                                                                    'reports.no_bug',
-                                                                )}
-                                                            </span>
-                                                        )}
-                                                </span>
-                                                {c.title && (
-                                                    <Markdown
-                                                        inline
-                                                        text={c.title}
-                                                    />
-                                                )}
-                                            </li>
-                                        ))}
+                                                        <span
+                                                            className={`pill pill-no-dot ${c.kind === 'blocked' || c.kind === 'flip' ? 'pill-amber' : 'pill-red'}`}
+                                                        >
+                                                            {t(
+                                                                `reports.kind.${c.kind}`,
+                                                            )}
+                                                        </span>
+                                                        <PlatformLabel
+                                                            platform={
+                                                                c.platform
+                                                            }
+                                                        />
+                                                        <RunCells
+                                                            cells={c.results.map(
+                                                                (r) => ({
+                                                                    key: `${project.code}-R${r.run}`,
+                                                                    href: `${root}/run/${project.code}-R${r.run}?open=${c.key}`,
+                                                                    result: r.result,
+                                                                }),
+                                                            )}
+                                                        />
+                                                        {c.bugs.map((b) => (
+                                                            <Link
+                                                                key={b.number}
+                                                                className="text-link"
+                                                                href={`${root}/ticket/${b.key}`}
+                                                            >
+                                                                {b.key}
+                                                            </Link>
+                                                        ))}
+                                                        {c.bugs.length === 0 &&
+                                                            c.kind !==
+                                                                'blocked' && (
+                                                                <span className="text-[var(--block)]">
+                                                                    {t(
+                                                                        'reports.no_bug',
+                                                                    )}
+                                                                </span>
+                                                            )}
+                                                    </span>
+                                                    {c.title && (
+                                                        <Markdown
+                                                            inline
+                                                            text={c.title}
+                                                        />
+                                                    )}
+                                                </li>
+                                            ))}
                                     </ul>
+                                    {growing.more}
                                 </>
                             )}
                         </Section>

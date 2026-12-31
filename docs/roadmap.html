@@ -463,6 +463,7 @@ const ITEMS=[
 {p:8,g:3,s:'done',d:'31-12-2026',n:'L-99. Rà bằng 45 kiểu file lệch và tài liệu thật của 4 repo skills. Rõ nghĩa thì đọc đúng, phải đoán thì chặn kèm cách sửa; không thứ gì bị bỏ mà không báo',t:'Nhập được file Markdown, Excel viết lệch chuẩn: tag quên @, mã chữ thường, tên cột song ngữ, ô bị xuống dòng, Excel gộp ô'},
 {p:8,g:12,s:'done',d:'31-12-2026',n:'Từ góp ý của học viên test tay; người dùng chọn ẩn bớt chứ không bỏ. Trường ít dùng vào mục Thêm trường, nút ít dùng vào menu ⋯, cột chưa có dữ liệu thì không hiện, câu chữ bớt thuật ngữ. Test case, Requirement, AMB, RISK, Ticket, Lần chạy, Bộ test, Mốc release',t:'Màn hình gọn cho người test tay: form ngắn lại, mỗi hàng chỉ còn nút chính'},
 {p:8,g:12,s:'done',d:'31-12-2026',n:'L-101 đến L-105. Rà 43 trang của dự án, đo tốc độ trên bản sao dữ liệu nhân 10 lần (4.150 requirement, 5.610 test case). Danh sách gợi ý dài chỉ tải khi mở form hay ô lọc, không gửi kèm trang; đang xem chi tiết thì ẩn nút Xuất, Nhập ở cột danh sách',t:'Rà Story, Requirement, Test case: trang Test case nhẹ hơn khoảng 20 lần ở dự án lớn, số và nút khớp nhau'},
+{p:8,g:10,s:'done',d:'31-12-2026',n:'L-106. Máy chủ đọc thẳng từng dòng thay vì dựng model, mỗi test case tính một lần dù gắn nhiều requirement; Chọn test dùng một truy vấn cho mọi lần chạy. Danh sách dài vẽ 100 dòng, cuộn tới đâu vẽ tới đó',t:'Báo cáo nhanh hơn 2 đến 3 lần ở dự án lớn, mọi con số giữ nguyên'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -783,6 +784,7 @@ const LOG=[
 {d:'31-12-2026',t:'Bộ nhập đọc được file viết lệch chuẩn của AI và của tester làm tay; chỗ nào phải đoán thì báo cách sửa.'},
 {d:'31-12-2026',t:'Gọn các trang của dự án: trường, nút, cột ít dùng được ẩn bớt, cần thì mở ra.'},
 {d:'31-12-2026',t:'Rà giao diện, tính năng, tốc độ các trang của dự án; sửa 5 nhóm lỗi ở Story, Requirement, Test case.'},
+{d:'31-12-2026',t:'Tối ưu trang Báo cáo: Truy vết, Xu hướng lỗi, Chọn test theo thay đổi.'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};
