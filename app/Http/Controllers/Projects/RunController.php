@@ -194,7 +194,7 @@ class RunController extends Controller
             'item' => fn () => $this->item($request->user(), $run, $open),
             // sửa test case ngay ở mục đang chấm: gợi ý cho form
             'caseOptions' => fn () => $request->user()->can('editTestCases', $project)
-                ? ['tags' => TestCaseController::tags($project), 'requirements' => TestCaseController::requirementOptions($project, $request->user())] : null,
+                ? ['tags' => TestCaseController::tags($project)] : null,
             'related' => fn () => (new RelatedItems($project, $request->user()))->run($run),
             'jobs' => fn () => $this->activeJobs($run),
             'workflow' => $request->user()->can('runJobs', $project)

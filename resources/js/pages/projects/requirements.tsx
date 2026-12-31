@@ -440,7 +440,11 @@ export default function Requirements({
                                         href={assetUrl(
                                             project.code,
                                             'test-cases',
-                                            { req_id: row.key },
+                                            // cột này không đếm test case Deprecated
+                                            {
+                                                req_id: row.key,
+                                                state: 'active',
+                                            },
                                         )}
                                     >
                                         {formatNumber(row.test_cases, locale)}

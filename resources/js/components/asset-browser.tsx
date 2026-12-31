@@ -40,8 +40,6 @@ import type { AssetFilters, TreeModule } from '@/types/asset';
 /** Dưới bề rộng này chi tiết thay chỗ danh sách (cùng ngưỡng với .split trong components.css) */
 const NARROW = '(max-width: 1279px)';
 
-/** Chờ người dùng ngừng gõ rồi mới tìm */
-
 export type AssetColumn<T> = Column<T> & { wide?: boolean };
 
 type Row = { id: number; key: string; title: string | null };
@@ -470,7 +468,8 @@ export default function AssetBrowser<T extends Row>({
                                 {!hasDetail && extra.length > 0 && (
                                     <ColumnMenu columns={columns} />
                                 )}
-                                {exportable && (
+                                {/* cột danh sách lúc này hẹp: Xuất, Nhập nhường chỗ cho các dòng, đóng chi tiết là hiện lại */}
+                                {!hasDetail && exportable && (
                                     <ExportMenu
                                         url={url}
                                         filters={filters}
@@ -478,7 +477,7 @@ export default function AssetBrowser<T extends Row>({
                                         formats={exportFormats}
                                     />
                                 )}
-                                {importer('outline')}
+                                {!hasDetail && importer('outline')}
                                 {create}
                             </>
                         }

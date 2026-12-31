@@ -1,5 +1,6 @@
 {
     "common.loading": "Đang tải",
+    "common.type_to_find": "Gõ để tìm trong :count mục",
     "common.close": "Đóng",
     "common.cancel": "Huỷ",
     "common.discard_title": "Bỏ nội dung đang nhập?",
@@ -1166,6 +1167,7 @@
     "tickets.list": "Danh sách",
     "tickets.views": "Cách xem ticket",
     "tickets.search": "Mã, tiêu đề, mô tả",
+    "tickets.in_story": "Đang thuộc :key, chọn là chuyển sang Story này",
     "tickets.mine": "Việc của tôi",
     "tickets.me": "Tôi",
     "tickets.import_bugs": "Nhập file bug",
@@ -1557,6 +1559,8 @@
     "runs.finish_tip": "Đóng lần chạy: không ai chấm hay sửa kết quả được nữa cho tới khi mở lại",
     "runs.retest_tip": "Tạo một lần chạy riêng gồm các mục Fail và Blocked, kết quả để trống để chạy từ đầu",
     "runs.rerun_failed": "Chạy lại :count mục Fail",
+    "runs.rerun_blocked": "Chạy lại :count mục Blocked",
+    "runs.rerun_both": "Chạy lại :count mục Fail, Blocked",
     "runs.has_result": "Lần chạy có mục",
     "runs.delete_title": "Xoá lần chạy :key?",
     "runs.delete_help": "Lần chạy cùng kết quả và evidence vào thùng rác 30 ngày, phục hồi được. Bug đã mở vẫn còn.",

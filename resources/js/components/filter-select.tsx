@@ -11,6 +11,8 @@ export default function FilterSelect({
     options,
     onChange,
     searchable,
+    onOpen,
+    loading,
 }: {
     id: string;
     label: string;
@@ -18,6 +20,9 @@ export default function FilterSelect({
     options: ComboboxOption[];
     onChange: (value: string) => void;
     searchable?: boolean;
+    /** Tải lựa chọn khi mở ô */
+    onOpen?: () => void;
+    loading?: boolean;
 }) {
     const t = useT();
 
@@ -27,6 +32,8 @@ export default function FilterSelect({
             <Combobox
                 id={id}
                 searchable={searchable}
+                onOpen={onOpen}
+                loading={loading}
                 value={value}
                 onChange={onChange}
                 options={[{ value: '', label: t('audit.all') }, ...options]}

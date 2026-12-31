@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-/** Đọc JSON khi phần tử hiện ra. Đổi url thì đặt key cho component để bắt đầu lại từ đầu. */
-export function useJson<T>(url: string): {
+/** Đọc JSON khi phần tử hiện ra; url null là chưa cần đọc. Đổi url thì đặt key cho component để bắt đầu lại từ đầu. */
+export function useJson<T>(url: string | null): {
     data: T | null;
     failed: boolean;
     retry: () => void;
@@ -11,6 +11,10 @@ export function useJson<T>(url: string): {
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
+        if (url === null) {
+            return;
+        }
+
         const abort = new AbortController();
 
         fetch(url, {

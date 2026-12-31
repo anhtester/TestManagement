@@ -65,7 +65,13 @@ function PickerPopover({
     );
 }
 
-export type Candidate = { id: number; key: string; title: string | null };
+export type Candidate = {
+    id: number;
+    key: string;
+    title: string | null;
+    /** Điều cần biết trước khi chọn: requirement đang thuộc Story khác */
+    note?: string | null;
+};
 
 /** Tìm ticket, requirement hoặc test case để gắn; hỏi server theo chữ đang gõ */
 export function CandidatePicker({
@@ -152,6 +158,11 @@ export function CandidatePicker({
                                 .replace(/<br\s*\/?>/gi, ' ')
                                 .replace(/[*`~]/g, '')}
                         </span>
+                        {c.note && (
+                            <span className="text-[var(--muted)]">
+                                {c.note}
+                            </span>
+                        )}
                     </span>
                 </Command.Item>
             ))}

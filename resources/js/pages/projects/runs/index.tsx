@@ -18,6 +18,7 @@ import {
     RunStatusPill,
 } from '@/components/runs/pills';
 import LatestBar from '@/components/runs/latest-bar';
+import { rerunLabel } from '@/lib/rerun';
 import type { LatestCounts } from '@/components/runs/latest-bar';
 import ImportButton from '@/components/import-button';
 import { Button } from '@/components/ui/button';
@@ -152,9 +153,12 @@ export default function RunIndex({
                         target={{ run: run.number }}
                         name={run.key}
                         help={t('jobs.start_run_help')}
-                        label={t('runs.rerun_failed', {
-                            count: formatNumber(failed, locale),
-                        })}
+                        label={t(
+                            rerunLabel(run.stats.fail, run.stats.blocked),
+                            {
+                                count: formatNumber(failed, locale),
+                            },
+                        )}
                         variant="outline"
                         size="sm"
                         workflow={workflow}

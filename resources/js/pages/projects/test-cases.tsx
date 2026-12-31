@@ -42,6 +42,7 @@ import TestCaseDialog, {
 } from '@/components/assets/test-case-dialog';
 import ConfirmDialog from '@/components/confirm-dialog';
 import FilterSelect from '@/components/filter-select';
+import RequirementFilter from '@/components/assets/requirement-filter';
 import MoreMenu from '@/components/more-menu';
 import Markdown from '@/components/markdown';
 import type { Paginated } from '@/components/pager';
@@ -266,7 +267,6 @@ type EditContext = {
     can: ProjectAbilities;
     modules: { prefix: string; name: string }[];
     tags: string[];
-    requirements: { key: string; title: string | null }[];
 };
 
 /** Sửa, gắn / bỏ @Deprecated, xoá vào thùng rác */
@@ -296,7 +296,6 @@ function CaseActions({
                         modules={edit.modules}
                         module={item.module.prefix}
                         tags={edit.tags}
-                        requirements={edit.requirements}
                         trigger={
                             <Button
                                 variant="outline"
@@ -315,7 +314,6 @@ function CaseActions({
                         modules={edit.modules}
                         module={item.module.prefix}
                         tags={edit.tags}
-                        requirements={edit.requirements}
                         trigger={
                             <Button
                                 variant="outline"
@@ -561,7 +559,6 @@ export default function TestCases({
     items,
     item,
     canReview,
-    requirementOptions,
     latest,
     usesAutomation,
 }: {
@@ -572,14 +569,14 @@ export default function TestCases({
         milestones: { value: string; label: string }[];
         environments: string[];
         suites: { value: string; label: string }[];
-        requirements: string[];
+        /** Có requirement nào đã gắn test case, và người xem được requirement */
+        requirements: boolean;
     };
     tree: TreeModule[];
     tags: string[];
     items: Paginated<Row>;
     item: Item | null;
     canReview: boolean;
-    requirementOptions: { key: string; title: string | null }[];
     latest: LatestCounts | null;
     /** Dự án có test case nào ghi Automation chưa */
     usesAutomation: boolean;
@@ -590,7 +587,6 @@ export default function TestCases({
         can,
         modules: tree.map(({ prefix, name }) => ({ prefix, name })),
         tags,
-        requirements: requirementOptions,
     };
     const url = `/projects/${project.code}/test-cases`;
     const named = (values: string[], prefix: string) =>
@@ -678,7 +674,6 @@ export default function TestCases({
                                     modules={edit.modules}
                                     module={filters.module}
                                     tags={tags}
-                                    requirements={requirementOptions}
                                 />
                             )}
                         </>
@@ -893,13 +888,10 @@ export default function TestCases({
                                 options={named(['yes', 'no'], 'assets.linked')}
                                 onChange={(linked) => apply({ linked })}
                             />
-                            {scopes.requirements.length > 0 && (
-                                <FilterSelect
-                                    id="f-req"
-                                    searchable
-                                    label="REQ ID"
+                            {scopes.requirements && (
+                                <RequirementFilter
+                                    project={project.code}
                                     value={filters.req_id}
-                                    options={same(scopes.requirements)}
                                     onChange={(req_id) => apply({ req_id })}
                                 />
                             )}

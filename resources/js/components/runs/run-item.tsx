@@ -437,7 +437,6 @@ export default function RunItemPanel({
                                 modules={modules}
                                 module={item.edit.module}
                                 tags={caseOptions.tags}
-                                requirements={caseOptions.requirements}
                                 trigger={
                                     <Button
                                         variant="outline"

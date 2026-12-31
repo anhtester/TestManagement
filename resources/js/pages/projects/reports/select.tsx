@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ListChecks, Play, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { PlatformLabel, platformIcon } from '@/components/asset-pills';
+import RequirementField from '@/components/assets/requirement-field';
 import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import InputError from '@/components/input-error';
@@ -121,7 +122,6 @@ export default function SelectPage({
     result,
     changes,
     modules,
-    requirements,
     defaultMinutes,
 }: {
     project: ProjectSummary;
@@ -130,7 +130,6 @@ export default function SelectPage({
     result: Result | null;
     changes: { id: number; code: string; title: string }[];
     modules: { prefix: string; name: string }[];
-    requirements: { key: string; title: string | null }[];
     defaultMinutes: number;
 }) {
     const t = useT();
@@ -241,16 +240,10 @@ export default function SelectPage({
                             <Label htmlFor="s-req">
                                 {t('reports.select_reqs')}
                             </Label>
-                            <TokenField
+                            <RequirementField
                                 id="s-req"
+                                project={project.code}
                                 value={form.req}
-                                complete={/^REQ(-[A-Z0-9]+)+-\d+$/}
-                                suggestions={requirements.map((r) => ({
-                                    value: r.key,
-                                    label: r.title,
-                                }))}
-                                normalize={(v) => v.trim().toUpperCase()}
-                                placeholder="REQ-LOGIN-01"
                                 onChange={(req) => setForm({ ...form, req })}
                             />
                         </div>

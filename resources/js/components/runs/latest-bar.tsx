@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import QuickRun from '@/components/runs/quick-run';
 import { OutcomeIcon } from '@/components/runs/pills';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { rerunLabel } from '@/lib/rerun';
 import type { Outcome } from '@/types/run';
 
 /** Test case theo kết quả gần nhất; keys: TC ID của các mục Fail và Blocked, để chạy lại ngay */
@@ -32,10 +33,9 @@ export default function LatestBar({
 }) {
     const t = useT();
     const locale = useLocale();
-    const keys =
-        value === 'fail' || value === 'blocked'
-            ? (latest.keys[value] ?? [])
-            : [...(latest.keys.fail ?? []), ...(latest.keys.blocked ?? [])];
+    const failed = value === 'blocked' ? [] : (latest.keys.fail ?? []);
+    const blocked = value === 'fail' ? [] : (latest.keys.blocked ?? []);
+    const keys = [...failed, ...blocked];
     const shown = ORDER.filter((r) => latest.counts[r] > 0 || r === value);
 
     if (shown.length === 0) {
@@ -71,7 +71,7 @@ export default function LatestBar({
                 <QuickRun
                     project={project}
                     keys={keys}
-                    label={t('runs.rerun_failed', {
+                    label={t(rerunLabel(failed.length, blocked.length), {
                         count: formatNumber(keys.length, locale),
                     })}
                     test="rerun-failed"

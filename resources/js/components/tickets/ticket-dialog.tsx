@@ -61,7 +61,10 @@ function TicketForm({
     const t = useT();
     const typeOptions = useTypeOptions();
     const form = useForm<Draft>({
-        type: types.includes('task') ? 'task' : types[0],
+        // đang lọc User Story mà bấm Tạo thì chọn sẵn User Story, như ô thêm nhanh dưới danh sách
+        type:
+            types.find((type) => type === context.filters.type) ??
+            (types.includes('task') ? 'task' : types[0]),
         title: '',
         description: '',
         priority: '',

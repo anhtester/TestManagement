@@ -6,7 +6,6 @@ use App\Models\ChangeRequest;
 use App\Models\Milestone;
 use App\Models\Module;
 use App\Models\Project;
-use App\Models\Requirement;
 use App\Models\TestRun;
 use App\Queries\ResultScopes;
 use App\Reports\BugSummary;
@@ -168,8 +167,6 @@ class ReportController extends PlanController
             'changes' => fn () => ChangeRequest::query()->where('project_id', $project->id)->orderByDesc('id')->limit(200)->get(['id', 'code', 'title'])
                 ->map(fn (ChangeRequest $c) => ['id' => $c->id, 'code' => $c->code, 'title' => $c->title])->all(),
             'modules' => fn () => $project->modules()->has('testCases')->get(['prefix', 'name'])->map(fn (Module $m) => ['prefix' => $m->prefix, 'name' => $m->name])->all(),
-            'requirements' => fn () => Requirement::query()->where('project_id', $project->id)->orderByRaw('length(req_id)')->orderBy('req_id')->get(['req_id', 'title'])
-                ->map(fn (Requirement $r) => ['key' => $r->req_id, 'title' => $r->title])->all(),
             'defaultMinutes' => TestSelection::DEFAULT_MINUTES,
         ]);
     }

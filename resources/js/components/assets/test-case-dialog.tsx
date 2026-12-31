@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { levelIcon, platformIcon } from '@/components/asset-pills';
 import ModuleField from '@/components/assets/module-field';
+import RequirementField from '@/components/assets/requirement-field';
 import TokenField from '@/components/assets/token-field';
 import CodeText from '@/components/code-text';
 import RichText from '@/components/editor/rich-text';
@@ -127,7 +128,6 @@ function CaseForm({
     modules,
     module,
     tags,
-    requirements,
     onDone,
 }: {
     project: string;
@@ -137,7 +137,6 @@ function CaseForm({
     modules: { prefix: string; name: string }[];
     module: string;
     tags: string[];
-    requirements: { key: string; title: string | null }[];
     onDone: () => void;
 }) {
     const t = useT();
@@ -378,16 +377,10 @@ function CaseForm({
                         </div>
                         <div className="field">
                             <Label htmlFor="c-req">Requirement</Label>
-                            <TokenField
+                            <RequirementField
                                 id="c-req"
+                                project={project}
                                 value={data.req_ids}
-                                suggestions={requirements.map((r) => ({
-                                    value: r.key,
-                                    label: r.title,
-                                }))}
-                                normalize={(v) => v.trim().toUpperCase()}
-                                complete={/^REQ(-[A-Z0-9]+)+-\d+$/}
-                                placeholder="REQ-LOGIN-01"
                                 invalid={!!firstError('req_ids')}
                                 onChange={(v) => form.setData('req_ids', v)}
                             />
@@ -429,7 +422,6 @@ export default function TestCaseDialog({
     /** Module đang lọc: chọn sẵn khi tạo */
     module: string;
     tags: string[];
-    requirements: { key: string; title: string | null }[];
 }) {
     const t = useT();
     const [open, setOpen] = useState(false);

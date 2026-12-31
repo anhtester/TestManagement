@@ -355,6 +355,10 @@ class TicketTest extends TestCase
         $this->actingAs($dev)->post("/projects/CRM/ticket/CRM-{$a->number}/test-cases", ['test_case' => $case->id, 'attach' => false])->assertForbidden();
         $this->getJson('/projects/CRM/tickets/candidates?kind=test_case&q=dung+mat+khau')->assertJsonPath('data.0.key', 'CRM_LOGIN_TC_001');
         $this->getJson('/projects/CRM/tickets/candidates?kind=parent')->assertJsonCount(2, 'data');
+        // requirement đang thuộc Story khác: nói rõ trước khi chọn, vì chọn là chuyển nó đi
+        $this->getJson('/projects/CRM/tickets/candidates?kind=requirement')->assertJsonPath('data.0.note', __('tickets.in_story', ['key' => $a->external_code ?? "CRM-{$a->number}"]));
+        $req->applyVersioned(['story_id' => null], 'web');
+        $this->getJson('/projects/CRM/tickets/candidates?kind=requirement')->assertJsonPath('data.0.note', null);
     }
 
     public function test_trash_takes_subtasks_along_and_purge_keeps_only_the_number()

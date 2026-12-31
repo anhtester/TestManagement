@@ -263,6 +263,24 @@ class AssetViewTest extends TestCase
         $this->assertSame([['story_id', 'title'], $this->qa->name, 'revert'], [$data[0]['changed'], $data[0]['author'], $data[0]['source']]);
     }
 
+    public function test_requirement_suggestions_load_on_demand_instead_of_with_every_page()
+    {
+        $linked = $this->req('REQ-LOGIN-01');
+        $this->req('REQ-LOGIN-02');
+        $this->tc('CRM_LOGIN_TC_001')->requirements()->attach($linked);
+        $this->tc('CRM_LOGIN_TC_002', ['is_deprecated' => true])->requirements()->attach($linked);
+
+        $this->actingAs($this->qa)->get('/projects/CRM/test-cases')->assertInertia(fn (Assert $p) => $p->missing('requirementOptions')->where('scopes.requirements', true));
+        $this->get('/projects/CRM/reports/select')->assertInertia(fn (Assert $p) => $p->missing('requirements'));
+        $this->getJson('/projects/CRM/requirements/options')->assertOk()
+            ->assertExactJson(['data' => [['key' => 'REQ-LOGIN-01', 'title' => 'Yêu cầu REQ-LOGIN-01'], ['key' => 'REQ-LOGIN-02', 'title' => 'Yêu cầu REQ-LOGIN-02']]]);
+        $this->getJson('/projects/CRM/requirements/options?linked=1')->assertJsonCount(1, 'data')->assertJsonPath('data.0.key', 'REQ-LOGIN-01');
+
+        // cột Test case của danh sách requirement không đếm Deprecated: link của nó mở đúng số dòng đó
+        $this->get('/projects/CRM/requirements')->assertInertia(fn (Assert $p) => $p->where('items.data.0.test_cases', 1));
+        $this->get('/projects/CRM/test-cases?req_id=REQ-LOGIN-01&state=active')->assertInertia(fn (Assert $p) => $p->where('items.total', 1));
+    }
+
     public function test_search_ignores_accents_and_word_order()
     {
         $words = Search::words('  ĐĂNG nhập ');

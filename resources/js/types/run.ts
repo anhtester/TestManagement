@@ -149,7 +149,6 @@ export type RunItem = {
 /** Dữ liệu cho form sửa test case mở ngay ở trang Chạy test */
 export type CaseOptions = {
     tags: string[];
-    requirements: { key: string; title: string | null }[];
 };
 
 /** Job AI đang chờ hoặc đang chạy trên lần chạy; pending: các mục còn phải chạy */

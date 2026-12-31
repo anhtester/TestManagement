@@ -313,6 +313,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Xem requirement, test case; ?open=<mã> mở chi tiết bên phải
     Route::get('projects/{project}/requirements', [RequirementController::class, 'index'])->name('projects.requirements.index');
+    Route::get('projects/{project}/requirements/options', [RequirementController::class, 'options'])->name('projects.requirements.options');
     Route::get('projects/{project}/requirements/export', [RequirementController::class, 'export'])->name('projects.requirements.export');
     Route::get('projects/{project}/test-cases/export', [TestCaseController::class, 'export'])->name('projects.test-cases.export');
     Route::get('projects/{project}/requirements/ambiguities', [NoteController::class, 'ambiguities'])->name('projects.ambiguities.index');

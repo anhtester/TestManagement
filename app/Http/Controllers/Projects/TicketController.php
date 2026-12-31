@@ -473,6 +473,16 @@ class TicketController extends Controller
             }
         }
 
+        // requirement chỉ thuộc một Story: chọn mục đang ở Story khác là chuyển nó đi, nên nói rõ trước khi chọn
+        if ($data['kind'] === 'requirement') {
+            $owned = Requirement::query()->whereKey(array_column($found, 'id'))->with('story:id,number,external_code')->get(['id', 'story_id'])->keyBy('id');
+            $found = array_map(function (array $f) use ($owned, $project): array {
+                $story = $owned->get($f['id'])?->story;
+
+                return [...$f, 'note' => $story === null ? null : __('tickets.in_story', ['key' => $story->external_code ?? "{$project->code}-{$story->number}"])];
+            }, $found);
+        }
+
         return response()->json(['data' => $found]);
     }
 
@@ -585,12 +595,13 @@ class TicketController extends Controller
      */
     private function cards(Builder $query, WorkItemAccess $access): array
     {
-        $items = $query->with(['parent.parent', 'assignee', 'labels', 'bug'])
+        // mô tả có thể rất dài, thẻ không cần. Chọn cột trước withCount: gọi sau (hay ở get) thì Laravel vẫn đọc mọi cột
+        $items = $query->select(array_map(fn (string $c): string => "work_items.{$c}", ['id', 'project_id', 'number', 'type', 'custom_type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by', 'source']))
+            ->with(['parent.parent', 'assignee', 'labels', 'bug'])
             ->withCount(['comments', 'children as subtasks_count' => fn ($q) => $q->where('type', WorkItemType::Subtask),
                 'children as subtasks_done' => fn ($q) => $q->where('type', WorkItemType::Subtask)->closed()])
             ->withExists(['watchers as watching' => fn ($q) => $q->whereKey($access->user->id)])
-            // mô tả có thể rất dài, thẻ không cần
-            ->get(['id', 'project_id', 'number', 'type', 'custom_type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by', 'source']);
+            ->get();
 
         return array_values($items->map(fn (WorkItem $i) => $this->card($i, $access))->all());
     }

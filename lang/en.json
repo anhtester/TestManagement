@@ -1,5 +1,6 @@
 {
     "common.loading": "Loading",
+    "common.type_to_find": "Type to search :count items",
     "common.close": "Close",
     "common.cancel": "Cancel",
     "common.discard_title": "Discard what you typed?",
@@ -1166,6 +1167,7 @@
     "tickets.list": "List",
     "tickets.views": "Ticket views",
     "tickets.search": "Key, title, description",
+    "tickets.in_story": "Belongs to :key; picking it moves it to this Story",
     "tickets.mine": "My tickets",
     "tickets.me": "Me",
     "tickets.import_bugs": "Import bug files",
@@ -1557,6 +1559,8 @@
     "runs.finish_tip": "Close the run: nobody can record or edit results until it is reopened",
     "runs.retest_tip": "Create a separate run with the Fail and Blocked items, with empty results",
     "runs.rerun_failed": "Run :count failed again",
+    "runs.rerun_blocked": "Run :count blocked again",
+    "runs.rerun_both": "Run :count failed, blocked again",
     "runs.has_result": "Runs that contain",
     "runs.delete_title": "Delete run :key?",
     "runs.delete_help": "The run, its results, and its evidence go to the trash for 30 days and can be restored. Bugs opened from it stay.",

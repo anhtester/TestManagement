@@ -5,7 +5,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import PersonRow from '@/components/person-row';
 import { returnFocusForKeyboard } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
-import { plain } from '@/lib/search';
+import { matches, plain } from '@/lib/search';
 import { cn } from '@/lib/utils';
 
 export type ComboboxOption = {
@@ -21,6 +21,9 @@ export type ComboboxOption = {
 
 /** Nhiều hơn số này thì dropdown có ô tìm (cùng ngưỡng với design/ui-kit/kit.js) */
 const SEARCH_FROM = 8;
+
+/** Số dòng vẽ cùng lúc; danh sách dài hơn (REQ ID, test case) thì gõ để lọc, vẽ hết vài nghìn dòng là khựng */
+const SHOWN = 200;
 
 function WithIcon({ option }: { option: ComboboxOption }) {
     return option.icon ? (
@@ -49,6 +52,8 @@ export function Combobox({
     className,
     trigger,
     label,
+    onOpen,
+    loading,
 }: {
     id?: string;
     value: string;
@@ -61,6 +66,9 @@ export function Combobox({
     /** Nút bấm riêng thay cho ô chọn: className là toàn bộ kiểu của nút, label là tên đọc lên */
     trigger?: ReactNode;
     label?: string;
+    /** Gọi khi mở danh sách, để tải lựa chọn lúc cần; loading: đang tải */
+    onOpen?: () => void;
+    loading?: boolean;
 }) {
     const t = useT();
     const listId = useId();
@@ -71,12 +79,11 @@ export function Combobox({
     const [active, setActive] = useState(0);
 
     const hasSearch = searchable || options.length >= SEARCH_FROM;
-    const needle = plain(query.trim());
-    const shown = needle
-        ? options.filter((o) =>
-              plain(`${o.label} ${o.note ?? ''}`).includes(needle),
-          )
+    const found = query.trim()
+        ? options.filter((o) => matches(query.trim(), o.label, o.note))
         : options;
+    // mục đang chọn, đang trỏ nằm sâu trong danh sách thì vẽ tới đó
+    const shown = found.slice(0, Math.max(SHOWN, active + 50));
     const selected = options.find((o) => o.value === value);
     const optionId = (i: number) => `${listId}-${i}`;
 
@@ -91,6 +98,7 @@ export function Combobox({
 
     const toggle = (next: boolean) => {
         if (next) {
+            onOpen?.();
             setQuery('');
             setActive(
                 Math.max(
@@ -268,6 +276,13 @@ export function Combobox({
                                         note={o.note}
                                         avatar={o.avatar}
                                     />
+                                ) : o.note ? (
+                                    <span className="grid">
+                                        <WithIcon option={o} />
+                                        <span className="text-[var(--muted)]">
+                                            {o.note}
+                                        </span>
+                                    </span>
                                 ) : (
                                     <WithIcon option={o} />
                                 )}
@@ -278,9 +293,26 @@ export function Combobox({
                                 className="dropdown__empty"
                                 role="presentation"
                             >
-                                {t('common.no_results')}
+                                {t(
+                                    loading
+                                        ? 'common.loading'
+                                        : 'common.no_results',
+                                )}
                             </li>
                         )}
+                        {shown.length > 0 &&
+                            (loading || found.length > shown.length) && (
+                                <li
+                                    className="dropdown__empty"
+                                    role="presentation"
+                                >
+                                    {loading
+                                        ? t('common.loading')
+                                        : t('common.type_to_find', {
+                                              count: found.length,
+                                          })}
+                                </li>
+                            )}
                     </ul>
                 </PopoverPrimitive.Content>
             </PopoverPrimitive.Portal>

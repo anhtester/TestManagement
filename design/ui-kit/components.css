@@ -991,6 +991,7 @@ a.code-chip, .code-chip:has(> .text-link) { background: var(--accent-bg); }
 .code-chip > .text-link { font-weight: inherit; }
 /* Dòng đang rê, đang chọn có nền --accent-bg, trùng nền của chip và ảnh chữ cái: đổi chúng sang nền thẻ để không chìm mất */
 .table tbody tr:is(:hover, [data-checked], [aria-selected="true"]) :is(.text-link.font-mono, .item-link, a.code-chip, .code-chip:has(> .text-link), .pill-accent, [data-slot="avatar-fallback"]) { --accent-bg: var(--surface); }
+.table tbody tr:is(:hover, [data-checked], [aria-selected="true"]) .code-chip { background: var(--surface); }
 /* nhãn tím, chàm, xanh gần màu nền đó: thêm viền mảnh cùng màu chữ */
 .table tbody tr:is(:hover, [data-checked], [aria-selected="true"]) .pill { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent); }
 :is(.text-link.font-mono, .item-link, a.code-chip):hover { box-shadow: inset 0 0 0 1px var(--accent-line); }

@@ -18,6 +18,7 @@ use App\Queries\RequirementQuery;
 use App\Support\BulkResult;
 use App\Support\ListPage;
 use App\Support\Preferences;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,9 +53,18 @@ class RequirementController extends Controller
     }
 
     /**
-     * Gắn requirement vào User Story, hoặc gỡ ra. Là trường quản lý nên sửa được trên web; tạo phiên bản mới nguồn web.
-     * Lần nhập sau có ghi Story cho requirement này thì theo file.
+     * Gợi ý REQ ID cho form test case và các ô lọc, chỉ tải khi mở form hay mở ô: dự án vài nghìn requirement mà gửi kèm mỗi lần
+     * mở trang thì trang nặng thêm nửa MB. linked: chỉ requirement đã gắn test case.
      */
+    public function options(Request $request, Project $project): JsonResponse
+    {
+        $this->authorize('viewRequirements', $project);
+
+        return response()->json(['data' => Requirement::query()->where('project_id', $project->id)
+            ->when($request->boolean('linked'), fn ($q) => $q->has('testCases'))
+            ->orderByRaw('length(req_id)')->orderBy('req_id')->toBase()->get(['req_id as key', 'title'])]);
+    }
+
     /**
      * Sửa hàng loạt requirement đã tích (đợt 4): trạng thái, Story, xoá. Trạng thái và xoá ghi thành một lô qua cổng nhập
      * nên hoàn tác được cả lô; Story là liên kết quản lý, đổi từng mục có phiên bản như khi chọn ở chi tiết.
@@ -106,6 +116,10 @@ class RequirementController extends Controller
         return back();
     }
 
+    /**
+     * Gắn requirement vào User Story, hoặc gỡ ra. Là trường quản lý nên sửa được trên web; tạo phiên bản mới nguồn web.
+     * Lần nhập sau có ghi Story cho requirement này thì theo file.
+     */
     public function story(Request $request, Project $project, string $reqId): RedirectResponse
     {
         $this->authorize('editRequirements', $project);

@@ -59,8 +59,9 @@ class TestCaseController extends Controller
             'scopes' => fn () => [
                 ...ResultScopes::for($project),
                 'suites' => TestSuite::query()->where('project_id', $project->id)->orderBy('name')->get(['id', 'name'])->map(fn (TestSuite $s) => ['value' => (string) $s->id, 'label' => $s->name])->all(),
-                'requirements' => $user->can('viewRequirements', $project)
-                    ? Requirement::query()->where('project_id', $project->id)->has('testCases')->orderByRaw('length(req_id)')->orderBy('req_id')->pluck('req_id')->all() : [],
+                // chỉ báo có hay không; danh sách mã tải khi mở ô lọc (RequirementController::options)
+                'requirements' => $user->can('viewRequirements', $project) && DB::table('requirement_test_case')
+                    ->whereIn('requirement_id', Requirement::query()->where('project_id', $project->id)->select('id'))->exists(),
             ],
             'items' => fn () => $this->items($request, $project, $filters),
             // đội chỉ test tay: chưa test case nào ghi Automation thì danh sách không hiện cột đó
@@ -71,8 +72,6 @@ class TestCaseController extends Controller
             'allKeys' => Inertia::optional(fn () => TestCase::query()->whereKey(TestCaseQuery::page(new Request, $project, [...$filters, 'open' => ''], self::BULK_MAX)->items())->pluck('tc_id')),
             'item' => fn () => $this->item($project, $user, $filters['open']),
             'canReview' => $user->can('reviewTestCases', $project),
-            // gợi ý REQ ID khi tạo, sửa test case
-            'requirementOptions' => fn () => self::requirementOptions($project, $user),
         ]);
     }
 
@@ -323,19 +322,6 @@ class TestCaseController extends Controller
                 'count' => (int) $g->total,
             ])->values()->all(),
         ])->values()->all();
-    }
-
-    /**
-     * Gợi ý REQ ID cho form test case, ở đây và ở trang Chạy test.
-     *
-     * @return array<int, array{key: string, title: ?string}>
-     */
-    public static function requirementOptions(Project $project, User $user): array
-    {
-        return $user->can('editTestCases', $project) && $user->can('viewRequirements', $project)
-            ? Requirement::query()->where('project_id', $project->id)->orderByRaw('length(req_id)')->orderBy('req_id')->get(['req_id', 'title'])
-                ->map(fn (Requirement $r) => ['key' => $r->req_id, 'title' => $r->title])->all()
-            : [];
     }
 
     /** @return array<int, string> */

@@ -441,7 +441,7 @@ class RunnerApiTest extends TestCase
     {
         $url = '/projects/CRM/run/CRM-R1?open=CRM_LOGIN_TC_001';
         $this->actingAs($this->qa)->get($url)->assertInertia(fn ($p) => $p
-            ->where('item.edit.module', 'LOGIN')->where('item.edit.platform', 'web')->where('item.trashed', false)->has('caseOptions.tags')->has('caseOptions.requirements'));
+            ->where('item.edit.module', 'LOGIN')->where('item.edit.platform', 'web')->where('item.trashed', false)->has('caseOptions.tags')->missing('caseOptions.requirements'));
 
         // Developer không sửa được test case: không có dữ liệu cho form
         $this->actingAs($this->member($this->project, ['developer']))->get($url)->assertInertia(fn ($p) => $p->where('item.edit', null)->where('caseOptions', null));
