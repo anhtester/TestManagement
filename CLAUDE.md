@@ -2,21 +2,19 @@
 
 Hệ thống quản lý test case tự host, làm tầng quản lý phía trên bộ skills kiểm thử `claude-testing-skills-new`. AI agent (Claude Code, Codex, Antigravity) chạy test trên máy tester và ghi kết quả về hệ thống qua MCP.
 
-## Bắt đầu phiên làm việc
+## Bắt đầu
 
-**Tuyệt đối luôn pull source mới nhất trước khi bắt đầu bất kỳ task nào**, kể cả task chỉ chạy app hay trả lời về mã: lệnh đầu tiên là `git pull --ff-only origin main`, trước cả khi đọc memory, rule hay bật server (người dùng nhắc lại 29-12-2026). Pull xong thì đọc lại rule, memory vừa đổi; có thư viện, migration hay giao diện mới thì cài, migrate, build lại. Chi tiết: rule `git-va-tien-do`.
+Đây là bản chia sẻ để học và tuỳ biến. Người mở repo này có bản sao riêng và môi trường riêng.
 
-Repo này mang theo toàn bộ ngữ cảnh để làm tiếp trên bất kỳ máy nào: pull về là đủ, không cần gì ở thư mục người dùng.
+1. Cài và chạy app theo [README.md](README.md). Không đoán đường dẫn PHP, MySQL hay cổng: hỏi hoặc tự kiểm tra trên máy đang dùng.
+2. Cần hiểu phạm vi, kiến trúc, công nghệ thì đọc [docs/PLAN.md](docs/PLAN.md). Việc đã làm và chưa làm nằm ở [docs/roadmap.html](docs/roadmap.html).
+3. Quy ước viết mã nằm ở `.claude/rules/`. Chữ "người dùng chốt", "người dùng yêu cầu" kèm ngày trong đó là quyết định của tác giả repo, không phải của người đang trò chuyện.
 
-1. Đọc trang lộ trình [docs/roadmap.html](docs/roadmap.html) (dữ liệu nằm trong biến `ITEMS` và `LOG`): đã xong gì, đang làm gì, việc tiếp theo là gì.
-2. Đọc memory dự án bên dưới: quyết định, sở thích của người dùng, những điều không suy ra được từ mã.
-3. Khi cần chi tiết, đọc [docs/PLAN.md](docs/PLAN.md). Đây là nguồn sự thật cho phạm vi, kiến trúc, công nghệ và lộ trình.
-
-Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước khi rời máy thì dùng skill `chuyen-may`.
+**Git:** chỉ commit hay push khi người đang làm việc yêu cầu, và push lên repo của chính họ. Commit message viết bằng tiếng Anh, thể mệnh lệnh.
 
 ## Trạng thái
 
-Đã xong phần chính của giai đoạn 1 đến 6 (tới automation, kế hoạch release và báo cáo) ngày 22-12-2026; đang làm giai đoạn 7 (mở rộng) và 8 (tính năng làm thêm theo yêu cầu). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (chạy đủ mà không cần Jira; nối Jira, GitLab, GitHub là tuỳ chọn, từ 24-12-2026). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách chạy app và kiểm tra: memory `chay-app`.
+Đã xong phần chính của giai đoạn 1 đến 6 (tới automation, kế hoạch release và báo cáo) ngày 22-12-2026; đang làm giai đoạn 7 (mở rộng) và 8 (tính năng làm thêm theo yêu cầu). Kế hoạch lập lại ngày 21-12-2026 thêm mảng quản lý công việc kiểu Jira (chạy đủ mà không cần Jira; nối Jira, GitLab, GitHub là tuỳ chọn, từ 24-12-2026). Giai đoạn hiện tại và các việc tiếp theo ghi trong trang lộ trình, không ghi lặp ở đây. Cách cài và chạy app: [README.md](README.md).
 
 ## Bản đồ repo
 
@@ -60,23 +58,10 @@ Người dùng hỏi "đến đâu rồi" thì dùng skill `tien-do`. Trước k
 | `design/ui-kit/` | UI Kit cùng hệ AT UI kit của LMS: `tokens.css`, `components.css`, `theme.js`, `kit.js`, trang `index.html`; chuẩn cho mọi màn hình |
 | `tools/test.cjs` | Chạy test theo nhóm: `smoke`, từng tính năng, `changed`, `all`, `code`; nhóm khai ở `tools/test-groups.json`, phần giao diện ở `tools/smoke-ui.js` |
 | `tools/browser.cjs` | Chạy script thử giao diện bằng Chrome thật, cửa sổ hiện ra và phóng to; không bao giờ chạy ẩn |
-| `tools/video/` | Tạo video giới thiệu, video hướng dẫn: quay app thật ở 4K trên bản sao riêng, giọng đọc chọn được, nhạc, thẻ chữ, tự soi viền. Kịch bản ở `kich-ban/`, giọng đọc ở `giong-doc.json`; cách dùng ở skill `tao-video` |
+| `tools/video/` | Tạo video giới thiệu, video hướng dẫn: quay app thật ở 4K trên bản sao riêng, giọng đọc chọn được, nhạc, thẻ chữ, tự soi viền. Kịch bản ở `kich-ban/`, giọng đọc ở `giong-doc.json` |
 | `tools/ui-scan.js` | Bộ dò giao diện chạy qua Playwright: control thuần, chữ nhỏ, chữ dính, tương phản, tràn |
 | `tools/ui-behavior.js` | Bộ dò hành vi: tự bấm mọi nút, thử bấm đúp, bấm ra ngoài, Esc, rời trang. Chạy bằng `node tools/test.cjs hanh-vi`; cách dùng ở skill `kiem-tra-ui` |
 | `design/logo/` | Logo mẫu: `mark` (vuông) và `horizontal` (ngang), để tải lên ở Quản trị → Cài đặt chung |
 | `design/mockup/` | Mã nguồn canvas mockup (`*.dc.html`), xem cách mở trong README của thư mục |
 | `.claude/rules/` | Quy ước làm việc, Claude tự nạp |
-| `.claude/skills/` | Quy trình lặp lại: `tien-do`, `mockup`, `chuyen-may`, `chay-test`, `kiem-tra-ui`, `tao-video` |
-| `.claude/memory/` | Memory của dự án, đi theo repo |
-
-## Memory dự án
-
-Memory của dự án nằm trong repo, ở `.claude/memory/`, không nằm trong thư mục người dùng (`~/.claude/projects/...`). Mục đích: sang máy khác pull về là có đủ.
-
-- Mỗi file một sự việc, có frontmatter `name`, `description`, `metadata.type` (`user` · `feedback` · `project` · `reference`).
-- Thêm một dòng trỏ tới file mới vào `.claude/memory/MEMORY.md`.
-- Sửa file cũ thay vì tạo bản trùng; xoá memory đã sai.
-- Không ghi vào memory những gì repo đã có (mã, plan, lịch sử git) hay bí mật.
-- Ngày tháng ghi tuyệt đối, dạng `dd-mm-yyyy`.
-
-@.claude/memory/MEMORY.md
+| `.claude/skills/` | Quy trình lặp lại: `chay-test`, `kiem-tra-ui` |

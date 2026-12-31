@@ -16,7 +16,7 @@ node tools/test.cjs hanh-vi                            # cả app, trên dự á
 TM_ONLY="tickets|members" node tools/test.cjs hanh-vi  # chỉ vài trang, dùng khi đang sửa (đừng bắt đầu bằng /: Git Bash đổi thành đường dẫn)
 ```
 
-- Mọi lệnh ghi bị chặn ở trình duyệt, app thử dựng riêng nên không đụng dữ liệu của ai. **Không trỏ vào cổng 8000.**
+- Mọi lệnh ghi bị chặn ở trình duyệt, app thử dựng riêng nên không đụng dữ liệu của ai. **Không trỏ vào app đang dùng thật.**
 - Mở cửa sổ Chrome thật (5 luồng, mỗi luồng một profile), không chạy ẩn. Báo người dùng trước khi mở.
 - Chạy một mình. Chạy cùng lúc với `smoke` thì máy quá tải, báo hỏng giả (gặp 26-12-2026).
 - Mỗi trang được dò ở 400px và 1313px. Trang có nút thu gọn cột (`fold-…`, `tree-toggle`) thì dò thêm **mọi tổ hợp thu gọn** ở 1030, 1313, 1500, 1700px.
@@ -45,7 +45,7 @@ Dòng "chưa thử được" không phải lỗi, nhưng phải tự mở nút �
 
 ## 2. Kiểm tay
 
-Mở bằng Playwright MCP, cửa sổ maximize (rule `giao-dien`), **trên dữ liệu thật ở cổng 8000**, chỉ xem, không ghi. Xem ở cỡ cửa sổ thật và 400px, VI và EN, sáng và tối.
+Mở bằng Playwright MCP, cửa sổ maximize (rule `giao-dien`), **trên dữ liệu thật**, chỉ xem, không ghi. Xem ở cỡ cửa sổ thật và 400px, VI và EN, sáng và tối.
 
 **Form và hộp thoại**
 - [ ] Lỗi hiện ngay dưới ô, nói nhập thế nào mới đúng; gửi lỗi thì chữ đã nhập còn nguyên, cuộn tới ô sai.
@@ -104,7 +104,7 @@ Sửa ở **chỗ dùng chung** trước, để màn hình sau tự đúng:
 | Không có trạng thái đang gửi | `useForm().processing`; gọi thẳng `router` thì `hooks/use-sending.ts`, kèm `<Spinner />` |
 | Khoảng cách, cỡ vùng bấm, màu | `design/ui-kit/components.css`, không vá riêng từng trang |
 
-- Lỗi ở một chỗ thì tìm chỗ tương tự và sửa luôn (memory `sua-het-cho-tuong-tu`).
+- Lỗi ở một chỗ thì tìm chỗ tương tự và sửa luôn.
 - Bộ dò báo sai thì sửa bộ dò, ghi lý do ngay tại dòng đó. Không nới ngưỡng cho qua.
 - Lỗi người dùng thấy mà bộ dò không bắt được: thêm cách bắt vào bộ dò trước, **chạy nó trên bản còn lỗi để chắc nó báo**, rồi mới sửa. Dữ liệu mẫu ngắn có thể không lộ lỗi mà màn hình của người dùng lộ (gặp 26-12-2026).
 - Sửa xong chạy lại bộ dò ở trang đó, rồi `node tools/test.cjs changed code`, cuối cùng `ui`. Đang sửa một bước của smoke thì chạy riêng: `TM_STEP="Back|Mời" node tools/test.cjs ui`.

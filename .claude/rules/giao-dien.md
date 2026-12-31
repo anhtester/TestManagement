@@ -14,7 +14,7 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 ## Nguồn chuẩn
 
 - **UI Kit trước, màn hình sau.** UI Kit ở `design/ui-kit/`: `tokens.css` là nguồn duy nhất cho token, `components.css` cho component, `theme.js` cho cài đặt cá nhân, `kit.js` cho hành vi component và từ điển VI / EN. Không viết giá trị cứng (mã màu, `px` lẻ) trong màn hình; thiếu thì thêm vào UI Kit trước, kèm mẫu trên `index.html`.
-- **Cùng hệ AT UI kit của AnhTester LMS** (`C:\wamp64\www\anhtester_lms\public\build\css\at-ui.css`, tài liệu `.claude/plans/06-ui-general.md` mục "AT UI kit" của repo đó). Khi cần một thành phần mới, xem LMS đã có chưa và làm cùng kiểu.
+- **Cùng hệ AT UI kit của AnhTester LMS**. Khi cần một thành phần mới, xem `design/ui-kit/` đã có chưa và làm cùng kiểu.
 - Biến màu trong `design/mockup/*.dc.html` là bản cũ (chữ 13px, chàm), không lấy làm chuẩn.
 
 ## Màu và tương tác
@@ -117,12 +117,12 @@ Chi tiết ở mục 7.3 của `docs/PLAN.md` và `design/ui-kit/README.md` (có
 
 ## Kiểm tra giao diện
 
-- **Tuyệt đối không chạy Chrome ẩn để thử giao diện** (người dùng chốt 27-12-2026: "Tuyệt đối UI không được chạy Chrome ẩn"). Mọi lượt thử, kể cả `test.cjs ui`, `smoke`, `hanh-vi`, mở cửa sổ Chrome thật, phóng to, để người dùng xem trực tiếp; **một tiến trình một cửa sổ**, không để thừa cửa sổ trống, xong thì đóng. `tools/browser.cjs` tự dừng nếu cửa sổ chưa phóng to; `test.cjs code` báo lỗi nếu có lệnh chạy ẩn. Xong phần nào thì xem lại phần đó trên **dữ liệu thật ở cổng 8000**: dữ liệu mẫu ngắn từng không lộ lỗi mà màn hình của người dùng lộ.
+- **Tuyệt đối không chạy Chrome ẩn để thử giao diện** (người dùng chốt 27-12-2026: "Tuyệt đối UI không được chạy Chrome ẩn"). Mọi lượt thử, kể cả `test.cjs ui`, `smoke`, `hanh-vi`, mở cửa sổ Chrome thật, phóng to, để người dùng xem trực tiếp; **một tiến trình một cửa sổ**, không để thừa cửa sổ trống, xong thì đóng. `tools/browser.cjs` tự dừng nếu cửa sổ chưa phóng to; `test.cjs code` báo lỗi nếu có lệnh chạy ẩn. Xong phần nào thì xem lại phần đó trên **dữ liệu thật**: dữ liệu mẫu ngắn từng không lộ lỗi mà màn hình của người dùng lộ.
 - **Thử giao diện luôn bằng Playwright MCP, cửa sổ trình duyệt hiện ra** (người dùng chốt lại 22-12-2026: "Bạn chạy test phải bật browser với PW MCP. Luôn bật maximize browser"; trước đó cùng ngày từng chuyển sang chạy ẩn vì cửa sổ bật lên, nay bỏ cách đó). Báo cho người dùng biết đang thử cái gì, trên dữ liệu nào.
 - **Mở app cho người dùng xem cũng vậy**, không riêng lúc thử: cửa sổ Chrome mới của Playwright MCP, không dùng khung trình duyệt tích hợp của Claude desktop (nhắc lại 27-12-2026).
-- **Cửa sổ không có thanh cảnh báo `--disable-blink-features=AutomationControlled`** (người dùng yêu cầu 27-12-2026). Máy nào còn thấy thì sửa cấu hình Playwright MCP theo memory `kiem-tra-giao-dien`.
+- **Cửa sổ không có thanh cảnh báo `--disable-blink-features=AutomationControlled`** (người dùng yêu cầu 27-12-2026).
 - **Luôn maximize cửa sổ thật** ngay sau lần mở trang đầu tiên của phiên, và sau mỗi lần mở cửa sổ hay context mới, qua CDP bằng `browser_run_code_unsafe` (`Browser.getWindowForTarget` → `Browser.setWindowBounds` `windowState: 'maximized'`); cờ `--start-maximized` không có tác dụng trên máy này. `browser_resize` chỉ đổi viewport, không dùng để maximize. Thử bề rộng nhỏ trong tab riêng (`context().newPage()` + `setViewportSize`).
-- **Safari cũng phải maximize như Chrome** (người dùng yêu cầu 27-12-2026): mở bằng `safaridriver`, gọi `POST /session/<id>/window/maximize` ngay sau khi tạo phiên. Cách chạy ở memory `kiem-tra-giao-dien`.
+- **Safari cũng phải maximize như Chrome** (người dùng yêu cầu 27-12-2026): mở bằng `safaridriver`, gọi `POST /session/<id>/window/maximize` ngay sau khi tạo phiên.
 - Playwright chặn `file://`: chạy `python -m http.server 8765 --bind 127.0.0.1 --directory <repo>` ở chế độ nền rồi mở `http://127.0.0.1:8765/...`.
 - **Chạy bộ dò `tools/ui-scan.js`** (cách dùng ở đầu file) sau khi tắt transition: phải sạch ở 1829 · 1024 · 768 · 400 · 360 · 320px × sáng / tối × VI / EN, đủ các màu đang chọn và màu sidebar. Bộ dò bắt: control thuần, chữ nhỏ hơn cỡ gốc, chữ dính, tương phản < 4.5:1, chữ bị cắt, tràn ngang, nhãn xa ô (> 16px), icon lệch tâm ô (> 2px), chữ gợi ý dài hơn ô, dòng chữ chồng nhau, chữ rơi về font hệ điều hành (font web thiếu bộ `vietnamese`), cột chính hẹp hơn cột bên, chữ bẻ dọc từng ký tự, nút cuối thẻ lệch nhau, hai nút / ô có viền dính nhau < 3px (người dùng báo 23-12-2026: nút GitHub dính nút passkey ở trang đăng nhập). Gặp loại lỗi mới mà bộ dò chưa bắt được thì **thêm phép đo vào bộ dò** và thử nó trên đúng lỗi đó trước khi sửa.
 - **Chỉ kiểm màn vừa làm và chỗ liên quan trực tiếp**, không dò lại cả app mỗi lần (người dùng dặn 21-12-2026, tránh mất thời gian).

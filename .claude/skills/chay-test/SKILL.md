@@ -29,13 +29,13 @@ node tools/test.cjs all        # toàn bộ test PHP
 | GitHub Actions hỏng | `gh run view <id> --log-failed`, sửa, rồi `code all` (đúng những bước CI chạy) |
 
 - Phần giao diện của `smoke` cần bản dựng mới: đã sửa `resources/` thì `npm run build` trước. Lệnh dựng app riêng trên SQLite tạm và mở cửa sổ Chrome thật, phóng to để người dùng xem; không đụng dữ liệu của họ.
-- Không chạy `all` mỗi lần sửa một dòng (memory `chay-test-theo-pham-vi`).
-- Bố cục, màu, tràn chữ không thuộc nhóm nào: dùng `tools/ui-scan.js` (memory `kiem-tra-giao-dien`).
+- Không chạy `all` mỗi lần sửa một dòng.
+- Bố cục, màu, tràn chữ không thuộc nhóm nào: dùng `tools/ui-scan.js`.
 
 ## Khi có test hỏng
 
 1. Đọc lỗi, tìm **nguyên nhân**: mã sai thì sửa mã; hành vi đổi có chủ đích thì sửa test và nói rõ vì sao. Không xoá test, không nới điều kiện cho qua.
-2. Lỗi có thể nằm ở chỗ tương tự thì rà và sửa luôn (memory `sua-het-cho-tuong-tu`).
+2. Lỗi có thể nằm ở chỗ tương tự thì rà và sửa luôn.
 3. Chạy lại đúng nhóm hỏng, đạt rồi mới chạy nhóm rộng hơn.
 4. Lỗi người dùng gặp mà chưa test nào bắt được: thêm test trước khi sửa.
 
