@@ -1,8 +1,18 @@
 name: tests
 
-# Không tự chạy (người dùng yêu cầu 01-01-2027): cần thì bấm Run workflow. Trên máy: node tools/test.cjs
+# Tự chạy khi push lên repo public (người dùng yêu cầu 02-01-2027). Trên máy: node tools/test.cjs
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    # Ghi chú, tiến độ: không test nào đọc các file này
+    paths-ignore:
+      - .claude/**
+      - CLAUDE.md
+      - docs/BUGS.md
+      - docs/PLAN.md
+      - docs/roadmap.html
 
 permissions:
   contents: read
@@ -14,6 +24,8 @@ concurrency:
 
 jobs:
   ci:
+    # Chỉ tự chạy ở repo public (miễn phí). Bản chép về repo private tính phút nên chỉ chạy khi bấm Run workflow
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-latest
 
     # SQLite cho nhanh (biến môi trường thắng .env copy từ .env.example); MySQL thật ở job bên dưới
@@ -50,6 +62,8 @@ jobs:
 
   # app thật chạy trên MySQL: thứ tự khoá JSON, độ dài cột, kiểu so sánh khác SQLite
   mysql:
+    # Chỉ tự chạy ở repo public (miễn phí). Bản chép về repo private tính phút nên chỉ chạy khi bấm Run workflow
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-latest
 
     services:

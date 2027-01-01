@@ -1,8 +1,19 @@
 name: docker
 
-# Không tự chạy (người dùng yêu cầu 01-01-2027): cần thì bấm Run workflow. Trên máy: bash docker/smoke.sh
+# Tự chạy khi push lên repo public mà có sửa phần Docker (người dùng yêu cầu 02-01-2027). Trên máy: bash docker/smoke.sh
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - docker/**
+      - '*.command'
+      - tools/mac/**
+      - .github/workflows/docker.yml
 
 permissions:
   contents: read
@@ -13,6 +24,8 @@ concurrency:
 
 jobs:
   install:
+    # Chỉ tự chạy ở repo public (miễn phí). Bản chép về repo private tính phút nên chỉ chạy khi bấm Run workflow
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +45,8 @@ jobs:
 
   # Máy ảo macOS không có Docker: thử file bấm đúp với bash 3.2 của Mac, lệnh docker giả
   mac:
+    # Chỉ tự chạy ở repo public (miễn phí). Bản chép về repo private tính phút nên chỉ chạy khi bấm Run workflow
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: macos-latest
     timeout-minutes: 5
 
