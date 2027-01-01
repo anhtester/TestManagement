@@ -1154,6 +1154,26 @@ async (page) => {
     await closed('more-milestone');
   });
 
+  await step('Thanh trên cùng không tràn khi chữ lớn, cửa sổ hẹp; VI / EN luôn có đúng một chỗ', async () => {
+    const size = page.viewportSize();
+    await go('/settings/profile');
+    try {
+      for (const [font, width] of [[24, 768], [24, 1024], [15, 768], [15, 390]]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate((f) => { const r = document.documentElement; r.style.setProperty('--fs-base', `${f}px`); r.toggleAttribute('data-text-large', f >= 20); }, font);
+        const over = await page.evaluate(() => { const bar = document.querySelector('.topbar'); return Math.round(Math.max(...[...bar.querySelectorAll('*')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect().right)) - bar.getBoundingClientRect().right); });
+        if (over > 0) throw new Error(`chữ ${font}px, rộng ${width}px: tràn ${over}px`);
+        const onBar = await page.locator('.topbar [data-test=lang-en]').isVisible();
+        await test('user-menu').click();
+        await page.locator('[role=menu]').waitFor();
+        if (await page.locator('.user-prefs').isVisible() === onBar) throw new Error(`chữ ${font}px, rộng ${width}px: VI / EN ${onBar ? 'hiện hai chỗ' : 'không hiện ở đâu'}`);
+        await page.keyboard.press('Escape');
+        await page.locator('[role=menu]').waitFor({ state: 'detached' });
+      }
+    } finally {
+      await page.setViewportSize(size);
+    }
+  });
   await step('Đăng xuất', async () => {
     await go('/dashboard');
     await test('user-menu').click();

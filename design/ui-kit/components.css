@@ -130,6 +130,11 @@ code, .mono { font-family: var(--font-mono); font-size: var(--fs-body); }
   .topbar .search { flex: 1; width: auto !important; }
 }
 
+/* VI / EN và sáng tối: thanh đủ rộng thì nằm trên thanh, hẹp thì nằm trong menu tài khoản. Luôn có đúng một chỗ hiện */
+.topbar__prefs { display: flex; align-items: center; gap: var(--space-2); }
+.user-prefs { display: none; align-items: center; gap: var(--space-2); padding: var(--space-2); }
+@media (max-width: 479.98px) { .topbar__prefs { display: none; } .user-prefs { display: flex; } }
+@media (max-width: 1100px) { [data-text-large] .topbar__prefs { display: none; } [data-text-large] .user-prefs { display: flex; } }
 /* cỡ chữ gốc từ 20px (data-text-large, đặt ở preferences-boot): thanh trên cùng thu ô tìm nhanh còn icon, điện thoại thì sát lại */
 @media (max-width: 1400px) { [data-text-large] .topbar .search span { display: none !important; } [data-text-large] .topbar .search { flex: none; width: var(--control-md) !important; min-width: 0; padding: 0; justify-content: center; } }
 @media (max-width: 480px) { [data-text-large] .topbar { --control-md: 38px; --control-sm: 32px; gap: var(--space-1); padding-inline: var(--space-2) !important; } [data-text-large] .topbar > div { gap: 4px; } [data-text-large] .topbar .seg :is(button, a) { padding: 0 8px; } }
@@ -1834,6 +1839,13 @@ html:has(.auth-page main) { scrollbar-gutter: auto; }   /* nền phủ tới t�
 .auth--image .auth__art { background-image: var(--art); }
 .auth--image .auth__art:not(.is-dark)::before { content: ""; position: absolute; inset: 0; background: var(--photo-dim); }
 .auth--image .auth__bar { background: color-mix(in srgb, var(--surface) 94%, transparent); border-bottom: 1px solid var(--border); }
+/* điện thoại: logo, tên và hai nút vừa một dòng; tên hệ thống dài hơn thì vẫn xuống dòng */
+@container auth (max-width: 399.98px) {
+  .auth__bar { gap: var(--space-2); padding-inline: var(--space-3); }
+  .auth__bar .brand { gap: var(--space-2); padding-inline: 0; }
+  .auth__bar .brand-logo.is-alone { max-width: 180px; }
+  .auth__bar .seg :is(button, a) { padding-inline: var(--space-2); }
+}
 @container auth (min-width: 640px) {
   .auth__bar { padding-inline: var(--space-8); }
   .auth__body { padding-top: var(--space-12); }

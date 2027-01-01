@@ -34,10 +34,7 @@ export function AppSidebarHeader({
                 <div data-tour="notifications" className="flex">
                     <NotificationBell />
                 </div>
-                <div
-                    data-tour="prefs"
-                    className="flex items-center gap-2 max-[479px]:hidden"
-                >
+                <div data-tour="prefs" className="topbar__prefs">
                     <LanguageSwitch />
                     <ThemeToggle />
                 </div>

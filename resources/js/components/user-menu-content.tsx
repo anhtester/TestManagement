@@ -73,8 +73,8 @@ export function UserMenuContent({ user }: Props) {
                     </DropdownMenuItem>
                 ))}
             </DropdownMenuGroup>
-            {/* điện thoại: thanh trên cùng hẹp nên hai nút này nằm ở đây */}
-            <div className="flex items-center gap-2 px-2 py-2 min-[480px]:hidden">
+            {/* thanh trên cùng hẹp (điện thoại, chữ lớn ở cửa sổ hẹp) thì hai nút này nằm ở đây: components.css, .topbar__prefs */}
+            <div className="user-prefs">
                 <LanguageSwitch />
                 <ThemeToggle />
             </div>

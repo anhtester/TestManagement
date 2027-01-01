@@ -370,7 +370,7 @@ export default function GeneralSettings({
                             title={t('admin.general.brand')}
                             description={t('admin.general.brand_help')}
                         />
-                        <div className="grid gap-5 md:grid-cols-2">
+                        <div className="grid gap-5 lg:grid-cols-2">
                             <BrandImage kind="logo" has={logo !== null}>
                                 <span className="brand max-w-full">
                                     <BrandMark />
@@ -399,7 +399,7 @@ export default function GeneralSettings({
                             </div>
                             <div className="field">
                                 <Switch
-                                    className="md:mt-8"
+                                    className="lg:mt-8"
                                     checked={form.data.show_name}
                                     disabled={logo === null}
                                     onChange={(on) =>
