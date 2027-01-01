@@ -211,6 +211,10 @@ return [
             'dimensions' => 'Logo phải có chiều rộng và chiều cao từ 32 đến 8.000 pixel.',
             'required' => 'Vui lòng chọn ảnh logo.',
         ],
+        'background' => [
+            'dimensions' => 'Ảnh nền phải rộng từ 800, cao từ 500 pixel và không quá 8.000 pixel mỗi chiều.',
+            'required' => 'Vui lòng chọn ảnh nền.',
+        ],
         'body' => [
             'required_without' => 'Vui lòng nhập nội dung hoặc đính kèm file.',
         ],
@@ -342,6 +346,11 @@ return [
         'text_size' => 'cỡ chữ',
         'text_weight' => 'độ đậm chữ',
         'logo' => 'logo',
+        'background' => 'ảnh nền',
+        'login_background' => 'nền trang đăng nhập',
+        'login_image' => 'hình nền trang đăng nhập',
+        'login_layout' => 'bố cục trang đăng nhập',
+        'login_text' => 'câu giới thiệu',
         'timezone' => 'múi giờ',
         'upload_mb' => 'dung lượng tối đa mỗi tệp',
         'per_page' => 'số dòng mỗi trang',

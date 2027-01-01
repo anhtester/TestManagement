@@ -22,8 +22,25 @@ final class GeneralSettings
 
     public const LOGO_DIR = 'branding';
 
-    /** logo: hiện ở menu, trang đăng nhập · icon: ô vuông khi thu gọn menu và trên thẻ trình duyệt */
-    public const IMAGES = ['logo', 'icon'];
+    /** logo: hiện ở menu, trang đăng nhập · icon: ô vuông khi thu gọn menu và trên thẻ trình duyệt · background: nền trang đăng nhập */
+    public const IMAGES = ['logo', 'icon', 'background'];
+
+    /** Nền trang đăng nhập: trơn như cũ · chuyển sắc theo màu nút chính · hình ảnh (mẫu có sẵn hoặc ảnh tải lên) */
+    public const LOGIN_BACKGROUNDS = ['default', 'brand', 'image'];
+
+    /** Bố cục trang đăng nhập: form giữa trang · form một bên, nền và câu giới thiệu một bên */
+    public const LOGIN_LAYOUTS = ['center', 'split'];
+
+    public const LOGIN_TEXT_MAX = 160;
+
+    /**
+     * Nền mẫu ở public/images/login, mã kết thúc bằng -dark là hình tối. Mỗi mẫu hai bản theo bố cục: {mã}-split.webp đứng 4:5, hình chính ở giữa;
+     * {mã}-center.webp nằm ngang, trơn ở giữa vì form che mất (bố cục giữa trang, và mọi màn hẹp). Mẫu đầu tiên là mẫu chọn sẵn.
+     */
+    public const LOGIN_SAMPLES = ['robot-dark', 'robot-light', 'chip-dark', 'factory-light', 'platforms-dark', 'release-light'];
+
+    /** Giá trị của login_image khi dùng ảnh Admin tải lên */
+    public const LOGIN_UPLOAD = 'upload';
 
     /** Phần của cài đặt cá nhân mà Admin đặt sẵn được cho người mới */
     public const LOOK = ['lang', 'theme', 'primary', 'accent', 'sidebar', 'density', 'text_size', 'text_weight'];
@@ -57,7 +74,46 @@ final class GeneralSettings
         return SystemSetting::get('general.managers_invite') === '1';
     }
 
-    /** @return array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, look: array<string, int|string>} */
+    /**
+     * Trang đăng nhập và các trang cùng khung (quên mật khẩu, 2FA, nhận lời mời). Mất ảnh thì về nền trơn.
+     *
+     * @return array{background: string, layout: string, text: string, image: string|null, image_split: string|null, image_dark: bool}
+     */
+    public static function login(): array
+    {
+        $layout = (string) SystemSetting::get('general.login_layout', 'center');
+        $background = (string) SystemSetting::get('general.login_background', 'default');
+        $pick = self::loginImage();
+        $image = match (true) {
+            $background !== 'image' => null,
+            $pick === self::LOGIN_UPLOAD => self::imageUrl('background'),
+            default => self::sampleUrl($pick, 'center'),
+        };
+
+        return [
+            'background' => $background === 'image' && $image === null ? 'default' : $background,
+            'layout' => $layout,
+            'text' => (string) SystemSetting::get('general.login_text', ''),
+            'image' => $image,
+            'image_split' => $image !== null && $pick !== self::LOGIN_UPLOAD ? self::sampleUrl($pick, 'split') : $image,
+            'image_dark' => $image !== null && str_ends_with($pick, '-dark'),
+        ];
+    }
+
+    /** Mã nền mẫu đang chọn hoặc LOGIN_UPLOAD; mẫu không còn ở bản này thì về mẫu đầu tiên */
+    public static function loginImage(): string
+    {
+        $pick = SystemSetting::get('general.login_image');
+
+        return in_array($pick, [self::LOGIN_UPLOAD, ...self::LOGIN_SAMPLES], true) ? $pick : self::LOGIN_SAMPLES[0];
+    }
+
+    public static function sampleUrl(string $sample, string $layout): string
+    {
+        return "/images/login/{$sample}-{$layout}.webp";
+    }
+
+    /** @return array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, login_background: string, login_image: string, login_layout: string, login_text: string, look: array<string, int|string>} */
     public static function current(): array
     {
         return [
@@ -66,12 +122,16 @@ final class GeneralSettings
             'managers_invite' => self::managersInvite(),
             'timezone' => (string) config('app.local_timezone'),
             'upload_mb' => max(1, intdiv((int) config('uploads.max_kb'), 1024)),
+            'login_background' => self::login()['background'],
+            'login_image' => self::loginImage(),
+            'login_layout' => self::login()['layout'],
+            'login_text' => self::login()['text'],
             'look' => array_intersect_key(Preferences::defaults(), array_flip(self::LOOK)),
         ];
     }
 
     /**
-     * @param  array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, look: array<string, int|string>}  $data
+     * @param  array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, login_background: string, login_image: string, login_layout: string, login_text: string, look: array<string, int|string>}  $data
      * @return array<string, bool|int|string> những mục thật sự đổi, để ghi nhật ký
      */
     public static function save(array $data): array
@@ -79,7 +139,7 @@ final class GeneralSettings
         $before = self::current();
         $changed = array_diff_assoc(self::flat($data), self::flat($before));
 
-        foreach (['name', 'timezone', 'upload_mb'] as $key) {
+        foreach (['name', 'timezone', 'upload_mb', 'login_background', 'login_image', 'login_layout', 'login_text'] as $key) {
             if ($data[$key] !== $before[$key]) {
                 SystemSetting::put("general.{$key}", (string) $data[$key]);
             }
@@ -145,11 +205,14 @@ final class GeneralSettings
     }
 
     /**
-     * @param  array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, look: array<string, int|string>}  $data
+     * @param  array{name: string, show_name: bool, managers_invite: bool, timezone: string, upload_mb: int, login_background: string, login_image: string, login_layout: string, login_text: string, look: array<string, int|string>}  $data
      * @return array<string, bool|int|string>
      */
     private static function flat(array $data): array
     {
-        return ['name' => $data['name'], 'show_name' => $data['show_name'], 'managers_invite' => $data['managers_invite'], 'timezone' => $data['timezone'], 'upload_mb' => $data['upload_mb'], ...$data['look']];
+        $look = $data['look'];
+        unset($data['look']);
+
+        return [...$data, ...$look];
     }
 }

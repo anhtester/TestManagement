@@ -114,6 +114,75 @@ class GeneralSettingsTest extends TestCase
         $this->assertNull(GeneralSettings::imageUrl());
     }
 
+    public function test_login_page_background_and_layout_reach_guests()
+    {
+        Storage::fake('local');
+        $plain = ['background' => 'default', 'layout' => 'center', 'text' => '', 'image' => null, 'image_split' => null, 'image_dark' => false];
+        $this->get('/login')->assertInertia(fn ($p) => $p->where('loginLook', $plain));
+        $this->actingAs($this->admin());
+
+        // chọn ảnh của mình khi chưa tải lên: báo cách làm; giá trị lạ, câu quá dài thì từ chối
+        $this->patch('/admin/general', ['login_background' => 'image', 'login_image' => 'upload'] + self::DATA)->assertSessionHasErrors(['login_image' => __('admin.general.login_image_first')]);
+        $this->patch('/admin/general', ['login_background' => 'video', 'login_image' => '../x', 'login_layout' => 'x', 'login_text' => str_repeat('a', 161)] + self::DATA)
+            ->assertSessionHasErrors(['login_background', 'login_image', 'login_layout', 'login_text']);
+
+        $this->patch('/admin/general', ['login_background' => 'brand', 'login_layout' => 'split', 'login_text' => 'Chào đội QA'] + self::DATA)->assertSessionHasNoErrors();
+        // trang mở từ trước khi có mục này gửi thiếu trường: giữ nguyên; gửi rỗng là bỏ câu giới thiệu
+        $this->patch('/admin/general', self::DATA)->assertSessionHasNoErrors();
+        $this->assertSame(['background' => 'brand', 'layout' => 'split', 'text' => 'Chào đội QA', 'image' => null, 'image_split' => null, 'image_dark' => false], GeneralSettings::login());
+        $this->patch('/admin/general', ['login_text' => ''] + self::DATA)->assertSessionHasNoErrors();
+        $this->post('/logout');
+        $this->get('/forgot-password')->assertInertia(fn ($p) => $p->where('loginLook.background', 'brand')->where('loginLook.layout', 'split')->where('loginLook.text', ''));
+    }
+
+    public function test_built_in_login_pictures_come_in_both_shapes_and_stay_light()
+    {
+        $this->actingAs($this->admin())->patch('/admin/general', ['login_background' => 'image', 'login_image' => 'chip-dark'] + self::DATA)->assertSessionHasNoErrors();
+        $this->assertSame(['/images/login/chip-dark-center.webp', '/images/login/chip-dark-split.webp'], [GeneralSettings::login()['image'], GeneralSettings::login()['image_split']]);
+        // mẫu bị bỏ ở bản sau: về mẫu đầu tiên, không hiện ảnh vỡ
+        SystemSetting::put('general.login_image', 'mau-cu');
+        $this->assertSame(GeneralSettings::LOGIN_SAMPLES[0], GeneralSettings::loginImage());
+
+        foreach (GeneralSettings::LOGIN_SAMPLES as $sample) {
+            foreach (GeneralSettings::LOGIN_LAYOUTS as $layout) {
+                $file = public_path(GeneralSettings::sampleUrl($sample, $layout));
+                $this->assertFileExists($file);
+                $this->assertLessThan(200 * 1024, filesize($file), $file);
+                [$w, $h] = getimagesize($file) ?: [0, 1];
+                $layout === 'center' ? $this->assertGreaterThan(1.3, $w / $h, $file) : $this->assertLessThanOrEqual(1, $w / $h, $file);
+            }
+
+            foreach (['vi', 'en'] as $lang) {
+                $this->assertNotSame($key = "admin.general.login_image.{$sample}", __($key, [], $lang));
+            }
+        }
+    }
+
+    public function test_login_image_is_shrunk_public_and_kept_until_removed()
+    {
+        Storage::fake('local');
+        $this->post('/admin/general/background', ['background' => UploadedFile::fake()->image('a.jpg', 1600, 900)])->assertRedirect('/login');
+        $this->actingAs(User::factory()->create())->post('/admin/general/background', ['background' => UploadedFile::fake()->image('a.jpg', 1600, 900)])->assertForbidden();
+        $this->actingAs($this->admin());
+        $this->post('/admin/general/background', ['background' => UploadedFile::fake()->image('a.png', 400, 300)])->assertSessionHasErrors('background');
+        $this->post('/admin/general/background', ['background' => UploadedFile::fake()->create('a.svg', 2, 'image/svg+xml')])->assertSessionHasErrors('background');
+        $this->post('/admin/general/background', ['background' => UploadedFile::fake()->image('a.jpg', 5120, 3200)])->assertSessionHasNoErrors();
+        $url = (string) GeneralSettings::imageUrl('background');
+
+        // tải lên chưa phải là dùng: bấm Lưu mới áp dụng
+        $this->get('/admin/general')->assertInertia(fn ($p) => $p->where('background', $url)->where('loginLook.background', 'default')->where('loginLook.image', null));
+        $this->patch('/admin/general', ['login_background' => 'image', 'login_image' => 'upload'] + self::DATA)->assertSessionHasNoErrors();
+        $this->post('/logout');
+        $this->get('/login')->assertInertia(fn ($p) => $p->where('loginLook.background', 'image')->where('loginLook.image', $url)->where('loginLook.image_split', $url));
+        $res = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->assertSame([2560, 1600], array_slice(getimagesizefromstring($res->streamedContent()) ?: [], 0, 2));
+
+        $this->actingAs($this->admin());
+        $this->delete('/admin/general/background')->assertSessionHasNoErrors();
+        $this->assertSame([], Storage::disk('local')->allFiles(GeneralSettings::LOGO_DIR));
+        $this->assertSame(['background' => 'default', 'layout' => 'center', 'text' => '', 'image' => null, 'image_split' => null, 'image_dark' => false], GeneralSettings::login());
+    }
+
     public function test_wide_logo_can_stand_alone_with_a_separate_square_icon()
     {
         Storage::fake('local');

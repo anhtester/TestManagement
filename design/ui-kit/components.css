@@ -1808,3 +1808,70 @@ a.run-chart__report:hover { background: var(--accent-bg); }
   :is(.ticket, .split).is-folded :is(.fold > :not(.fold__head), .fold__head > :not(.fold__btn)) { display: none !important; }
   .split.is-folded .fold__head--bare { margin: 0; }
 }
+
+/* ---------- Trang đăng nhập và các trang cùng khung ----------
+   Nền: auth--default (trơn) · auth--brand (chuyển sắc theo màu nút chính) · auth--image (ảnh Admin tải lên).
+   Bố cục: auth--center · auth--split (nền và câu giới thiệu bên trái, form bên phải; hẹp thì về một cột, nền nằm dưới form).
+   Chia theo bề rộng của khung chứa, không theo màn hình, nên khung xem trước ở Cài đặt chung dùng lại nguyên khung này. */
+html:has(.auth-page main) { scrollbar-gutter: auto; }   /* nền phủ tới tận mép phải; khung xem trước không có <main> nên không dính */
+.auth-page { --auth-h: 100svh; container: auth / inline-size; background: var(--bg); color: var(--text); }
+.auth { display: grid; grid-template-columns: minmax(0, 1fr); min-height: var(--auth-h); }
+.auth__main { grid-area: 1 / 1; position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; }
+.auth__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); }
+.auth__body { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: var(--space-6) var(--space-4) var(--space-12); }
+.auth__card { width: 100%; max-width: 460px; padding: var(--space-6); }
+.auth__card.is-wide { max-width: 760px; }
+.auth__title { font: var(--fw-bold) var(--fs-h1)/var(--lh-h1) var(--font-sans); letter-spacing: -.01em; }
+.auth__art { grid-area: 1 / 1; position: relative; min-width: 0; background: center 20% / cover no-repeat; }   /* 20%: màn rộng cắt bớt phần dưới, không cắt đầu hình */
+.auth__intro { display: none; }
+.auth--default .auth__art { display: none; }
+.auth--brand .auth__art {
+  background-image:
+    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--primary-1) 30%, transparent), transparent 60%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--primary-1) 24%, transparent), transparent 60%);
+}
+/* --art: ảnh nằm ngang, trơn ở giữa · --art-split: ảnh đứng cho khung bên; trình duyệt chỉ tải ảnh đang dùng */
+.auth--image .auth__art { background-image: var(--art); }
+.auth--image .auth__art:not(.is-dark)::before { content: ""; position: absolute; inset: 0; background: var(--photo-dim); }
+.auth--image .auth__bar { background: color-mix(in srgb, var(--surface) 94%, transparent); border-bottom: 1px solid var(--border); }
+@container auth (min-width: 640px) {
+  .auth__bar { padding-inline: var(--space-8); }
+  .auth__body { padding-top: var(--space-12); }
+  .auth__card { padding: var(--space-8); }
+}
+@container auth (min-width: 960px) {
+  .auth--split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--surface); }
+  .auth--split .auth__main { grid-area: 1 / 2; }
+  .auth--split .auth__bar { background: none; border: 0; }
+  .auth--split .auth__body { align-items: center; padding-top: var(--space-6); }
+  .auth--split .auth__card { background: none; border: 0; box-shadow: none; }
+  .auth--split .auth__art { display: flex; flex-direction: column; justify-content: center; position: sticky; top: 0; height: var(--auth-h); background-color: var(--sunken); }
+  .auth--split .auth__intro { position: relative; display: grid; gap: var(--space-3); padding: var(--space-12); overflow-wrap: anywhere; }
+  .auth--split .auth__name { font: var(--fw-heavy) var(--fs-display)/var(--lh-display) var(--font-sans); letter-spacing: -.01em; }
+  .auth--split .auth__text { font-size: var(--fs-h3); line-height: var(--lh-h3); white-space: pre-line; }
+  .auth--split.auth--default .auth__art { border-right: 1px solid var(--border); }
+  .auth--split.auth--brand .auth__art {
+    color: var(--on-solid);
+    background-image: linear-gradient(145deg, var(--primary-1), color-mix(in srgb, var(--primary-1) 55%, var(--slate-2)));
+  }
+  .auth--split.auth--image .auth__art { justify-content: flex-end; background-image: var(--art-split); }
+  .auth--split.auth--image .auth__intro {
+    padding-top: calc(var(--space-12) * 2); color: var(--on-solid);
+    background: linear-gradient(transparent, var(--photo-scrim-1) calc(var(--space-12) * 2), var(--photo-scrim-2));
+  }
+}
+/* Lưới chọn nền mẫu: ảnh nhỏ kèm tên, radio ẩn như .select-card */
+.photo-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(128px + var(--fs-grow) * 6), 1fr)); gap: var(--space-3); }
+.photo-pick { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1.5px solid var(--border); border-radius: var(--radius-md); background: var(--surface); cursor: var(--cur-pointer); }
+.photo-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.photo-pick:hover { border-color: var(--border-strong); }
+.photo-pick:has(input:checked) { border-color: var(--accent); background: var(--accent-bg); box-shadow: var(--ring-field); }
+.photo-pick:has(input:focus-visible) { box-shadow: var(--ring); }
+.photo-pick__img { display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--sunken); color: var(--muted); }
+.photo-pick__name { padding: var(--space-2) var(--space-3); font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+/* Khung xem trước: trang thật vẽ ở cỡ máy tính và điện thoại rồi thu nhỏ; hai khung cao bằng nhau */
+.auth-preview { display: flex; align-items: flex-start; gap: var(--space-3); }
+.auth-preview__frame { position: relative; flex: var(--ratio) 1 0; min-width: 0; aspect-ratio: var(--ratio); overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg); }
+.auth-preview__page { position: absolute; top: 0; left: 0; transform-origin: 0 0; --grad-primary: linear-gradient(135deg, var(--primary-1), var(--primary-2)); --glow-primary: none; }
+.auth-preview__page .auth-page { --auth-h: 100%; height: 100%; overflow: hidden; }
+.auth-preview__page .auth { height: 100%; }

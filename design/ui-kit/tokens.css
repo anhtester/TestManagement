@@ -80,6 +80,7 @@
   --glow-danger:  0 5px 14px color-mix(in srgb, var(--danger-2) 24%, transparent);
   --gloss: inset 0 1px 0 rgba(255, 255, 255, .2);
   --on-solid: #FFFFFF;
+  --photo-scrim-1: rgba(2, 6, 23, .62); --photo-scrim-2: rgba(2, 6, 23, .8);   /* dưới chữ trắng đặt trên ảnh: ảnh trắng tinh vẫn đạt 4.5:1 */
 
   /* Màu gốc AT, chỉ cho trang trí (icon thẻ số liệu, vạch thương hiệu), không đặt chữ lên */
   --deco-green:  linear-gradient(135deg, #42BC40, #268A24);
@@ -130,6 +131,7 @@
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, .08), 0 2px 6px rgba(15, 23, 42, .08);
   --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 14px rgba(15, 23, 42, .06);
   --shadow-lg: 0 12px 32px rgba(15, 23, 42, .14);
+  --photo-dim: transparent; /* phủ lên ảnh nền lớn (trang đăng nhập): chế độ tối dịu ảnh lại cho khỏi chói */
 
   /* Màu đang chọn - mặc định Xanh dương */
   --accent: #1565C0;        /* chữ, link, icon nhấn */
@@ -192,6 +194,7 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4), 0 2px 6px rgba(0, 0, 0, .3);
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 18px rgba(0, 0, 0, .35);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, .55);
+  --photo-dim: rgba(2, 6, 23, .4);
 
   --accent: #93C5FD;
   --accent-bg: #172A4D;
@@ -225,6 +228,8 @@
   Không có data-primary = Xanh da trời. Giống nhau ở sáng và tối. 11 màu phẳng theo phần mềm người dùng đang xài,
   9 màu làm đậm lại 26-12-2026 (người dùng duyệt) để chữ trắng đạt 4.5:1; PreferencesTest giữ mức này.
 */
+/* chỉ dùng cho khung xem trước nằm trong trang của người đã chọn màu khác */
+[data-primary="blue"]     { --primary-1: #0078CF; --primary-2: #0078CF; --primary-hover-1: #0064AC; --primary-hover-2: #0064AC; }
 [data-primary="cyan"]     { --primary-1: #00809D; --primary-2: #00809D; --primary-hover-1: #006A82; --primary-hover-2: #006A82; }
 [data-primary="teal"]     { --primary-1: #008573; --primary-2: #008573; --primary-hover-1: #006E5F; --primary-hover-2: #006E5F; }
 [data-primary="green"]    { --primary-1: #158832; --primary-2: #158832; --primary-hover-1: #11712A; --primary-hover-2: #11712A; }

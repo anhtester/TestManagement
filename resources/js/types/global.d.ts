@@ -1,5 +1,6 @@
 import type { Auth } from '@/types/auth';
 import type { Locale, Preferences, SidebarPalette } from '@/types/preferences';
+import type { LoginLook } from '@/types/ui';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -17,6 +18,8 @@ declare module '@inertiajs/core' {
             logoSquare: string | null;
             /** Hiện tên hệ thống cạnh logo */
             logoName: boolean;
+            /** Nền, bố cục trang đăng nhập (Cài đặt chung); null = kiểu đơn giản (trang Cài đặt, Nâng cấp) */
+            loginLook: LoginLook | null;
             auth: Auth;
             sidebarOpen: boolean;
             preferences: Preferences;

@@ -1,14 +1,24 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import type { CSSProperties } from 'react';
 import BackButton from '@/components/back-button';
 import BrandMark from '@/components/brand-mark';
 import LanguageSwitch from '@/components/language-switch';
 import ThemeToggle from '@/components/theme-toggle';
 import { home } from '@/routes';
-import type { AuthLayoutProps } from '@/types';
+import type { AuthLayoutProps, LoginLook } from '@/types';
+
+const PLAIN: LoginLook = {
+    background: 'default',
+    layout: 'center',
+    text: '',
+    image: null,
+    image_split: null,
+    image_dark: false,
+};
 
 /**
- * Khung trang đăng nhập / đăng ký / quên mật khẩu theo UI Kit:
- * logo, đổi ngôn ngữ + sáng tối, thẻ form ở giữa.
+ * Khung trang đăng nhập / quên mật khẩu / 2FA / nhận lời mời theo UI Kit (.auth): logo, đổi ngôn ngữ + sáng tối, thẻ form.
+ * Nền và bố cục do Admin chọn ở Quản trị → Cài đặt chung.
  */
 export default function AuthSimpleLayout({
     children,
@@ -16,38 +26,75 @@ export default function AuthSimpleLayout({
     description,
     back,
     wide,
+    preview,
 }: AuthLayoutProps) {
-    return (
-        <div className="relative flex min-h-svh flex-col bg-[var(--bg)]">
-            <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8">
-                <Link
-                    href={home()}
-                    className="brand text-[var(--text)] no-underline"
-                >
-                    <BrandMark />
-                </Link>
-                <div className="flex items-center gap-2">
-                    <LanguageSwitch />
-                    <ThemeToggle />
-                </div>
-            </header>
+    const { loginLook, name } = usePage().props;
+    const look = preview ?? loginLook ?? PLAIN;
+    const Main = preview ? 'div' : 'main';
+    const Title = preview ? 'p' : 'h1';
+    // ảnh tự nói thay, không có câu giới thiệu thì không phủ chữ lên
+    const intro = look.background !== 'image' || look.text !== '';
 
-            <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-12 sm:pt-12">
+    return (
+        <div className="auth-page">
+            <div
+                className={`auth auth--${look.background} auth--${look.layout}`}
+            >
+                <div className="auth__main">
+                    <header className="auth__bar">
+                        <Link
+                            href={home()}
+                            className="brand text-[var(--text)] no-underline"
+                        >
+                            <BrandMark />
+                        </Link>
+                        <div className="flex items-center gap-2">
+                            <LanguageSwitch />
+                            <ThemeToggle />
+                        </div>
+                    </header>
+
+                    <Main className="auth__body">
+                        <div
+                            className={`card auth__card ${wide ? 'is-wide' : ''}`}
+                        >
+                            <div className="mb-6 flex items-start gap-3">
+                                {back && <BackButton href={back} />}
+                                <div className="grid min-w-0 gap-2">
+                                    <Title className="auth__title">
+                                        {title}
+                                    </Title>
+                                    {description && (
+                                        <p className="muted">{description}</p>
+                                    )}
+                                </div>
+                            </div>
+                            {children}
+                        </div>
+                    </Main>
+                </div>
+
                 <div
-                    className={`card w-full p-6 sm:p-8 ${wide ? 'max-w-[760px]' : 'max-w-[460px]'}`}
+                    className={`auth__art ${look.image_dark ? 'is-dark' : ''}`}
+                    style={
+                        look.background === 'image' && look.image
+                            ? ({
+                                  '--art': `url("${look.image}")`,
+                                  '--art-split': `url("${look.image_split ?? look.image}")`,
+                              } as CSSProperties)
+                            : undefined
+                    }
                 >
-                    <div className="mb-6 flex items-start gap-3">
-                        {back && <BackButton href={back} />}
-                        <div className="grid min-w-0 gap-2">
-                            <h1>{title}</h1>
-                            {description && (
-                                <p className="muted">{description}</p>
+                    {look.layout === 'split' && intro && (
+                        <div className="auth__intro">
+                            <p className="auth__name">{name}</p>
+                            {look.text && (
+                                <p className="auth__text">{look.text}</p>
                             )}
                         </div>
-                    </div>
-                    {children}
+                    )}
                 </div>
-            </main>
+            </div>
         </div>
     );
 }

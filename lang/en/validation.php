@@ -223,6 +223,10 @@ return [
             'dimensions' => 'The logo must be 32 to 8,000 pixels wide and high.',
             'required' => 'Please choose a logo image.',
         ],
+        'background' => [
+            'dimensions' => 'The background image must be at least 800 pixels wide and 500 high, and at most 8,000 pixels each way.',
+            'required' => 'Please choose a background image.',
+        ],
         'body' => [
             'required_without' => 'Enter some text or attach a file.',
         ],
@@ -365,6 +369,11 @@ return [
         'text_size' => 'text size',
         'text_weight' => 'text weight',
         'logo' => 'logo',
+        'background' => 'background image',
+        'login_background' => 'sign-in page background',
+        'login_image' => 'sign-in page picture',
+        'login_layout' => 'sign-in page layout',
+        'login_text' => 'introduction',
         'timezone' => 'time zone',
         'upload_mb' => 'maximum size per file',
         'per_page' => 'rows per page',

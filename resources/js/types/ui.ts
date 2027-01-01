@@ -18,6 +18,19 @@ export type FlashToast = {
     link?: { url: string; label: string };
 };
 
+/** Nền và bố cục trang đăng nhập (App\Settings\GeneralSettings::login) */
+export type LoginLook = {
+    background: 'default' | 'brand' | 'image';
+    layout: 'center' | 'split';
+    /** Câu giới thiệu ở bố cục chia đôi */
+    text: string;
+    image: string | null;
+    /** Ảnh cho khung đứng của bố cục chia đôi; ảnh tải lên thì trùng image */
+    image_split: string | null;
+    /** Hình vốn đã tối: chế độ tối không phủ tối thêm */
+    image_dark: boolean;
+};
+
 export type AuthLayoutProps = {
     children?: ReactNode;
     name?: string;
@@ -27,4 +40,6 @@ export type AuthLayoutProps = {
     back?: NonNullable<InertiaLinkProps['href']>;
     /** Thẻ rộng cho form nhiều phần (trình cài đặt) */
     wide?: boolean;
+    /** Khung xem trước ở Cài đặt chung: vẽ theo lựa chọn chưa lưu, không tính là nội dung trang */
+    preview?: LoginLook;
 };

@@ -493,6 +493,11 @@ function pageTour(component: string): TourStep[] {
             text: 'tour.general.brand_text',
         },
         {
+            el: '[data-tour="general-login"]',
+            title: 'admin.general.login',
+            text: 'tour.general.login_text',
+        },
+        {
             el: '[data-tour="general-look"]',
             title: 'admin.general.look',
             text: 'tour.general.look_text',

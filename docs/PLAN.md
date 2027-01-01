@@ -594,7 +594,7 @@ Chọn shadcn/ui thay vì bộ admin dựng sẵn (Filament) vì giao diện là
 - **Tuỳ biến màu sidebar trái**: người dùng chọn màu nền sidebar (bộ màu có sẵn và màu tự chọn). Màu chữ, icon và mục đang chọn trong sidebar tự tính theo nền để luôn đủ tương phản, ở cả sáng lẫn tối.
 - Mật độ thông tin chỉnh được; cỡ chữ gốc chọn 12–24px, cả app to nhỏ theo; độ đậm chữ chọn Đậm, Vừa, Nhẹ.
 - **Thói quen xem danh sách** lưu theo tài khoản: số dòng mỗi trang (25, 50, 100), trang ticket mở đầu (Kanban, Backlog, Danh sách).
-- **Cài đặt chung** (Quản trị, chỉ Admin): tên và logo hệ thống (logo ngang có thể ẩn tên, icon vuông riêng cho menu thu gọn và thẻ trình duyệt), múi giờ, dung lượng tối đa mỗi tệp, giao diện mặc định cho người mới. Giá trị lưu trong cơ sở dữ liệu, đè lên `.env`; chưa lưu thì dùng `.env`.
+- **Cài đặt chung** (Quản trị, chỉ Admin): tên và logo hệ thống (logo ngang có thể ẩn tên, icon vuông riêng cho menu thu gọn và thẻ trình duyệt), **trang đăng nhập** (nền mặc định, màu thương hiệu, 6 hình mẫu chủ đề AI và kiểm thử hoặc ảnh tải lên; bố cục giữa trang hoặc chia đôi kèm câu giới thiệu; có khung xem trước; 01-01-2027), múi giờ, dung lượng tối đa mỗi tệp, giao diện mặc định cho người mới. Giá trị lưu trong cơ sở dữ liệu, đè lên `.env`; chưa lưu thì dùng `.env`.
 - **Mặc định khi mở bug** (mỗi dự án): priority ban đầu, người nhận theo module, hoặc tự chọn người được giao nhiều bug của module nhất trong 180 ngày. Áp dụng cho mọi đường mở bug: web, REST, MCP, nhập báo cáo. Bug ghi rõ người nhận hay priority thì theo bug.
 - Phản hồi tức thì: khung chờ thay vì vòng xoay, sửa tại chỗ thay vì mở form.
 - Trạng thái Pass / Fail / Blocked / Skip luôn đi kèm icon và chữ, không chỉ dựa vào màu.

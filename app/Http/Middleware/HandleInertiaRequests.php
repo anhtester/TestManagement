@@ -46,6 +46,8 @@ class HandleInertiaRequests extends Middleware
             'logo' => rescue(fn () => GeneralSettings::imageUrl(), report: false),
             'logoSquare' => rescue(fn () => GeneralSettings::squareUrl(), report: false),
             'logoName' => rescue(fn () => GeneralSettings::showName(), true, report: false),
+            // nền, bố cục của trang đăng nhập; trang Cài đặt, Nâng cấp luôn giữ kiểu đơn giản
+            'loginLook' => $request->is('install*', 'upgrade*') ? null : rescue(fn () => GeneralSettings::login(), report: false),
             'auth' => [
                 'user' => $request->user(),
             ],

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,14 +51,7 @@ class SecureUpload
             return null;
         }
 
-        // điện thoại ghi hướng ảnh trong EXIF: xoay thật trước khi bỏ EXIF
-        $exif = $mime === 'image/jpeg' && function_exists('exif_read_data') ? @exif_read_data($source) : false;
-        $angle = [3 => 180, 6 => -90, 8 => 90][$exif['Orientation'] ?? 1] ?? 0;
-
-        if ($angle !== 0) {
-            $image = imagerotate($image, $angle, 0) ?: $image;
-        }
-
+        $image = self::upright($image, $source, $mime);
         imagepalettetotruecolor($image);
         imagealphablending($image, false);
         imagesavealpha($image, true);
@@ -72,6 +66,15 @@ class SecureUpload
         Storage::disk(config('uploads.disk'))->put($path, $bytes);
 
         return $path;
+    }
+
+    /** Điện thoại ghi hướng ảnh trong EXIF: xoay thật trước khi bỏ EXIF */
+    public static function upright(GdImage $image, string $source, string $mime): GdImage
+    {
+        $exif = $mime === 'image/jpeg' && function_exists('exif_read_data') ? @exif_read_data($source) : false;
+        $angle = [3 => 180, 6 => -90, 8 => 90][$exif['Orientation'] ?? 1] ?? 0;
+
+        return $angle === 0 ? $image : (imagerotate($image, $angle, 0) ?: $image);
     }
 
     public static function url(string $path, ?\DateTimeInterface $expires = null): string
