@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Projects;
 
-use App\Enums\WorkItemType;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\AutomationResult;
@@ -190,10 +189,8 @@ class TrashController extends Controller
         abort_unless($user->can('restore', $item), 403);
 
         // Subtask không đứng một mình: ticket cha còn ở thùng rác thì phục hồi cha trước
-        if ($item instanceof WorkItem && $item->type === WorkItemType::Subtask && $item->parent === null) {
-            $parent = WorkItem::withTrashed()->find($item->parent_id);
-
-            return self::text('tickets.error.restore_parent', ['key' => $parent?->key() ?? '']);
+        if ($item instanceof WorkItem && $parent = $item->parentInTrash()) {
+            return self::text('tickets.error.restore_parent', ['key' => $parent->key()]);
         }
 
         $item->restoreFromTrash();

@@ -561,7 +561,7 @@ export default function Runners({
                                         </div>
                                         <div>
                                             <dt>{t('runners.owner')}</dt>
-                                            <dd>{runner.owner}</dd>
+                                            <dd>{runner.owner ?? '-'}</dd>
                                         </div>
                                         <div>
                                             <dt>{t('runners.machine')}</dt>

@@ -59,8 +59,9 @@ class DocumentController extends Controller
     {
         $this->authorize('editRequirements', $project);
         $item = $this->find($project, $document);
-        $data = $request->validate(['content' => ['required', ...array_slice($this->contentRule(), 1)]]);
-        $result = $editor->saveDocument($project, $request->user(), $item->path, $data['content'], $request->boolean('accept_suspects'));
+        $data = $request->validate(['content' => ['required', ...array_slice($this->contentRule(), 1)], 'version' => ['nullable', 'integer', 'min:1']]);
+        $since = isset($data['version']) ? (int) $data['version'] : null;
+        $result = $editor->saveDocument($project, $request->user(), $item->path, $data['content'], $request->boolean('accept_suspects'), $since);
         Inertia::flash('toast', ['type' => 'success', 'message' => __($result === 'unchanged' ? 'assets.unchanged' : 'assets.saved', ['key' => (string) $item->title])]);
 
         return back();

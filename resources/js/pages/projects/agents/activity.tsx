@@ -1,5 +1,5 @@
 import ItemText from '@/components/item-text';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { Activity, X } from 'lucide-react';
 import AgentTabs from '@/components/agents/agent-tabs';
 import { agentName } from '@/components/agents/pills';
@@ -15,6 +15,7 @@ import type { Paginated } from '@/components/pager';
 import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import { useColumns } from '@/hooks/use-columns';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import { useSort } from '@/hooks/use-sort';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
@@ -47,15 +48,12 @@ export default function AgentActivity({
     const name = (agent: string | null) =>
         agent ? agentName(agent) : t('activity.unknown');
     const sort = useSort();
+    const visitFilters = useFilterVisit();
     const apply = (next: Partial<Filters>) =>
-        router.get(
+        visitFilters(
             `${base}/jobs/activity`,
-            Object.fromEntries(
-                Object.entries({ ...filters, ...sort.params, ...next }).filter(
-                    ([, v]) => v,
-                ),
-            ),
-            { preserveState: true, preserveScroll: true, replace: true },
+            { ...filters, ...sort.params },
+            next,
         );
 
     const columns = useColumns<AgentBatch & { id: string }>('agent-activity', [

@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 /**
  * Cài đặt toàn hệ thống do Admin chỉnh trên web (kênh thông báo, token Telegram bot). Giá trị bí mật lưu bằng
@@ -42,11 +45,32 @@ class SystemSetting extends Model
         self::$cache = null;
     }
 
+    /** null: chưa nhập, hoặc mã hoá bằng APP_KEY khác (khôi phục bản sao lưu của máy chủ khác): coi như chưa nhập, Admin nhập lại */
     public static function secret(string $key): ?string
     {
         $value = self::get($key);
 
-        return $value === null ? null : Crypt::decryptString($value);
+        try {
+            return $value === null ? null : Crypt::decryptString($value);
+        } catch (DecryptException) {
+            Log::warning("Không giải mã được {$key}: APP_KEY đã đổi, coi như chưa nhập.");
+
+            return null;
+        }
+    }
+
+    /**
+     * Khoá có trong database mà không giải mã được: trang cài đặt nhắc Admin nhập lại.
+     *
+     * @param  array<string, string>  $labels  khoá => tên hiện cho Admin
+     */
+    public static function warnUnreadable(array $labels): void
+    {
+        $lost = array_filter($labels, fn (string $key): bool => self::get($key) !== null && self::secret($key) === null, ARRAY_FILTER_USE_KEY);
+
+        if ($lost !== []) {
+            Inertia::flash('toast', ['type' => 'warning', 'message' => __('admin.secret_unreadable', ['names' => implode(', ', $lost)])]);
+        }
     }
 
     public static function putSecret(string $key, ?string $value): void

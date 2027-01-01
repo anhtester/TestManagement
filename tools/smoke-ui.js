@@ -640,6 +640,42 @@ async (page) => {
     await at(keys[0]);
   });
 
+  await step('Chấm dở rồi sang test case khác: có chữ thì hỏi, chưa gõ gì hay đã lưu thì đi luôn', async () => {
+    const key = (i) => page.locator('[data-test=queue] [data-key]').nth(i);
+    const keys = await page.locator('[data-test=queue] [data-key]').evaluateAll((els) => els.map((e) => e.dataset.key));
+    const at = (k) => page.waitForFunction((want) => document.querySelector('[data-test=queue] [aria-current=true]')?.dataset.key === want && document.querySelector('[data-test=run-item] .code-chip')?.textContent === want, k);
+    const ask = page.getByRole('dialog');
+    await at(keys[0]);
+    // mới bấm Fail, chưa gõ gì
+    await test('outcome-fail').click();
+    await test('next-item').click();
+    await at(keys[1]);
+    if (await ask.count()) throw new Error('chưa gõ gì mà vẫn hỏi');
+    // gõ lý do rồi bấm mục khác ở hàng đợi
+    await test('outcome-fail').click();
+    await page.fill('#i-actual', 'Lý do chưa lưu');
+    await key(0).click();
+    await ask.waitFor();
+    await ask.getByRole('button', { name: 'Nhập tiếp' }).click();
+    await ask.waitFor({ state: 'detached' });
+    await at(keys[1]);
+    if (!(await page.locator('#i-actual').textContent()).includes('Lý do chưa lưu')) throw new Error('mất lý do đang gõ');
+    // lưu rồi thì đi luôn
+    await test('save-result').click();
+    await page.waitForFunction(() => document.querySelector('[data-test=clear-result]') && document.querySelector('[data-test=save-result]')?.disabled);
+    await test('clear-result').click();
+    await test('remove-case').waitFor();
+    await key(0).click();
+    await at(keys[0]);
+    if (await ask.count()) throw new Error('đã lưu mà vẫn hỏi');
+    // bỏ hẳn phần đang gõ
+    await test('outcome-fail').click();
+    await page.fill('#i-actual', 'Bỏ cũng được');
+    await test('next-item').click();
+    await test('confirm').click();
+    await at(keys[1]);
+  });
+
   await step('Chạy cả bộ bằng AI: chọn được phạm vi', async () => {
     await go(`${P}/run/${aiRun}`);
     await test('start-job').click();
@@ -974,6 +1010,59 @@ async (page) => {
     await test('latest-bar').waitFor();
     await page.fill('#asset-q', 'khong-co-muc-nao-khop');
     await test('latest-bar').waitFor({ state: 'detached' });
+  });
+
+  await step('Lưu chỗ khác trên trang không làm mất chữ đang viết ở form, hộp thoại còn mở', async () => {
+    const ask = page.getByRole('dialog');
+    const away = () => page.locator(`[data-sidebar=sidebar] a[href$="${P}/members"]`).first().click();
+    // lưu xong máy chủ chuyển về trang: chờ trang đó tới nơi, không thì bấm đi lúc lệnh lưu còn đang gửi
+    const saved = async (method) => {
+      const res = await page.waitForResponse((r) => r.request().redirectedFrom()?.method() === method);
+      await res.finished();
+      await page.waitForTimeout(300);
+    };
+    // comment viết dở, đổi Priority ở cột phải rồi sang trang khác
+    await go(`${P}/tickets/list`);
+    await page.locator('a[href*="/ticket/CRM-"]').first().click();
+    await page.waitForURL(/\/ticket\/CRM-\d+/);
+    await page.locator('#new-comment').click();
+    await page.keyboard.type('Comment viết dở');
+    await page.locator('#s-priority').click();
+    const patched = saved('PATCH');
+    await page.locator('[role=option][aria-selected=false]').last().click();
+    await patched;
+    await page.waitForLoadState('networkidle');
+    await away();
+    await ask.waitFor();
+    await ask.getByRole('button', { name: 'Nhập tiếp' }).click();
+    await ask.waitFor({ state: 'detached' });
+    if (!(await page.locator('#new-comment').textContent()).includes('Comment viết dở')) throw new Error('mất comment đang viết');
+    await away();
+    await test('confirm').click();
+    await page.waitForURL('**/members');
+    // thêm module ngay trong hộp tạo test case: hộp ngoài vẫn là chưa lưu
+    await go(`${P}/test-cases`);
+    await test('new-case').click();
+    await page.fill('#c-scenario', 'Đang soạn dở');
+    await test('case-form').getByRole('button', { name: 'Thêm module' }).click();
+    await page.fill('#prefix', 'NESTED');
+    await page.fill('#module-name', 'Thêm giữa chừng');
+    await page.locator('form:has(#prefix) button[type=submit]').click();
+    await page.locator('#prefix').waitFor({ state: 'detached' });
+    await page.locator('#c-scenario').press('Escape');
+    await test('discard-dialog').waitFor();
+    await test('discard').click();
+    await test('case-form').waitFor({ state: 'detached' });
+    // lưu chính form đó rồi đi thì không hỏi
+    await go(P);
+    await page.fill('#p-description', 'Mô tả vừa lưu');
+    const done = saved('PATCH');
+    await page.locator('form:has(#p-description) .form-actions button').click();
+    await done;
+    await page.waitForLoadState('networkidle');
+    await away();
+    await page.waitForURL('**/members');
+    if (await ask.count()) throw new Error('đã lưu mà vẫn hỏi');
   });
 
   await step('Chat AI: dự án chưa nối repo nào nối thẳng được repo code', async () => {

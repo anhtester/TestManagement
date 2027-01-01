@@ -3,6 +3,7 @@
 namespace App\TestRuns;
 
 use App\Ingest\Message;
+use App\Ingest\RunPushService;
 use App\Models\Project;
 use App\Models\TestRun;
 use App\Models\User;
@@ -31,8 +32,8 @@ class UploadTargets
      */
     public function request(Project $project, User $user, array $data): array
     {
-        $permission = isset($data['key']) ? 'comment.create' : 'test_run.manage';
-        abort_unless($user->canInProject($project, $permission), 403, Message::get('denied', ['permission' => __('perm.'.$permission)]));
+        $missing = isset($data['key']) ? ($user->canInProject($project, 'comment.create') ? null : 'comment.create') : RunPushService::missing($user, $project);
+        abort_unless($missing === null, 403, Message::get('denied', ['permission' => __('perm.'.$missing)]));
         $target = isset($data['key'])
             ? WorkItem::query()->forKey($project, $data['key'])->firstOrFail()
             : TestRun::query()->forKey($project, (string) $data['run'])->firstOrFail()->results()

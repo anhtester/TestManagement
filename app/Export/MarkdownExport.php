@@ -38,9 +38,9 @@ class MarkdownExport
             $first = $group->firstOrFail();
             $platform = $first->platform->value;
             $lines = ["# Test Cases - Module {$first->module->name} (`{$first->module->prefix}`) · ".self::PLATFORM[$platform]." - {$group->count()} TC", ''];
-            // chưa chia nhóm đứng trước: đặt sau một tiêu đề nhóm thì sẽ thành của nhóm đó
+            // chưa chia nhóm đứng trước, chưa có cả vòng thì trước hết: đặt sau một tiêu đề nhóm hay vòng thì sẽ thành của nhóm, vòng đó
             $sections = $group->groupBy(fn (TestCase $t) => (string) json_encode([$t->round, $t->group_code, $t->group_name]))
-                ->sortBy(fn (Collection $rows) => $rows->first()?->group_name === null ? [0, 0] : [1, 0]);
+                ->sortBy(fn (Collection $rows) => $rows->first()?->group_name !== null ? 2 : ($rows->first()->round === null ? 0 : 1));
             $round = null;
 
             foreach ($sections as $rows) {

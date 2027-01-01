@@ -68,7 +68,7 @@ class AuditTrail
         'change_request' => ['created', 'updated', 'deleted', 'restored', 'impact_resolved'],
         'module_note' => ['created', 'updated', 'deleted', 'restored'],
         'project_document' => ['created', 'updated', 'deleted', 'restored'],
-        'trash' => ['restored', 'purged'],
+        'trash' => ['restored', 'purged', 'trash_emptied'],
         'ingest' => ['batch_applied', 'batch_pending', 'batch_approved', 'batch_rejected', 'batch_reverted'],
         'token' => ['token_created', 'token_trusted', 'token_untrusted', 'token_revoked'],
         'runner' => [
@@ -304,6 +304,20 @@ class AuditTrail
         }
 
         return $changes;
+    }
+
+    /**
+     * Lịch sử ticket cho người không xem được test case: bỏ TC ID và mã lần chạy, như trang ticket (docs/BUGS.md, L-34).
+     *
+     * @param  array<string, mixed>|null  $changes
+     * @return array<string, mixed>|null
+     */
+    public static function withoutCases(?array $changes): ?array
+    {
+        $hidden = ['test_case' => 1, 'test_run' => 1, 'tc_id' => 1];
+        $changes = array_filter(array_map(fn ($side) => array_diff_key((array) $side, $hidden), $changes ?? []));
+
+        return $changes === [] ? null : $changes;
     }
 
     /** Loại đối tượng: khoá dịch audit.type.* */

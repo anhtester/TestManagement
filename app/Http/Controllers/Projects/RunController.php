@@ -433,7 +433,7 @@ class RunController extends Controller
             // phần còn lại của form sửa test case; test case đang ở thùng rác thì không mở, không sửa được
             'trashed' => $case->trashed(),
             'edit' => $case->trashed() || ! $user->can('editTestCases', $project) ? null : [
-                'module' => $case->module->prefix, 'platform' => $case->platform->value, 'risk_level' => $case->risk_level?->value, 'automation' => $case->automation?->value,
+                'version' => $case->version, 'module' => $case->module->prefix, 'platform' => $case->platform->value, 'risk_level' => $case->risk_level?->value, 'automation' => $case->automation?->value,
                 'auto_type' => $case->auto_type, 'round' => $case->round, 'group' => $case->group_code || $case->group_name ? ['code' => $case->group_code, 'name' => $case->group_name] : null,
                 'requirements' => collect($case->req_ids ?? [])->merge($case->requirements->pluck('req_id'))->unique()->values()->map(fn (string $id) => ['key' => $id])->all(),
             ],

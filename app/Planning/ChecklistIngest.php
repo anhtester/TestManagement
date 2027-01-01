@@ -3,6 +3,7 @@
 namespace App\Planning;
 
 use App\Ingest\Document;
+use App\Ingest\MarkdownTables;
 use App\Ingest\Message;
 use App\Ingest\SecretScanner;
 use App\Models\Checklist;
@@ -37,7 +38,10 @@ class ChecklistIngest
         $row = $this->row('checklist', $c['code'], $c['line'], $c['title']);
         $items = array_map(fn (array $i) => ['no' => $i['no'], ...$i['attributes']], $c['items']);
         $module = $this->module($project, $items);
-        $old = $this->find($project, $c['code'], $d->platform?->value, $module?->id);
+        // file xuất từ checklist cả hệ thống nằm ở _system, kể cả khi mọi mục của nó cùng một module
+        $module = str_contains($d->path, '/_system/') ? null : $module;
+        $old = $this->find($project, $c['code'], $d->platform?->value, $module?->id, $items);
+        $sameItems = $old !== null && $this->comparable($this->content($old)) == $this->comparable($items);
         $bad = array_values(array_filter(array_column($c['items'], 'error')));
         [$secret, $suspect] = $this->secret(implode("\n", [$c['title'], (string) $c['scope'], ...array_map(fn (array $i) => implode("\n", [$i['group_name'], $i['title'], $i['expected']]), $items)]), $acceptSuspects);
         $problem = match (true) {
@@ -53,13 +57,13 @@ class ChecklistIngest
             return [[[...$row, 'message' => $problem, 'suspect' => $suspect && $problem === $secret], null]];
         }
 
-        $same = $old !== null && $old->deleted_at === null && $this->content($old) == $items && $old->title === $c['title'] && (string) $old->scope === (string) $c['scope'];
+        $same = $sameItems && $old->deleted_at === null && self::flat($old->title) === self::flat($c['title']) && self::flat($old->scope) === self::flat($c['scope']);
 
         if ($old !== null && $same) {
             return [[[...$row, 'result' => 'unchanged'], ['id' => $old->id, 'module' => $module?->id]]];
         }
 
-        if ($old !== null && $old->runs()->exists() && $this->content($old) != $items) {
+        if ($old !== null && $old->runs()->exists() && ! $sameItems) {
             return [[[...$row, 'message' => Message::get('checklist_used')], null]];
         }
 
@@ -70,7 +74,8 @@ class ChecklistIngest
             $old?->deleted_at !== null && $old->restoreFromTrash();
             $checklist->fill(['title' => $c['title'], 'scope' => $c['scope'], 'source_file' => mb_substr($d->path, -255)]);
             $checklist->forceFill(['updated_by' => $user->id, 'created_by' => $checklist->created_by ?? $user->id])->save();
-            $this->service->saveItems($checklist, $items);
+            // ghi lại mục là xoá luôn kết quả rà của chúng: chỉ đổi tiêu đề, phạm vi thì để yên
+            $sameItems || $this->service->saveItems($checklist, $items);
             $old = $checklist;
         }
 
@@ -124,12 +129,12 @@ class ChecklistIngest
             }
 
             $was = $have->get($item->id);
-            $same = $was !== null && $was->result->value === $value && $was->note === $entry['attributes']['note'];
+            $same = $was !== null && $was->result->value === $value && $was->note === ($entry['attributes']['note'] ?? null);
             $changed = $changed || ! $same;
 
             if ($write && ! $same) {
                 $run->results()->updateOrCreate(['checklist_item_id' => $item->id], [
-                    'result' => $value, 'note' => $entry['attributes']['note'], 'executed_by' => $user->id, 'executed_at' => $run->finished_at ?? $run->started_at ?? now(),
+                    'result' => $value, 'note' => $entry['attributes']['note'] ?? null, 'executed_by' => $user->id, 'executed_at' => $run->finished_at ?? $run->started_at ?? now(),
                 ]);
             }
 
@@ -184,9 +189,37 @@ class ChecklistIngest
         return null;
     }
 
-    private function find(Project $project, string $code, ?string $platform, ?int $moduleId): ?Checklist
+    /**
+     * Module đoán từ các mục, có thể khác module chọn lúc tạo trên web: checklist đang dùng cùng mã, cùng nền tảng mà mục y hệt thì
+     * chính là nó. Mục khác thì phải đúng module, vì hai module có thể có checklist trùng mã.
+     *
+     * @param  list<array<string, mixed>>  $items
+     */
+    private function find(Project $project, string $code, ?string $platform, ?int $moduleId, array $items): ?Checklist
     {
-        return Checklist::withTrashed()->where('project_id', $project->id)->where('code', $code)->where('platform', $platform)->where('module_id', $moduleId)->first();
+        $found = Checklist::withTrashed()->where('project_id', $project->id)->where('code', $code)->where('platform', $platform)->orderBy('id')->get();
+        $exact = $found->first(fn (Checklist $c): bool => $c->module_id === $moduleId);
+
+        return collect([$exact, ...$found])->first(fn (?Checklist $c): bool => $c !== null && $c->deleted_at === null && $this->comparable($this->content($c)) == $this->comparable($items)) ?? $exact;
+    }
+
+    /**
+     * Mục để so sánh: xuống dòng trong ô là <br>, bản xuất cũ ghi thành dấu cách, nên coi như nhau.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private function comparable(array $items): array
+    {
+        return array_map(fn (array $i): array => [...$i, 'group_name' => self::flat($i['group_name']), 'title' => self::flat($i['title'], false), 'expected' => self::flat($i['expected'], false)], $items);
+    }
+
+    /** @param  bool  $plain  tiêu đề, tên nhóm đọc từ file đã bỏ dấu đậm, dấu code */
+    private static function flat(?string $text, bool $plain = true): string
+    {
+        $text = (string) preg_replace('~(?:\s|<br\s*/?>)+~iu', ' ', (string) $text);
+
+        return trim($plain ? MarkdownTables::plain($text) : $text);
     }
 
     /** @return list<array<string, mixed>> */

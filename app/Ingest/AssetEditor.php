@@ -3,10 +3,13 @@
 namespace App\Ingest;
 
 use App\Models\Module;
+use App\Models\ModuleNote;
 use App\Models\Project;
 use App\Models\ProjectDocument;
+use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,10 +50,51 @@ final class AssetEditor
      * Sửa mục đã có. Trường không gửi giữ nguyên, gửi null thì xoá trống.
      *
      * @param  array<string, mixed>  $row
+     * @param  int|null  $since  phiên bản người dùng thấy lúc mở form; có thì không ghi đè trường người khác đổi sau đó
      */
-    public function update(Project $project, User $user, string $kind, string $key, array $row, bool $acceptSuspects = false): string
+    public function update(Project $project, User $user, string $kind, string $key, array $row, bool $acceptSuspects = false, ?int $since = null): string
     {
-        return $this->write($project, $user, $kind, [self::KEYS[$kind] => $key, ...$row], $acceptSuspects);
+        $document = new JsonDocument([self::LISTS[$kind] => [[self::KEYS[$kind] => $key, ...$row]]]);
+        $attributes = [...$document->requirements, ...$document->testCases, ...$document->notes][0]['attributes'] ?? [];
+        $query = match ($kind) {
+            'requirement' => Requirement::query()->where('req_id', $key),
+            'test_case' => TestCase::query()->where('tc_id', $key),
+            default => ModuleNote::query()->where('kind', $kind)->where('code', $key),
+        };
+
+        return $this->writeDocument($project, $user, $document, $acceptSuspects, $since === null ? null
+            : fn () => $this->refuseStale($query->where('project_id', $project->id)->lockForUpdate()->first(), $key, $attributes, $since));
+    }
+
+    /**
+     * Trường đang sửa mà người khác hoặc AI đã đổi sau phiên bản $since thì không ghi, nói rõ trường nào, của ai. Hai bên sửa hai
+     * trường khác nhau thì giữ được cả hai.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function refuseStale(Requirement|TestCase|ModuleNote|ProjectDocument|null $item, string $label, array $attributes, int $since): void
+    {
+        if ($item === null || $item->version === $since) {
+            return;
+        }
+
+        unset($attributes['is_deprecated']); // đi theo tag
+        $seen = $item->versions()->where('version', $since)->first();
+        $mine = $item->changedBy($attributes);
+        // không còn phiên bản đã xem để so thì coi như trường nào cũng đã đổi
+        $clash = $seen === null ? $mine : array_values(array_intersect($mine, $item->changedBy($seen->snapshot)));
+
+        if ($clash === []) {
+            return;
+        }
+
+        $theirs = $item->versions()->where('version', '>', $since)->with('author')->get()->first(fn ($v) => array_intersect($clash, $v->changed_fields ?? []) !== []);
+
+        throw ValidationException::withMessages(['form' => __('assets.changed_since', [
+            'key' => $label,
+            'name' => $theirs?->author->name ?? __('audit.system'),
+            'fields' => implode(', ', array_map(fn (string $f) => __("audit.field.{$f}"), $clash)),
+        ])]);
     }
 
     /**
@@ -142,9 +186,14 @@ final class AssetEditor
         return $path;
     }
 
-    public function saveDocument(Project $project, User $user, string $path, string $content, bool $acceptSuspects = false): string
+    /** $since: phiên bản người dùng thấy lúc mở form, như update() */
+    public function saveDocument(Project $project, User $user, string $path, string $content, bool $acceptSuspects = false, ?int $since = null): string
     {
-        return $this->writeDocument($project, $user, new TextDocument($path, $content), $acceptSuspects);
+        $document = new TextDocument($path, $content);
+        $query = ProjectDocument::query()->where('project_id', $project->id)->where('path', $path);
+
+        return $this->writeDocument($project, $user, $document, $acceptSuspects, $since === null ? null
+            : fn () => $this->refuseStale($item = $query->lockForUpdate()->first(), (string) $item?->title, ['content' => $document->documents[0]['attributes']['content']], $since));
     }
 
     /** Đưa vào thùng rác 30 ngày, ghi thành lô để hoàn tác được. Lý do bị chặn (test case đã chạy…) báo lại cho người dùng. */
@@ -168,9 +217,15 @@ final class AssetEditor
         return $this->writeDocument($project, $user, new JsonDocument([self::LISTS[$kind] => [$row]]), $acceptSuspects);
     }
 
-    private function writeDocument(Project $project, User $user, Document $document, bool $acceptSuspects): string
+    /** @param  (Closure(): void)|null  $check  kiểm ngay trước khi ghi, trong cùng giao dịch để không ai chen vào giữa */
+    private function writeDocument(Project $project, User $user, Document $document, bool $acceptSuspects, ?Closure $check = null): string
     {
-        $report = $this->ingest->apply($project, $user, [$document], $acceptSuspects, new Origin('web'));
+        $apply = fn () => $this->ingest->apply($project, $user, [$document], $acceptSuspects, new Origin('web'));
+        $report = $check === null ? $apply() : DB::transaction(function () use ($check, $apply): array {
+            $check();
+
+            return $apply();
+        });
         $file = $report[0];
         $line = $file['rows'][0] ?? null;
 

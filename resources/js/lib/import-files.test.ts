@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { hasData, isMacJunk } from '@/lib/import-files';
+import { hasData, importBody, isMacJunk, NO_CHOICES } from '@/lib/import-files';
 
 describe('isMacJunk', () => {
     it('bỏ file phụ của macOS trong zip và ổ USB', () => {
@@ -33,5 +33,26 @@ describe('hasData', () => {
                 true,
             );
         }
+    });
+});
+
+describe('ô xác nhận của phần xem trước', () => {
+    const files = [{ path: 'b.md', content: '| REQ ID |' }];
+
+    it('file vừa chọn thì chưa tích ô nào: không mang "lấy bản trong file" của file trước sang', () => {
+        expect(importBody(files, NO_CHOICES, true)).toEqual({
+            files,
+            accept_suspects: false,
+            overwrite_web: false,
+            stay: true,
+        });
+    });
+
+    it('xem trước và ghi gửi đúng những ô đang tích', () => {
+        const chosen = { ...NO_CHOICES, overwrite: true };
+        expect(importBody(files, chosen, false)).toMatchObject({
+            accept_suspects: false,
+            overwrite_web: true,
+        });
     });
 });

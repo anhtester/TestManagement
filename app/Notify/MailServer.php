@@ -85,7 +85,7 @@ final class MailServer
             'username' => SystemSetting::get('mail.username'),
             'from' => SystemSetting::get('mail.from'),
             'from_name' => SystemSetting::get('mail.from_name'),
-            'has_password' => SystemSetting::get('mail.password') !== null,
+            'has_password' => SystemSetting::secret('mail.password') !== null,
         ];
     }
 }

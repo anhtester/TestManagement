@@ -31,7 +31,7 @@ class RunnerService
     {
         return DB::transaction(function () use ($runner, $user): string {
             $runner->token?->update(['revoked_at' => now(), 'revoked_by' => $user->id]);
-            [$token, $plain] = $this->issue($runner->project, $runner->owner, $runner->name);
+            [$token, $plain] = $this->issue($runner->project, $runner->owner ?? $user, $runner->name);
             $runner->update(['token_id' => $token->id, 'last_seen_at' => null]);
             $this->log($runner, $user, 'runner_token_renewed');
 

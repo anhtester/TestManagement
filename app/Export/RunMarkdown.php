@@ -85,8 +85,20 @@ final class RunMarkdown
             }
         }
 
+        // repo skills không có phần này: Blocked, Skipped mà có Actual thì ghi riêng, không thì nhập lại mất
+        $stuck = $results->filter(fn (TestResult $r) => in_array($r->result, [TestOutcome::Blocked, TestOutcome::Skipped], true) && trim((string) $r->actual) !== '')->values();
+
+        if ($stuck->isNotEmpty()) {
+            $L = [...$L, '', '## '.($failed->isNotEmpty() ? '4' : '3').'. Chi tiết TC BLOCKED, SKIPPED'];
+
+            foreach ($stuck as $i => $r) {
+                $L = [...$L, '', '### '.strtoupper($r->result->value).' #'.($i + 1).' - '.$r->testCase?->tc_id.' · '.self::line((string) $r->testCase?->scenario), '', '| | |', '|---|---|',
+                    '| **Actual** | '.self::cell($r->actual).' |'];
+            }
+        }
+
         if ($pending->isNotEmpty()) {
-            $L = [...$L, '', '## '.($failed->isNotEmpty() ? '4' : '3').'. Test case chưa chạy', '', '| TC ID | Test Scenario | '.self::PENDING.' |', '|---|---|---|'];
+            $L = [...$L, '', '## '.(3 + ($failed->isNotEmpty() ? 1 : 0) + ($stuck->isNotEmpty() ? 1 : 0)).'. Test case chưa chạy', '', '| TC ID | Test Scenario | '.self::PENDING.' |', '|---|---|---|'];
 
             foreach ($pending as $r) {
                 $L[] = '| '.$r->testCase?->tc_id.' | '.self::cell(self::line((string) $r->testCase?->scenario)).' | x |';

@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\AiChat\GitHubError;
+use App\Models\Concerns\ReplacesUnreadableSecrets;
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +41,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Hidden(['token'])]
 class AiChatSetting extends Model
 {
+    use ReplacesUnreadableSecrets;
+
     public const KINDS = ['skills', 'code'];
 
     protected $attributes = ['kind' => 'skills', 'sync_web' => false, 'web_pending' => 0, 'web_attempts' => 0];
@@ -45,6 +50,16 @@ class AiChatSetting extends Model
     protected function casts(): array
     {
         return ['token' => 'encrypted', 'sync_web' => 'boolean', 'web_pending' => 'integer', 'web_attempts' => 'integer', 'web_checked_at' => 'datetime', 'web_sent_at' => 'datetime'];
+    }
+
+    /** Token để gọi GitHub. Mã hoá bằng APP_KEY khác (khôi phục từ máy chủ khác) thì như token hỏng: dán lại ở Cấu hình */
+    public function readToken(): string
+    {
+        try {
+            return (string) $this->getAttribute('token');
+        } catch (DecryptException) {
+            throw new GitHubError('token_invalid');
+        }
     }
 
     /** @return BelongsTo<Project, $this> */

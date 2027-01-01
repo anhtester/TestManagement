@@ -43,3 +43,21 @@ export function packageCode(files: ImportFile[]): string | null {
 
     return null;
 }
+
+/** Hai ô xác nhận ở phần xem trước */
+export type ImportChoices = { suspects: boolean; overwrite: boolean };
+
+/** File vừa chọn luôn bắt đầu chưa tích ô nào, dù lượt chọn trước đã tích */
+export const NO_CHOICES: ImportChoices = { suspects: false, overwrite: false };
+
+/** Nội dung gửi lên, dùng chung cho xem trước và ghi để hai bên không lệch nhau */
+export const importBody = (
+    files: ImportFile[],
+    { suspects, overwrite }: ImportChoices,
+    stay: boolean,
+) => ({
+    files,
+    accept_suspects: suspects,
+    overwrite_web: overwrite,
+    stay,
+});

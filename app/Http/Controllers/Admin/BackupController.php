@@ -104,7 +104,11 @@ class BackupController extends Controller
         Auth::forgetGuards();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.restore.done', ['name' => $name, 'safety' => $safety])]);
+        $otherKey = DatabaseRestore::otherKey();
+        Inertia::flash('toast', [
+            'type' => $otherKey ? 'warning' : 'success',
+            'message' => __('admin.restore.done', ['name' => $name, 'safety' => $safety]).($otherKey ? ' '.__('admin.restore.other_key') : ''),
+        ]);
 
         return redirect()->route('login');
     }

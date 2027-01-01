@@ -293,10 +293,21 @@ class WorkItem extends Model
         });
     }
 
+    /** Ticket cha của Subtask đang nằm ở thùng rác: phải phục hồi cha trước. Cha đã xoá vĩnh viễn thì không còn liên kết này. */
+    public function parentInTrash(): ?self
+    {
+        return $this->type === WorkItemType::Subtask && $this->parent_id !== null ? self::onlyTrashed()->find($this->parent_id) : null;
+    }
+
     public function restoreFromTrash(): bool
     {
         return DB::transaction(function (): bool {
             $this->deleted_with_id = null;
+
+            // ticket cha đã xoá vĩnh viễn: Subtask không đứng một mình nên ra khỏi thùng rác thành Task
+            if ($this->type === WorkItemType::Subtask && $this->parent_id === null && $this->purged_at === null) {
+                $this->type = WorkItemType::Task;
+            }
 
             if (! $this->restoreOne()) {
                 return false;

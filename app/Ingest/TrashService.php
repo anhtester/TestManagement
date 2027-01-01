@@ -105,6 +105,12 @@ class TrashService
             return Message::get('revert.restored');
         }
 
+        // Subtask không đứng một mình; ticket cha nằm cùng lô thì lát nữa cũng được phục hồi
+        if ($model instanceof WorkItem && ($parent = $model->parentInTrash())
+            && ! IngestBatchItem::query()->where('ingest_batch_id', $item->ingest_batch_id)->where('entity_type', 'work_item')->where('entity_id', $parent->id)->where('result', 'deleted')->exists()) {
+            return (string) __('tickets.error.restore_parent', ['key' => $parent->key()]);
+        }
+
         $model->restoreFromTrash();
 
         return null;

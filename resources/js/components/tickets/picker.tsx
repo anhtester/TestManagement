@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { returnFocusForKeyboard } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
+import { answerOf } from '@/lib/lookup';
+import type { Lookup } from '@/lib/lookup';
 import { matches } from '@/lib/search';
 
 /** Chờ người dùng ngừng gõ rồi mới hỏi server */
@@ -92,7 +94,7 @@ export function CandidatePicker({
     const t = useT();
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
-    const [found, setFound] = useState<Candidate[] | null>(null);
+    const [found, setFound] = useState<Lookup<Candidate[]> | null>(null);
     const [failed, setFailed] = useState(false);
     // chuỗi, để đổi mảng mà không đổi nội dung thì không tải lại
     const skip = exclude.join(',');
@@ -103,9 +105,10 @@ export function CandidatePicker({
         }
 
         const abort = new AbortController();
+        const q = query.trim();
         const timer = setTimeout(() => {
             fetch(
-                `/projects/${project}/tickets/candidates?${new URLSearchParams({ kind, q: query.trim(), exclude: skip })}`,
+                `/projects/${project}/tickets/candidates?${new URLSearchParams({ kind, q, exclude: skip })}`,
                 {
                     headers: { Accept: 'application/json' },
                     signal: abort.signal,
@@ -117,7 +120,7 @@ export function CandidatePicker({
                         : Promise.reject(new Error(res.statusText)),
                 )
                 .then((body: { data: Candidate[] }) => {
-                    setFound(body.data);
+                    setFound({ q, rows: body.data });
                     setFailed(false);
                 })
                 .catch(() => !abort.signal.aborted && setFailed(true));
@@ -129,7 +132,8 @@ export function CandidatePicker({
         };
     }, [open, query, project, kind, skip]);
 
-    const shown = (found ?? []).filter((c) => !exclude.includes(c.id));
+    const rows = answerOf(found, query);
+    const shown = (rows ?? []).filter((c) => !exclude.includes(c.id));
 
     return (
         <PickerPopover
@@ -173,7 +177,7 @@ export function CandidatePicker({
                 >
                     {failed
                         ? t('search.failed')
-                        : found === null
+                        : rows === null
                           ? `${t('common.loading')}…`
                           : t('common.no_results')}
                 </p>

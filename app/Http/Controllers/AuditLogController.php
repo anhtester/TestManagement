@@ -127,6 +127,7 @@ class AuditLogController extends Controller
             ->latest('id')->limit(self::HISTORY_LIMIT)->get();
 
         $changes = AuditTrail::readableChanges($logs);
+        $changes = $request->user()->can('viewTestCases', $project) ? $changes : array_map(AuditTrail::withoutCases(...), $changes);
 
         return response()->json([
             'data' => $logs->map(fn (AuditLog $l) => [

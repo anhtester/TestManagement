@@ -30,7 +30,8 @@ export type RunnerAgent = {
 export type RunnerOption = {
     id: number;
     name: string;
-    owner: string;
+    /** null: chủ máy đã xoá tài khoản */
+    owner: string | null;
     mine: boolean;
     shared: boolean;
     state: RunnerState;

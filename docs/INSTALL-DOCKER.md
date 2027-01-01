@@ -62,7 +62,7 @@ Trong các volume của Docker, không nằm trong thư mục mã nguồn:
 | `testmanagement_config` | File `.env`: khoá ứng dụng, cài đặt máy chủ |
 | `testmanagement_secrets` | Mật khẩu cơ sở dữ liệu, tạo ngẫu nhiên lúc cài |
 
-> `docker compose down` giữ dữ liệu. **`docker compose down -v` xoá hết dữ liệu**, mục Clean / Purge data trong Docker Desktop cũng vậy. Sao lưu ở **Quản trị → Sao lưu dữ liệu** và tải bản sao lưu ra chỗ khác.
+> `docker compose down` giữ dữ liệu. **`docker compose down -v` xoá hết dữ liệu**, mục Clean / Purge data trong Docker Desktop cũng vậy. Sao lưu ở **Quản trị → Sao lưu dữ liệu** và tải bản sao lưu ra chỗ khác. Chuyển sang máy khác thì mang theo cả `APP_KEY` trong `.env` ([INSTALL.md](INSTALL.md), mục Khôi phục bản sao lưu).
 
 ## Khi không chạy được
 

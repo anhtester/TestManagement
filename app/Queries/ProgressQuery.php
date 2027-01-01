@@ -84,7 +84,8 @@ class ProgressQuery
     public static function recentRuns(Project $project, int $limit = 5, bool $openFirst = true): array
     {
         $runs = TestRun::query()->where('project_id', $project->id)->with('module')
-            ->when($openFirst, fn ($q) => $q->orderByRaw("case when status = 'open' then 0 else 1 end"))->orderByDesc('started_at')->orderByDesc('id')->limit($limit)->get();
+            // lần chạy vừa tạo chưa có giờ bắt đầu: lấy giờ tạo, như danh sách lần chạy, không thì nó xếp cuối và rớt khỏi danh sách
+            ->when($openFirst, fn ($q) => $q->orderByRaw("case when status = 'open' then 0 else 1 end"))->orderByRaw('coalesce(started_at, created_at) desc')->orderByDesc('id')->limit($limit)->get();
         $stats = TestRunService::stats(array_values(array_map(intval(...), $runs->modelKeys())));
 
         return array_values($runs->map(fn (TestRun $r) => [

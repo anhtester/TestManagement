@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { changedFields, pickFields } from '@/lib/changed-fields';
 import { fixLinks } from '@/lib/editor-markdown';
 import { useT } from '@/lib/i18n';
 import { cellToMarkdown, isBlank, keepCell } from '@/lib/markdown';
@@ -55,6 +56,8 @@ const MORE = [
 /** Test case đang có, dạng lưu (ô bảng có <br>) */
 export type EditableCase = {
     key: string;
+    /** Phiên bản đang xem, để server biết có ai sửa sau đó không */
+    version?: number;
     title: string | null;
     platform: Platform;
     pre_condition: string | null;
@@ -123,7 +126,7 @@ function initial(
 
 function CaseForm({
     project,
-    item,
+    item: current,
     copyOf,
     modules,
     module,
@@ -140,9 +143,12 @@ function CaseForm({
     onDone: () => void;
 }) {
     const t = useT();
-    const form = useForm<Form>(
+    // bản lúc mở form: lưu bị từ chối thì trang tải bản mới về, form vẫn so với bản người dùng đã thấy
+    const [item] = useState(current);
+    const [opened] = useState(() =>
         initial(item ?? copyOf ?? null, module, !item && !!copyOf),
     );
+    const form = useForm<Form>(opened);
     const { data, errors } = form;
     const [accepted, setAccepted] = useState(false);
     const base = `/projects/${project}/test-cases`;
@@ -152,25 +158,35 @@ function CaseForm({
 
     const submit = (acceptSuspects = accepted) => {
         setAccepted(acceptSuspects);
-        form.transform((d) => ({
-            ...(item ? {} : { module: d.module }),
-            ...(!item && copyOf ? { copy_of: copyOf.key } : {}),
-            platform: d.platform,
-            scenario: keepCell(d.scenario, item?.title),
-            ...Object.fromEntries(
-                TEXTS.map((k) => [k, keepCell(d[k], item?.[k]) || null]),
-            ),
-            priority: d.priority || null,
-            risk_level: d.risk_level || null,
-            automation: d.automation || null,
-            auto_type: d.auto_type.trim() || null,
-            round: d.round || null,
-            group_code: d.group_code.trim() || null,
-            group_name: d.group_name.trim() || null,
-            tags: d.tags,
-            req_ids: d.req_ids,
-            accept_suspects: acceptSuspects,
-        }));
+        form.transform((d) => {
+            const body = {
+                platform: d.platform,
+                scenario: keepCell(d.scenario, item?.title),
+                ...Object.fromEntries(
+                    TEXTS.map((k) => [k, keepCell(d[k], item?.[k]) || null]),
+                ),
+                priority: d.priority || null,
+                risk_level: d.risk_level || null,
+                automation: d.automation || null,
+                auto_type: d.auto_type.trim() || null,
+                round: d.round || null,
+                group_code: d.group_code.trim() || null,
+                group_name: d.group_name.trim() || null,
+                tags: d.tags,
+                req_ids: d.req_ids,
+            };
+
+            return {
+                ...(item
+                    ? {
+                          ...pickFields(body, changedFields(opened, d)),
+                          version: item.version,
+                      }
+                    : { ...body, module: d.module }),
+                ...(!item && copyOf ? { copy_of: copyOf.key } : {}),
+                accept_suspects: acceptSuspects,
+            };
+        });
         const options = { preserveScroll: true, onSuccess: onDone };
 
         if (item) {

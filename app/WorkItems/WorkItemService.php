@@ -118,6 +118,13 @@ class WorkItemService
         return DB::transaction(function () use ($item, $user, $data, $mentions): array {
             $isBug = $item->type === WorkItemType::Bug;
             $bug = $isBug ? $this->bugData($item->project, $data) : [];
+
+            // nối bug sang test case khác: lần chạy và evidence cũ là của test case trước
+            if (array_key_exists('test_case_id', $bug) && ! array_key_exists('test_result_id', $bug) && $item->bug?->test_result_id !== null
+                && (int) $bug['test_case_id'] !== (int) $item->bug->testResult?->test_case_id) {
+                $bug += ['test_result_id' => null, 'test_run_id' => null];
+            }
+
             $data = array_intersect_key($data, array_flip(self::FIELDS));
             $before = $this->snapshot($item);
             $mentionedBefore = Mentions::find($item->project, $item->description);

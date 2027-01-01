@@ -10,18 +10,25 @@ use Carbon\CarbonInterface;
 
 class GitLabTracker extends GitTracker
 {
-    public function __construct(private GitLab $api, private string $target, private ?string $base = null) {}
+    public function __construct(private GitLab $api, private string $target, private ?string $base = null, private ?string $remoteId = null) {}
 
     public function connect(): array
     {
         $login = $this->api->user()['login'] ?? null;
-        $project = $this->api->repo($this->target);
+
+        return [...$this->project(), 'login' => $login, 'bug_type' => null];
+    }
+
+    public function project(): array
+    {
+        // hỏi theo id: project đổi tên thì đường dẫn cũ chỉ còn là một lệnh chuyển hướng
+        $project = $this->api->repo($this->remoteId ?? $this->target);
 
         if (! $project['issues']) {
             throw self::noIssues('GitLab');
         }
 
-        return ['target' => $this->target = $project['full_name'], 'login' => $login, 'bug_type' => null];
+        return ['target' => $this->target = (string) $project['full_name'], 'remote_id' => $project['id']];
     }
 
     public function find(string $id): RemoteIssue
@@ -61,7 +68,7 @@ class GitLabTracker extends GitTracker
             id: (string) $data['iid'], key: "#{$data['iid']}", url: (string) ($data['web_url'] ?? ''), title: (string) $data['title'], description: (string) ($data['description'] ?? ''),
             status: $closed ? 'closed' : 'open', group: $closed ? 'done' : 'todo',
             type: ($data['issue_type'] ?? '') === 'incident' ? WorkItemType::Bug : self::type($data['labels'] ?? []),
-            updatedAt: isset($data['updated_at']) ? CarbonImmutable::parse($data['updated_at']) : null,
+            updatedAt: isset($data['updated_at']) ? CarbonImmutable::parse($data['updated_at'])->utc() : null,
         );
     }
 }

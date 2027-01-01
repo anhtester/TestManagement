@@ -2,6 +2,7 @@
 
 namespace App\Export;
 
+use App\Models\BugRetest;
 use App\Models\Label;
 use App\Models\Project;
 use App\Models\WorkItem;
@@ -44,7 +45,7 @@ final class TicketExporter
         $with = self::WITH;
 
         if ($format === 'md') {
-            $bugs = $this->visible((clone $query)->where('type', 'bug')->with($with)->orderBy('number')->get());
+            $bugs = self::visible($this->cases, (clone $query)->where('type', 'bug')->with($with)->orderBy('number')->get());
             $this->log('md', $bugs->count(), $filters);
             $files = [MarkdownExport::branch($this->project, 'bugs').'README.md' => BugMarkdown::index($bugs)];
 
@@ -55,7 +56,7 @@ final class TicketExporter
             return $this->zip($files, "bugs_{$code}");
         }
 
-        $items = $this->visible($query->with($with)->orderBy('number')->get());
+        $items = self::visible($this->cases, $query->with($with)->orderBy('number')->get());
         $this->log($format, $items->count(), $filters);
         $rows = $items->map(fn (WorkItem $w) => self::row($w));
 
@@ -65,12 +66,17 @@ final class TicketExporter
     }
 
     /**
+     * Người xuất không xem được test case: bỏ TC ID và mã lần chạy, kể cả ở lịch sử retest. Dùng chung với ProjectExporter.
+     *
      * @param  Collection<int, WorkItem>  $items
      * @return Collection<int, WorkItem>
      */
-    private function visible(Collection $items): Collection
+    public static function visible(bool $cases, Collection $items): Collection
     {
-        return $this->cases ? $items : $items->each(fn (WorkItem $w) => $w->bug?->setRelation('testCase', null)->setRelation('testResult', null));
+        return $cases ? $items : $items->each(function (WorkItem $w): void {
+            $w->bug?->setRelation('testCase', null)->setRelation('testResult', null);
+            $w->retests->each(fn (BugRetest $r) => $r->setRelation('testResult', null));
+        });
     }
 
     /** @return list<string> */

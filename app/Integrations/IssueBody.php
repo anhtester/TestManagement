@@ -9,8 +9,11 @@ use App\Models\WorkItem;
 /** Nội dung ticket gửi sang nơi khác, dạng Markdown, đã che giá trị trông như bí mật. */
 final class IssueBody
 {
-    /** $priority: ghi cả mức ưu tiên, cho nơi issue không có trường này */
-    public static function for(WorkItem $item, bool $priority = false): string
+    /**
+     * $priority: ghi cả mức ưu tiên, cho nơi issue không có trường này.
+     * $limit: số ký tự nơi nhận cho phép; dài hơn thì cắt phần nội dung, vẫn giữ link về ticket.
+     */
+    public static function for(WorkItem $item, bool $priority = false, ?int $limit = null): string
     {
         $parts = [trim((string) $item->description)];
 
@@ -42,6 +45,12 @@ final class IssueBody
         }
 
         $parts[] = implode("\n", $lines);
+
+        if ($limit !== null && mb_strlen($text = implode("\n\n", array_filter($parts))) > $limit) {
+            $text = mb_substr($text, 0, $limit);
+            // cắt giữa một khối mã: đóng khối lại, không thì link bên dưới thành mã
+            $parts = [$text.(preg_match_all('/^\s*```/m', $text) % 2 === 1 ? "\n```" : ''), __('integrations.body.cut')];
+        }
 
         // ticket chưa có mô tả thì không mở đầu bằng một đường kẻ trống
         $parts = array_values(array_filter($parts));

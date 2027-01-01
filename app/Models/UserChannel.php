@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ReplacesUnreadableSecrets;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -27,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Hidden(['address', 'link_code'])]
 class UserChannel extends Model
 {
+    use ReplacesUnreadableSecrets;
+
     protected function casts(): array
     {
         return ['address' => 'encrypted', 'link_expires_at' => 'datetime', 'linked_at' => 'datetime'];
@@ -38,8 +41,9 @@ class UserChannel extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Địa chỉ mã hoá bằng APP_KEY khác thì không gửi tới được: coi như chưa nối */
     public function linked(): bool
     {
-        return $this->linked_at !== null && $this->address !== null;
+        return $this->linked_at !== null && rescue(fn () => $this->address, report: false) !== null;
     }
 }

@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property int $project_id
- * @property int $user_id
+ * @property int|null $user_id trống khi chủ máy đã xoá tài khoản (runner đã gỡ, lịch sử job còn)
  * @property int|null $token_id
  * @property string $name
  * @property bool $is_shared
@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $last_seen_at
  * @property CarbonInterface|null $revoked_at
  * @property CarbonInterface|null $created_at
- * @property User $owner
+ * @property User|null $owner
  * @property Project $project
  */
 #[Fillable(['project_id', 'user_id', 'token_id', 'name', 'is_shared', 'agents', 'devices', 'workflows', 'version', 'os', 'host', 'instance', 'last_seen_at', 'revoked_at'])]

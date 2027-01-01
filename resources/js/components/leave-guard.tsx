@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { onBack } from '@/lib/back-guard';
-import { draftChanged, draftOf, onSaved } from '@/lib/draft';
+import { createDrafts, onSaved } from '@/lib/draft';
 import { useT } from '@/lib/i18n';
 
 /** Bấm nút Huỷ của chính form là đã muốn bỏ, không hỏi nữa */
@@ -27,7 +27,7 @@ export default function LeaveGuard() {
     const passing = useRef(false);
 
     useEffect(() => {
-        const starts = new Map<HTMLFormElement, string[]>();
+        const drafts = createDrafts();
         let clicked: { form: Element | null; at: number } | null = null;
         const formOf = (target: EventTarget | null) => {
             const form = (target as Element | null)?.closest?.('form');
@@ -47,24 +47,13 @@ export default function LeaveGuard() {
             stay();
             const form = formOf(e.target);
 
-            if (form && !starts.has(form)) {
-                starts.set(form, draftOf(form));
+            if (form) {
+                drafts.touch(form);
             }
 
             if (e.type === 'pointerdown') {
                 clicked = { form, at: Date.now() };
             }
-        };
-        const dirty = () => {
-            for (const [form, start] of starts) {
-                if (!form.isConnected) {
-                    starts.delete(form);
-                } else if (draftChanged(form, start)) {
-                    return form;
-                }
-            }
-
-            return null;
         };
         const events = ['pointerdown', 'keydown', 'focusin'] as const;
         events.forEach((name) => document.addEventListener(name, touch, true));
@@ -81,7 +70,7 @@ export default function LeaveGuard() {
                     return;
                 }
 
-                const form = dirty();
+                const form = drafts.dirty();
 
                 if (
                     form &&
@@ -95,11 +84,12 @@ export default function LeaveGuard() {
                 }
             }),
             router.on('navigate', stay),
-            // đã lưu: những gì đang hiện là mốc mới
-            onSaved(() => starts.clear()),
+            router.on('beforeUpdate', drafts.refresh),
+            // form vừa lưu: những gì đang hiện là mốc mới. Form khác trên trang (comment viết dở) vẫn là chưa lưu
+            onSaved(drafts.saved),
         ];
         const hasDraft = () =>
-            !!dirty() ||
+            !!drafts.dirty() ||
             !window.dispatchEvent(
                 new Event('tm:has-draft', { cancelable: true }),
             );
@@ -138,7 +128,7 @@ export default function LeaveGuard() {
             history.go(-go);
             setLeave({ go });
         };
-        const discard = () => starts.clear();
+        const discard = drafts.clear;
         window.addEventListener('beforeunload', warn);
         stops.push(onBack(back));
         window.addEventListener('tm:discard-draft', discard);

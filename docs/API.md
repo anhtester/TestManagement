@@ -273,14 +273,14 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
   -F "branch=$GITHUB_REF_NAME" -F "commit=$GITHUB_SHA"
 ```
 
-- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), report HTML của Playwright (`index.html`), hoặc `.zip` chứa thư mục `allure-results`, `playwright-report` hay nhiều file JUnit. Tối đa 100 MB. Máy chủ giới hạn mỗi lần gửi thấp hơn thì gửi từng khúc, xem ngay dưới.
+- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), report HTML của Playwright (`index.html`), hoặc `.zip` chứa thư mục `allure-results`, `playwright-report` hay nhiều file JUnit. Một zip chỉ đọc một định dạng, để cùng một test không bị đếm hai lần: report HTML của Playwright hoặc Allure, rồi Playwright JSON, rồi JUnit. Tối đa 100 MB. Máy chủ giới hạn mỗi lần gửi thấp hơn thì gửi từng khúc, xem ngay dưới.
 - Trường thêm, không bắt buộc: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `device` (trình duyệt hoặc thiết bị, ví dụ `Pixel 10 · Android 17 · Real Device · BrowserStack`; bỏ trống thì lấy nhãn `device` của Allure nếu cả report chạy trên một máy), `ci_url`, `report_url` (link report nằm ở nơi khác), `milestone` (mã mốc release, ví dụ `release-1-0`).
 - Các file cùng `run_id` gộp vào một lần chạy (`CRM-A12`), dùng khi CI chia nhiều máy. Test đã có trong lần chạy thì kết quả sau thay kết quả trước; hai kết quả khác nhau thì test bị đánh dấu không ổn định.
 - Test nối về test case bằng **TC ID**: nhãn `testId` của Allure, `properties` của JUnit, annotation, tag, hoặc TC ID ghi trong tên test. Không có TC ID thì vẫn nhận, nằm ở mục "Chưa nối test case".
 - Trả về mã lần chạy, link mở trên web và số lượng từng kết quả. File không đọc được trả `422`.
 - **File lớn hơn mức máy chủ nhận mỗi lần** (lỗi `413`, hoặc PHP đặt `upload_max_filesize` thấp): `POST /projects/CRM/automation/uploads` với `name`, `size` (số byte) để lấy link; `PUT` nội dung thô tới `url`, mỗi khúc tối đa `chunk` byte, thêm `&offset=<byte đã gửi>`; rồi gọi lại lệnh trên với `upload=<mã nhận được>` thay cho `file`. `tm allure push` tự làm việc này.
 
-- Test chạy nhiều bộ dữ liệu (parameters của Allure) thì mỗi bộ là một kết quả riêng. Lỗi lưu kèm loại (`failed` là sai kết quả, `broken` là hỏng script hay môi trường), bước hỏng và đầu stack trace.
+- Test chạy nhiều bộ dữ liệu (parameters của Allure, testcase trùng tên trong một file JUnit: `#2`, `#3`) thì mỗi bộ là một kết quả riêng. JUnit của Playwright chạy nhiều trình duyệt thì mỗi trình duyệt một kết quả. Lỗi lưu kèm loại (`failed` là sai kết quả, `broken` là hỏng script hay môi trường), bước hỏng và đầu stack trace.
 
 Số của automation không cộng vào kết quả chạy tay.
 

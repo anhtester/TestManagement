@@ -7,10 +7,13 @@ use App\Models\AiChat;
 use App\Models\AiChatMessage;
 use App\Models\AiChatSetting;
 use App\Models\AuditLog;
+use App\Models\AutomationSource;
+use App\Models\IssueTracker;
 use App\Models\Project;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\UserChannel;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -189,6 +192,27 @@ class AiChatTest extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/issues/7/comments') && $r['body'] !== null && str_starts_with($r['body'], '@claude Thêm case cho iOS'));
         $this->assertSame(['Viết test case cho module Đăng nhập'."\nưu tiên Smoke", 'Thêm case cho iOS'], $chat->messages()->pluck('body')->all());
         $this->assertSame(2, AuditLog::query()->whereIn('event', ['chat_started', 'chat_message_sent'])->count());
+    }
+
+    public function test_a_token_saved_with_another_app_key_is_reported_and_can_be_replaced()
+    {
+        // khôi phục bản sao lưu của máy chủ khác: token mã hoá bằng APP_KEY bên đó
+        $this->connect();
+        $foreign = (new Encrypter(random_bytes(32), 'AES-256-CBC'))->encryptString(self::TOKEN);
+        DB::table('ai_chat_settings')->update(['token' => $foreign]);
+        IssueTracker::query()->create(['project_id' => $this->project->id, 'provider' => 'github', 'target' => 'acme/app', 'token' => 'x', 'token_hint' => '…x', 'since' => now()]);
+        AutomationSource::query()->create(['project_id' => $this->project->id, 'provider' => 'github', 'repo' => 'acme/app', 'token' => 'x', 'token_hint' => '…x', 'since' => now()]);
+        $this->fakeRepo();
+
+        $this->actingAs($this->pm)->post('/projects/CRM/chat', ['body' => 'Viết test case'])->assertSessionHasErrors(['body' => __('ai_chat.error.token_invalid')]);
+        $this->put('/projects/CRM/chat/settings', ['id' => AiChatSetting::sole()->id, 'repo' => 'acme/skills', 'token' => self::TOKEN])->assertSessionHasNoErrors();
+        $this->assertSame(self::TOKEN, AiChatSetting::sole()->token);
+
+        foreach ([IssueTracker::class, AutomationSource::class] as $class) {
+            DB::table((new $class)->getTable())->update(['token' => $foreign]);
+            $class::query()->sole()->update(['token' => 'token-moi']);
+            $this->assertSame('token-moi', $class::query()->sole()->token);
+        }
     }
 
     public function test_secrets_are_not_posted_to_github()

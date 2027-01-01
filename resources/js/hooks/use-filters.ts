@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import { useSearchBox } from '@/hooks/use-search-box';
 import { useSort } from '@/hooks/use-sort';
 
@@ -8,16 +9,9 @@ export function useFilters<K extends string>(
     filters: Record<K | 'q', string>,
 ) {
     const sort = useSort();
+    const visitFilters = useFilterVisit();
     const visit = (next: Partial<Record<K | 'q', string>>) =>
-        router.get(
-            url,
-            Object.fromEntries(
-                Object.entries({ ...filters, ...sort.params, ...next }).filter(
-                    ([, value]) => value !== '',
-                ),
-            ) as Record<string, string>,
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
+        visitFilters(url, { ...filters, ...sort.params }, next);
     const search = useSearchBox(filters.q, (q) =>
         visit({ q } as Partial<Record<K | 'q', string>>),
     );

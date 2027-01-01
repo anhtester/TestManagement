@@ -1,5 +1,5 @@
 import { formatDateTime } from '@/lib/audit';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { FileClock, SearchX } from 'lucide-react';
 import { assetUrl, Fact } from '@/components/asset-browser';
 import FilterBar from '@/components/filter-bar';
@@ -13,6 +13,7 @@ import ImportButton from '@/components/import-button';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDate, formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import { useSearchBox } from '@/hooks/use-search-box';
 
 type Change = {
@@ -95,22 +96,14 @@ export default function Changes({
     const t = useT();
     const locale = useLocale();
 
-    const visit = (next: { module?: string; q?: string }) => {
-        const wanted = { ...filters, ...next };
-
-        router.get(
+    const visitFilters = useFilterVisit();
+    const visit = (next: { module?: string; q?: string }) =>
+        visitFilters(
             `/projects/${project.code}/requirements/changes`,
-            Object.fromEntries(
-                Object.entries(wanted).filter(([, v]) => v !== ''),
-            ),
-            {
-                only: ['filters', 'items'],
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
+            filters,
+            next,
+            ['filters', 'items'],
         );
-    };
     const search = useSearchBox(filters.q, (q) => visit({ q }));
     const q = search.q;
     const apply = (next: { module?: string; q?: string }) => {

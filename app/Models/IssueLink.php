@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $issue_tracker_id
  * @property int|null $work_item_id
+ * @property int|null $unlinked_work_item_id ticket vừa bị gỡ khỏi issue này
  * @property string $external_id
  * @property string $external_key
  * @property string $url
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property IssueTracker $tracker
  * @property WorkItem|null $workItem
  */
-#[Fillable(['issue_tracker_id', 'work_item_id', 'external_id', 'external_key', 'url', 'origin', 'remote_status', 'remote_group', 'local_group', 'error', 'synced_at'])]
+#[Fillable(['issue_tracker_id', 'work_item_id', 'unlinked_work_item_id', 'external_id', 'external_key', 'url', 'origin', 'remote_status', 'remote_group', 'local_group', 'error', 'synced_at'])]
 class IssueLink extends Model
 {
     protected function casts(): array

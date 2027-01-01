@@ -14,9 +14,16 @@ interface Tracker
     /**
      * Kiểm token, project trước khi lưu kết nối.
      *
-     * @return array{target: string, login: string|null, bug_type: string|null}
+     * @return array{target: string, remote_id: string|null, login: string|null, bug_type: string|null}
      */
     public function connect(): array;
+
+    /**
+     * Project bên kia: id không đổi và tên đang dùng. Gọi xong thì các lệnh sau dùng tên đó, kể cả khi bên kia vừa đổi tên.
+     *
+     * @return array{target: string, remote_id: string|null}
+     */
+    public function project(): array;
 
     /** Mã hoặc địa chỉ issue người dùng dán vào → mã dùng cho find(); null nếu không đúng dạng; issue của project khác thì ném lỗi other_target */
     public function reference(string $input): ?string;

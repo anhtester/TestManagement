@@ -38,6 +38,7 @@ import type { ProjectAbilities } from '@/types/project';
 import { SEVERITIES } from '@/types/run';
 import { PRIORITIES, TICKET_TYPES } from '@/types/ticket';
 import type { TicketContext } from '@/types/ticket';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import { useSearchBox } from '@/hooks/use-search-box';
 import { useSort } from '@/hooks/use-sort';
 
@@ -130,12 +131,9 @@ export default function TicketToolbar({
     const only = (values: Record<string, string>) =>
         Object.fromEntries(Object.entries(values).filter(([, v]) => v !== ''));
     const sort = useSort();
+    const visitFilters = useFilterVisit();
     const visit = (next: Record<string, string>) =>
-        router.get(currentUrl, only({ ...filters, ...sort.params, ...next }), {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        visitFilters(currentUrl, { ...filters, ...sort.params }, next);
     const search = useSearchBox(filters.q, (q) => visit({ q }));
     const q = search.q;
     const query = (next: Record<string, string>) =>

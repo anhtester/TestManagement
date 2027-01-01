@@ -2,11 +2,14 @@
 
 namespace App\Backup;
 
+use App\Auth\Sso;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\FailureLog;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PDO;
@@ -42,6 +45,26 @@ class DatabaseRestore
         $state = json_decode((string) @file_get_contents(self::marker()), true);
 
         return is_array($state) && $state['failed'] !== null ? $state['safety'] : null;
+    }
+
+    /** Nơi có dữ liệu mã hoá bằng APP_KEY, ngoài system_settings */
+    private const ENCRYPTED = ['users' => 'two_factor_secret', 'user_channels' => 'address', 'issue_trackers' => 'token', 'automation_sources' => 'token', 'ai_chat_settings' => 'token'];
+
+    /** Dữ liệu vừa nạp được mã hoá bằng APP_KEY khác, tức là bản sao lưu của máy chủ khác: khoá đã lưu không dùng lại được */
+    public static function otherKey(): bool
+    {
+        $values = array_map(fn (string $table, string $column): mixed => rescue(fn () => DB::table($table)->whereNotNull($column)->value($column), report: false), array_keys(self::ENCRYPTED), self::ENCRYPTED);
+        $values = [...$values, ...rescue(fn () => DB::table('system_settings')->whereIn('key', ['mail.password', 'telegram.token', 'recaptcha.secret', ...array_map(fn (string $p): string => "sso.{$p}.secret", Sso::PROVIDERS)])->pluck('value')->all(), [], report: false)];
+
+        foreach (array_filter($values, is_string(...)) as $value) {
+            try {
+                Crypt::decryptString($value);
+            } catch (DecryptException) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return 'foreign'|'incomplete'|'newer'|null */

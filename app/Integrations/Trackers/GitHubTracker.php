@@ -17,16 +17,21 @@ class GitHubTracker extends GitTracker
     public function connect(): array
     {
         $login = $this->api->user()['login'] ?? null;
-        $repo = $this->api->repo($this->target);
+        $project = $this->project();
+        $this->page(1, now(), null, true); // token chưa được cấp quyền Issues thì báo ngay lúc nối
+
+        return [...$project, 'login' => $login, 'bug_type' => null];
+    }
+
+    public function project(): array
+    {
+        $repo = $this->api->repo($this->target);   // tên cũ: GitHub tự chuyển sang repo đã đổi tên
 
         if (! ($repo['has_issues'] ?? true)) {
             throw self::noIssues('GitHub');
         }
 
-        $this->target = (string) ($repo['full_name'] ?? $this->target);
-        $this->page(1, now(), null, true); // token chưa được cấp quyền Issues thì báo ngay lúc nối
-
-        return ['target' => $this->target, 'login' => $login, 'bug_type' => null];
+        return ['target' => $this->target = (string) ($repo['full_name'] ?? $this->target), 'remote_id' => isset($repo['id']) ? (string) $repo['id'] : null];
     }
 
     public function find(string $id): RemoteIssue
@@ -89,7 +94,7 @@ class GitHubTracker extends GitTracker
         return new RemoteIssue(
             id: (string) $data['number'], key: "#{$data['number']}", url: (string) ($data['html_url'] ?? ''), title: (string) $data['title'], description: (string) ($data['body'] ?? ''),
             status: $closed ? 'closed' : 'open', group: $closed ? 'done' : 'todo', type: self::type($data['labels'] ?? []),
-            updatedAt: isset($data['updated_at']) ? CarbonImmutable::parse($data['updated_at']) : null,
+            updatedAt: isset($data['updated_at']) ? CarbonImmutable::parse($data['updated_at'])->utc() : null,
         );
     }
 }

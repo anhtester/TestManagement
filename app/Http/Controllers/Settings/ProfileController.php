@@ -7,11 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\Project;
+use App\Models\Runner;
 use App\Models\User;
+use App\Runners\RunnerService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -52,7 +55,7 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, RunnerService $runners): RedirectResponse
     {
         $user = $request->user();
         $problem = $this->lastKeeper($user);
@@ -63,7 +66,11 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        // gỡ runner trước: máy của người đã rời đi không nhận việc nữa, job đang dở báo hỏng cho người giao, lịch sử job còn nguyên
+        DB::transaction(function () use ($user, $runners): void {
+            Runner::query()->where('user_id', $user->id)->whereNull('revoked_at')->get()->each(fn (Runner $r) => $runners->revoke($r, $user));
+            $user->delete();
+        });
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -78,7 +85,7 @@ class ProfileController extends Controller
      */
     private function lastKeeper(User $user): ?array
     {
-        if ($user->is_admin && User::query()->where('is_admin', true)->whereNull('disabled_at')->whereKeyNot($user->id)->doesntExist()) {
+        if ($user->is_admin && User::activeAdmins()->whereKeyNot($user->id)->doesntExist()) {
             return ['settings.delete.last_admin', []];
         }
 

@@ -249,9 +249,9 @@ class TestRunService
                 return [];
             }
 
-            // trên web, chỉ sửa ghi chú hay actual là chữa câu chữ, không phải chạy lại: giữ người chạy, giờ chạy, thời gian.
+            // trên web và khi nhập lại file, chỉ đổi ghi chú hay actual là chữa câu chữ, không phải chạy lại: giữ người chạy, giờ chạy, thời gian.
             // Không giữ thì lần chạy cũ bỗng thành kết quả mới nhất trong mọi báo cáo.
-            if ($origin['source'] === 'web' && $result->executed_at !== null && array_intersect($changed, ['result', 'failed_step', 'step_results']) === []) {
+            if (in_array($origin['source'], ['web', 'import'], true) && $result->executed_at !== null && array_intersect($changed, ['result', 'failed_step', 'step_results']) === []) {
                 $result->save();
                 $log && $this->logResult($result, $user, $changed, $before, $after);
 

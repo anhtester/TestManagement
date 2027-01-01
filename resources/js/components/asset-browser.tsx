@@ -29,6 +29,7 @@ import VersionCompare from '@/components/version-compare';
 import TemplateLinks from '@/components/template-links';
 import type { TemplateKind } from '@/components/template-links';
 import { useColumns } from '@/hooks/use-columns';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import { useSearchBox } from '@/hooks/use-search-box';
 import { useStored } from '@/hooks/use-stored';
 import type { Column } from '@/hooks/use-columns';
@@ -157,14 +158,15 @@ export default function AssetBrowser<T extends Row>({
     const pagePicked = pageKeys.filter((k) => picked.has(k)).length;
 
     const sort = useSort();
+    const visitFilters = useFilterVisit();
     const visit = (next: Record<string, string>) =>
-        router.get(url, query({ ...filters, ...sort.params, ...next }), {
+        visitFilters(
+            url,
+            { ...filters, ...sort.params },
+            next,
             // mọi thứ tính theo bộ lọc; thiếu latest thì nút Chạy lại mục Fail chạy cả mục ngoài bộ lọc (L-77)
-            only: ['filters', 'items', 'item', 'coverage', 'waiting', 'latest'],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+            ['filters', 'items', 'item', 'coverage', 'waiting', 'latest'],
+        );
     const search = useSearchBox(filters.q, (q) => visit({ q }));
     const q = search.q;
     const apply = (next: Record<string, string>) => {

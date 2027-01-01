@@ -44,7 +44,7 @@ class ReportDocument extends TableDocument
                 if (isset($rows['Run ID'])) {
                     $info = $rows;
                     $lines['run'] = $table['line'];
-                } elseif (preg_match('/^FAIL\b.*?([A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+)/u', MarkdownTables::plain((string) end($table['headings'])), $m)) {
+                } elseif (preg_match('/^(?:FAIL|BLOCKED|SKIPPED)\b.*?([A-Z][A-Z0-9]*_[A-Z][A-Z0-9]*_TC_\d+)/u', MarkdownTables::plain((string) end($table['headings'])), $m)) {
                     $details[$m[1]] = $rows;
                 }
             } elseif (in_array('TC ID', $headers, true) && in_array('Nguyên nhân chặn', $headers, true)) {
@@ -118,12 +118,15 @@ class ReportDocument extends TableDocument
         return [
             'key' => mb_substr($id, 0, $isChecklist ? 120 : 60), 'line' => $row['line'],
             'title' => mb_substr(MarkdownTables::plain($c['Test Scenario'] ?? $c['Hạng mục kiểm tra'] ?? ''), 0, 200),
-            'attributes' => [
+            // phần file không ghi thì không có khoá: nhập lại phải giữ nguyên trong hệ thống, không xoá
+            'attributes' => array_diff_key([
                 'result' => $outcome?->value,
                 'failed_step' => ($step = self::cell($c['Bước fail'] ?? $c['Bước/biến thể fail'] ?? '')) === null ? null : mb_substr(MarkdownTables::plain($step), 0, 255),
                 'actual' => self::cell($detail['Actual'] ?? ''),
                 'note' => $note === [] ? null : implode("\n\n", $note),
-            ],
+            ], array_filter([
+                'failed_step' => ! isset($c['Bước fail']) && ! isset($c['Bước/biến thể fail']), 'actual' => ! isset($detail['Actual']), 'note' => ! isset($c['Ghi chú']) && $note === [],
+            ])),
             'error' => $row['error'] ?? match (true) {
                 ! preg_match($isChecklist ? '/^CL-.+-\d{2,3}$/u' : self::CASE_ID, $id) => Message::get('bad_tc_id'),
                 $outcome === null => Message::get('bad_value', ['column' => 'Kết quả', 'value' => mb_substr($c['Kết quả'] ?? '', 0, 30)]),
@@ -143,6 +146,14 @@ class ReportDocument extends TableDocument
     private static function cell(string $cell): ?string
     {
         return in_array(trim($cell), ['', '—', '-', '–'], true) ? null : trim((string) preg_replace('/<br\s*\/?>/i', "\n", trim($cell)));
+    }
+
+    /** Chữ đang lưu đọc lại từ file xuất ra thì thành thế nào: để biết ô trong file có thật sự khác không */
+    public static function stored(string $field, ?string $text): ?string
+    {
+        $text = self::cell(str_replace("\r\n", "\n", (string) $text));
+
+        return $field === 'failed_step' && $text !== null ? mb_substr(MarkdownTables::plain($text), 0, 255) : $text;
     }
 
     /**

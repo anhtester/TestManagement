@@ -350,7 +350,8 @@ class IngestService
         $needs = array_keys(array_filter([
             // sửa ngay trên web (AssetEditor) là quyền sửa; nhập file, API, MCP là quyền nhập
             'requirement.'.$verb => $aboutRequirements, 'test_case.'.$verb => $d->testCases !== [],
-            'plan.manage' => $d->checklist !== null, 'test_run.manage' => $d->run !== null, 'bug.edit' => $d->bugs !== [],
+            'plan.manage' => $d->checklist !== null, 'test_run.manage' => $d->run !== null, 'test_case.view' => $d->run !== null, // như nút trên web (manageRuns)
+            'bug.edit' => $d->bugs !== [],
         ]));
 
         foreach ($needs as $permission) {

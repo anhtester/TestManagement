@@ -62,15 +62,16 @@ class ProjectExporter
             $counts += ['runs' => $runs->count(), 'checklists' => $checklists->count()];
         }
 
+        $sees = $user->can('viewTestCases', $project);
         $tickets = WorkItem::query()->where('project_id', $project->id)->orderBy('number');
-        $bugs = (clone $tickets)->where('type', 'bug')->with(TicketExporter::WITH)->get();
+        $bugs = TicketExporter::visible($sees, (clone $tickets)->where('type', 'bug')->with(TicketExporter::WITH)->get());
         $files[MarkdownExport::branch($project, 'bugs').'README.md'] = BugMarkdown::index($bugs);
 
         foreach ($bugs as $bug) {
             $files[BugMarkdown::path($project, $bug)] = BugMarkdown::render($project, $bug);
         }
 
-        $all = $tickets->with(TicketExporter::WITH)->get();
+        $all = TicketExporter::visible($sees, $tickets->with(TicketExporter::WITH)->get());
         $files["tickets/tickets_{$code}.xlsx"] = ExcelFile::content('Tickets', TicketExporter::COLUMNS, $all->map(fn (WorkItem $w) => TicketExporter::row($w)));
         $counts += ['bugs' => $bugs->count(), 'tickets' => $all->count()];
         $files = ['README.md' => $this->readme($counts)] + $files;

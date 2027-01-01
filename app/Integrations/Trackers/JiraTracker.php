@@ -29,7 +29,7 @@ class JiraTracker extends RestClient implements Tracker
 
     private string $site;
 
-    public function __construct(string $base, private string $target, private ?string $account, private string $token, private ?string $bugType = null)
+    public function __construct(string $base, private string $target, private ?string $account, private string $token, private ?string $bugType = null, private ?string $remoteId = null)
     {
         parent::__construct(rtrim($base, '/').'/rest/api/2');
         $this->cloud = str_ends_with((string) parse_url($base, PHP_URL_HOST), '.atlassian.net');
@@ -44,10 +44,15 @@ class JiraTracker extends RestClient implements Tracker
     public function connect(): array
     {
         $me = $this->json(fn () => $this->http()->get('myself'));
-        $project = $this->json(fn () => $this->http()->get('project/'.rawurlencode($this->target)));
-        $this->target = (string) ($project['key'] ?? $this->target);
 
-        return ['target' => $this->target, 'login' => $me['displayName'] ?? $me['name'] ?? null, 'bug_type' => $this->typeFor(WorkItemType::Bug)];
+        return [...$this->project(), 'login' => $me['displayName'] ?? $me['name'] ?? null, 'bug_type' => $this->typeFor(WorkItemType::Bug)];
+    }
+
+    public function project(): array
+    {
+        $project = $this->json(fn () => $this->http()->get('project/'.rawurlencode($this->remoteId ?? $this->target)));
+
+        return ['target' => $this->target = (string) ($project['key'] ?? $this->target), 'remote_id' => isset($project['id']) ? (string) $project['id'] : null];
     }
 
     public function reference(string $input): ?string
@@ -87,8 +92,15 @@ class JiraTracker extends RestClient implements Tracker
 
     public function create(string $title, string $markdown, WorkItemType $type, ?Priority $priority = null, ?string $typeName = null): RemoteIssue
     {
+        try {
+            $kind = $this->typeFor($type, $typeName);
+        } catch (ServiceError $e) {
+            // mới hỏi loại issue, chưa gửi gì: báo mã 4xx để lần sau còn gửi, không bị coi là đứt giữa chừng
+            throw $this->error($e->reason, 424, $e->detail);
+        }
+
         $fields = [
-            'project' => ['key' => $this->target], 'issuetype' => ['name' => $this->typeFor($type, $typeName)],
+            'project' => ['key' => $this->target], 'issuetype' => ['name' => $kind],
             'summary' => mb_substr((string) preg_replace('/\s+/u', ' ', $title), 0, 255), 'description' => mb_substr(JiraMarkup::fromMarkdown($markdown), 0, 32000),
         ];
         $send = fn (array $extra): array => $this->json(fn () => $this->http()->post('issue', ['fields' => [...$fields, ...$extra]]));
@@ -100,7 +112,12 @@ class JiraTracker extends RestClient implements Tracker
             $made = $priority !== null && $e->reason === 'rejected' ? $send([]) : throw $e;
         }
 
-        return $this->find((string) $made['key']);
+        // issue đã có bên kia: đọc lại không được (giới hạn số lần gọi, issue bị hạn chế người xem) cũng không được coi là chưa tạo
+        try {
+            return $this->find((string) $made['key']);
+        } catch (ServiceError) {
+            return new RemoteIssue(id: (string) $made['id'], key: (string) $made['key'], url: "{$this->site}/browse/{$made['key']}", title: $title, description: '', status: '', group: 'todo', type: $type);
+        }
     }
 
     public function move(string $id, string $group): RemoteIssue
@@ -173,7 +190,7 @@ class JiraTracker extends RestClient implements Tracker
                 'highest', 'blocker', 'critical' => Priority::Critical, 'high', 'major' => Priority::High,
                 'medium' => Priority::Medium, 'low', 'lowest', 'minor', 'trivial' => Priority::Low, default => null,
             },
-            updatedAt: isset($f['updated']) ? CarbonImmutable::parse($f['updated']) : null,
+            updatedAt: isset($f['updated']) ? CarbonImmutable::parse($f['updated'])->utc() : null,
             typeName: $type === '' || ($f['issuetype']['subtask'] ?? false) ? null : $type,
         );
     }

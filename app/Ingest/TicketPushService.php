@@ -24,6 +24,7 @@ use App\WorkItems\Statuses;
 use App\WorkItems\TicketTypes;
 use App\WorkItems\WorkItemAccess;
 use App\WorkItems\WorkItemService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -108,12 +109,12 @@ class TicketPushService extends BatchWriter
                 });
                 $this->allow(($status === null && ! array_key_exists('resolution', $data)) || $access->transition($item, $status), $item->type === WorkItemType::Bug && $status !== null && $item->statuses()->isClosed($status) ? 'bug.close' : 'work_item.transition_any');
 
-                $old = $this->tickets->snapshot($item);
+                [$old, $resolved] = [$this->tickets->snapshot($item), $item->resolved_at?->toIso8601String()];
                 $changed = array_flip($this->tickets->update($item, $owner, $data));
                 $new = $this->tickets->snapshot($item);
 
                 return $changed === [] ? ['result' => 'unchanged', 'id' => $item->id]
-                    : ['result' => 'updated', 'id' => $item->id, 'before' => ['old' => array_intersect_key($old, $changed), 'new' => array_intersect_key($new, $changed)]];
+                    : ['result' => 'updated', 'id' => $item->id, 'before' => ['old' => array_intersect_key($old, $changed), 'new' => array_intersect_key($new, $changed), 'resolved_at' => $resolved]];
             }),
         ]);
     }
@@ -161,12 +162,12 @@ class TicketPushService extends BatchWriter
                     $data['test_result_id'] = $this->resultId($project, $data['run'], $item->bug?->test_case_id);
                 }
 
-                $old = $this->tickets->snapshot($item);
+                [$old, $resolved] = [$this->tickets->snapshot($item), $item->resolved_at?->toIso8601String()];
                 $this->tickets->retest($item, $owner, $data, ['agent' => $batch->agent, 'ingest_batch_id' => $batch->id]);
                 $new = $this->tickets->snapshot($item);
                 $changed = array_flip(array_filter(array_keys($new), fn (string $f) => $new[$f] !== $old[$f]));
 
-                return ['result' => 'updated', 'id' => $item->id, 'before' => ['old' => array_intersect_key($old, $changed), 'new' => array_intersect_key($new, $changed)]];
+                return ['result' => 'updated', 'id' => $item->id, 'before' => ['old' => array_intersect_key($old, $changed), 'new' => array_intersect_key($new, $changed), 'resolved_at' => $resolved]];
             }),
         ]);
     }
@@ -204,7 +205,9 @@ class TicketPushService extends BatchWriter
         $retests = $item->retests()->reorder();
 
         if ($row->result === 'created') {
-            if ($item->children()->exists() || $item->comments()->exists() || $item->requirements()->exists()
+            // người khác đã đính kèm file hay xác nhận bug thì giữ lại. Cùng người sở hữu token thì không biết là người hay agent gửi file
+            if ($item->bug?->confirmed_at !== null || $item->attachments()->where(fn ($q) => $q->whereNull('uploaded_by')->orWhere('uploaded_by', '!=', $item->created_by))->exists()
+                || $item->children()->exists() || $item->comments()->exists() || $item->requirements()->exists()
                 || (clone $retests)->where(fn ($q) => $q->whereNull('ingest_batch_id')->orWhere('ingest_batch_id', '!=', $row->ingest_batch_id))->exists()) {
                 return Message::get('revert.changed');
             }
@@ -218,6 +221,11 @@ class TicketPushService extends BatchWriter
             $this->tickets->update($item, $user, (array) $row->before['old']);
         } catch (ValidationException $e) {
             return mb_substr($e->getMessage(), 0, 255); // Epic hay người phụ trách cũ không còn
+        }
+
+        // trả về cột Xong thì ngày xong cũng là ngày cũ, không phải lúc bấm hoàn tác
+        if (isset($row->before['old']['status'], $row->before['resolved_at']) && $item->isClosed()) {
+            $item->forceFill(['resolved_at' => Carbon::parse($row->before['resolved_at'])->utc()])->save();
         }
 
         $retests->where('ingest_batch_id', $row->ingest_batch_id)->delete();

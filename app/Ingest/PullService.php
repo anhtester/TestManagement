@@ -260,8 +260,9 @@ class PullService
                 $names = Columns::map($item['type'], $table['headers']);
 
                 foreach ($table['headers'] as $header) {
-                    $mine = $row['cells'][$header] ?? '';
                     $name = $names[$header] ?? $header; // file có thể dùng tên khác của cột
+                    // dòng lệch cột không biết ô nào là ô nào: viết lại cả dòng theo bản web
+                    $mine = $row['cells'][$header] ?? ($row['error'] === null ? '' : $current[$name] ?? '');
                     $changed = array_key_exists($name, $current) && ($base[$name] ?? null) !== $current[$name];
                     $cells[] = $changed && $this->plainCell($mine) !== $this->plainCell($current[$name]) ? $current[$name] : $mine;
                 }
@@ -328,7 +329,8 @@ class PullService
     {
         /** @var TestCase|Requirement|ModuleNote $model */
         $base = $model->fileBase();
-        $mine = $entry === null ? null : $entry['attributes'];
+        // dòng lệch cột không đọc được ô nào: là đã bị sửa ở máy, không phải "không có gì khác"
+        $mine = $entry === null || ($entry['error'] !== null && $entry['attributes'] === []) ? null : $entry['attributes'];
         $sameAsWeb = $mine !== null && $model->matchesSnapshot($mine, $model->versionSnapshot());
         $sameAsBase = $mine !== null && $base !== null && $model->matchesSnapshot($mine, $base);
 
@@ -392,8 +394,8 @@ class PullService
     }
 
     /**
-     * @param  list<array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>}>}>  $tables
-     * @return array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>}>}
+     * @param  list<array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>, error: string|null}>}>  $tables
+     * @return array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>, error: string|null}>}
      */
     private function tableAt(array $tables, int $line): array
     {
@@ -409,8 +411,8 @@ class PullService
     /**
      * Bảng cuối cùng của file có cột nhận ra loại mục này.
      *
-     * @param  list<array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>}>}>  $tables
-     * @return array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>}>}|null
+     * @param  list<array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>, error: string|null}>}>  $tables
+     * @return array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>, error: string|null}>}|null
      */
     private function lastTable(array $tables, string $type): ?array
     {

@@ -519,7 +519,9 @@ Người dùng yêu cầu 24-12-2026: tiện kết nối nhiều bên, dễ dùn
 | Dev đóng issue | Bug về cột **Testing** chờ retest, không tự Done. Retest không đạt thì issue mở lại |
 | Tiêu đề, mô tả, priority | Chép một lần lúc tạo. Jira nhận priority vào đúng trường, GitLab và GitHub ghi trong mô tả |
 | Comment, tệp đính kèm | Không đồng bộ |
-| Nối tay | Ở trang ticket: tạo issue, nối issue có sẵn, đồng bộ lại, gỡ. Ticket đã gỡ hoặc ở thùng rác không nhập lại |
+| Nối tay | Ở trang ticket: tạo issue, nối issue có sẵn, đồng bộ lại, gỡ. Ticket đã gỡ hoặc ở thùng rác không nhập lại; bug đã gỡ cũng không tự gửi đi lần nữa |
+| Bên kia đổi tên project, repo | Nhận ra bằng id nên liên kết giữ nguyên, tự theo tên mới |
+| Bên kia từ chối một bug | Các bug khác vẫn gửi; lý do ở Lịch sử của bug, sửa bug hoặc lưu lại kết nối thì gửi lại |
 | Đứt mạng lúc đang tạo issue | Không tự gửi lại, để không thành hai issue; người dùng quyết định |
 
 Bảng: `issue_trackers` (kết nối, token mã hoá), `issue_links` (ticket ↔ issue, trạng thái lần đồng bộ trước của hai bên).

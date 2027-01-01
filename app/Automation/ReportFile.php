@@ -53,13 +53,18 @@ class ReportFile
     /** Bên trong một test, mã TC viết đúng dạng của project: CRM_LOGIN_TC_001 */
     private string $pattern;
 
+    /** @var array<int, array{string, int}> test đọc từ JUnit (vị trí trong) => hostname của testsuite, thứ tự file */
+    private array $origins = [];
+
+    private int $file = 0;
+
     public function __construct(public readonly string $path, private string $name, string $projectCode)
     {
         $this->pattern = '/(?<![A-Za-z0-9_])'.preg_quote($projectCode, '/').'_[A-Z][A-Z0-9]*_TC_\d+(?!\d)/';
         Memory::reserve(Memory::REPORT);
         $head = (string) file_get_contents($path, length: 4);
         $contents = str_starts_with($head, "PK\x03\x04") ? $this->unzip($path) : [(string) file_get_contents($path)];
-        $allure = [];
+        $allure = $playwright = $junit = [];
 
         foreach ($contents as $content) {
             $content = ltrim(str_starts_with($content, "\xEF\xBB\xBF") ? substr($content, 3) : $content);
@@ -67,17 +72,30 @@ class ReportFile
             if (str_starts_with($content, '<') && PlaywrightReport::is($content)) {
                 $this->playwrightHtml($content);
             } elseif (str_starts_with($content, '<')) {
-                $this->junit($content);
+                $junit[] = $content;
             } elseif (is_array($json = json_decode($content, true))) {
                 match (true) {
-                    isset($json['suites']) && is_array($json['suites']) => $this->playwright($json),
+                    isset($json['suites']) && is_array($json['suites']) => $playwright[] = $json,
                     isset($json['uuid'], $json['status']) => $allure[] = $json,
                     default => null, // categories.json, *-container.json… của Allure
                 };
             }
         }
 
-        $allure !== [] && $this->allure($allure);
+        // một lượt có thể xuất nhiều định dạng của cùng các test: lấy đúng một loại như ArtifactReader, không thì test bị đếm hai lần
+        if ($this->tests === [] && $allure !== []) {
+            $this->allure($allure);
+        }
+
+        if ($this->tests === []) {
+            array_map($this->playwright(...), $playwright);
+        }
+
+        if ($this->tests === [] && $junit !== []) {
+            $this->format = '';
+            array_map($this->junit(...), $junit);
+            $this->separateRepeats();
+        }
 
         if ($this->tests === []) {
             $this->fail('automation.error.no_tests');
@@ -172,11 +190,51 @@ class ReportFile
         }
 
         $this->format = $this->format ?: 'junit';
-        $this->suite($root, null);
+        $this->file++;
+        $this->suite($root, null, '');
     }
 
-    private function suite(SimpleXMLElement $node, ?int $at): void
+    /**
+     * JUnit không nói rõ hai testcase y hệt nhau là gì. Khác hostname: Playwright ghi tên project (trình duyệt) ở đó, nên là hai biến thể.
+     * Cùng hostname: mỗi bộ dữ liệu một dòng (DataProvider của TestNG), gộp lại thì lần Pass sau che mất lần Fail trước. File khác
+     * ghi lại đúng kết quả đó thì vẫn là một (surefire-reports có cả bản của TestNG). Chạy lại thật nằm trong flakyFailure,
+     * rerunFailure của chính testcase nên không tới đây. Test chỉ có một lần thì để nguyên: hostname thường là tên máy CI.
+     */
+    private function separateRepeats(): void
     {
+        $same = [];
+
+        foreach ($this->origins as $i => [$host]) {
+            $test = $this->tests[$i];
+            $same[implode('|', [$test['file'], $test['title'], $test['tc_key']])][$host][] = $i;
+        }
+
+        foreach ($same as $byHost) {
+            foreach ($byHost as $host => $rows) {
+                $slots = $seen = [];
+                $count = 0;
+
+                foreach ($rows as $i) {
+                    $test = $this->tests[$i];
+                    $file = $this->origins[$i][1];
+                    $nth = $seen[$file][$test['result']] = ($seen[$file][$test['result']] ?? -1) + 1;
+                    $n = $slots[$test['result']][$nth] ??= $count++;
+                    $test['variant'] = count($byHost) > 1 && $host !== '' ? mb_substr((string) $host, 0, 100) : null;
+
+                    if ($n > 0) {
+                        $test['dataset'] = $test['params'] = '#'.($n + 1);
+                    }
+
+                    $this->tests[$i] = $test;
+                }
+            }
+        }
+    }
+
+    private function suite(SimpleXMLElement $node, ?int $at, string $host): void
+    {
+        $host = trim((string) ($node['hostname'] ?? '')) ?: $host;
+
         if (isset($node['timestamp']) && ($time = strtotime((string) $node['timestamp'].(preg_match('/(Z|[+-]\d{2}:?\d{2})$/', (string) $node['timestamp']) ? '' : ' UTC'))) !== false) {
             $at = $time * 1000;
         }
@@ -192,6 +250,7 @@ class ReportFile
                 $properties[] = trim((string) ($property['value'] ?? $property));
             }
 
+            $from = count($this->tests);
             $this->add([
                 'title' => $name, 'file' => trim((string) ($case['file'] ?? $node['file'] ?? '')) ?: ($class ?: null), 'variant' => null,
                 'result' => $problem !== null ? 'fail' : (isset($case->skipped) ? 'skipped' : 'pass'),
@@ -201,10 +260,14 @@ class ReportFile
                 // JUnit: <failure> là assert sai, <error> là script gãy
                 'failure_type' => $problem === null ? null : ($problem->getName() === 'error' ? 'broken' : 'failed'),
             ], [implode(' ', $properties), $name, $class]);
+
+            for ($i = $from; $i < count($this->tests); $i++) {
+                $this->origins[$i] = [$host, $this->file];
+            }
         }
 
         foreach ($node->testsuite as $child) {
-            $this->suite($child, $at);
+            $this->suite($child, $at, $host);
         }
     }
 

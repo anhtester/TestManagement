@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { changedFields, pickFields } from '@/lib/changed-fields';
 import { fixLinks } from '@/lib/editor-markdown';
 import { useT } from '@/lib/i18n';
 import { cellToMarkdown, isBlank, keepCell } from '@/lib/markdown';
@@ -183,6 +184,13 @@ export function assetFields(
 
 type Values = Record<string, string | string[]>;
 
+/** Mục đang sửa; version: phiên bản đang xem, để server biết có ai sửa sau đó không */
+type EditableAsset = {
+    key: string;
+    version: number;
+    values: Record<string, unknown>;
+};
+
 const toForm = (spec: FieldSpec, value: unknown): string | string[] => {
     if (spec.type === 'checks') {
         return Array.isArray(value) ? (value as string[]) : [];
@@ -201,7 +209,7 @@ function AssetForm({
     project,
     kind,
     fields,
-    item,
+    item: current,
     modules,
     module,
     onDone,
@@ -209,13 +217,15 @@ function AssetForm({
     project: string;
     kind: AssetKind;
     fields: FieldSpec[];
-    item: { key: string; values: Record<string, unknown> } | null;
+    item: EditableAsset | null;
     modules: { prefix: string; name: string }[];
     module: string;
     onDone: () => void;
 }) {
     const t = useT();
-    const form = useForm<Values>({
+    // bản lúc mở form: lưu bị từ chối thì trang tải bản mới về, form vẫn so với bản người dùng đã thấy
+    const [item] = useState(current);
+    const [opened] = useState<Values>(() => ({
         module,
         ...Object.fromEntries(
             fields.map((f) => [
@@ -227,16 +237,16 @@ function AssetForm({
                       : toForm(f, undefined),
             ]),
         ),
-    });
+    }));
+    const form = useForm<Values>(opened);
     const [accepted, setAccepted] = useState(false);
     const err = form.errors as Partial<Record<string, string>>;
     const base = `/projects/${project}/assets/${kind}`;
 
     const submit = (acceptSuspects = accepted) => {
         setAccepted(acceptSuspects);
-        form.transform((d) => ({
-            ...(item ? {} : { module: d.module }),
-            ...Object.fromEntries(
+        form.transform((d) => {
+            const body = Object.fromEntries(
                 fields.map((f) => {
                     const v = d[f.name];
 
@@ -256,9 +266,18 @@ function AssetForm({
 
                     return [f.name, text === '' ? null : text];
                 }),
-            ),
-            accept_suspects: acceptSuspects,
-        }));
+            );
+
+            return {
+                ...(item
+                    ? {
+                          ...pickFields(body, changedFields(opened, d)),
+                          version: item.version,
+                      }
+                    : { ...body, module: d.module }),
+                accept_suspects: acceptSuspects,
+            };
+        });
         const options = { preserveScroll: true, onSuccess: onDone };
 
         if (item) {
@@ -461,7 +480,7 @@ export function AssetFormDialog({
     ...props
 }: DialogProps & {
     trigger: ReactNode;
-    item: { key: string; values: Record<string, unknown> } | null;
+    item: EditableAsset | null;
 }) {
     const t = useT();
     const [open, setOpen] = useState(false);
@@ -523,7 +542,7 @@ export function AssetActions({
 }: DialogProps & {
     canEdit: boolean;
     canDelete: boolean;
-    item: { key: string; values: Record<string, unknown> };
+    item: EditableAsset;
 }) {
     const t = useT();
     const [removing, setRemoving] = useState(false);

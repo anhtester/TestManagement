@@ -1,5 +1,5 @@
 import DateTime from '@/components/date-time';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { CirclePlay, Plus } from 'lucide-react';
 import StartJob from '@/components/agents/start-job';
 import { assetUrl } from '@/components/asset-browser';
@@ -28,6 +28,7 @@ import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { Run, RunStats } from '@/types/run';
 import type { ModuleRef } from '@/types/ticket';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import { useSearchBox } from '@/hooks/use-search-box';
 import { useSort } from '@/hooks/use-sort';
 
@@ -59,16 +60,9 @@ export default function RunIndex({
     const base = `/projects/${project.code}/runs`;
     const filtered = Object.values(filters).some((v) => v !== '');
     const sort = useSort();
+    const visitFilters = useFilterVisit();
     const visit = (next: Partial<Filters>) =>
-        router.get(
-            base,
-            Object.fromEntries(
-                Object.entries({ ...filters, ...sort.params, ...next }).filter(
-                    ([, v]) => v !== '',
-                ),
-            ),
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
+        visitFilters(base, { ...filters, ...sort.params }, next);
     const search = useSearchBox(filters.q, (q) => visit({ q }));
     const q = search.q;
     const apply = (next: Partial<Filters>) => {

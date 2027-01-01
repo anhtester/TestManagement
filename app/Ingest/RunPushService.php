@@ -39,7 +39,7 @@ class RunPushService extends BatchWriter
     {
         return $this->batch($project, $token, $owner, 'test_runs', ['run' => $fields], $source, $model, $key, fn (IngestBatch $batch): array => [
             $this->row('test_run', is_string($fields['name'] ?? null) ? mb_substr($fields['name'], 0, 120) : '', 'create', function () use ($fields, $project, $owner, $batch): array {
-                $this->allow($owner->canInProject($project, 'test_run.manage'), 'test_run.manage');
+                $this->allow(($missing = self::missing($owner, $project)) === null, (string) $missing);
                 $data = Validator::make($this->object($fields, self::RUN_FIELDS), [
                     'name' => ['required', 'string', 'max:255'], 'platform' => ['required', Rule::enum(Platform::class)],
                     'module' => ['nullable', 'string', 'max:30'], 'milestone' => ['nullable', 'string', 'max:60'], 'suite' => ['nullable', 'string', 'max:255'],
@@ -59,6 +59,12 @@ class RunPushService extends BatchWriter
         ]);
     }
 
+    /** Quyền còn thiếu để tạo lần chạy, chấm kết quả, tải evidence; cùng luật với nút trên web (ProjectPolicy::manageRuns) */
+    public static function missing(User $user, Project $project): ?string
+    {
+        return collect(['test_run.manage', 'test_case.view'])->first(fn (string $permission): bool => ! $user->canInProject($project, $permission));
+    }
+
     /**
      * Ghi kết quả từng test case. Test case chưa có trong lần chạy thì được thêm vào.
      *
@@ -67,13 +73,13 @@ class RunPushService extends BatchWriter
      */
     public function report(Project $project, ApiToken $token, User $owner, TestRun $run, array $rows, bool $finish, string $source, ?string $model = null, ?string $key = null): array
     {
-        $allowed = $owner->canInProject($project, 'test_run.manage');
+        $missing = self::missing($owner, $project);
         $id = fn (mixed $row): string => is_array($row) && is_string($row['tc_id'] ?? null) ? $row['tc_id'] : '';
         $cases = TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', array_filter(array_map($id, $rows)))->get()->keyBy('tc_id');
 
-        return $this->batch($project, $token, $owner, 'results', ['run' => $run->number, 'results' => $rows, 'finish' => $finish], $source, $model, $key, function (IngestBatch $batch) use ($run, $owner, $rows, $finish, $allowed, $cases, $id, $token): array {
-            $done = array_map(fn (mixed $row): array => $this->row('test_result', mb_substr($id($row), 0, 60), 'record', function () use ($row, $run, $owner, $allowed, $cases, $batch, $token): array {
-                $this->allow($allowed, 'test_run.manage');
+        return $this->batch($project, $token, $owner, 'results', ['run' => $run->number, 'results' => $rows, 'finish' => $finish], $source, $model, $key, function (IngestBatch $batch) use ($run, $owner, $rows, $finish, $missing, $cases, $id, $token): array {
+            $done = array_map(fn (mixed $row): array => $this->row('test_result', mb_substr($id($row), 0, 60), 'record', function () use ($row, $run, $owner, $missing, $cases, $batch, $token): array {
+                $this->allow($missing === null, (string) $missing);
                 $data = Validator::make($this->object($row, self::RESULT_FIELDS), [
                     'tc_id' => ['required', 'string', 'max:60'], 'result' => ['required', Rule::enum(TestOutcome::class)],
                     'failed_step' => ['nullable', 'string', 'max:255'], 'actual' => ['nullable', 'string', 'max:20000'], 'note' => ['nullable', 'string', 'max:20000'],
@@ -91,7 +97,7 @@ class RunPushService extends BatchWriter
                 return $this->store($run, $owner, $cases[$data['tc_id']] ?? $this->fail('ingest.tc_missing'), $data, ['source' => 'ai', 'agent' => $batch->agent, 'again' => $again]);
             }), $rows);
 
-            if ($finish && $allowed && $run->status === 'open' && ! in_array('blocked', array_column($done, 'result'), true)) {
+            if ($finish && $missing === null && $run->status === 'open' && ! in_array('blocked', array_column($done, 'result'), true)) {
                 $this->runs->setStatus($run, $owner, 'done');
             }
 

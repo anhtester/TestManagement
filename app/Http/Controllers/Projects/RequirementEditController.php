@@ -42,7 +42,8 @@ class RequirementEditController extends Controller
     {
         $this->authorize('editRequirements', $project);
         $this->find($project, $kind, $key);
-        $result = $editor->update($project, $request->user(), $kind, $key, $this->row($kind, $this->validated($request, $project, $kind)), $request->boolean('accept_suspects'));
+        $since = $request->validate(['version' => ['nullable', 'integer', 'min:1']])['version'] ?? null;
+        $result = $editor->update($project, $request->user(), $kind, $key, $this->row($kind, $this->validated($request, $project, $kind)), $request->boolean('accept_suspects'), $since === null ? null : (int) $since);
         Inertia::flash('toast', ['type' => 'success', 'message' => __($result === 'unchanged' ? 'assets.unchanged' : 'assets.saved', ['key' => $key])]);
 
         return back();
@@ -69,30 +70,35 @@ class RequirementEditController extends Controller
             : ModuleNote::query()->where('project_id', $project->id)->where('kind', $kind)->where('code', $key)->with('module')->firstOrFail();
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Sửa thì form chỉ gửi ô đã đổi: ô không gửi giữ nguyên.
+     *
+     * @return array<string, mixed>
+     */
     private function validated(Request $request, Project $project, string $kind, bool $creating = false): array
     {
         $text = ['nullable', 'string', 'max:20000'];
+        $required = $creating ? ['required'] : ['sometimes', 'required'];
         $module = $creating ? ['module' => ['required', 'string', Rule::exists('modules', 'prefix')->where('project_id', $project->id)->whereNull('deleted_at')]] : [];
 
         return $request->validate([...$module, ...match ($kind) {
             'requirement' => [
-                'title' => ['required', 'string', 'max:500'],
+                'title' => [...$required, 'string', 'max:500'],
                 'description' => $text, 'acceptance_criteria' => $text, 'source' => $text,
-                'status' => ['required', Rule::enum(RequirementStatus::class)],
+                'status' => [...$required, Rule::enum(RequirementStatus::class)],
                 'status_note' => ['nullable', 'string', 'max:255'],
                 'platforms' => ['nullable', 'array', 'max:3'],
                 'platforms.*' => [Rule::enum(Platform::class)],
             ],
             'ambiguity' => [
-                'question' => ['required', 'string', 'max:20000'],
+                'question' => [...$required, 'string', 'max:20000'],
                 'impact' => $text, 'assumption' => $text, 'conclusion' => $text,
                 'level' => ['nullable', Rule::enum(NoteLevel::class)],
-                'status' => ['required', Rule::enum(NoteStatus::class)],
+                'status' => [...$required, Rule::enum(NoteStatus::class)],
                 'status_note' => ['nullable', 'string', 'max:255'],
             ],
             default => [
-                'title' => ['required', 'string', 'max:20000'],
+                'title' => [...$required, 'string', 'max:20000'],
                 'description' => $text, 'mitigation' => $text,
             ],
         }]);
@@ -108,7 +114,7 @@ class RequirementEditController extends Controller
     {
         $row = array_map(fn ($v) => $v === '' ? null : $v, array_diff_key($data, ['module' => 1]));
 
-        if ($kind === 'requirement') {
+        if ($kind === 'requirement' && array_key_exists('platforms', $data)) {
             $row['platforms'] = array_values(array_unique($data['platforms'] ?? [])) ?: null;
         }
 

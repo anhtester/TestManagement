@@ -95,7 +95,7 @@ class RunnerController extends Controller
     public static function props(Runner $r, User $user): array
     {
         return [
-            'id' => $r->id, 'name' => $r->name, 'owner' => $r->owner->name, 'mine' => $r->user_id === $user->id, 'shared' => $r->is_shared,
+            'id' => $r->id, 'name' => $r->name, 'owner' => $r->owner?->name, 'mine' => $r->user_id === $user->id, 'shared' => $r->is_shared,
             'state' => $r->state(), 'agents' => $r->agents ?? [], 'workflows' => $r->workflows ?? [],
             'devices' => array_map(MobileDevice::label(...), $r->devices ?? []),
         ];

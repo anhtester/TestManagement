@@ -200,6 +200,22 @@ class AutomationService extends BatchWriter
         return [...$next, ...$why, 'retries' => $first['retries'] + $next['retries'] + 1, 'is_flaky' => $first['is_flaky'] || $next['is_flaky'] || $flipped];
     }
 
+    /**
+     * Kết quả để trả lại khi hoàn tác: lô đã ghi nó mà cũng hoàn tác rồi thì lùi tiếp về kết quả trước nữa; null nếu không còn.
+     *
+     * @param  array<string, mixed>  $previous
+     * @return array<string, mixed>|null
+     */
+    private function stillApplied(array $previous, AutomationRun $run, int $resultId): ?array
+    {
+        while ($previous !== [] && IngestBatch::query()->whereKey($previous['ingest_batch_id'] ?? 0)->where('status', 'reverted')->exists()) {
+            $before = IngestBatchItem::query()->where('ingest_batch_id', $previous['ingest_batch_id'])->where('entity_type', 'automation_run')->where('entity_id', $run->id)->first()?->before;
+            $previous = (array) ($before['replaced'][$resultId] ?? []);
+        }
+
+        return $previous === [] ? null : $previous;
+    }
+
     private function milestone(Project $project, mixed $slug): ?int
     {
         if ($slug === null || $slug === '') {
@@ -237,7 +253,14 @@ class AutomationService extends BatchWriter
         (clone $own)->whereNotIn('id', array_keys($replaced))->delete();
 
         foreach ((clone $own)->get() as $result) {
-            $result->update(array_intersect_key((array) ($replaced[$result->id] ?? []), array_flip(self::REPLACED)));
+            $previous = $this->stillApplied((array) ($replaced[$result->id] ?? []), $run, $result->id);
+
+            if ($previous === null) {
+                EvidenceStore::delete(Attachment::withTrashed()->where('attachable_type', AutomationResult::class)->where('attachable_id', $result->id));
+                $result->delete();
+            } else {
+                $result->update(array_intersect_key($previous, array_flip(self::REPLACED)));
+            }
         }
 
         if (! $run->results()->exists()) {

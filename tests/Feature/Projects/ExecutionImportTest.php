@@ -170,6 +170,22 @@ class ExecutionImportTest extends TestCase
         $this->assertSame(['testing', 0], [WorkItem::sole()->status, BugRetest::count()]);
     }
 
+    public function test_reverting_a_bug_file_brings_back_the_day_the_bug_was_closed()
+    {
+        $path = 'docs/bugs/login/web/BUG_login_1787226513_TC002.md';
+        $fixed = self::BUG."\n| 18-10-2026 | 1.0 | ✅ FIXED | - | Đã về trang chủ |\n";
+        $this->actingAs($this->qa)->post('/projects/CRM/imports', $this->files([$path => $fixed]));
+        $closed = WorkItem::sole()->resolved_at;
+        $this->assertNotNull($closed);
+
+        $this->travel(40)->days();
+        $this->post('/projects/CRM/imports', $this->files([$path => str_replace('| 18-10-2026 |', "| 25-10-2026 | 1.1 | ❌ NOT_FIXED | - | Lỗi lại |\n| 18-10-2026 |", $fixed)]));
+        $this->assertSame('todo', WorkItem::sole()->status);
+
+        $this->post('/projects/CRM/imports/'.IngestBatch::latest('id')->first()->code.'/revert');
+        $this->assertSame(['done', $closed->toDateTimeString()], [WorkItem::sole()->status, WorkItem::sole()->resolved_at?->toDateTimeString()]);
+    }
+
     public function test_reverting_a_report_removes_the_run_and_it_can_be_imported_again()
     {
         $files = $this->files(['execution_report.md' => str_replace("| Nền tảng | `web` |\n", '', self::REPORT)]);

@@ -10,6 +10,7 @@ use App\Models\SocialAccount;
 use App\Models\SystemSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,12 +27,16 @@ class SsoSettingsController extends Controller
         $this->adminOnly($request);
         $linked = SocialAccount::query()->selectRaw('provider, count(*) as n')->groupBy('provider')->pluck('n', 'provider');
         $providers = [];
+        SystemSetting::warnUnreadable([
+            ...array_combine(array_map(fn (string $p): string => "sso.{$p}.secret", Sso::PROVIDERS), array_map(fn (string $p): string => (string) __("sso.provider.{$p}"), Sso::PROVIDERS)),
+            'recaptcha.secret' => 'reCAPTCHA',
+        ]);
 
         foreach (Sso::PROVIDERS as $p) {
             $providers[$p] = [
                 'on' => SystemSetting::flag("sso.{$p}.on"),
                 'client_id' => SystemSetting::get("sso.{$p}.client_id"),
-                'secret_hint' => SystemSetting::get("sso.{$p}.secret_hint"),
+                'secret_hint' => SystemSetting::secret("sso.{$p}.secret") === null ? null : SystemSetting::get("sso.{$p}.secret_hint"),
                 'callback' => Sso::callbackUrl($p),
                 ...($p === 'gitlab' ? ['host' => SystemSetting::get('sso.gitlab.host')] : []),
                 ...($p === 'microsoft' ? ['tenant' => SystemSetting::get('sso.microsoft.tenant')] : []),
@@ -45,7 +50,7 @@ class SsoSettingsController extends Controller
             'recaptcha' => [
                 'on' => SystemSetting::flag('recaptcha.on'),
                 'site_key' => SystemSetting::get('recaptcha.site_key'),
-                'secret_hint' => SystemSetting::get('recaptcha.secret_hint'),
+                'secret_hint' => SystemSetting::secret('recaptcha.secret') === null ? null : SystemSetting::get('recaptcha.secret_hint'),
                 'forced_off' => (bool) config('services.recaptcha.off'),
             ],
         ]);
@@ -63,7 +68,6 @@ class SsoSettingsController extends Controller
         }
 
         $data = $request->validate([...$rules, 'gitlab.host' => ['nullable', 'string', 'max:200'], 'microsoft.tenant' => ['nullable', 'string', 'max:200']]);
-        $changed = [];
         $host = trim((string) ($data['gitlab']['host'] ?? ''));
         $host = $host === '' ? null : BaseUrl::clean($host) ?? throw ValidationException::withMessages(['gitlab.host' => __('integrations.error.base_url')]);
 
@@ -72,6 +76,26 @@ class SsoSettingsController extends Controller
         if ($tenant === null ? $data['microsoft']['on'] : preg_match(MicrosoftLogin::TENANT, $tenant) !== 1) {
             throw ValidationException::withMessages(['microsoft.tenant' => __('sso.admin.need_tenant')]);
         }
+
+        // kiểm hết rồi mới ghi: form bị từ chối thì không được đổi dở dang, nhất là không được gỡ tài khoản đã nối
+        foreach (Sso::PROVIDERS as $p) {
+            $missing = trim((string) ($data[$p]['client_id'] ?? '')) === '' || (trim((string) ($data[$p]['secret'] ?? '')) === '' && SystemSetting::secret("sso.{$p}.secret") === null);
+
+            if ($data[$p]['on'] && $missing) {
+                throw ValidationException::withMessages(["{$p}.client_id" => __('sso.admin.need_keys', ['provider' => __("sso.provider.{$p}")])]);
+            }
+        }
+
+        DB::transaction(fn () => $this->save($request, $data, $host, $tenant));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('sso.admin.saved')]);
+
+        return back();
+    }
+
+    /** @param  array<string, mixed>  $data  đã kiểm đủ */
+    private function save(Request $request, array $data, ?string $host, ?string $tenant): void
+    {
+        $changed = [];
 
         if ($tenant !== SystemSetting::get('sso.microsoft.tenant')) {
             $changed[] = 'microsoft.tenant';
@@ -89,11 +113,6 @@ class SsoSettingsController extends Controller
             $values = $data[$p];
             $clientId = trim((string) ($values['client_id'] ?? '')) ?: null;
             $secret = trim((string) ($values['secret'] ?? ''));
-            $hasSecret = $secret !== '' || SystemSetting::get("sso.{$p}.secret") !== null;
-
-            if ($values['on'] && ($clientId === null || ! $hasSecret)) {
-                throw ValidationException::withMessages(["{$p}.client_id" => __('sso.admin.need_keys', ['provider' => __("sso.provider.{$p}")])]);
-            }
 
             if ($clientId !== SystemSetting::get("sso.{$p}.client_id")) {
                 $changed[] = "{$p}.client_id";
@@ -123,10 +142,6 @@ class SsoSettingsController extends Controller
         if ($changed !== []) {
             activity('sso')->causedBy($request->user())->event('sso_settings_updated')->withProperties(['changed' => $changed])->log('sso_settings_updated');
         }
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('sso.admin.saved')]);
-
-        return back();
     }
 
     /** Xoá Client ID / Secret của một nhà cung cấp và tắt nó; tài khoản đã nối vẫn giữ, bật lại là dùng được */

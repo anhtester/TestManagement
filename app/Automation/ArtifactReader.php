@@ -141,31 +141,36 @@ class ArtifactReader
         }
     }
 
-    /** Thư mục playwright-report trong artifact: kết quả, evidence và report ghép thành một file */
+    /** Thư mục playwright-report trong artifact: kết quả, evidence, và report (của thư mục đầu tiên) ghép thành một file */
     private function playwright(ZipArchive $zip, string $path): void
     {
-        $index = PlaywrightReport::locate($zip);
-        $html = $index === null ? '' : (string) $zip->getFromIndex($index);
-        $key = sha1($html);
+        $isNew = false;
 
-        if ($index === null || isset($this->found['html'][$key])) {
-            return;
-        }
+        // một artifact có thể gói report của nhiều bộ test (web, api): lấy hết như khi tải lên bằng tay
+        foreach (PlaywrightReport::all($zip) as $index) {
+            $html = (string) $zip->getFromIndex($index);
+            $key = sha1($html);
 
-        $this->found['html'][$key] = $html;
-        $names = [];
+            if (isset($this->found['html'][$key])) {
+                continue;
+            }
 
-        foreach (PlaywrightReport::data($html) as $json) {
-            foreach (isset($json['files']) ? [] : (array) ($json['tests'] ?? []) as $test) {
-                foreach (ReportFile::failedAttempts((array) $test) as $attempt) {
-                    array_push($names, ...array_column(ReportFile::htmlEvidence($attempt), 'source'));
+            $isNew = true;
+            $this->found['html'][$key] = $html;
+            $names = [];
+
+            foreach (PlaywrightReport::data($html) as $json) {
+                foreach (isset($json['files']) ? [] : (array) ($json['tests'] ?? []) as $test) {
+                    foreach (ReportFile::failedAttempts((array) $test) as $attempt) {
+                        array_push($names, ...array_column(ReportFile::htmlEvidence($attempt), 'source'));
+                    }
                 }
             }
+
+            $this->takeEvidence($zip, $names);
         }
 
-        $this->takeEvidence($zip, $names);
-
-        if ($this->withReport && $this->report === null && ($file = PlaywrightReport::fromZip($path)) !== null) {
+        if ($isNew && $this->withReport && $this->report === null && ($file = PlaywrightReport::fromZip($path)) !== null) {
             $this->report = $this->temp[] = $file;
         }
     }

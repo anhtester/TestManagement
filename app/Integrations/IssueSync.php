@@ -47,6 +47,12 @@ class IssueSync
     /** Giá trị local_group của bug đang chờ test (cột dài 5 ký tự) */
     private const TESTING = 'test';
 
+    /** Số ký tự nội dung issue, chừa chỗ cho link và ký tự chèn thêm (chặn @tên, đổi cú pháp): GitHub nhận tối đa 65.536, Jira 32.767 */
+    private const BODY = ['github' => 48000, 'jira' => 30000];
+
+    /** Mã trả về khi bên kia chê nội dung của riêng bug đó, không phải lỗi của cả kết nối */
+    private const REJECTED = [400, 413, 422];
+
     /** Lỗi của cả kết nối: dừng, lần sau thử lại */
     private const FATAL = ['token_invalid', 'rate_limited', 'connection', 'not_api', 'failed'];
 
@@ -76,8 +82,11 @@ class IssueSync
         }
 
         $tracker = $current ?? new IssueTracker(['project_id' => $project->id, 'provider' => $provider]);
+        [$oldId, $oldTarget] = [$tracker->remote_id, $tracker->target];
+        $sameHost = $current !== null && $tracker->base_url === $base;
+        $sameName = $sameHost && strcasecmp((string) $oldTarget, $target) === 0;
         $tracker->fill([
-            'base_url' => $base, 'target' => $target, 'account' => $account, 'token' => $token, 'token_hint' => '…'.Str::substr($token, -4),
+            'base_url' => $base, 'target' => $target, 'remote_id' => $sameName ? $oldId : null, 'account' => $account, 'token' => $token, 'token_hint' => '…'.Str::substr($token, -4),
             'bug_type' => $provider === 'jira' ? (trim((string) ($data['bug_type'] ?? '')) ?: null) : null,
             'import_filter' => trim((string) ($data['import_filter'] ?? '')) ?: null,
             'push_bugs' => $data['push_bugs'], 'import_issues' => $data['import_issues'],
@@ -103,8 +112,11 @@ class IssueSync
             throw ValidationException::withMessages([$field => self::message($e, $provider)]);
         }
 
+        // bên kia chỉ đổi tên project thì liên kết vẫn đúng; chưa biết id thì so theo tên đã gõ
+        $sameProject = $sameHost && ($oldId !== null && $tracker->remote_id !== null ? $oldId === $tracker->remote_id : $sameName || $tracker->target === $oldTarget);
+
         // sang project khác: issue cũ không còn thuộc kết nối này
-        if ($current !== null && $tracker->isDirty(['base_url', 'target'])) {
+        if ($current !== null && ! $sameProject) {
             $current->links()->delete();
             $tracker->fill(['imported_at' => null, 'since' => now()]);
         }
@@ -112,6 +124,7 @@ class IssueSync
         $tracker->since ??= now();
         $tracker->push_from = $tracker->push_bugs ? ($tracker->push_from ?? now()) : null;
         $tracker->imported_at = $tracker->import_issues && ! $tracker->isDirty('import_filter') ? $tracker->imported_at : null;
+        $tracker->updated_at = now(); // bấm Lưu mà không đổi gì cũng là sửa: bug từng bị từ chối được gửi lại
         $tracker->save();
         $tracker->setRelation('project', $project)->setRelation('editor', $user);
         $this->log($tracker, $user, $current === null ? 'tracker_connected' : 'tracker_updated');
@@ -156,16 +169,17 @@ class IssueSync
 
             $client = self::client($tracker, $token);
             $started = now();
+            $this->rename($tracker, $client, $owner);
             $changed = $client->changed($tracker->since);
             $done['updated'] = $this->follow($tracker, $client, $owner, $changed) + $this->tell($tracker, $client, $owner);
             $done['imported'] = $this->import($tracker, $client, $owner);
-            $done['pushed'] = $this->pushNew($tracker, $client, $owner);
+            [$done['pushed'], $rejected] = $this->pushNew($tracker, $client, $owner);
             // bên kia đổi quá nhiều, chưa đọc hết: lần sau đọc tiếp từ issue cuối vừa đọc
             $last = count($changed) >= Tracker::LIMIT ? $changed[array_key_last($changed)]->updatedAt : null;
             $next = $last !== null && $last->isAfter($tracker->since) ? $last : $started->subMinutes(self::OVERLAP);
-            self::mark($tracker, ['since' => $next, 'checked_at' => now(), 'error' => null]);
+            self::mark($tracker, ['since' => $next, 'checked_at' => now(), ...($rejected > 0 ? [] : ['error' => null])]);
 
-            return $done;
+            return [...$done, 'error' => $rejected > 0 ? $this->failed($tracker, 'push_rejected') : null];
         } catch (ServiceError $e) {
             return [...$done, 'error' => $this->failed($tracker, self::reason($e), $e->detail)];
         } finally {
@@ -196,10 +210,12 @@ class IssueSync
                 throw ValidationException::withMessages(['reference' => __("integrations.error.{$text}", ['key' => $reference, 'target' => $tracker->target])]);
             }
 
-            $used = $tracker->links()->where('external_id', $issue->id)->with('workItem')->first();
+            $used = $tracker->links()->where('external_id', $issue->id)->first();
+            $holder = $used?->work_item_id === null || $used->work_item_id === $item->id ? null : WorkItem::withTrashed()->find($used->work_item_id);
 
-            if ($used !== null && $used->work_item_id !== null && $used->work_item_id !== $item->id) {
-                throw ValidationException::withMessages(['reference' => __('integrations.error.issue_used', ['key' => $issue->key, 'ticket' => $used->workItem?->setRelation('project', $item->project)->key() ?? '-'])]);
+            // ticket đã xoá vĩnh viễn không giữ issue nữa; ở thùng rác thì còn phục hồi được nên vẫn giữ
+            if ($holder !== null && ! $holder->isPurged()) {
+                throw ValidationException::withMessages(['reference' => __($holder->trashed() ? 'integrations.error.issue_used_trash' : 'integrations.error.issue_used', ['key' => $issue->key, 'ticket' => $holder->setRelation('project', $item->project)->key()])]);
             }
 
             if ($tracker->links()->where('work_item_id', $item->id)->where('external_id', '!=', $issue->id)->exists()) {
@@ -226,7 +242,7 @@ class IssueSync
 
     public function unlink(IssueLink $link, WorkItem $item, User $user): void
     {
-        $link->update(['work_item_id' => null, 'error' => null]);
+        $link->update(['work_item_id' => null, 'unlinked_work_item_id' => $item->id, 'error' => null]);
         $this->tickets->log($item, $user, 'issue_unlinked', [], ['issue' => "{$link->tracker->name()} {$link->external_key}"]);
     }
 
@@ -238,6 +254,25 @@ class IssueSync
     public static function text(string $reason, string $provider): string
     {
         return __("integrations.error.{$reason}", ['name' => IssueTracker::NAMES[$provider] ?? $provider]);
+    }
+
+    /** Project bên kia vừa đổi tên, đổi mã: theo tên mới, liên kết giữ nguyên */
+    private function rename(IssueTracker $tracker, Tracker $client, User $owner): void
+    {
+        $project = $client->project();
+
+        // tên cũ giờ là của một project khác: số issue bên đó không liên quan gì tới ticket ở đây
+        if ($tracker->remote_id !== null && $project['remote_id'] !== null && $project['remote_id'] !== $tracker->remote_id) {
+            throw new ServiceError('not_found');
+        }
+
+        $renamed = $project['target'] !== $tracker->target;
+
+        if ($renamed || $tracker->remote_id !== $project['remote_id']) {
+            self::mark($tracker, ['target' => $project['target'], 'remote_id' => $project['remote_id'] ?? $tracker->remote_id]);
+        }
+
+        $renamed && $this->log($tracker, $owner, 'tracker_updated');
     }
 
     /**
@@ -255,22 +290,25 @@ class IssueSync
 
             if ($link?->workItem !== null) {
                 $count += (int) $this->reconcile($link, $link->workItem->setRelation('project', $tracker->project), $issue, $client, $owner);
+            } elseif ($link !== null && $issue->group !== $link->remote_group) {
+                // ticket đang ở thùng rác: nhớ là issue đã đổi, phục hồi ticket thì đọc lại (tell)
+                $link->update(['synced_at' => null]);
             }
         }
 
         return $count;
     }
 
-    /** Ticket vừa đổi trạng thái ở đây thì báo sang bên kia */
+    /** Ticket vừa đổi trạng thái ở đây thì báo sang bên kia; ticket vừa ra khỏi thùng rác thì đọc lại issue */
     private function tell(IssueTracker $tracker, Tracker $client, User $owner): int
     {
         $count = 0;
         $links = $tracker->links()->whereNotNull('work_item_id')->orderBy('synced_at')->with('workItem')->lazy(200)
-            ->filter(fn (IssueLink $l): bool => $l->workItem !== null && self::local($l->workItem->setRelation('project', $tracker->project)) !== $l->local_group)->take(self::BATCH);
+            ->filter(fn (IssueLink $l): bool => $l->workItem !== null && ($l->synced_at === null || self::local($l->workItem->setRelation('project', $tracker->project)) !== $l->local_group))->take(self::BATCH);
 
         foreach ($links as $link) {
             /** @var WorkItem $item */
-            $item = $link->workItem;
+            $item = $link->workItem->setRelation('project', $tracker->project);
             $count += (int) $this->guard($link, $item, fn (): bool => $this->reconcile($link, $item, $client->find($link->external_id), $client, $owner));
         }
 
@@ -303,7 +341,7 @@ class IssueSync
             $this->tickets->log($item, $owner, 'issue_synced', ['issue' => "{$issue->key} · {$issue->status}"]);
         }
 
-        if ($changes || $issue->group !== $link->remote_group || $issue->status !== $link->remote_status || $issue->key !== $link->external_key) {
+        if ($changes || $issue->group !== $link->remote_group || $issue->status !== $link->remote_status || $issue->key !== $link->external_key || $link->synced_at === null) {
             $this->save($link, $item, $issue);
         }
 
@@ -360,7 +398,9 @@ class IssueSync
 
             $item = $this->tickets->create($tracker->project, $owner, [
                 'type' => $this->typeOf($tracker, $issue, $owner), 'title' => mb_substr(SecretScanner::redact(trim($issue->title) ?: $issue->key), 0, 500),
-                'description' => mb_substr(SecretScanner::redact($issue->description), 0, 50000) ?: null, 'priority' => $issue->priority?->value,
+                'description' => mb_substr(SecretScanner::redact($issue->description), 0, 50000) ?: null,
+                // bên kia không có mức ưu tiên thì không gửi, để bug lấy mức mặc định của dự án
+                ...($issue->priority === null ? [] : ['priority' => $issue->priority->value]),
                 'status' => $issue->group === 'doing' ? (Statuses::for($tracker->project)->all->firstWhere('category', 'doing')->key ?? null) : null,
             ], [], ['source' => 'sync']);
             $this->attach($tracker, $item, $issue, 'imported', $owner);
@@ -374,19 +414,25 @@ class IssueSync
         return $count;
     }
 
-    /** Bug tạo từ lúc bật tự gửi. Bug do AI mở chờ người xác nhận đúng là lỗi rồi mới gửi. */
-    private function pushNew(IssueTracker $tracker, Tracker $client, User $owner): int
+    /**
+     * Bug tạo từ lúc bật tự gửi. Bug do AI mở chờ người xác nhận đúng là lỗi rồi mới gửi.
+     *
+     * @return array{0: int, 1: int} số bug đã gửi, số bug bên kia không nhận
+     */
+    private function pushNew(IssueTracker $tracker, Tracker $client, User $owner): array
     {
         if (! $tracker->push_bugs) {
-            return 0;
+            return [0, 0];
         }
 
         $bugs = WorkItem::query()->where('project_id', $tracker->project_id)->where('type', WorkItemType::Bug)->open()
             ->where('created_at', '>=', $tracker->push_from)->where('source', '!=', 'sync')
             ->whereDoesntHave('issueLinks', fn ($q) => $q->where('issue_tracker_id', $tracker->id))
+            // người dùng đã gỡ bug này khỏi issue: không tự tạo issue khác
+            ->whereNotIn('id', $tracker->links()->whereNotNull('unlinked_work_item_id')->select('unlinked_work_item_id'))
             ->where(fn ($q) => $q->where('source', '!=', 'ai')->orWhereHas('bug', fn ($b) => $b->whereNotNull('confirmed_at')))
-            ->with('bug.testCase')->orderBy('id')->limit(self::BATCH)->get();
-        $count = 0;
+            ->with('bug.testCase')->lazyById(200);
+        $count = $rejected = $tries = 0;
 
         foreach ($bugs as $bug) {
             // lần trước đứt mạng giữa chừng, không biết bên kia đã tạo chưa: gửi lại là thành hai issue, để người dùng quyết định
@@ -394,11 +440,42 @@ class IssueSync
                 continue;
             }
 
-            $this->create($tracker, $client, $bug->setRelation('project', $tracker->project), $owner);
-            $count++;
+            $key = "issue-rejected:{$tracker->id}:{$bug->id}";
+            $last = Cache::get($key);
+            // bên kia đã từ chối bug này: chỉ gửi lại khi bug hay kết nối được sửa, hoặc hôm sau
+            $mark = "{$bug->updated_at?->getTimestamp()}|{$tracker->updated_at?->getTimestamp()}";
+
+            if (is_array($last) && $last['mark'] === $mark && $last['at'] > now()->subDay()->getTimestamp()) {
+                $rejected++;
+
+                continue;
+            }
+
+            if ($tries++ >= self::BATCH) {
+                break;
+            }
+
+            try {
+                $this->create($tracker, $client, $bug->setRelation('project', $tracker->project), $owner);
+                $count++;
+            } catch (ServiceError $e) {
+                // lỗi của riêng bug này thì bug sau vẫn gửi
+                if (! in_array($e->status, self::REJECTED, true)) {
+                    throw $e;
+                }
+
+                $rejected++;
+                $reason = self::text('rejected', $tracker->provider).($e->detail === null ? '' : " {$e->detail}");
+                Cache::put($key, ['mark' => $mark, 'at' => now()->getTimestamp(), 'reason' => $reason], now()->addDays(30));
+
+                // ghi vào lịch sử của bug để người dùng biết sửa gì; thử lại hằng ngày mà vẫn lý do đó thì thôi
+                if (! is_array($last) || $last['reason'] !== $reason) {
+                    $this->tickets->log($bug, $owner, 'issue_pushed', ['issue' => $reason]);
+                }
+            }
         }
 
-        return $count;
+        return [$count, $rejected];
     }
 
     private function create(IssueTracker $tracker, Tracker $client, WorkItem $item, User $user): IssueLink
@@ -407,7 +484,7 @@ class IssueSync
         Cache::put($key, true, now()->addDays(30));
 
         try {
-            $issue = $client->create((string) $item->title, IssueBody::for($item, $tracker->provider !== 'jira'), $item->type, $item->priority, $item->custom_type === null ? null : TicketTypes::for($item->project)->get($item->custom_type)?->name);
+            $issue = $client->create((string) $item->title, IssueBody::for($item, $tracker->provider !== 'jira', self::BODY[$tracker->provider] ?? null), $item->type, $item->priority, $item->custom_type === null ? null : TicketTypes::for($item->project)->get($item->custom_type)?->name);
         } catch (ServiceError $e) {
             // có mã trả về nghĩa là bên kia đã từ chối, chưa tạo gì
             if ($e->status >= 400 && $e->status < 500) {
@@ -436,7 +513,7 @@ class IssueSync
     private function attach(IssueTracker $tracker, WorkItem $item, RemoteIssue $issue, string $origin, User $user): IssueLink
     {
         $link = $tracker->links()->firstOrNew(['external_id' => $issue->id]);
-        $link->fill(['work_item_id' => $item->id, 'origin' => $origin]);
+        $link->fill(['work_item_id' => $item->id, 'unlinked_work_item_id' => null, 'origin' => $origin]);
         $this->save($link, $item, $issue);
         $this->tickets->log($item, $user, $origin === 'pushed' ? 'issue_pushed' : 'issue_linked', ['issue' => "{$tracker->name()} {$issue->key}"]);
 
@@ -523,8 +600,8 @@ class IssueSync
     public static function client(IssueTracker $tracker, string $token): Tracker
     {
         return match ($tracker->provider) {
-            'jira' => new JiraTracker((string) $tracker->base_url, $tracker->target, $tracker->account, $token, $tracker->bug_type),
-            'gitlab' => new GitLabTracker(new GitLab($token, $tracker->base_url), $tracker->target, $tracker->base_url),
+            'jira' => new JiraTracker((string) $tracker->base_url, $tracker->target, $tracker->account, $token, $tracker->bug_type, $tracker->remote_id),
+            'gitlab' => new GitLabTracker(new GitLab($token, $tracker->base_url), $tracker->target, $tracker->base_url, $tracker->remote_id),
             default => new GitHubTracker(new GitHub($token), $tracker->target),
         };
     }

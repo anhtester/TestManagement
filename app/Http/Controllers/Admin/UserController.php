@@ -169,7 +169,7 @@ class UserController extends Controller
         abort_if($user->id === $request->user()->id, 422); // không tự khoá mình
 
         $disable = $user->disabled_at === null;
-        abort_if($disable && $user->is_admin && $this->activeAdminCount() <= 1, 422);
+        abort_if($disable && $user->is_admin && $this->lastAdmin($user), 422);
 
         $user->forceFill(['disabled_at' => $disable ? now() : null])->save();
         Inertia::flash('toast', ['type' => 'success', 'message' => __($disable ? 'admin.users.disabled' : 'admin.users.enabled', ['email' => $user->email])]);
@@ -181,7 +181,7 @@ class UserController extends Controller
     {
         $this->authorize('update', $user);
         abort_if($user->id === $request->user()->id, 422); // không tự gỡ / cấp cho mình
-        abort_if($user->is_admin && $this->activeAdminCount() <= 1, 422); // luôn còn ít nhất một Admin
+        abort_if($user->is_admin && $this->lastAdmin($user), 422); // luôn còn ít nhất một Admin
 
         $user->forceFill(['is_admin' => ! $user->is_admin])->save();
         Inertia::flash('toast', ['type' => 'success', 'message' => __($user->is_admin ? 'admin.users.made_admin' : 'admin.users.removed_admin', ['email' => $user->email])]);
@@ -189,9 +189,10 @@ class UserController extends Controller
         return back();
     }
 
-    private function activeAdminCount(): int
+    /** Ngoài người này không còn Admin nào đăng nhập được */
+    private function lastAdmin(User $user): bool
     {
-        return User::query()->where('is_admin', true)->whereNull('disabled_at')->count();
+        return User::activeAdmins()->whereKeyNot($user->id)->doesntExist();
     }
 
     /**

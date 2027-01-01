@@ -117,7 +117,9 @@ final class ReleaseReportMarkdown
 
         if ($cov['missing'] !== []) {
             $L[] = '';
-            $L[] = '**'.count($cov['missing']).' REQ chưa có TC:** '.implode(', ', array_slice($cov['missing'], 0, 50)).(count($cov['missing']) > 50 ? ', …' : '').'.';
+            // missing chỉ giữ 50 mã đầu: số lượng phải lấy từ tổng
+            $none = $cov['total'] - $cov['covered'];
+            $L[] = "**{$none} REQ chưa có TC:** ".implode(', ', $cov['missing']).($none > count($cov['missing']) ? ', …' : '').'.';
         }
 
         if ($r['criteria_changed_late'] ?? false) {

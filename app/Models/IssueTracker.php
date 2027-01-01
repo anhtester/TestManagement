@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ReplacesUnreadableSecrets;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $provider
  * @property string|null $base_url
  * @property string $target
+ * @property string|null $remote_id id của project bên kia, không đổi khi project đổi tên
  * @property string|null $account
  * @property string $token
  * @property string $token_hint
@@ -37,10 +39,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Project $project
  * @property User|null $editor
  */
-#[Fillable(['project_id', 'provider', 'base_url', 'target', 'account', 'token', 'token_hint', 'login', 'is_active', 'push_bugs', 'import_issues', 'import_filter', 'bug_type', 'push_from', 'since', 'imported_at', 'checked_at', 'error', 'updated_by'])]
+#[Fillable(['project_id', 'provider', 'base_url', 'target', 'remote_id', 'account', 'token', 'token_hint', 'login', 'is_active', 'push_bugs', 'import_issues', 'import_filter', 'bug_type', 'push_from', 'since', 'imported_at', 'checked_at', 'error', 'updated_by'])]
 #[Hidden(['token'])]
 class IssueTracker extends Model
 {
+    use ReplacesUnreadableSecrets;
+
     public const PROVIDERS = ['jira', 'gitlab', 'github'];
 
     public const NAMES = ['jira' => 'Jira', 'gitlab' => 'GitLab', 'github' => 'GitHub'];

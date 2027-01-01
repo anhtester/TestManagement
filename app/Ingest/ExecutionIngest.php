@@ -103,7 +103,7 @@ class ExecutionIngest
             ['id' => $run?->id, 'module' => $data['module_id'], 'fields' => ['old' => null, 'new' => []]],
         ]];
         $done = [];
-        $have = $run === null || $this->write ? collect() : $run->results()->get()->keyBy('test_case_id');
+        $have = $run === null ? collect() : $run->results()->get()->keyBy('test_case_id');
 
         foreach ($d->results as $entry) {
             $row = $this->row('test_result', $entry['key'], $entry['line'], $entry['title']);
@@ -127,9 +127,19 @@ class ExecutionIngest
                 continue;
             }
 
+            /** @var TestResult|null $old */
+            $old = $case === null ? null : $have->get($case->id);
+            [$data, $same] = $this->merge($entry['attributes'], $old);
+
+            if ($old !== null && $same) {
+                $out[] = [[...$row, 'result' => 'unchanged'], ['id' => $old->id, 'module' => $case?->module_id]];
+
+                continue;
+            }
+
             if ($this->write && $case !== null) {
                 try {
-                    $saved = $this->results->store($run, $this->user, $case, $entry['attributes'], [
+                    $saved = $this->results->store($run, $this->user, $case, $data, [
                         'source' => 'import', 'executed_at' => $run->finished_at ?? $run->started_at ?? now(),
                     ]);
                     $out[] = [[...$row, 'result' => $saved['result']], ['id' => $saved['id'], 'module' => $case->module_id, 'fields' => $saved['before'] ?? null]];
@@ -140,15 +150,44 @@ class ExecutionIngest
                 continue;
             }
 
-            /** @var TestResult|null $old */
-            $old = $case === null ? null : $have->get($case->id);
-            $same = $old !== null && array_diff_assoc($entry['attributes'], $this->runs->snapshot($old)) === [];
-            $out[] = [[...$row, 'result' => $old === null ? 'created' : ($same ? 'unchanged' : 'updated')], ['id' => $old?->id, 'module' => $case?->module_id]];
+            $out[] = [[...$row, 'result' => $old === null ? 'created' : 'updated'], ['id' => $old?->id, 'module' => $case?->module_id]];
         }
 
         array_push($out, ...$this->pending($run, $d, $pending, $cases->all()));
 
         return $out;
+    }
+
+    /**
+     * Kết quả trong file ghép với kết quả đang có: cùng kết luận thì phần file không ghi (kết quả từng bước, Actual của bản xuất cũ)
+     * giữ nguyên. Kết luận khác là chạy lại, phần cũ không còn đúng nên bỏ.
+     *
+     * @param  array<string, string|null>  $data  phần file không ghi thì không có khoá
+     * @return array{0: array<string, mixed>, 1: bool} dữ liệu để ghi; true nếu không khác gì đang lưu
+     */
+    private function merge(array $data, ?TestResult $old): array
+    {
+        if ($data['result'] === 'pass') {
+            $data = [...$data, 'failed_step' => null, 'actual' => null]; // đạt thì không có hai ô này (TestRunService::record)
+        }
+
+        if ($old === null || $old->result?->value !== $data['result']) {
+            return [$data, false];
+        }
+
+        $now = $this->runs->snapshot($old);
+
+        foreach (['failed_step', 'actual', 'note'] as $field) {
+            if (! array_key_exists($field, $data) || $data[$field] === ReportDocument::stored($field, $now[$field])) {
+                $data[$field] = $now[$field];
+            }
+        }
+
+        if ($data['failed_step'] === $now['failed_step']) {
+            $data['step_results'] = $now['step_results'];
+        }
+
+        return [$data, array_filter($data, fn (mixed $value, string $field): bool => $value !== $now[$field], ARRAY_FILTER_USE_BOTH) === []];
     }
 
     /**
@@ -300,7 +339,7 @@ class ExecutionIngest
             };
         }
 
-        $old = $this->tickets->snapshot($ticket);
+        [$old, $resolved] = [$this->tickets->snapshot($ticket), $ticket->resolved_at?->toIso8601String()];
         $changed = array_keys(array_filter($data, fn (mixed $value, string $field) => $value !== $old[$field], ARRAY_FILTER_USE_BOTH));
 
         if ($changed === [] && $new === [] && ! $trashed) {
@@ -319,7 +358,7 @@ class ExecutionIngest
         $after = $this->tickets->snapshot($ticket);
         $fields = array_flip(array_filter(array_keys($after), fn (string $f) => $after[$f] !== $old[$f]));
 
-        return [$row, ['id' => $ticket->id, 'module' => $ticket->module_id, 'fields' => ['old' => array_intersect_key($old, $fields), 'new' => array_intersect_key($after, $fields)]]];
+        return [$row, ['id' => $ticket->id, 'module' => $ticket->module_id, 'fields' => ['old' => array_intersect_key($old, $fields), 'new' => array_intersect_key($after, $fields), 'resolved_at' => $resolved]]];
     }
 
     /** @param  list<array<string, string|null>>  $retests */

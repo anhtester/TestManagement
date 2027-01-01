@@ -55,6 +55,9 @@ Nâng cấp lỗi thì dữ liệu tự trở về như cũ và trang ghi rõ l�
 - File đính kèm, ảnh, video không nằm trong bản sao lưu: chép riêng thư mục `storage/app/private`.
 - Khôi phục từ file đã tải về máy: dùng `File Manager` chép file vào `storage/app/private/backups`, giữ nguyên tên, rồi tải lại trang Sao lưu dữ liệu. Chỉ nhận file do TestManagement tạo.
 - Bản sao lưu tạo từ 26-12-2026 mang sang máy chủ múi giờ nào cũng giữ đúng mốc giờ. Bản tạo trước đó chỉ đúng giờ khi khôi phục trên máy chủ cùng múi giờ: muốn chuyển máy thì nâng cấp trước rồi tạo bản sao lưu mới.
+- **Chuyển sang máy chủ khác thì mang theo `APP_KEY`**: chép dòng `APP_KEY=` trong `.env` của máy chủ cũ đè lên `.env` của máy chủ mới, làm trước khi khôi phục. Mỗi máy tự sinh một khoá riêng, khác khoá thì các mục mã hoá không đọc được nữa: mật khẩu gửi mail, khoá SSO, reCAPTCHA, token Telegram, Slack, Jira, GitLab, GitHub và mã 2 lớp. Lỡ khôi phục rồi thì đặt lại khoá cũ là dùng được ngay. Không còn khoá cũ thì:
+    - Nhập lại từng khoá ở Quản trị và ở trang Kết nối của dự án. Tới lúc đó SSO, reCAPTCHA và các kênh thông báo coi như chưa cấu hình; đăng nhập bằng mật khẩu vẫn được.
+    - Người đã bật 2 lớp không qua được bước nhập mã, hệ thống không bỏ qua bước này. Tắt 2 lớp cho từng người bằng phpMyAdmin rồi họ tự bật lại: `UPDATE users SET two_factor_secret = NULL, two_factor_recovery_codes = NULL, two_factor_confirmed_at = NULL WHERE email = '…';`
 - Bản sao lưu của phiên bản cũ hơn: khôi phục xong hệ thống mở trang Nâng cấp, bấm thêm một lần là xong.
 
 ## Đóng gói (người phát triển)

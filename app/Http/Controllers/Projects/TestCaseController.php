@@ -98,7 +98,8 @@ class TestCaseController extends Controller
     {
         $this->authorize('editTestCases', $project);
         $case = $this->find($project, $tcId);
-        $result = $editor->update($project, $request->user(), 'test_case', $case->tc_id, $this->row($this->form($request, $project)), $request->boolean('accept_suspects'));
+        $since = $request->validate(['version' => ['nullable', 'integer', 'min:1']])['version'] ?? null;
+        $result = $editor->update($project, $request->user(), 'test_case', $case->tc_id, $this->row($this->form($request, $project)), $request->boolean('accept_suspects'), $since === null ? null : (int) $since);
         Inertia::flash('toast', ['type' => 'success', 'message' => __($result === 'unchanged' ? 'assets.unchanged' : 'assets.saved', ['key' => $case->tc_id])]);
 
         return back();
@@ -249,15 +250,20 @@ class TestCaseController extends Controller
         return TestCase::query()->where('project_id', $project->id)->where('tc_id', $tcId)->firstOrFail();
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Sửa thì form chỉ gửi ô đã đổi: ô không gửi giữ nguyên.
+     *
+     * @return array<string, mixed>
+     */
     private function form(Request $request, Project $project, bool $creating = false): array
     {
         $text = ['nullable', 'string', 'max:20000'];
+        $required = $creating ? ['required'] : ['sometimes', 'required'];
 
         return $request->validate([
             ...($creating ? ['module' => ['required', 'string', Rule::exists('modules', 'prefix')->where('project_id', $project->id)->whereNull('deleted_at')]] : []),
-            'platform' => ['required', Rule::enum(Platform::class)],
-            'scenario' => ['required', 'string', 'max:20000'],
+            'platform' => [...$required, Rule::enum(Platform::class)],
+            'scenario' => [...$required, 'string', 'max:20000'],
             'pre_condition' => $text, 'steps' => $text, 'test_data' => $text, 'expected_result' => $text,
             'priority' => ['nullable', Rule::enum(Priority::class)],
             'risk_level' => ['nullable', Rule::enum(RiskLevel::class)],
@@ -284,7 +290,9 @@ class TestCaseController extends Controller
         $row = array_diff_key($data, ['module' => 1]);
 
         foreach (['tags', 'req_ids'] as $list) {
-            $row[$list] = array_values(array_unique($data[$list] ?? [])) ?: null;
+            if (array_key_exists($list, $data)) {
+                $row[$list] = array_values(array_unique($data[$list] ?? [])) ?: null;
+            }
         }
 
         return array_map(fn ($v) => $v === '' ? null : $v, $row);

@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { Clock, FileInput, Plus } from 'lucide-react';
 import BatchStatus, { useBatchName } from '@/components/batch-status';
 import ColumnMenu from '@/components/column-menu';
@@ -11,6 +11,7 @@ import type { Paginated } from '@/components/pager';
 import TemplateLinks from '@/components/template-links';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import { useSort } from '@/hooks/use-sort';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
@@ -44,16 +45,9 @@ export default function ImportIndex({
     const nameOf = useBatchName();
     const filtered = filters.status !== '' || filters.source !== '';
     const sort = useSort();
+    const visitFilters = useFilterVisit();
     const apply = (next: Partial<typeof filters>) =>
-        router.get(
-            base,
-            Object.fromEntries(
-                Object.entries({ ...filters, ...sort.params, ...next }).filter(
-                    ([, v]) => v,
-                ),
-            ),
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
+        visitFilters(base, { ...filters, ...sort.params }, next);
 
     const columns = useColumns<ImportBatch & { id: string }>('imports', [
         {

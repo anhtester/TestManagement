@@ -83,7 +83,7 @@ class ExcelDocument extends TableDocument
 
             if ($table === null) {
                 // cột không tên ở giữa: giữ chỗ, để các cột sau không lệch
-                $headers = array_map(fn (string $v, int $i) => MarkdownTables::plain($v) ?: __('ingest.unnamed_column', ['n' => $i + 1]), $values, array_keys($values));
+                $headers = MarkdownTables::distinct(array_map(fn (string $v, int $i) => MarkdownTables::plain($v) ?: __('ingest.unnamed_column', ['n' => $i + 1]), $values, array_keys($values)));
 
                 $known = Columns::type($headers) !== null || in_array('TC ID', Columns::map('test_case', $headers), true) || in_array('REQ ID', Columns::map('requirement', $headers), true);
 

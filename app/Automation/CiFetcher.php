@@ -99,7 +99,7 @@ class CiFetcher
 
         if ($source->isDirty(['provider', 'base_url', 'repo'])) {
             // bắt đầu từ lượt chạy mới nhất: nối xong là thấy kết quả, không kéo về cả lịch sử
-            $source->since = isset($runs[0]['created_at']) ? Carbon::parse($runs[0]['created_at']) : now();
+            $source->since = isset($runs[0]['created_at']) ? self::at($runs[0]['created_at']) : now();
             $current?->fetches()->delete();
         } elseif ($source->isDirty(['branch', 'workflow', 'artifact'])) {
             // lượt bỏ qua vì cấu hình cũ thì xét lại theo cấu hình mới
@@ -343,10 +343,10 @@ class CiFetcher
      */
     private function artifacts(CiClient $ci, AutomationSource $source, array $run): array
     {
-        $started = Carbon::parse($run['run_started_at'] ?? $run['created_at']);
+        $started = self::at($run['run_started_at'] ?? $run['created_at']);
         $max = (int) config('ingest.github.artifact_max_mb') * 1024 * 1024;
         $named = array_filter($ci->artifacts($source->repo, (int) $run['id']), fn (array $a): bool => ($source->artifact === null ? $a['name'] !== 'github-pages' : Str::is($source->artifact, $a['name']))
-            && ! (isset($a['created_at']) && Carbon::parse($a['created_at'])->isBefore($started)));
+            && ! (isset($a['created_at']) && self::at($a['created_at'])->isBefore($started)));
         $alive = array_filter($named, fn (array $a): bool => ! ($a['expired'] ?? false));
         $fit = array_filter($alive, fn (array $a): bool => (int) ($a['size_in_bytes'] ?? 0) <= $max);
 
@@ -371,7 +371,13 @@ class CiFetcher
     /** @param  array<string, mixed>  $run */
     private static function ranAt(array $run): Carbon
     {
-        return Carbon::parse($run['settled_at'] ?? $run['run_started_at'] ?? $run['created_at']);
+        return self::at($run['settled_at'] ?? $run['run_started_at'] ?? $run['created_at']);
+    }
+
+    /** Giờ của CI đổi ra UTC: GitLab tự dựng trả giờ kèm múi giờ (+07:00), còn cột ngày giờ lưu nguyên con số chứ không tự đổi */
+    private static function at(string $time): Carbon
+    {
+        return Carbon::parse($time)->utc();
     }
 
     /** Ghi trạng thái hỏng; nhật ký chỉ một dòng cho mỗi lần chuyển sang hỏng, không phải mỗi 5 phút một dòng */

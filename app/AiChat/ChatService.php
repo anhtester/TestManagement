@@ -79,7 +79,7 @@ class ChatService
             throw ValidationException::withMessages(['repo' => __('ai_chat.error.one_skills')]);
         }
 
-        $token = $token !== null && $token !== '' ? $token : $current?->token;
+        $token = $token !== null && $token !== '' ? $token : rescue(fn () => $current?->token, report: false);
 
         if ($token === null) {
             throw ValidationException::withMessages(['token' => __('ai_chat.error.token_required')]);
@@ -159,7 +159,7 @@ class ChatService
         $this->guard($prompt);
         $title = Str::limit((string) Str::of($prompt)->trim()->explode("\n")->first(), 80, '…');
 
-        $issue = $this->call(fn () => $this->client($setting->token)->createIssue($setting->repo, $title, $this->compose($prompt, $project, $user, $setting)), $project, $user);
+        $issue = $this->call(fn () => $this->client($setting->readToken())->createIssue($setting->repo, $title, $this->compose($prompt, $project, $user, $setting)), $project, $user);
 
         $now = now(); // một mốc cho cả lần gửi: lệch một giây là tin này bị coi là gửi trước lúc bắt đầu chờ, xong không ai được báo
 
@@ -186,7 +186,7 @@ class ChatService
 
         $setting = $this->setting($chat);
         $this->guard($prompt);
-        $comment = $this->call(fn () => $this->client($setting->token)->comment($chat->repo, $chat->issue_number, $this->compose($prompt, $chat->project, $user, $setting)), $chat, $user);
+        $comment = $this->call(fn () => $this->client($setting->readToken())->comment($chat->repo, $chat->issue_number, $this->compose($prompt, $chat->project, $user, $setting)), $chat, $user);
 
         $now = now(); // như start()
 
@@ -208,7 +208,7 @@ class ChatService
     {
         $setting = $this->setting($chat);
         $this->call(function () use ($setting, $chat): array {
-            $this->client($setting->token)->close($chat->repo, $chat->issue_number);
+            $this->client($setting->readToken())->close($chat->repo, $chat->issue_number);
 
             return [];
         }, $chat, $user);
@@ -254,7 +254,7 @@ class ChatService
         }
 
         try {
-            $github = $this->client($setting->token);
+            $github = $this->client($setting->readToken());
             $issue = $github->issue($chat->repo, $chat->issue_number);
             $comments = $github->comments($chat->repo, $chat->issue_number);
         } catch (GitHubError $e) {

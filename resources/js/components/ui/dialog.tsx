@@ -1,9 +1,10 @@
+import { router } from "@inertiajs/react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
-import { draftChanged, draftOf, onSaved } from "@/lib/draft"
+import { draftChanged, draftOf, onSaved, sentFrom } from "@/lib/draft"
 import { returnFocusForKeyboard } from "@/lib/focus"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -98,16 +99,6 @@ function DialogContent({
     start.current = node && draftOf(node)
   }, [])
 
-  React.useEffect(() => {
-    // vừa lưu xong mà hộp vẫn mở (quản lý nhãn, trạng thái): mốc mới
-    return onSaved(() => {
-      touched.current = false
-      requestAnimationFrame(() => {
-        if (box.current) start.current = draftOf(box.current)
-      })
-    })
-  }, [])
-
   const touch = () => {
     if (!touched.current && box.current) {
       touched.current = true
@@ -126,6 +117,30 @@ function DialogContent({
   React.useEffect(() => {
     hasDraft.current = dirty
   })
+  React.useEffect(() => {
+    const restart = () => {
+      touched.current = false
+      requestAnimationFrame(() => {
+        if (box.current) start.current = draftOf(box.current)
+      })
+    }
+    let clean = false
+    const stops = [
+      // hộp đang mở mà trang nhận dữ liệu mới: chưa sửa gì thì lấy mốc theo dữ liệu mới
+      router.on("beforeUpdate", () => {
+        clean = !hasDraft.current()
+      }),
+      router.on("success", () => {
+        if (clean) restart()
+        clean = false
+      }),
+      // vừa lưu từ chính hộp này mà hộp vẫn mở (quản lý nhãn, trạng thái): mốc mới. Lưu ở hộp con (thêm module) thì hộp này vẫn chưa lưu
+      onSaved((sent) => {
+        if (box.current && sentFrom(sent, box.current)) restart()
+      }),
+    ]
+    return () => stops.forEach((stop) => stop())
+  }, [])
   // nút Back của trình duyệt, F5: components/leave-guard.tsx hỏi hộp thoại có gì để mất không
   React.useEffect(() => {
     const answer = (e: Event) => {

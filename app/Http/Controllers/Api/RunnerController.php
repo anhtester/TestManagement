@@ -49,7 +49,7 @@ class RunnerController extends Controller
         $project = $runner->project;
 
         return response()->json(['data' => [
-            'runner' => $runner->name, 'owner' => $runner->owner->name, 'shared' => $runner->is_shared,
+            'runner' => $runner->name, 'owner' => $runner->owner?->name, 'shared' => $runner->is_shared,
             'project' => ['code' => $project->code, 'name' => $project->name, 'namespace' => $project->namespace],
             'poll_seconds' => (int) config('runner.poll_seconds'),
         ]]);

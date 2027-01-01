@@ -466,6 +466,7 @@ const ITEMS=[
 {p:8,g:10,s:'done',d:'31-12-2026',n:'L-106. Máy chủ đọc thẳng từng dòng thay vì dựng model, mỗi test case tính một lần dù gắn nhiều requirement; Chọn test dùng một truy vấn cho mọi lần chạy. Danh sách dài vẽ 100 dòng, cuộn tới đâu vẽ tới đó',t:'Báo cáo nhanh hơn 2 đến 3 lần ở dự án lớn, mọi con số giữ nguyên'},
 {p:8,g:0,s:'done',d:'01-01-2027',n:'Lệnh tools/public/publish.cjs lấy từ mã đã commit, bỏ phần chỉ dành cho tác giả, dừng khi còn sót hoặc khi repo chia sẻ có commit lạ',t:'Tách repo làm việc và repo chia sẻ cho học viên'},
 {p:8,g:10,s:'done',d:'01-01-2027',n:'Từ 12px còn 8px, dùng chung kiểu .progress của UI Kit',t:'Thanh kết quả Pass / Fail mỏng lại, bằng các thanh tiến độ khác'},
+{p:8,g:0,s:'done',d:'01-01-2027',n:'L-107 đến L-152 trong docs/BUGS.md. Nhập lại file tự xuất giữ nguyên dữ liệu; sửa trên web gửi kèm phiên bản nên không đè bản mới hơn; issue nhận ra bằng id bên kia; khoá mã hoá bằng APP_KEY khác coi như chưa nhập. Mỗi lỗi có test hỏng trên mã cũ',t:'Rà cả hệ thống, sửa 46 lỗi: mất dữ liệu, sai kết quả, sai quyền'},
 ];
 // STT = vị trí trong ITEMS, cố định để trao đổi ("việc số 12"): việc mới luôn thêm vào CUỐI mảng, không chèn giữa, không xoá (bỏ thì s:'drop')
 ITEMS.forEach((i,k)=>{i.no=k+1});
@@ -790,6 +791,7 @@ const LOG=[
 {d:'01-01-2027',t:'Tách repo làm việc và repo chia sẻ cho học viên; bản chia sẻ chỉ có mã và tài liệu.'},
 {d:'01-01-2027',t:'Thanh kết quả Pass / Fail mỏng lại ở mọi trang.'},
 {d:'01-01-2027',t:'Tắt tự chạy test trên GitHub Actions, còn nút chạy tay; test chạy trên máy trước khi push.'},
+{d:'01-01-2027',t:'Rà cả hệ thống và sửa 46 lỗi (L-107 đến L-152), mỗi lỗi có test.'},
 ];
 
 const LABEL={done:'Xong',doing:'Đang làm',todo:'Chưa làm',drop:'Đã bỏ'};

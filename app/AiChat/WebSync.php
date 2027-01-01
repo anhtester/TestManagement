@@ -105,7 +105,7 @@ class WebSync
         $setting->update(['web_sent' => $mark, 'web_sent_at' => now(), 'web_attempts' => $attempt]);
 
         try {
-            $github = $this->factory ? ($this->factory)($setting->token) : new GitHub($setting->token);
+            $github = $this->factory ? ($this->factory)($setting->readToken()) : new GitHub($setting->readToken());
             $branch = $setting->branch ?? (string) ($github->repo($setting->repo)['default_branch'] ?? 'main');
             $github->dispatch($setting->repo, self::WORKFLOW, $branch);
         } catch (GitHubError $e) {

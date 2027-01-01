@@ -37,7 +37,7 @@ final class Sso
         return in_array($provider, self::PROVIDERS, true)
             && SystemSetting::flag("sso.{$provider}.on")
             && SystemSetting::get("sso.{$provider}.client_id") !== null
-            && SystemSetting::get("sso.{$provider}.secret") !== null
+            && SystemSetting::secret("sso.{$provider}.secret") !== null
             && ($provider !== 'microsoft' || SystemSetting::get('sso.microsoft.tenant') !== null);
     }
 

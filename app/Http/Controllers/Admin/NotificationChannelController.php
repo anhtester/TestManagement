@@ -35,6 +35,7 @@ class NotificationChannelController extends Controller
         $linked = UserChannel::query()->whereNotNull('linked_at')->selectRaw('channel, count(*) as n')->groupBy('channel')->pluck('n', 'channel');
         MailServer::apply();
         $mailer = (string) config('mail.default');
+        SystemSetting::warnUnreadable(['mail.password' => __('notify.channel.email'), 'telegram.token' => __('notify.channel.telegram')]);
 
         return Inertia::render('admin/notifications', [
             'email' => [
@@ -48,7 +49,7 @@ class NotificationChannelController extends Controller
             'telegram' => [
                 'on' => SystemSetting::flag('notify.telegram'),
                 'bot' => SystemSetting::get('telegram.bot'),
-                'token_hint' => SystemSetting::get('telegram.token_hint'),
+                'token_hint' => SystemSetting::secret('telegram.token') === null ? null : SystemSetting::get('telegram.token_hint'),
                 'linked' => (int) ($linked['telegram'] ?? 0),
             ],
             'slack' => [
@@ -80,7 +81,7 @@ class NotificationChannelController extends Controller
             SystemSetting::put('telegram.offset', null);
         }
 
-        if ($data['telegram'] && SystemSetting::get('telegram.token') === null) {
+        if ($data['telegram'] && SystemSetting::secret('telegram.token') === null) {
             throw ValidationException::withMessages(['telegram_token' => __('notify.error.token_required')]);
         }
 

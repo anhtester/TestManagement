@@ -78,6 +78,7 @@ class GetHistory extends TmTool
         $logs = AuditLog::query()->with('causer')->where('subject_type', $item::class)->where('subject_id', $item->getKey())
             ->latest('id')->limit(self::LIMIT)->get();
         $changes = AuditTrail::readableChanges($logs);
+        $changes = $this->user()->can('viewTestCases', $project) ? $changes : array_map(AuditTrail::withoutCases(...), $changes);
 
         return [
             'type' => $data['type'], 'key' => $data['key'], 'in_trash' => $item->getAttribute('deleted_at') !== null,

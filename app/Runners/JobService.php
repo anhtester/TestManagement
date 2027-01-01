@@ -272,7 +272,8 @@ class JobService
             [$status, $error] = ['failed', 'no_result'];
         }
 
-        if ($status === 'done' && $job->result_ids !== null && $job->recordedCount() === 0) {
+        // không ghi kết quả nào mà vẫn còn mục phải chạy; người khác đã chấm hết trong lúc đó thì vẫn là xong
+        if ($status === 'done' && $job->workflow === 'execute-test-cases' && $job->recordedCount() === 0 && $job->pendingResultIds() !== []) {
             [$status, $error] = ['failed', 'no_result'];
         }
 

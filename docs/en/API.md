@@ -273,14 +273,14 @@ curl --fail-with-body -X POST https://tm.example.com/api/v1/projects/CRM/automat
   -F "branch=$GITHUB_REF_NAME" -F "commit=$GITHUB_SHA"
 ```
 
-- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), a Playwright HTML report (`index.html`), or a `.zip` of an `allure-results` or `playwright-report` folder or several JUnit files. Up to 100 MB. If the server accepts less per request, send it in parts as described below.
+- `file`: JUnit `.xml`, Playwright `.json` (`--reporter=json`), a Playwright HTML report (`index.html`), or a `.zip` of an `allure-results` or `playwright-report` folder or several JUnit files. A zip is read as one format only, so the same test is not counted twice: Playwright HTML report or Allure, then Playwright JSON, then JUnit. Up to 100 MB. If the server accepts less per request, send it in parts as described below.
 - Optional fields: `run_id`, `name`, `platform`, `branch`, `commit`, `build`, `environment`, `device` (browser or device, such as `Pixel 10 · Android 17 · Real Device · BrowserStack`; if empty, the Allure `device` label is used when the whole report ran on one device), `ci_url`, `report_url` (link to a report hosted elsewhere), `milestone` (release milestone slug, such as `release-1-0`).
 - Files with the same `run_id` are merged into one run (`CRM-A12`), which suits sharded CI jobs. If a test is already in the run, the later result replaces the earlier one; if they differ, the test is marked flaky.
 - Tests are linked to test cases by **TC ID**: an Allure `testId` label, JUnit `properties`, an annotation, a tag, or a TC ID in the test name. Tests without a TC ID are still accepted and listed under "Not linked".
 - The response has the run key, a link to open it, and the count of each result. An unreadable file returns `422`.
 - **Files larger than the server accepts per request** (error `413`, or a low PHP `upload_max_filesize`): call `POST /projects/CRM/automation/uploads` with `name` and `size` (bytes) to get a link; `PUT` the raw content to `url` in parts of at most `chunk` bytes, adding `&offset=<bytes already sent>`; then repeat the command above with `upload=<the code you received>` instead of `file`. `tm allure push` does this for you.
 
-- A test that runs with several data sets (Allure parameters) gives one result per data set. Failures keep their type (`failed` is a wrong result, `broken` is a script or environment problem), the failed step and the start of the stack trace.
+- A test that runs with several data sets (Allure parameters, or test cases with the same name in one JUnit file: `#2`, `#3`) gives one result per data set. A Playwright JUnit file from several browsers gives one result per browser. Failures keep their type (`failed` is a wrong result, `broken` is a script or environment problem), the failed step and the start of the stack trace.
 
 Automation numbers are never added to manual results.
 

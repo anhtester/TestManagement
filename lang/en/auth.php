@@ -19,6 +19,8 @@ return [
 
     'account_disabled' => 'Your account has been disabled. Contact an Admin to have it re-enabled.',
 
+    'two_factor_unreadable' => 'Your two-factor key cannot be read because the server\'s APP_KEY has changed. Ask an Admin to restore the old APP_KEY or turn off two-factor for this account.',
+
     'captcha_needed' => 'Tick "I\'m not a robot", then try again.',
     'captcha_failed' => 'The reCAPTCHA check expired or is not valid. Tick it again, then retry.',
 ];

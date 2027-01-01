@@ -13,6 +13,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import StartJob from '@/components/agents/start-job';
 import TestCaseDialog from '@/components/assets/test-case-dialog';
 import CodeText from '@/components/code-text';
@@ -39,9 +40,11 @@ import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDateTime } from '@/lib/audit';
+import { markSubmitted } from '@/lib/draft';
 import { useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
 import { isBlank } from '@/lib/markdown';
+import { resultUnsaved } from '@/lib/result-draft';
 import { pairSteps } from '@/lib/steps';
 import { OUTCOMES } from '@/types/run';
 import type {
@@ -227,6 +230,7 @@ export default function RunItemPanel({
     onMove,
     onNextUntested,
     onSaving,
+    unsaved,
     job,
     workflow,
     modules,
@@ -241,6 +245,8 @@ export default function RunItemPanel({
     onMove: (step: 1 | -1) => void;
     onNextUntested: () => void;
     onSaving: (saving: boolean) => void;
+    /** Trang hỏi mục này còn gì chưa lưu không, trước khi sang mục khác */
+    unsaved: RefObject<() => boolean>;
     /** Job AI đang giữ mục này */
     job: RunJob | null;
     /** Giao AI chạy được không; null khi không có quyền hoặc nền tảng chưa hỗ trợ */
@@ -266,6 +272,10 @@ export default function RunItemPanel({
     /** Vừa bấm Fail, Blocked, Skipped: đưa con trỏ vào ô ghi lý do. Mở lại mục cũ thì không, để phím J / K còn chạy. */
     const [picked, setPicked] = useState(false);
     const top = useRef<HTMLElement>(null);
+    const form = useRef<HTMLFormElement>(null);
+    const values = { ...draft, steps };
+    /** Phần đã lưu: lúc mở mục, hoặc lần lưu gần nhất */
+    const saved = useRef(values);
     // đồng hồ: tính từ lúc mở mục này tới lúc bấm kết quả
     const opened = useRef(Date.now());
 
@@ -279,7 +289,9 @@ export default function RunItemPanel({
     const save = (
         result: Outcome | null,
         options: { next?: boolean; accept?: boolean } = {},
-    ) =>
+    ) => {
+        // nút Lưu, Ctrl+Enter không phát sự kiện submit
+        markSubmitted(form.current);
         router.patch(
             url,
             {
@@ -307,13 +319,20 @@ export default function RunItemPanel({
                     setErrors({});
                 },
                 onError: setErrors,
-                onSuccess: () => options.next && onNextUntested(),
+                onSuccess: () => {
+                    saved.current = values;
+
+                    if (options.next) {
+                        onNextUntested();
+                    }
+                },
                 onFinish: () => {
                     setBusy(false);
                     onSaving(false);
                 },
             },
         );
+    };
 
     const choose = (result: Outcome) => {
         setOutcome(result);
@@ -325,6 +344,15 @@ export default function RunItemPanel({
             setPicked(true);
         }
     };
+
+    useEffect(() => {
+        unsaved.current = () =>
+            editable && resultUnsaved(saved.current, values);
+
+        return () => {
+            unsaved.current = () => false;
+        };
+    });
 
     const latest = useRef({ choose, onMove, busy });
     useEffect(() => {
@@ -590,6 +618,7 @@ export default function RunItemPanel({
                         </div>
                         {needsForm && (
                             <form
+                                ref={form}
                                 noValidate
                                 className="grid gap-4"
                                 onSubmit={(e) => {
@@ -709,11 +738,13 @@ export default function RunItemPanel({
                                     onClick={() => {
                                         setOutcome(null);
                                         setSteps({});
-                                        setDraft({
+                                        const blank = {
                                             failed_step: '',
                                             actual: '',
                                             note: '',
-                                        });
+                                        };
+                                        setDraft(blank);
+                                        saved.current = { ...blank, steps: {} };
                                         router.patch(
                                             url,
                                             { result: null, note: null },

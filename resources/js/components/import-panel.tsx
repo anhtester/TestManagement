@@ -24,13 +24,16 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { postJson } from '@/lib/http';
 import {
+    NO_CHOICES,
     docsPath,
     hasData,
+    importBody,
     isExcel,
     isMacJunk,
     isZip,
     packageCode,
 } from '@/lib/import-files';
+import type { ImportChoices } from '@/lib/import-files';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { takeOver } from '@/lib/pending-files';
 import { unzipText, UnzipError } from '@/lib/unzip';
@@ -90,11 +93,10 @@ export default function ImportPanel({
     /** lý do bỏ qua => các file: cả thư mục docs/ có thể bỏ qua hàng chục file cùng một lý do */
     const [skipped, setSkipped] = useState<Record<string, string[]>>({});
     const skippedCount = Object.values(skipped).flat().length;
-    const [accept, setAccept] = useState(false);
+    const [choices, setChoices] = useState(NO_CHOICES);
     // mục bị chặn vì trông như mật khẩu, ghi lại lúc chưa xác nhận để ô xác nhận không biến mất
     const [suspects, setSuspects] = useState(0);
-    // mục đã sửa trên web mà file cũng đổi; mặc định giữ bản web
-    const [overwrite, setOverwrite] = useState(false);
+    // mục đã sửa trên web mà file cũng đổi; mặc định giữ bản web (choices.overwrite)
     const [conflicts, setConflicts] = useState(0);
     const [filter, setFilter] = useState<ImportResult | null>(null);
     const [busy, setBusy] = useState<'read' | 'save' | null>(null);
@@ -104,31 +106,21 @@ export default function ImportPanel({
         setFiles([]);
         setReports(null);
         setSkipped({});
-        setAccept(false);
+        setChoices(NO_CHOICES);
         setSuspects(0);
-        setOverwrite(false);
         setConflicts(0);
         setFilter(null);
         setError(undefined);
     };
 
-    const preview = async (
-        list: ImportFile[],
-        acceptSuspects: boolean,
-        overwriteWeb = overwrite,
-    ) => {
+    const preview = async (list: ImportFile[], chosen: ImportChoices) => {
         setBusy('read');
         setError(undefined);
 
         try {
             const res = await postJson<{ files: FileReport[] }>(
                 `${base}/preview`,
-                {
-                    files: list,
-                    accept_suspects: acceptSuspects,
-                    overwrite_web: overwriteWeb,
-                    stay: embedded,
-                },
+                importBody(list, chosen, embedded),
             );
 
             if (!res.ok) {
@@ -151,14 +143,14 @@ export default function ImportPanel({
                 ),
             );
 
-            if (!overwriteWeb) {
+            if (!chosen.overwrite) {
                 setConflicts(
                     used.flatMap((f) => f.rows).filter((r) => r.conflict)
                         .length,
                 );
             }
 
-            if (!acceptSuspects) {
+            if (!chosen.suspects) {
                 setSuspects(
                     used.flatMap((f) => f.rows).filter((r) => r.suspect).length,
                 );
@@ -168,6 +160,13 @@ export default function ImportPanel({
         } finally {
             setBusy(null);
         }
+    };
+
+    /** Tích ô xác nhận: xem trước lại */
+    const tick = (next: Partial<ImportChoices>) => {
+        const chosen = { ...choices, ...next };
+        setChoices(chosen);
+        void preview(files, chosen);
     };
 
     const openFile = async (f: File): Promise<ImportFile[]> => [
@@ -289,7 +288,7 @@ export default function ImportPanel({
                 t('ingest.total_too_large', { mb: limits.totalKb / 1024 }),
             );
         } else {
-            await preview(useful, false);
+            await preview(useful, NO_CHOICES);
         }
     };
 
@@ -300,30 +299,21 @@ export default function ImportPanel({
     }, []);
 
     const save = () =>
-        router.post(
-            base,
-            {
-                files,
-                accept_suspects: accept,
-                overwrite_web: overwrite,
-                stay: embedded,
-            },
-            {
-                preserveScroll: embedded,
-                onSuccess: () => onDone?.(),
-                onStart: () => setBusy('save'),
-                onFinish: () => setBusy(null),
-                onError: (errors) =>
-                    setError(Object.values(errors)[0] ?? undefined),
-            },
-        );
+        router.post(base, importBody(files, choices, embedded), {
+            preserveScroll: embedded,
+            onSuccess: () => onDone?.(),
+            onStart: () => setBusy('save'),
+            onFinish: () => setBusy(null),
+            onError: (errors) =>
+                setError(Object.values(errors)[0] ?? undefined),
+        });
 
     const setPlatform = (path: string, platform: string) => {
         const next = files.map((f) =>
             f.path === path ? { ...f, platform } : f,
         );
         setFiles(next);
-        void preview(next, accept);
+        void preview(next, choices);
     };
 
     const rows = reports?.flatMap((f) => f.rows) ?? [];
@@ -459,12 +449,11 @@ export default function ImportPanel({
                                 <label className="check">
                                     <Checkbox
                                         data-test="accept-suspects"
-                                        checked={accept}
+                                        checked={choices.suspects}
                                         disabled={busy !== null}
-                                        onCheckedChange={(on) => {
-                                            setAccept(on === true);
-                                            void preview(files, on === true);
-                                        }}
+                                        onCheckedChange={(on) =>
+                                            tick({ suspects: on === true })
+                                        }
                                     />
                                     <span>{t('imports.accept_suspects')}</span>
                                 </label>
@@ -478,16 +467,11 @@ export default function ImportPanel({
                             <label className="check">
                                 <Checkbox
                                     data-test="overwrite-web"
-                                    checked={overwrite}
+                                    checked={choices.overwrite}
                                     disabled={busy !== null}
-                                    onCheckedChange={(on) => {
-                                        setOverwrite(on === true);
-                                        void preview(
-                                            files,
-                                            accept,
-                                            on === true,
-                                        );
-                                    }}
+                                    onCheckedChange={(on) =>
+                                        tick({ overwrite: on === true })
+                                    }
                                 />
                                 <span>
                                     {t('imports.overwrite_web', {

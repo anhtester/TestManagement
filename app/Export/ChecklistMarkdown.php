@@ -47,9 +47,9 @@ final class ChecklistMarkdown
 
     private static function row(ChecklistItem $item): string
     {
-        $cell = fn (?string $v) => str_replace(['|', "\r\n", "\n"], ['\\|', ' ', ' '], trim((string) $v));
+        $cell = fn (?string $v, string $break = ' ') => str_replace(['|', "\r\n", "\n"], ['\\|', $break, $break], trim((string) $v));
 
-        return '| '.$item->no.' | ☐ | '.$cell($item->title).' | '.$cell($item->expected).' | '.$cell($item->priority).' | '
+        return '| '.$item->no.' | ☐ | '.$cell($item->title).' | '.$cell($item->expected, '<br>').' | '.$cell($item->priority).' | '
             .implode(', ', $item->req_ids ?? []).' | '.implode(', ', $item->tc_ids ?? []).' | - |';
     }
 

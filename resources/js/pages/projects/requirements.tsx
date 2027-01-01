@@ -175,7 +175,11 @@ function Detail({
                         module={item.module.prefix}
                         canEdit={can.editRequirements}
                         canDelete={can.deleteRequirements}
-                        item={{ key: item.key, values: item }}
+                        item={{
+                            key: item.key,
+                            version: item.version,
+                            values: item,
+                        }}
                     />
                 )
             }

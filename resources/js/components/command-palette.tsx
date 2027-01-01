@@ -270,7 +270,10 @@ function Palette({ onClose }: { onClose: () => void }) {
                                 <Command.Item
                                     key={`${item.url} ${i}`}
                                     value={`${kind}:${item.url} ${i}`}
-                                    onSelect={() => go(item.url)}
+                                    // kết quả của câu cũ còn hiện cho khỏi nhấp nháy, nhưng Enter không được mở nhầm nó
+                                    onSelect={() =>
+                                        found.q === q && go(item.url)
+                                    }
                                     className="palette__item"
                                 >
                                     <Icon aria-hidden="true" />

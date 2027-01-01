@@ -96,6 +96,7 @@ function Detail({
                         canDelete={can.deleteRequirements}
                         item={{
                             key: item.key,
+                            version: item.version,
                             values: { ...item, question: item.title },
                         }}
                     />

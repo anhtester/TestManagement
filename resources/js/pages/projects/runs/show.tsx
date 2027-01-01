@@ -71,6 +71,7 @@ import { Input } from '@/components/ui/input';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
+import { holdPolls } from '@/lib/live-poll';
 import { personOption } from '@/lib/people';
 import { matches } from '@/lib/search';
 import { cn } from '@/lib/utils';
@@ -553,6 +554,9 @@ export default function RunShow({
     const current = target ?? open;
     /** Đang lưu kết quả: chờ xong mới làm việc khác, vì lượt gửi sau sẽ cắt ngang lượt đang gửi */
     const [saving, setSaving] = useState(false);
+    const unsaved = useRef<() => boolean>(() => false);
+    /** Mục muốn sang, đang hỏi có bỏ phần chưa lưu không */
+    const [leaveTo, setLeaveTo] = useState<string | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
     const fold = useFold('run-queue');
@@ -566,11 +570,7 @@ export default function RunShow({
             matches(q, `${r.key} ${r.title ?? ''} ${r.assignee?.name ?? ''}`),
     );
 
-    const openItem = (key: string, replace = open !== '') => {
-        if (saving) {
-            return;
-        }
-
+    const go = (key: string, replace = open !== '') => {
         setTarget(key);
         router.get(
             url,
@@ -583,6 +583,20 @@ export default function RunShow({
                 onFinish: () => setTarget((now) => (now === key ? null : now)),
             },
         );
+    };
+    const openItem = (key: string) => {
+        if (saving) {
+            return;
+        }
+
+        // lý do đang gõ nằm trong mục đang mở: sang mục khác là mất
+        if (key !== current && unsaved.current()) {
+            setLeaveTo(key);
+
+            return;
+        }
+
+        go(key);
     };
     const move = (step: 1 | -1) => {
         const next =
@@ -625,7 +639,7 @@ export default function RunShow({
             rows.find((r) => r.result === null) ?? rows[0] ?? results[0];
 
         if (start && window.matchMedia('(min-width: 1024px)').matches) {
-            openItem(start.key, true);
+            go(start.key, true);
         }
     };
     const first = useRef(openFirst);
@@ -640,6 +654,7 @@ export default function RunShow({
 
     // agent đang làm: lấy kết quả mới định kỳ
     const working = jobs.length > 0;
+    useEffect(() => holdPolls(router), []);
     const { start, stop } = usePoll(
         8000,
         { only: ['jobs', 'run', 'stats', 'results', 'item'] },
@@ -1048,6 +1063,7 @@ export default function RunShow({
                                 onMove={move}
                                 onNextUntested={nextUntested}
                                 onSaving={setSaving}
+                                unsaved={unsaved}
                                 job={
                                     jobs.find((j) =>
                                         j.pending.includes(item.id),
@@ -1063,6 +1079,19 @@ export default function RunShow({
                             </section>
                         )}
                     </div>
+                )}
+                {leaveTo !== null && (
+                    <ConfirmDialog
+                        title={t('common.discard_title')}
+                        description={t('common.discard_text')}
+                        confirm={t('common.discard')}
+                        cancel={t('common.keep_editing')}
+                        onClose={() => setLeaveTo(null)}
+                        onConfirm={() => {
+                            setLeaveTo(null);
+                            go(leaveTo);
+                        }}
+                    />
                 )}
                 {deleting && (
                     <ConfirmDialog

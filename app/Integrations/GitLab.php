@@ -59,7 +59,7 @@ class GitLab extends RestClient implements CiClient
     {
         $project = $this->json(fn () => $this->http()->get($this->project($repo)));
 
-        return ['full_name' => $project['path_with_namespace'] ?? $repo, 'issues' => ($project['issues_access_level'] ?? 'enabled') !== 'disabled'];
+        return ['id' => isset($project['id']) ? (string) $project['id'] : null, 'full_name' => $project['path_with_namespace'] ?? $repo, 'issues' => ($project['issues_access_level'] ?? 'enabled') !== 'disabled'];
     }
 
     /** GitLab chỉ có một file CI cho mỗi dự án: không có gì để chọn */

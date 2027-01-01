@@ -343,7 +343,8 @@ class JsonDocument extends Document
         $extra = (array) ($row['extra'] ?? []);
         $names = array_map(fn (int|string $name) => mb_substr(trim((string) $name), 0, 100), array_keys($extra));
 
-        return ['extra' => array_filter($this->texts(array_combine($names, $extra), array_values(array_filter($names)))) ?: null];
+        // chỉ bỏ ô trống: "0" là nội dung
+        return ['extra' => array_filter($this->texts(array_combine($names, $extra), array_values(array_filter($names, fn (string $name) => $name !== ''))), fn (?string $text) => $text !== null) ?: null];
     }
 
     /**

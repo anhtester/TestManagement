@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ReplacesUnreadableSecrets;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -37,6 +38,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Hidden(['token'])]
 class AutomationSource extends Model
 {
+    use ReplacesUnreadableSecrets;
+
     public const PROVIDERS = ['github', 'gitlab'];
 
     protected $attributes = ['provider' => 'github', 'with_report' => true, 'is_active' => true];

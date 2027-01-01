@@ -191,7 +191,7 @@ class AgentJob extends Model
         return array_values(array_map(intval(...), $query->orderBy('id')->pluck('id')->all()));
     }
 
-    /** Số mục được chọn mà job này đã ghi kết quả */
+    /** Số mục job này đã ghi kết quả; job chạy các mục được chọn thì chỉ tính các mục đó */
     public function recordedCount(): int
     {
         return $this->recorded()->count();
@@ -202,7 +202,7 @@ class AgentJob extends Model
     {
         return $this->token_id === null ? collect() : IngestBatchItem::query()->where('entity_type', 'test_result')->whereIn('result', ['created', 'updated'])
             ->whereIn('ingest_batch_id', IngestBatch::query()->where('token_id', $this->token_id)->select('id'))
-            ->whereIn('entity_id', $this->result_ids ?? [])->distinct()->pluck('entity_id');
+            ->when($this->result_ids !== null, fn ($q) => $q->whereIn('entity_id', $this->result_ids))->distinct()->pluck('entity_id');
     }
 
     /** Model người giao đã chọn. Runner báo về tên đầy đủ (claude-haiku-5-5): đổi lại thành lựa chọn trong danh sách (haiku). */

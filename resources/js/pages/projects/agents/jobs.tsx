@@ -13,10 +13,12 @@ import type { Paginated } from '@/components/pager';
 import { OutcomeLegend, ResultBar } from '@/components/runs/pills';
 import { Button } from '@/components/ui/button';
 import { useColumns } from '@/hooks/use-columns';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import { useSort } from '@/hooks/use-sort';
 import ProjectLayout from '@/layouts/project-layout';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
+import { holdPolls } from '@/lib/live-poll';
 import type { Job, JobStatus } from '@/types/job';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
 import type { RunStats } from '@/types/run';
@@ -51,6 +53,7 @@ export default function JobIndex({
         { only: ['jobs'] },
         { autoStart: false },
     );
+    useEffect(() => holdPolls(router), []);
     // chỉ hỏi lại khi còn job đang chờ hoặc đang chạy
     useEffect(() => {
         if (active) {
@@ -61,16 +64,9 @@ export default function JobIndex({
     }, [active, start, stop]);
 
     const sort = useSort();
+    const visitFilters = useFilterVisit();
     const apply = (next: Partial<Filters>) =>
-        router.get(
-            `${base}/jobs`,
-            Object.fromEntries(
-                Object.entries({ ...filters, ...sort.params, ...next }).filter(
-                    ([, v]) => v,
-                ),
-            ),
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
+        visitFilters(`${base}/jobs`, { ...filters, ...sort.params }, next);
 
     const columns = useColumns<Job & { stats: RunStats | null }>('jobs', [
         {

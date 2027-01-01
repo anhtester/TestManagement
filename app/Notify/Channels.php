@@ -37,7 +37,7 @@ final class Channels
             return false;
         }
 
-        return $channel !== 'telegram' || SystemSetting::get('telegram.token') !== null;
+        return $channel !== 'telegram' || SystemSetting::secret('telegram.token') !== null;
     }
 
     /**
@@ -91,7 +91,7 @@ final class Channels
                 continue;
             }
 
-            $linked ??= $user->channels()->whereNotNull('linked_at')->pluck('channel')->all();
+            $linked ??= $user->channels()->get()->filter(fn (UserChannel $c): bool => $c->linked())->pluck('channel')->all();
 
             if (in_array($channel, $linked, true)) {
                 $out[] = $channel;

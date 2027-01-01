@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,7 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -81,6 +84,36 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return Attribute::get(fn (): ?string => $this->avatar_path
             ? SecureUpload::url($this->avatar_path, now()->addDay()->endOfDay())
             : null);
+    }
+
+    /**
+     * Khoá 2 lớp mã hoá bằng APP_KEY khác (khôi phục bản sao lưu của máy chủ khác) thì không kiểm mã được: báo rõ ở màn nhập mã
+     * thay vì lỗi 500. Không bao giờ cho qua bước này.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function twoFactorSecret(): Attribute
+    {
+        return Attribute::get(fn (?string $value): ?string => $value !== null && request()->routeIs('two-factor.login.store') ? self::readable($value, 'code') : $value);
+    }
+
+    /** @return list<string> */
+    public function recoveryCodes(): array
+    {
+        $codes = $this->two_factor_recovery_codes;
+
+        return $codes === null ? [] : array_values(array_map(strval(...), (array) json_decode((string) Crypt::decrypt(self::readable($codes, 'recovery_code')), true)));
+    }
+
+    private static function readable(string $encrypted, string $field): string
+    {
+        try {
+            Crypt::decrypt($encrypted);
+        } catch (DecryptException) {
+            throw ValidationException::withMessages([$field => __('auth.two_factor_unreadable')]);
+        }
+
+        return $encrypted;
     }
 
     /** Nhật ký thay đổi tài khoản; không ghi mật khẩu, khoá 2FA, cài đặt giao diện. */
@@ -164,6 +197,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
         return Project::query()->whereIn('id', DB::table('model_has_roles')
             ->where('model_type', self::class)->where('model_id', $this->id)->select('project_id'));
+    }
+
+    /**
+     * Admin đăng nhập được: không bị khoá, và đã nhận lời mời.
+     *
+     * @return Builder<User>
+     */
+    public static function activeAdmins(): Builder
+    {
+        return self::query()->where('is_admin', true)->whereNull('disabled_at')
+            ->where(fn (Builder $q) => $q->whereNull('invited_at')->orWhereNotNull('invitation_accepted_at'));
     }
 
     public function isDisabled(): bool

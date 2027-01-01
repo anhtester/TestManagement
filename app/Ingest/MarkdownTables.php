@@ -28,6 +28,7 @@ class MarkdownTables
         self::unwrap($lines);
         $fenced = false;
         $width = 0; // số cột của bảng đang đọc, 0 là ngoài bảng
+        $bordered = $blank = false; // dòng tên cột có dấu | ở đầu; vừa qua một dòng trống
         $count = count($lines);
 
         for ($i = 0; $i < $count; $i++) {
@@ -39,12 +40,16 @@ class MarkdownTables
             }
 
             if ($fenced || $line === '') {
+                $blank = true;
+
                 continue;
             }
 
+            [$apart, $blank] = [$blank, false];
             $next = trim($lines[$i + 1] ?? '');
 
             if (str_contains($line, '|') && preg_match('/^\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?$/', $next)) {
+                $bordered = str_starts_with($line, '|');
                 [$lines[$i], $lines[$i + 1]] = [self::outer($lines[$i]), self::outer($lines[$i + 1])];
                 $width = count(self::split($lines[$i]));
                 $i++;
@@ -53,6 +58,13 @@ class MarkdownTables
             }
 
             if ($width === 0 || ! str_contains($line, '|') || str_starts_with($line, '#')) {
+                $width = 0;
+
+                continue;
+            }
+
+            // bảng đã xong, đây là đoạn văn có dấu | ("trạng thái `active | locked`"): không biến thành một dòng thiếu ô
+            if ($apart && $bordered && ! str_starts_with($line, '|') && ($width < 3 || count(self::split(self::outer($line))) !== $width)) {
                 $width = 0;
 
                 continue;
@@ -191,7 +203,7 @@ class MarkdownTables
                 $table = [
                     'line' => $i + 1,
                     // bảng hai cột không tên (chi tiết FAIL của báo cáo): đánh số để không cột nào mất
-                    'headers' => array_map(fn (string $h, int $n) => self::plain($h) ?: ($n === 0 ? '' : "#{$n}"), $h = self::split($line), array_keys($h)),
+                    'headers' => self::distinct(array_map(fn (string $h, int $n) => self::plain($h) ?: ($n === 0 ? '' : "#{$n}"), $h = self::split($line), array_keys($h))),
                     'headings' => $headings,
                     'rows' => [],
                 ];
@@ -209,6 +221,28 @@ class MarkdownTables
         }
 
         return $tables;
+    }
+
+    /**
+     * Hai cột trùng tên: cột sau thêm số ("Note (2)"), không thì cột sau đè mất chữ của cột trước.
+     *
+     * @param  list<string>  $headers
+     * @return list<string>
+     */
+    public static function distinct(array $headers): array
+    {
+        $used = [];
+
+        foreach ($headers as $i => $name) {
+            for ($n = 2, $unique = $name; isset($used[$unique]) || ($n > 2 && in_array($unique, $headers, true)); $n++) {
+                $unique = "{$name} ({$n})";
+            }
+
+            $used[$unique] = true;
+            $headers[$i] = $unique;
+        }
+
+        return $headers;
     }
 
     /** Bỏ dấu đậm, nghiêng, code, gạch ngang của một ô ngắn (mã, tên cột, trạng thái) */

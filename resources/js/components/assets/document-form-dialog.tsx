@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
 
-type Item = { id: number; content: string | null };
+type Item = { id: number; content: string | null; version: number };
 
 type Props = {
     project: string;
@@ -33,17 +33,27 @@ function DocumentForm({
     project,
     modules,
     module,
-    item,
+    item: current,
     onDone,
 }: Props & { onDone: () => void }) {
     const t = useT();
+    // bản lúc mở form: lưu bị từ chối thì trang tải bản mới về, form vẫn so với bản người dùng đã thấy
+    const [item] = useState(current);
     const form = useForm({ title: '', module, content: item?.content ?? '' });
     const err = form.errors as Partial<Record<string, string>>;
     const base = `/projects/${project}/requirements/documents`;
 
     const submit = (acceptSuspects = false) => {
+        if (item && form.data.content === (item.content ?? '')) {
+            onDone();
+
+            return;
+        }
+
         form.transform((d) => ({
-            ...(item ? {} : { title: d.title, module: d.module || null }),
+            ...(item
+                ? { version: item.version }
+                : { title: d.title, module: d.module || null }),
             content: d.content,
             accept_suspects: acceptSuspects,
         }));

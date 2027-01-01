@@ -31,7 +31,7 @@ final class Recaptcha
 
     private const URL = 'https://www.google.com/recaptcha/api/siteverify';
 
-    /** Khoá để hiện ô captcha; null là không dùng captcha */
+    /** Khoá để hiện ô captcha; null là không dùng captcha. Secret không giải mã được (APP_KEY đã đổi) cũng vậy, SystemSetting ghi log */
     public static function siteKey(): ?string
     {
         if (config('services.recaptcha.off')) {
@@ -39,7 +39,7 @@ final class Recaptcha
         }
 
         try {
-            $on = SystemSetting::flag('recaptcha.on') && SystemSetting::get('recaptcha.secret') !== null;
+            $on = SystemSetting::flag('recaptcha.on') && SystemSetting::secret('recaptcha.secret') !== null;
 
             return $on ? SystemSetting::get('recaptcha.site_key') : null;
         } catch (QueryException) {
