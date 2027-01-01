@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test } from 'vite-plus/test';
 import { PREVIEW_CHARS, previewText } from './text-preview';
 
 test('json xuống dòng, json hỏng giữ nguyên', () => {
