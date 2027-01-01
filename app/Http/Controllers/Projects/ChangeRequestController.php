@@ -10,9 +10,11 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\WorkItem;
+use App\Support\EditGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -73,7 +75,12 @@ class ChangeRequestController extends PlanController
     {
         $this->authorize('editRequirements', $project);
 
-        return $this->save($request, $project, $this->find($project, $change));
+        return DB::transaction(function () use ($request, $project, $change): RedirectResponse {
+            $c = ChangeRequest::query()->where('project_id', $project->id)->lockForUpdate()->findOrFail($change);
+            EditGuard::merge($request, self::values($project, $c), $c->code, $c->updated_by);
+
+            return $this->save($request, $project, $c);
+        });
     }
 
     public function show(Request $request, Project $project, int $change): Response
@@ -182,13 +189,23 @@ class ChangeRequestController extends PlanController
         return Inertia::render('projects/change-requests/edit', [
             ...$this->shared($request, $project),
             'change' => $c === null ? null : [
-                ...$this->props($c), 'module_id' => $c->module_id, 'description' => $c->description, 'ticket' => $c->ticket === null ? '' : "{$project->code}-{$c->ticket->number}",
-                'requirements' => (object) $c->requirements()->pluck('kind', 'req_key')->all(),
+                ...$this->props($c), ...($values = self::values($project, $c)), 'requirements' => (object) $values['requirements'],
             ],
+            'seen' => $c === null ? null : EditGuard::marks(self::values($project, $c)),
             'options' => Requirement::query()->where('requirements.project_id', $project->id)->join('modules', 'modules.id', '=', 'requirements.module_id')
                 ->orderBy('modules.prefix')->orderByRaw('length(req_id)')->orderBy('req_id')->toBase()->get(['req_id', 'title', 'modules.prefix', 'requirements.status'])
                 ->map(fn ($r) => ['key' => $r->req_id, 'title' => $r->title, 'module' => $r->prefix, 'status' => $r->status]),
         ]);
+    }
+
+    /** @return array<string, mixed> các ô của form, giá trị đang lưu */
+    private static function values(Project $project, ChangeRequest $c): array
+    {
+        return [
+            ...$c->only(['code', 'title', 'module_id', 'description']), 'changed_on' => $c->changed_on?->format('Y-m-d'),
+            'ticket' => $c->ticket === null ? '' : "{$project->code}-{$c->ticket->number}",
+            'requirements' => $c->requirements()->pluck('kind', 'req_key')->all(),
+        ];
     }
 
     private function find(Project $project, int $id): ChangeRequest

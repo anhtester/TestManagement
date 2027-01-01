@@ -21,7 +21,7 @@
     },
     "requirement": {
       "about": "Requirement, AMB, RISK, change request",
-      "tests": ["EditReviewTest", "RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest", "BugSweepTest", "SortTest"],
+      "tests": ["EditGuardTest", "EditReviewTest", "RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest", "BugSweepTest", "SortTest"],
       "paths": ["app/Changes/", "app/Queries/", "resources/js/pages/projects/requirements.tsx", "resources/js/pages/projects/notes.tsx", "resources/js/pages/projects/change-requests/"]
     },
     "test-case": {
@@ -36,17 +36,17 @@
     },
     "chay-test": {
       "about": "Lần chạy, chấm kết quả, evidence, bộ test, chọn test",
-      "tests": ["ResultsReviewTest", "EditReviewTest", "KnownBugsTest", "ReviewBugsTest", "RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
+      "tests": ["EditGuardTest", "ResultsReviewTest", "EditReviewTest", "KnownBugsTest", "ReviewBugsTest", "RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
       "paths": ["app/TestRuns/", "resources/js/pages/projects/runs/"]
     },
     "ke-hoach": {
       "about": "Mốc release, bộ test, checklist, báo cáo",
-      "tests": ["ResultsReviewTest", "ReviewBugsTest", "PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest", "BugSweepTest"],
+      "tests": ["EditGuardTest", "ResultsReviewTest", "ReviewBugsTest", "PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest", "BugSweepTest"],
       "paths": ["app/Planning/", "app/Reports/", "resources/js/pages/projects/plans/", "resources/js/pages/projects/reports/"]
     },
     "automation": {
       "about": "Kết quả CI, report Allure, test không ổn định",
-      "tests": ["ResultsReviewTest", "AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "FailurePointTest", "LargeUploadTest", "SortTest"],
+      "tests": ["EditGuardTest", "ResultsReviewTest", "AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "FailurePointTest", "LargeUploadTest", "SortTest"],
       "paths": ["app/Automation/", "resources/js/pages/projects/automation/"]
     },
     "ket-noi": {

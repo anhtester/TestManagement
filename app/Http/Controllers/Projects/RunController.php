@@ -28,6 +28,7 @@ use App\Queries\RelatedItems;
 use App\Queries\TestCaseQuery;
 use App\Queries\TestRunQuery;
 use App\Runners\JobService;
+use App\Support\EditGuard;
 use App\Support\ListPage;
 use App\Support\MobileDevice;
 use App\Support\Preferences;
@@ -43,6 +44,7 @@ use App\WorkItems\WorkItemAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -183,7 +185,7 @@ class RunController extends Controller
             ...$this->shared($request, $project),
             'open' => $open,
             'run' => fn () => [
-                ...$this->runProps($run), 'note' => $run->note, 'executor' => $run->executor,
+                ...$this->runProps($run), 'note' => $run->note, 'executor' => $run->executor, 'seen' => EditGuard::marks(self::values($run)),
                 // tổng thời gian đã đo của các test case, và số test case có đo
                 'duration' => ['seconds' => (int) $run->results()->sum('duration_seconds'), 'measured' => $run->results()->whereNotNull('duration_seconds')->count()],
                 'retest_of' => $run->retestOf === null ? null : ['number' => $run->retestOf->number, 'key' => "{$project->code}-R{$run->retestOf->number}"],
@@ -205,10 +207,13 @@ class RunController extends Controller
     public function update(Request $request, Project $project, int $number): RedirectResponse
     {
         $this->authorize('manageRuns', $project);
-        $run = $this->find($project, $number);
-        $data = $request->validate($this->rules());
-        $this->checkText($request, $data);
-        $this->runs->update($run, $request->user(), $data);
+        DB::transaction(function () use ($request, $project, $number): void {
+            $run = $this->find($project, $number, lock: true);
+            EditGuard::merge($request, self::values($run), $run->key(), $run->updated_by);
+            $data = $request->validate($this->rules());
+            $this->checkText($request, $data);
+            $this->runs->update($run, $request->user(), $data);
+        });
 
         return back();
     }
@@ -325,9 +330,9 @@ class RunController extends Controller
         return response()->json(['url' => $uploads->path($upload), 'chunk' => (int) config('uploads.chunk_kb') * 1024]);
     }
 
-    private function find(Project $project, int $number): TestRun
+    private function find(Project $project, int $number, bool $lock = false): TestRun
     {
-        return TestRun::query()->where('project_id', $project->id)->where('number', $number)->firstOrFail()->setRelation('project', $project);
+        return TestRun::query()->where('project_id', $project->id)->where('number', $number)->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail()->setRelation('project', $project);
     }
 
     private function openRun(Project $project, int $number): TestRun
@@ -504,6 +509,12 @@ class RunController extends Controller
             'device' => ['nullable', 'string', 'max:500'],
             'note' => ['nullable', 'string', 'max:20000'],
         ];
+    }
+
+    /** @return array<string, mixed> các ô của form sửa, giá trị đang lưu */
+    private static function values(TestRun $run): array
+    {
+        return [...$run->only(['name', 'environment', 'build', 'device', 'note']), 'module_id' => $run->module?->id, 'milestone_id' => $run->milestone?->id];
     }
 
     /** @param  array<string, mixed>  $data */

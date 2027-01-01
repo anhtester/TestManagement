@@ -14,10 +14,12 @@ use App\Models\TestRun;
 use App\Models\WorkItem;
 use App\Planning\ExitCriteria;
 use App\Reports\ReleaseReport;
+use App\Support\EditGuard;
 use App\TestRuns\TestRunService;
 use App\WorkItems\TicketTypes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -72,8 +74,13 @@ class MilestoneController extends PlanController
     public function update(Request $request, Project $project, string $slug): RedirectResponse
     {
         $this->authorize('managePlans', $project);
-        $milestone = $this->find($project, $slug);
-        $this->save($request, $project, $milestone);
+        $milestone = DB::transaction(function () use ($request, $project, $slug): Milestone {
+            $milestone = $this->find($project, $slug, lock: true);
+            EditGuard::merge($request, self::values($milestone), (string) $milestone->name, $milestone->updated_by);
+            $this->save($request, $project, $milestone);
+
+            return $milestone;
+        });
         $this->toast('plans.toast.saved', ['name' => $milestone->name]);
 
         return redirect("/projects/{$project->code}/plans/{$milestone->slug}");
@@ -277,12 +284,23 @@ class MilestoneController extends PlanController
                 ...self::props($m), 'description' => $m->description, 'objectives' => $m->objectives, 'out_of_scope' => $m->out_of_scope, 'scope' => $m->scope ?? [],
             ],
             'criteria' => $m->criteria ?? ExitCriteria::defaults(),
+            'seen' => $m === null ? null : EditGuard::marks(self::values($m)),
         ]);
     }
 
-    private function find(Project $project, string $slug): Milestone
+    /** @return array<string, mixed> các ô của form, giá trị đang lưu */
+    private static function values(Milestone $m): array
     {
-        return Milestone::query()->where('project_id', $project->id)->where('slug', $slug)->firstOrFail();
+        return [
+            ...$m->only(['name', 'slug', 'version', 'status', 'description', 'objectives', 'out_of_scope']),
+            'starts_on' => $m->starts_on?->format('Y-m-d'), 'due_on' => $m->due_on?->format('Y-m-d'),
+            'scope' => $m->scope ?? [], 'criteria' => $m->criteria ?? ExitCriteria::defaults(),
+        ];
+    }
+
+    private function find(Project $project, string $slug, bool $lock = false): Milestone
+    {
+        return Milestone::query()->where('project_id', $project->id)->where('slug', $slug)->when($lock, fn ($q) => $q->lockForUpdate())->firstOrFail();
     }
 
     /** @return array<string, mixed> */

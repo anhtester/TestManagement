@@ -15,6 +15,8 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import ProjectLayout from '@/layouts/project-layout';
+import { editMarks } from '@/lib/changed-fields';
+import type { Seen } from '@/lib/changed-fields';
 import { postJson } from '@/lib/http';
 import { useT } from '@/lib/i18n';
 import type { RequirementStatus } from '@/types/asset';
@@ -102,6 +104,7 @@ export default function ChangeRequestEdit({
     modules,
     change,
     options,
+    seen,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -115,11 +118,14 @@ export default function ChangeRequestEdit({
           })
         | null;
     options: Option[];
+    seen: Seen | null;
 }) {
     const t = useT();
     const base = `/projects/${project.code}/requirements/change-requests`;
     const back = change ? `${base}/${change.id}` : base;
-    const form = useForm({
+    // bản lúc mở form: lưu bị từ chối thì trang tải bản mới về, form vẫn so với bản người dùng đã thấy
+    const [marks] = useState(seen);
+    const [opened] = useState(() => ({
         code: change?.code ?? '',
         title: change?.title ?? '',
         module_id: change?.module_id ?? null,
@@ -127,7 +133,8 @@ export default function ChangeRequestEdit({
         changed_on: change?.changed_on ?? '',
         description: change?.description ?? '',
         requirements: { ...change?.requirements } as Record<string, ChangeKind>,
-    });
+    }));
+    const form = useForm(opened);
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const chosen = Object.keys(data.requirements);
@@ -139,6 +146,7 @@ export default function ChangeRequestEdit({
     const submit = (accept = false) => {
         form.transform((draft) => ({
             ...draft,
+            ...editMarks(opened, draft, marks),
             ...(accept ? { accept_secret: true } : {}),
         }));
 
@@ -386,6 +394,7 @@ export default function ChangeRequestEdit({
                                 requirements={data.requirements}
                             />
                         )}
+                        <InputError message={errors.form} />
                         <SecretWarning
                             message={errors.secret}
                             disabled={form.processing}

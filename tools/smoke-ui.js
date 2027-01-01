@@ -668,9 +668,15 @@ async (page) => {
     await key(0).click();
     await at(keys[0]);
     if (await ask.count()) throw new Error('đã lưu mà vẫn hỏi');
-    // bỏ hẳn phần đang gõ
+    // kết thúc lần chạy lúc đang gõ: hỏi trước, chưa kết thúc
     await test('outcome-fail').click();
     await page.fill('#i-actual', 'Bỏ cũng được');
+    await test('toggle-status').click();
+    await ask.waitFor();
+    await ask.getByRole('button', { name: 'Nhập tiếp' }).click();
+    await ask.waitFor({ state: 'detached' });
+    if (!(await page.locator('#i-actual').textContent()).includes('Bỏ cũng được')) throw new Error('mất lý do khi bấm Kết thúc');
+    // bỏ hẳn phần đang gõ
     await test('next-item').click();
     await test('confirm').click();
     await at(keys[1]);

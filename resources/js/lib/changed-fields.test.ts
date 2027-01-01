@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { changedFields, pickFields } from '@/lib/changed-fields';
+import { changedFields, editMarks, pickFields } from '@/lib/changed-fields';
 
 describe('chỉ gửi ô đã sửa', () => {
     const opened = { title: 'A', steps: '1. Mở', tags: ['@Smoke'] };
@@ -17,5 +17,19 @@ describe('chỉ gửi ô đã sửa', () => {
         expect(changedFields(opened, { ...opened, tags: ['@Smoke'] })).toEqual(
             [],
         );
+    });
+});
+
+describe('form sửa gửi kèm dấu vết lúc mở', () => {
+    const opened = { name: 'Smoke', test_cases: [1, 2] };
+
+    it('báo đúng ô đã sửa và trả lại dấu vết', () => {
+        expect(
+            editMarks(opened, { ...opened, test_cases: [1] }, { name: 'a' }),
+        ).toEqual({ seen: { name: 'a' }, changed: ['test_cases'] });
+    });
+
+    it('tạo mới thì không gửi gì thêm', () => {
+        expect(editMarks(opened, { ...opened, name: 'X' }, null)).toEqual({});
     });
 });

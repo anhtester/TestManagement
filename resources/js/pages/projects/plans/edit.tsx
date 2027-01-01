@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
+import { useState } from 'react';
 import CodeText from '@/components/code-text';
 import Heading from '@/components/heading';
 import MoreFields from '@/components/more-fields';
@@ -15,6 +16,8 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import ProjectLayout from '@/layouts/project-layout';
+import { editMarks } from '@/lib/changed-fields';
+import type { Seen } from '@/lib/changed-fields';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { Platform } from '@/types/asset';
 import type { Criterion, Milestone, MilestoneStatus } from '@/types/plan';
@@ -46,6 +49,7 @@ export default function MilestoneEdit({
     modules,
     milestone,
     criteria,
+    seen,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -59,12 +63,15 @@ export default function MilestoneEdit({
           })
         | null;
     criteria: Criterion[];
+    seen: Seen | null;
 }) {
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/plans`;
     const back = milestone ? `${base}/${milestone.slug}` : base;
-    const form = useForm<Draft>({
+    // bản lúc mở form: lưu bị từ chối thì trang tải bản mới về, form vẫn so với bản người dùng đã thấy
+    const [marks] = useState(seen);
+    const [opened] = useState<Draft>(() => ({
         name: milestone?.name ?? '',
         slug: milestone?.slug ?? '',
         version: milestone?.version ?? '',
@@ -76,12 +83,14 @@ export default function MilestoneEdit({
         out_of_scope: milestone?.out_of_scope ?? '',
         scope: milestone?.scope ?? [],
         criteria,
-    });
+    }));
+    const form = useForm<Draft>(opened);
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const submit = (accept = false) => {
         form.transform((draft) => ({
             ...draft,
+            ...editMarks(opened, draft, marks),
             ...(accept ? { accept_secret: true } : {}),
         }));
 
@@ -485,6 +494,7 @@ export default function MilestoneEdit({
 
                     <section className="card grid gap-5">
                         {area('description')}
+                        <InputError message={errors.form} />
                         <SecretWarning
                             message={errors.secret}
                             disabled={form.processing}

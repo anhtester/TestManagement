@@ -55,6 +55,8 @@ export type Run = {
 };
 
 export type RunDetail = Run & {
+    /** Dấu vết các ô của form sửa (App\Support\EditGuard) */
+    seen: Record<string, string>;
     note: string | null;
     executor: string | null;
     /** tổng thời gian đã đo, số test case có đo */

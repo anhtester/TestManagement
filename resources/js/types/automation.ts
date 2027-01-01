@@ -7,6 +7,8 @@ export type AutomationKind = 'automated' | 'planned' | 'manual';
 export type AutomationStats = RunStats & { flaky: number; unlinked: number };
 
 export type AutomationRun = {
+    /** Dấu vết các ô của form sửa; chỉ có ở trang của lần chạy */
+    seen?: Record<string, string>;
     id: number;
     number: number;
     key: string;

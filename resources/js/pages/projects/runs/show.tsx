@@ -69,6 +69,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import ProjectLayout from '@/layouts/project-layout';
+import { editMarks } from '@/lib/changed-fields';
 import { formatDateTime } from '@/lib/audit';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import { holdPolls } from '@/lib/live-poll';
@@ -126,19 +127,25 @@ function EditDialog({
     onClose: () => void;
 }) {
     const t = useT();
-    const form = useForm<RunValues & { milestone_id: number | null }>({
-        name: run.name ?? '',
-        module_id: run.module?.id ?? null,
-        milestone_id: run.milestone?.id ?? null,
-        environment: run.environment ?? '',
-        build: run.build ?? '',
-        device: run.device ?? '',
-        note: run.note ?? '',
-    });
+    // bản lúc mở hộp: trang có thể tải số mới về trong lúc đang sửa
+    const [marks] = useState(run.seen);
+    const [opened] = useState<RunValues & { milestone_id: number | null }>(
+        () => ({
+            name: run.name ?? '',
+            module_id: run.module?.id ?? null,
+            milestone_id: run.milestone?.id ?? null,
+            environment: run.environment ?? '',
+            build: run.build ?? '',
+            device: run.device ?? '',
+            note: run.note ?? '',
+        }),
+    );
+    const form = useForm(opened);
     const errors = form.errors as Record<string, string | undefined>;
     const submit = (accept = false) => {
         form.transform((data) => ({
             ...data,
+            ...editMarks(opened, data, marks),
             ...(accept ? { accept_secret: true } : {}),
         }));
         form.patch(url, {
@@ -174,6 +181,7 @@ function EditDialog({
                         error={errors.milestone_id}
                         onChange={(id) => form.setData('milestone_id', id)}
                     />
+                    <InputError message={errors.form} />
                     <SecretWarning
                         message={errors.secret}
                         disabled={form.processing}
@@ -555,8 +563,11 @@ export default function RunShow({
     /** Đang lưu kết quả: chờ xong mới làm việc khác, vì lượt gửi sau sẽ cắt ngang lượt đang gửi */
     const [saving, setSaving] = useState(false);
     const unsaved = useRef<() => boolean>(() => false);
-    /** Mục muốn sang, đang hỏi có bỏ phần chưa lưu không */
-    const [leaveTo, setLeaveTo] = useState<string | null>(null);
+    /** Việc muốn làm, đang hỏi có bỏ phần chưa lưu không */
+    const [leaving, setLeaving] = useState<(() => void) | null>(null);
+    /** Lý do đang gõ nằm trong mục đang mở: sang mục khác, kết thúc hay rời lần chạy là mất, nên hỏi trước */
+    const whenSaved = (act: () => void) =>
+        unsaved.current() ? setLeaving(() => act) : act();
     const [deleting, setDeleting] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
     const fold = useFold('run-queue');
@@ -589,14 +600,11 @@ export default function RunShow({
             return;
         }
 
-        // lý do đang gõ nằm trong mục đang mở: sang mục khác là mất
-        if (key !== current && unsaved.current()) {
-            setLeaveTo(key);
-
-            return;
+        if (key === current) {
+            go(key);
+        } else {
+            whenSaved(() => go(key));
         }
-
-        go(key);
     };
     const move = (step: 1 | -1) => {
         const next =
@@ -841,13 +849,15 @@ export default function RunShow({
                                         data-test="duplicate-run"
                                         disabled={saving || creating}
                                         onSelect={() =>
-                                            router.post(
-                                                `${url}/duplicate`,
-                                                {},
-                                                {
-                                                    preserveState: false,
-                                                    ...once,
-                                                },
+                                            whenSaved(() =>
+                                                router.post(
+                                                    `${url}/duplicate`,
+                                                    {},
+                                                    {
+                                                        preserveState: false,
+                                                        ...once,
+                                                    },
+                                                ),
                                             )
                                         }
                                     >
@@ -932,14 +942,16 @@ export default function RunShow({
                                             data-tip={t('runs.retest_tip')}
                                             disabled={saving || creating}
                                             onClick={() =>
-                                                router.post(
-                                                    `${url}/retest`,
-                                                    {},
-                                                    // lần chạy mới: bỏ bộ lọc, mục đang mở của lần cũ
-                                                    {
-                                                        preserveState: false,
-                                                        ...once,
-                                                    },
+                                                whenSaved(() =>
+                                                    router.post(
+                                                        `${url}/retest`,
+                                                        {},
+                                                        // lần chạy mới: bỏ bộ lọc, mục đang mở của lần cũ
+                                                        {
+                                                            preserveState: false,
+                                                            ...once,
+                                                        },
+                                                    ),
                                                 )
                                             }
                                         >
@@ -975,17 +987,19 @@ export default function RunShow({
                                         )}
                                         disabled={saving}
                                         onClick={() =>
-                                            router.post(
-                                                `${url}/status`,
-                                                {
-                                                    status: isOpen
-                                                        ? 'done'
-                                                        : 'open',
-                                                },
-                                                {
-                                                    preserveScroll: true,
-                                                    preserveState: true,
-                                                },
+                                            whenSaved(() =>
+                                                router.post(
+                                                    `${url}/status`,
+                                                    {
+                                                        status: isOpen
+                                                            ? 'done'
+                                                            : 'open',
+                                                    },
+                                                    {
+                                                        preserveScroll: true,
+                                                        preserveState: true,
+                                                    },
+                                                ),
                                             )
                                         }
                                     >
@@ -1080,16 +1094,16 @@ export default function RunShow({
                         )}
                     </div>
                 )}
-                {leaveTo !== null && (
+                {leaving && (
                     <ConfirmDialog
                         title={t('common.discard_title')}
                         description={t('common.discard_text')}
                         confirm={t('common.discard')}
                         cancel={t('common.keep_editing')}
-                        onClose={() => setLeaveTo(null)}
+                        onClose={() => setLeaving(null)}
                         onConfirm={() => {
-                            setLeaveTo(null);
-                            go(leaveTo);
+                            setLeaving(null);
+                            leaving();
                         }}
                     />
                 )}

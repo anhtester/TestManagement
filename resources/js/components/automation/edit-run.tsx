@@ -16,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { editMarks } from '@/lib/changed-fields';
 import { useT } from '@/lib/i18n';
 import type { AutomationRun } from '@/types/automation';
 
@@ -31,10 +32,17 @@ export default function EditRun({
 }) {
     const t = useT();
     const [open, setOpen] = useState(false);
-    const form = useForm({
-        milestone_id: run.milestone ? String(run.milestone.id) : '',
-        report_url: run.report_url ?? '',
+    /** Giá trị và dấu vết lúc mở hộp */
+    const start = () => ({
+        seen: run.seen,
+        values: {
+            milestone_id: run.milestone ? String(run.milestone.id) : '',
+            report_url: run.report_url ?? '',
+        },
     });
+    const [opened, setOpened] = useState(start);
+    const form = useForm(opened.values);
+    const errors = form.errors as Record<string, string | undefined>;
 
     return (
         <Dialog
@@ -44,12 +52,9 @@ export default function EditRun({
                 form.clearErrors();
 
                 if (next) {
-                    form.setData({
-                        milestone_id: run.milestone
-                            ? String(run.milestone.id)
-                            : '',
-                        report_url: run.report_url ?? '',
-                    });
+                    const fresh = start();
+                    setOpened(fresh);
+                    form.setData(fresh.values);
                 }
             }}
         >
@@ -74,6 +79,7 @@ export default function EditRun({
                                 ? Number(data.milestone_id)
                                 : null,
                             report_url: data.report_url.trim() || null,
+                            ...editMarks(opened.values, data, opened.seen),
                         }));
                         form.patch(
                             `/projects/${project}/automation/${run.key}`,
@@ -126,6 +132,7 @@ export default function EditRun({
                         </p>
                         <InputError message={form.errors.report_url} />
                     </div>
+                    <InputError message={errors.form} />
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>
                             <Button type="button" variant="neutral">

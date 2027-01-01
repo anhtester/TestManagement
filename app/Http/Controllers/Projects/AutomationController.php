@@ -22,6 +22,7 @@ use App\Models\TestCase;
 use App\Models\WorkItem;
 use App\Notify\NoticePresenter;
 use App\Queries\AutomationQuery;
+use App\Support\EditGuard;
 use App\Support\Preferences;
 use App\Support\Search;
 use App\Support\Sort;
@@ -124,7 +125,7 @@ class AutomationController extends Controller
         $defaults = new BugDefaults($project);
 
         return Inertia::render('projects/automation/show', [
-            ...$this->shared($request, $project), 'filters' => $filters, 'run' => self::runProps($run), 'stats' => AutomationStatus::stats([$run->id])[$run->id],
+            ...$this->shared($request, $project), 'filters' => $filters, 'run' => [...self::runProps($run), 'seen' => EditGuard::marks(self::values($run))], 'stats' => AutomationStatus::stats([$run->id])[$run->id],
             'milestones' => fn () => PlanController::openMilestones($project, $run->milestone_id), 'reportMaxMb' => intdiv((int) config('uploads.report_max_kb'), 1024),
             'members' => fn () => Mentions::options($project), 'createBug' => $access->create(WorkItemType::Bug), 'keep' => ReportStore::keep(),
             'results' => $page->through(function (AutomationResult $r) use ($run, $cases, $bugs, $defaults, $project, $request, $manage): array {
@@ -166,6 +167,7 @@ class AutomationController extends Controller
     {
         $this->authorize('manageRuns', $project);
         $run = $this->find($project, $number);
+        EditGuard::merge($request, self::values($run), $run->key(), $run->updated_by);
         $data = $request->validate([
             'milestone_id' => ['sometimes', 'nullable', 'integer', Rule::exists('milestones', 'id')->where('project_id', $project->id)->whereNull('deleted_at')],
             'report_url' => ['sometimes', 'nullable', 'url:http,https', 'max:500'],
@@ -184,6 +186,12 @@ class AutomationController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('runs.toast.deleted', ['key' => $run->key()])]);
 
         return redirect("/projects/{$project->code}/automation");
+    }
+
+    /** @return array<string, mixed> */
+    private static function values(AutomationRun $r): array
+    {
+        return ['milestone_id' => $r->milestone?->id, 'report_url' => $r->report_url];
     }
 
     /** @return array<string, mixed> */

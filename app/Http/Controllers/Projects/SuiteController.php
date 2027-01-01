@@ -8,6 +8,7 @@ use App\Models\TestCase;
 use App\Models\TestSuite;
 use App\Queries\LatestResults;
 use App\Queries\ProgressQuery;
+use App\Support\EditGuard;
 use App\TestRuns\TestRunService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,12 @@ class SuiteController extends PlanController
     {
         $this->authorize('managePlans', $project);
 
-        return $this->save($request, $project, $this->find($project, $suite));
+        return DB::transaction(function () use ($request, $project, $suite): RedirectResponse {
+            $item = TestSuite::query()->where('project_id', $project->id)->lockForUpdate()->findOrFail($suite);
+            EditGuard::merge($request, self::values($item), $item->name, $item->updated_by);
+
+            return $this->save($request, $project, $item);
+        });
     }
 
     public function destroy(Request $request, Project $project, int $suite): RedirectResponse
@@ -126,7 +132,21 @@ class SuiteController extends PlanController
                 ...$suite->only(['id', 'name', 'description']), 'platform' => $suite->platform->value,
                 'test_cases' => $suite->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id) => (int) $id),
             ],
+            'seen' => $suite === null ? null : EditGuard::marks(self::values($suite)),
         ]);
+    }
+
+    /**
+     * Các ô của form, giá trị đang lưu. Test case tính cả mục Deprecated: chỉ sửa tên bộ test thì không được bỏ chúng ra.
+     *
+     * @return array<string, mixed>
+     */
+    private static function values(TestSuite $suite): array
+    {
+        return [
+            ...$suite->only(['name', 'description']), 'platform' => $suite->platform->value,
+            'test_cases' => $suite->testCases()->pluck('test_cases.id')->map(fn ($id) => (int) $id)->sort()->values()->all(),
+        ];
     }
 
     private function find(Project $project, int $id): TestSuite

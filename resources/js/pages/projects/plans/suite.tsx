@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PlatformCards from '@/components/platform-cards';
@@ -9,6 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import ProjectLayout from '@/layouts/project-layout';
+import { editMarks } from '@/lib/changed-fields';
+import type { Seen } from '@/lib/changed-fields';
 import { formatNumber, useLocale, useT } from '@/lib/i18n';
 import type { Platform } from '@/types/asset';
 import type { ProjectAbilities, ProjectSummary } from '@/types/project';
@@ -30,6 +33,7 @@ export default function SuiteEdit({
     max,
     suite,
     copy,
+    seen,
 }: {
     project: ProjectSummary;
     can: ProjectAbilities;
@@ -39,23 +43,28 @@ export default function SuiteEdit({
     suite: (Draft & { id: number; description: string | null }) | null;
     /** Nhân bản: điền sẵn từ bộ test khác, lưu thành bộ mới */
     copy: (Draft & { description: string | null }) | null;
+    seen: Seen | null;
 }) {
     const t = useT();
     const locale = useLocale();
     const base = `/projects/${project.code}/plans/suites`;
     const from = suite ?? copy;
-    const form = useForm<Draft>({
+    // bản lúc mở form: lưu bị từ chối thì trang tải bản mới về, form vẫn so với bản người dùng đã thấy
+    const [marks] = useState(seen);
+    const [opened] = useState<Draft>(() => ({
         name: from?.name ?? '',
         platform: from?.platform ?? 'web',
         description: from?.description ?? '',
         test_cases: from?.test_cases ?? [],
-    });
+    }));
+    const form = useForm<Draft>(opened);
     const { data, setData } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const tooMany = data.test_cases.length > max;
     const submit = (accept = false) => {
         form.transform((draft) => ({
             ...draft,
+            ...editMarks(opened, draft, marks),
             ...(accept ? { accept_secret: true } : {}),
         }));
 
@@ -159,6 +168,7 @@ export default function SuiteEdit({
                                     : errors.test_cases
                             }
                         />
+                        <InputError message={errors.form} />
                         <SecretWarning
                             message={errors.secret}
                             disabled={form.processing}
