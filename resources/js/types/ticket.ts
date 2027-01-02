@@ -114,7 +114,7 @@ export type Card = {
     subtasks: [number, number];
     can_move: boolean;
     watching: boolean;
-    can: { edit: boolean; delete: boolean };
+    can: { edit: boolean; delete: boolean; watch: boolean };
     /** chỉ có ở Bug */
     severity: Severity | null;
     /** bug do AI mở, chưa ai xác nhận */
@@ -157,6 +157,7 @@ export type TicketDetail = Card & {
         edit: boolean;
         delete: boolean;
         comment: boolean;
+        watch: boolean;
         link_requirement: boolean;
         link_test_case: boolean;
         close: boolean;

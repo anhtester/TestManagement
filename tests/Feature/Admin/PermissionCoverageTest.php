@@ -78,6 +78,57 @@ class PermissionCoverageTest extends TestCase
         $this->assertSame([], $leaks);
     }
 
+    /** Người xem mọi dự án: mở được mọi trang xem, không route ghi nào đi qua, kể cả với mục từng là của mình */
+    public function test_viewing_all_projects_never_allows_writing()
+    {
+        [$project] = $this->sample();
+        $ceo = User::factory()->create();
+        $ceo->forceFill(['can_view_all' => true])->save();
+        // từng ở dự án: ticket, comment, file, job, thùng rác còn đứng tên người này
+        DB::table('work_items')->update(['created_by' => $ceo->id, 'assignee_id' => $ceo->id]);
+        DB::table('work_item_comments')->update(['user_id' => $ceo->id]);
+        DB::table('attachments')->update(['uploaded_by' => $ceo->id]);
+        DB::table('ingest_batches')->update(['user_id' => $ceo->id]);
+        $before = $this->counts();
+        [$written, $refused] = [[], []];
+
+        foreach (Route::getRoutes() as $route) {
+            if (! str_starts_with($route->uri(), 'projects/{project}')) {
+                continue;
+            }
+
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $status = $this->actingAs($ceo)->from('/dashboard')->call($method, $this->fill($route->uri(), $project))->getStatusCode();
+
+                // 404: dữ liệu mẫu không có mục đó, chưa tới bước kiểm quyền
+                if ($method !== 'GET' && ! in_array($status, [403, 404], true) && ! str_starts_with((string) $route->getName(), 'projects.saved-filters.')) {
+                    $written[] = "{$method} {$route->uri()} → {$status}";
+                }
+                if ($method === 'GET' && $status === 403) {
+                    $refused[] = (string) $route->getName();
+                }
+            }
+        }
+
+        $this->assertSame([], $written);
+        $this->assertSame($before, $this->counts());
+        // không mở được: màn để ghi (tạo, nhập, token, runner) và nhật ký hoạt động của Project Manager
+        sort($refused);
+        $this->assertSame([
+            'projects.audit', 'projects.audit.export', 'projects.change-requests.create', 'projects.change-requests.edit', 'projects.imports.create',
+            'projects.integrations', 'projects.jobs.options', 'projects.plans.checklists.create', 'projects.plans.create', 'projects.plans.edit',
+            'projects.plans.suites.create', 'projects.plans.suites.edit', 'projects.runners.index', 'projects.runs.cases', 'projects.runs.create',
+            'projects.runs.quick-options', 'projects.tokens.index',
+        ], $refused);
+    }
+
+    /** @return array<string, int> */
+    private function counts(): array
+    {
+        return collect(['work_items', 'work_item_comments', 'attachments', 'requirements', 'test_cases', 'test_runs', 'milestones', 'project_documents', 'work_item_watchers'])
+            ->mapWithKeys(fn (string $table): array => [$table => DB::table($table)->count()])->all();
+    }
+
     public function test_admin_pages_refuse_project_managers()
     {
         $manager = $this->member($this->project(), ['project_manager']);

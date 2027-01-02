@@ -43,6 +43,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $avatar_path
  * @property-read string|null $avatar
  * @property bool $is_admin
+ * @property bool $can_view_all xem mọi dự án, không ghi được gì ngoài dự án mình tham gia
  * @property CarbonInterface|null $disabled_at
  * @property CarbonInterface|null $invited_at
  * @property CarbonInterface|null $invitation_accepted_at
@@ -120,12 +121,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'email', 'phone', 'job_title', 'department', 'avatar_path', 'is_admin', 'disabled_at'])
+            ->logOnly(['name', 'email', 'phone', 'job_title', 'department', 'avatar_path', 'is_admin', 'can_view_all', 'disabled_at'])
             ->logOnlyDirty()->dontLogEmptyChanges()->useLogName('user');
     }
 
     /**
-     * Có quyền $permission trong project không. Thứ tự (docs/PLAN.md mục 9.1): Admin → được hết;
+     * Có quyền $permission trong project không. Thứ tự (docs/PLAN.md mục 9.1): Admin → được hết; người xem mọi dự án → được các quyền xem;
      * quyền bị PM tắt riêng → không; quyền được bật riêng → được; còn lại theo vai trò.
      */
     public function canInProject(Project|int $project, string $permission): bool
@@ -136,6 +137,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
         if ($this->disabled_at !== null) {
             return false;
+        }
+
+        if ($this->can_view_all && in_array($permission, ProjectRole::VIEW, true)) {
+            return true;
         }
 
         $projectId = $project instanceof Project ? $project->id : $project;
@@ -159,6 +164,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             $registrar->setPermissionsTeamId($previous);
             $this->unsetRelation('roles')->unsetRelation('permissions');
         }
+    }
+
+    /** Mở được project: thành viên, hoặc người có quyền xem mọi dự án. Ghi thì phải là thành viên (isMemberOf). */
+    public function canView(Project|int $project): bool
+    {
+        return $this->is_admin || $this->can_view_all || $this->isMemberOf($project);
     }
 
     public function isMemberOf(Project|int $project): bool
@@ -185,13 +196,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Project user được vào: Admin thấy tất cả.
+     * Project user được vào: Admin và người có quyền xem mọi dự án thấy tất cả.
      *
      * @return Builder<Project>
      */
     public function accessibleProjects(): Builder
     {
-        if ($this->is_admin) {
+        if ($this->is_admin || $this->can_view_all) {
             return Project::query();
         }
 
@@ -239,6 +250,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'muted_notifications' => 'array',
             'channel_prefs' => 'array',
             'is_admin' => 'boolean',
+            'can_view_all' => 'boolean',
             'disabled_at' => 'datetime',
             'invited_at' => 'datetime',
             'invitation_accepted_at' => 'datetime',

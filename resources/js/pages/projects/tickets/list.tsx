@@ -199,15 +199,19 @@ export default function TicketList({
             className: 'w-full',
             cell: (card) => (
                 <span className="flex items-start gap-3">
-                    <Checkbox
-                        className="mt-1 flex-none"
-                        checked={picked.has(card.number)}
-                        aria-label={t('tickets.bulk.select', { key: card.key })}
-                        data-test="pick-row"
-                        onCheckedChange={(on) =>
-                            pick([card.number], on === true)
-                        }
-                    />
+                    {can.participate && (
+                        <Checkbox
+                            className="mt-1 flex-none"
+                            checked={picked.has(card.number)}
+                            aria-label={t('tickets.bulk.select', {
+                                key: card.key,
+                            })}
+                            data-test="pick-row"
+                            onCheckedChange={(on) =>
+                                pick([card.number], on === true)
+                            }
+                        />
+                    )}
                     {renaming === card.number ? (
                         <RenameField
                             project={project.code}
@@ -300,7 +304,7 @@ export default function TicketList({
                 />
                 <section className="card grid gap-4">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        {items.data.length > 0 && (
+                        {can.participate && items.data.length > 0 && (
                             <label className="check" data-tour="ticket-pick">
                                 <Checkbox
                                     checked={

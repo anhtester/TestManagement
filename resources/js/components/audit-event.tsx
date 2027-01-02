@@ -65,6 +65,8 @@ const EVENTS: Record<string, [EventTone, LucideIcon]> = {
     admin_granted: ['danger', ShieldAlert],
 
     admin_revoked: ['warn', ShieldAlert],
+    view_all_granted: ['warn', ShieldAlert],
+    view_all_revoked: ['warn', ShieldAlert],
     member_roles_changed: ['warn', KeyRound],
     permission_changed: ['warn', KeyRound],
     permissions_reset: ['warn', KeyRound],
@@ -209,6 +211,10 @@ export function eventName(
 
     if ('is_admin' in next) {
         return next.is_admin ? 'admin_granted' : 'admin_revoked';
+    }
+
+    if ('can_view_all' in next) {
+        return next.can_view_all ? 'view_all_granted' : 'view_all_revoked';
     }
 
     if ('disabled_at' in next) {

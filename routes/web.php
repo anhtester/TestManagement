@@ -388,6 +388,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('users/{user}/projects', [UserController::class, 'updateProjects'])->name('users.projects');
         Route::post('users/{user}/resend', [UserController::class, 'resendInvitation'])->name('users.resend');
         Route::post('users/{user}/toggle-disabled', [UserController::class, 'toggleDisabled'])->name('users.toggle-disabled');
+        Route::put('users/{user}/view-all', [UserController::class, 'viewAll'])->name('users.view-all');
         Route::post('users/{user}/toggle-admin', [UserController::class, 'toggleAdmin'])->name('users.toggle-admin');
         Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
         Route::patch('roles', [RoleController::class, 'update'])->name('roles.update');

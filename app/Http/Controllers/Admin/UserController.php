@@ -68,6 +68,7 @@ class UserController extends Controller
                 'email' => $u->email,
                 'avatar' => $u->avatar,
                 'is_admin' => $u->is_admin,
+                'can_view_all' => $u->can_view_all,
                 'status' => $this->status($u),
                 'invited_at' => $u->invited_at?->toIso8601String(),
                 'projects' => collect($memberships->get($u->id, []))->groupBy('code')->map(fn ($rows, $code) => [
@@ -97,12 +98,13 @@ class UserController extends Controller
             'roles' => ['required_with:project_id', 'array'],
             'roles.*' => [Rule::in($this->roles->names())],
             'password' => ['nullable', 'string', Password::default()],
+            'can_view_all' => ['boolean'],
         ]);
         $password = $data['password'] ?? null;
 
         $project = isset($data['project_id']) ? Project::query()->findOrFail((int) $data['project_id']) : null;
         $roles = $project === null ? [] : array_values(array_unique($data['roles']));
-        $user = $this->invitations->createAccount($data['name'], $data['email'], $project, $roles, $request->user(), $password);
+        $user = $this->invitations->createAccount($data['name'], $data['email'], $project, $roles, $request->user(), $password, $request->boolean('can_view_all'));
 
         if ($password !== null) {
             Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.created', ['email' => $user->email])]);
@@ -185,8 +187,22 @@ class UserController extends Controller
         abort_if($user->id === $request->user()->id, 422); // không tự gỡ / cấp cho mình
         abort_if($user->is_admin && $this->lastAdmin($user), 422); // luôn còn ít nhất một Admin
 
-        $user->forceFill(['is_admin' => ! $user->is_admin])->save();
+        // Admin đã xem được hết: bỏ quyền xem mọi dự án, để sau này gỡ Admin thì không còn sót quyền nào
+        $user->forceFill(['is_admin' => ! $user->is_admin, 'can_view_all' => false])->save();
         Inertia::flash('toast', ['type' => 'success', 'message' => __($user->is_admin ? 'admin.users.made_admin' : 'admin.users.removed_admin', ['email' => $user->email])]);
+
+        return back();
+    }
+
+    /** Cấp, gỡ quyền xem mọi dự án. Admin vốn xem được hết nên không cần */
+    public function viewAll(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('update', $user);
+        $allowed = (bool) $request->validate(['allowed' => ['required', 'boolean']])['allowed'];
+        abort_if($user->is_admin, 422);
+
+        $user->forceFill(['can_view_all' => $allowed])->save();
+        Inertia::flash('toast', ['type' => 'success', 'message' => __($allowed ? 'admin.users.granted_view_all' : 'admin.users.revoked_view_all', ['email' => $user->email])]);
 
         return back();
     }
@@ -198,14 +214,14 @@ class UserController extends Controller
     }
 
     /**
-     * Chọn cả dự án lẫn vai trò thì phải là vai trò trong chính dự án đó. Admin là cờ trên tài khoản, không thuộc dự án nào.
+     * Chọn cả dự án lẫn vai trò thì phải là vai trò trong chính dự án đó. Admin, xem mọi dự án là cờ trên tài khoản, không thuộc dự án nào.
      *
      * @param  Collection<int, \stdClass>  $memberships
      */
     private function inProjectWithRole(User $u, Collection $memberships, string $project, string $role): bool
     {
-        if ($role === 'admin') {
-            if (! $u->is_admin) {
+        if ($role === 'admin' || $role === 'view_all') {
+            if (! ($role === 'admin' ? $u->is_admin : $u->can_view_all)) {
                 return false;
             }
             $role = '';

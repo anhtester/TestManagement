@@ -655,6 +655,7 @@ Bộ vai trò người dùng chốt 21-12-2026:
 | Vai trò | Phạm vi | Việc chính |
 |---|---|---|
 | **Admin** | **Toàn hệ thống**, cao nhất. Là cờ trên tài khoản, không phải vai trò trong project | Quản lý người dùng, mọi project, phục hồi mọi thứ, xem mọi audit log |
+| **Xem mọi dự án** | **Toàn hệ thống**, chỉ xem. Cũng là cờ trên tài khoản, Admin cấp cho từng người | Cho người không thuộc project nào như CEO: mở được mọi project, không ghi được gì |
 | **Project Manager** (PM) | Từng project | Quản lý project, module, thành viên; đánh dấu token tin cậy; duyệt hàng chờ; phục hồi mọi mục của project |
 | **QA (Tester)** | Từng project | Requirement, test case, chạy test, bug |
 | **Developer** | Từng project | Ticket được giao (task, subtask, bug): đổi trạng thái, comment; xem REQ / TC |
@@ -717,10 +718,11 @@ Bộ quyền mặc định khai ở `App\Enums\ProjectRole`, nạp sẵn cho 4 v
 | Thùng rác | Xoá vĩnh viễn trước hạn 30 ngày, dọn sạch thùng rác (chỉ trên web) | ✔ | - | - | - |
 
 - **Admin** là cờ trên `users` (hiện là `is_super_admin`, đổi tên thành `is_admin`), vượt mọi kiểm tra quyền (`Gate::before`). Cấp và gỡ cờ chỉ bằng lệnh console hoặc bởi Admin khác, có ghi audit log. Hệ thống luôn còn ít nhất một Admin.
+- **Xem mọi dự án** (người dùng yêu cầu 02-01-2027) là cờ `users.can_view_all`, Admin cấp, gỡ ở trang Người dùng hoặc lúc tạo tài khoản; có ghi audit log. Người có cờ này được ba quyền xem (`ProjectRole::VIEW`) ở mọi project, kể cả project tạo sau. **Không ghi được gì** ở project mình không tham gia: `EnsureProjectMember` chặn mọi yêu cầu ghi tại một chỗ, kể cả ticket từng được giao (ngoại lệ: bộ lọc đã lưu của riêng mình). Ở project mình có vai trò thì vẫn làm theo vai trò. Không tính là thành viên nên không được giao việc, nhắc tên, tạo token; không xem audit log, kết nối, runner của project. Cấp Admin thì cờ này tự gỡ.
 - **Vai trò và quyền chỉnh được trên web** (người dùng chốt 21-12-2026): ma trận trên là **mặc định**. Admin vào Quản trị → Vai trò và quyền để đổi quyền của từng vai trò và **tạo thêm vai trò** (Reviewer, Người duyệt, Chỉ xem…), tạo trống hoặc nhân bản; áp dụng cho mọi project. Bốn vai trò có sẵn không đổi tên, không xoá; vai trò tự tạo chỉ xoá được khi không còn ai giữ. Mọi thay đổi vào audit log.
 - **Quyền cố định**, không bật / tắt theo vai trò: thành viên nào cũng xem được project; quản lý project và thành viên chỉ thuộc Project Manager. Quyền xem requirement, test case tắt được theo vai trò; vai trò có quyền thao tác trên phần nào thì tự kèm quyền xem phần đó.
 - **Đổi trạng thái ticket** là một quyền chung cho mọi loại (`work_item.transition_any`, "Đổi trạng thái mọi ticket, kéo Kanban"): vai trò có quyền này (PM, QA, BA) chuyển được cả Task và Bug; ai cũng chuyển được ticket mình tạo hoặc được giao. Riêng **đóng Bug** cần `bug.close`. Chỗ này nới hơn ma trận ở hai ô: QA / BA với Task, BA với Bug.
-- Người không thuộc project thì không thấy project đó. Không còn vai trò chỉ xem (Viewer cũ): xem mục 11.
+- Người không thuộc project thì không thấy project đó, trừ Admin và người có quyền Xem mọi dự án. Không còn vai trò chỉ xem trong project (Viewer cũ): xem mục 11.
 - **Xoá vĩnh viễn trước hạn**: Project Manager và Admin, chỉ trên web, từng mục hoặc dọn sạch thùng rác (người dùng yêu cầu 26-12-2026, trước đó không ai làm được). Quyền cố định theo Project Manager, không bật cho vai trò khác. ID vẫn giữ, không cấp lại.
 - **Token cá nhân** (Cài đặt → API token cá nhân, người dùng yêu cầu 26-12-2026): một token cho mọi project của chủ nó, `api_tokens.kind = personal`, `project_id` trống. REST lấy project theo địa chỉ, MCP lấy theo `?project=CRM`. Không bao giờ là token tin cậy; project nào tắt quyền `token.create` của người đó thì token cá nhân cũng không vào được. `tm` và runner vẫn dùng token của project.
 - Token mang quyền của vai trò người sở hữu tại thời điểm gọi: người bị gỡ khỏi project thì token hết tác dụng với project đó.

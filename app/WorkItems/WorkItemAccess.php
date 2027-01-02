@@ -16,6 +16,8 @@ final class WorkItemAccess
     /** @var array<string, bool> */
     private array $known = [];
 
+    private ?bool $member = null;
+
     public function __construct(public readonly User $user, public readonly Project $project) {}
 
     public function has(string $permission): bool
@@ -86,6 +88,12 @@ final class WorkItemAccess
 
     public function owns(WorkItem $item): bool
     {
-        return $item->created_by === $this->user->id || $item->assignee_id === $this->user->id;
+        return ($item->created_by === $this->user->id || $item->assignee_id === $this->user->id) && $this->participates();
+    }
+
+    /** Thành viên dự án. Người chỉ xem mọi dự án thì không: không theo dõi ticket, ticket từng được giao cũng chỉ xem */
+    public function participates(): bool
+    {
+        return $this->member ??= $this->user->is_admin || $this->user->isMemberOf($this->project);
     }
 }

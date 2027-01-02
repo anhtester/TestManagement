@@ -29,7 +29,7 @@ class MakeAdmin extends Command
         $user = User::query()->where('email', $email)->first();
 
         if ($user !== null) {
-            $user->forceFill(['is_admin' => true])->save();
+            $user->forceFill(['is_admin' => true, 'can_view_all' => false])->save();
             $this->info("Đã nâng {$email} lên Admin hệ thống. Mật khẩu giữ nguyên.");
 
             return self::SUCCESS;

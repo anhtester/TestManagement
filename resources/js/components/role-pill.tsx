@@ -6,6 +6,7 @@ const TONE: Record<string, string> = {
     developer: 'pill-indigo',
     ba: 'pill-purple',
     admin: 'pill-red',
+    view_all: 'pill-teal',
 };
 
 /** Nhãn vai trò: mỗi vai trò một màu cố định để nhận ra nhanh trong bảng. */

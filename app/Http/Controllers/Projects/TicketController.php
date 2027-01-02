@@ -159,7 +159,7 @@ class TicketController extends Controller
                 'attachments' => $item->attachments->map(fn (Attachment $a) => $a->present($project, $access->user, $canEdit)),
                 'children' => $item->children->map(fn (WorkItem $c) => $this->card($c, $access)),
                 'can' => [
-                    'edit' => $canEdit, 'delete' => $access->delete($item), 'comment' => $access->comment(),
+                    'edit' => $canEdit, 'delete' => $access->delete($item), 'comment' => $access->comment(), 'watch' => $access->participates(),
                     'link_requirement' => $access->has('requirement.edit'), 'link_test_case' => $access->has('test_case.edit'),
                     'close' => $access->transition($item, $item->statuses()->closed()),
                 ],
@@ -630,7 +630,7 @@ class TicketController extends Controller
             'subtasks' => [(int) $item->getAttribute('subtasks_done'), (int) $item->getAttribute('subtasks_count')],
             'can_move' => $access->transition($item),
             'watching' => (bool) ($item->getAttributes()['watching'] ?? false),
-            'can' => ['edit' => $access->edit($item), 'delete' => $access->delete($item)],
+            'can' => ['edit' => $access->edit($item), 'delete' => $access->delete($item), 'watch' => $access->participates()],
             'severity' => $item->type === WorkItemType::Bug ? $item->bug?->severity?->value : null,
             'unconfirmed' => $item->type === WorkItemType::Bug && $item->source === 'ai' && $item->bug?->confirmed_at === null && $item->bug?->resolution === null,
         ];

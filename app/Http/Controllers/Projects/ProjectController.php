@@ -193,6 +193,7 @@ class ProjectController extends Controller
     public static function abilities(User $user, Project $project): array
     {
         return [
+            'participate' => $user->can('participate', $project),
             'update' => $user->can('update', $project),
             'manageModules' => $user->can('manageModules', $project),
             'manageMembers' => $user->can('manageMembers', $project),

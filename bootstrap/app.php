@@ -4,6 +4,7 @@ use App\Http\Middleware\ApplyGeneralSettings;
 use App\Http\Middleware\AuthorizeApiToken;
 use App\Http\Middleware\CanonicalItemKey;
 use App\Http\Middleware\EnsureDatabaseReady;
+use App\Http\Middleware\EnsureProjectMember;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandlePreferences;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             CanonicalItemKey::class,
             EnsureUserIsActive::class,
+            EnsureProjectMember::class,
             HandlePreferences::class,
             HandleInertiaRequests::class,
             // vài trang nạp hàng trăm file JS: header Link dài quá 16KB, nginx đứng trước trả lỗi 502; phần còn lại đã có trong <head>

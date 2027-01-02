@@ -11,7 +11,7 @@
     },
     "quyen": {
       "about": "Vai trò, thành viên, quyền vào dự án, quản lý người dùng",
-      "tests": ["AccessReviewTest", "KnownBugsTest", "ReviewBugsTest", "PermissionCoverageTest", "RolePermissionTest", "MemberPermissionTest", "InviteMemberTest", "TrashExtrasTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
+      "tests": ["AccessReviewTest", "KnownBugsTest", "ReviewBugsTest", "PermissionCoverageTest", "ViewAllTest", "RolePermissionTest", "MemberPermissionTest", "InviteMemberTest", "TrashExtrasTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
       "paths": ["app/Policies/", "app/Http/Controllers/Admin/", "app/Http/Middleware/", "app/Enums/ProjectRole.php", "app/Services/", "app/Trash/"]
     },
     "nhap-xuat": {

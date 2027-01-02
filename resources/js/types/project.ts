@@ -10,6 +10,8 @@ export type ProjectSummary = {
 };
 
 export type ProjectAbilities = {
+    /** Thành viên hoặc Admin; false là người chỉ xem mọi dự án */
+    participate: boolean;
     update: boolean;
     manageModules: boolean;
     manageMembers: boolean;

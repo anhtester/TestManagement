@@ -582,26 +582,28 @@ function Side({
                 >
                     <span className="grid gap-2">
                         <span>{ticket.watchers.join(', ') || '-'}</span>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="justify-self-start"
-                            data-test="watch"
-                            onClick={() =>
-                                router.post(
-                                    `${url}/watch`,
-                                    { watch: !ticket.watching },
-                                    { preserveScroll: true },
-                                )
-                            }
-                        >
-                            {ticket.watching ? <BellOff /> : <Bell />}
-                            {t(
-                                ticket.watching
-                                    ? 'tickets.unwatch'
-                                    : 'tickets.watch',
-                            )}
-                        </Button>
+                        {ticket.can.watch && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="justify-self-start"
+                                data-test="watch"
+                                onClick={() =>
+                                    router.post(
+                                        `${url}/watch`,
+                                        { watch: !ticket.watching },
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                {ticket.watching ? <BellOff /> : <Bell />}
+                                {t(
+                                    ticket.watching
+                                        ? 'tickets.unwatch'
+                                        : 'tickets.watch',
+                                )}
+                            </Button>
+                        )}
                     </span>
                 </Fact>
             </dl>

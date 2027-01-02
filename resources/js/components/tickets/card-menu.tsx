@@ -549,19 +549,28 @@ export default function CardMenu({
                         <Copy />
                         {t('tickets.card.copy_key')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                        data-test="card-watch"
-                        onSelect={() =>
-                            router.post(
-                                `${url}/watch`,
-                                { watch: !card.watching },
-                                { preserveScroll: true, preserveState: true },
-                            )
-                        }
-                    >
-                        {card.watching ? <EyeOff /> : <Eye />}
-                        {t(card.watching ? 'tickets.unwatch' : 'tickets.watch')}
-                    </DropdownMenuItem>
+                    {card.can.watch && (
+                        <DropdownMenuItem
+                            data-test="card-watch"
+                            onSelect={() =>
+                                router.post(
+                                    `${url}/watch`,
+                                    { watch: !card.watching },
+                                    {
+                                        preserveScroll: true,
+                                        preserveState: true,
+                                    },
+                                )
+                            }
+                        >
+                            {card.watching ? <EyeOff /> : <Eye />}
+                            {t(
+                                card.watching
+                                    ? 'tickets.unwatch'
+                                    : 'tickets.watch',
+                            )}
+                        </DropdownMenuItem>
+                    )}
                     {card.can.delete && (
                         <>
                             <DropdownMenuSeparator />

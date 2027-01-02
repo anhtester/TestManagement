@@ -19,6 +19,12 @@ class ProjectPolicy
 
     public function view(User $user, Project $project): bool
     {
+        return $user->canView($project);
+    }
+
+    /** Tham gia project (Admin qua Gate::before): mọi yêu cầu ghi đều cần, kiểm ở EnsureProjectMember. Người chỉ xem mọi dự án thì không. */
+    public function participate(User $user, Project $project): bool
+    {
         return $user->isMemberOf($project);
     }
 

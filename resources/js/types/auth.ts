@@ -6,6 +6,8 @@ export type User = {
     avatar?: string | null;
     /** Admin: cao nhất toàn hệ thống */
     is_admin?: boolean;
+    /** Xem mọi dự án, chỉ xem */
+    can_view_all?: boolean;
     /** Tour đã xem (POST /onboarding): {"seen": {"dashboard": "<iso>"}} */
     onboarding?: { seen?: Record<string, string> } | null;
     phone?: string | null;

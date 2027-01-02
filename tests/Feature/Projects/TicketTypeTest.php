@@ -141,7 +141,7 @@ class TicketTypeTest extends TestCase
     {
         $item = $this->ticket('task');
         $watching = fn (User $user, bool $yes, bool $can) => $this->actingAs($user)->get('/projects/CRM/tickets')->assertInertia(fn ($page) => $page
-            ->where('columns.0.cards.0.watching', $yes)->where('columns.0.cards.0.can', ['edit' => $can, 'delete' => $can]));
+            ->where('columns.0.cards.0.watching', $yes)->where('columns.0.cards.0.can', ['edit' => $can, 'delete' => $can, 'watch' => true]));
         $watching($this->pm, true, true);
         $watching($this->member($this->project, ['qa']), false, false);
 

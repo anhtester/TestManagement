@@ -24,9 +24,9 @@ class InvitationService
      *
      * @param  list<string>  $roles
      */
-    public function createAccount(string $name, string $email, ?Project $project, array $roles, User $by, ?string $password = null): User
+    public function createAccount(string $name, string $email, ?Project $project, array $roles, User $by, ?string $password = null, bool $viewAll = false): User
     {
-        return DB::transaction(function () use ($name, $email, $project, $roles, $by, $password): User {
+        return DB::transaction(function () use ($name, $email, $project, $roles, $by, $password, $viewAll): User {
             $user = new User;
             $user->forceFill([
                 'name' => $name,
@@ -35,6 +35,7 @@ class InvitationService
                 // Admin đặt sẵn mật khẩu là đã xác nhận người này: vào được ngay, không chờ xác minh email
                 'email_verified_at' => $password !== null ? now() : null,
                 'created_by' => $by->id,
+                'can_view_all' => $viewAll,
             ])->save();
 
             if ($project !== null) {

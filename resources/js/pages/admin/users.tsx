@@ -6,6 +6,8 @@ import { tableWidth } from '@/lib/utils';
 import {
     Ban,
     CircleCheck,
+    Eye,
+    EyeOff,
     KeyRound,
     Mail,
     MoreHorizontal,
@@ -55,6 +57,7 @@ type UserRow = {
     email: string;
     avatar: string | null;
     is_admin: boolean;
+    can_view_all: boolean;
     status: 'active' | 'invited' | 'disabled';
     invited_at: string | null;
     projects: {
@@ -91,11 +94,13 @@ function CreateUserDialog({
     const [selected, setSelected] = useState<string[]>(['qa']);
     // có mật khẩu thì tài khoản dùng được ngay; để trống thì gửi email mời
     const [password, setPassword] = useState('');
+    const [viewAll, setViewAll] = useState(false);
     const ready = password !== '';
     const toggle = (next: boolean) => {
         setOpen(next);
         setPassword('');
         setProjectId('');
+        setViewAll(false);
     };
 
     return (
@@ -119,6 +124,7 @@ function CreateUserDialog({
                         ...data,
                         project_id: Number(projectId) || null,
                         roles: projectId === '' ? [] : selected,
+                        can_view_all: viewAll,
                     })}
                     onSuccess={() => toggle(false)}
                     resetOnSuccess
@@ -232,6 +238,23 @@ function CreateUserDialog({
                                     />
                                 </fieldset>
                             )}
+                            <label className="check">
+                                <Checkbox
+                                    checked={viewAll}
+                                    data-test="u-view-all"
+                                    onCheckedChange={(c) =>
+                                        setViewAll(c === true)
+                                    }
+                                />
+                                <span>
+                                    <span className="font-semibold">
+                                        {t('roles.view_all')}
+                                    </span>
+                                    <span className="block text-[var(--muted)]">
+                                        {t('roles.view_all_help')}
+                                    </span>
+                                </span>
+                            </label>
                             <div className="field">
                                 <Label htmlFor="u-password">
                                     {t('admin.users.password')}
@@ -329,9 +352,15 @@ export default function AdminUsers({
     const f = useFilters('/admin/users', filters);
     const post = (url: string) =>
         router.post(url, {}, { preserveScroll: true });
+    const setViewAll = (id: number, allowed: boolean) =>
+        router.put(
+            `/admin/users/${id}/view-all`,
+            { allowed },
+            { preserveScroll: true },
+        );
     // cấp, gỡ quyền Admin và khoá tài khoản tác động ngay: hỏi lại trước
     const [confirming, setConfirming] = useState<{
-        action: 'make_admin' | 'remove_admin' | 'disable';
+        action: 'make_admin' | 'remove_admin' | 'grant_view_all' | 'disable';
         user: (typeof users)[number];
     } | null>(null);
     const [editing, setEditing] = useState<UserRow | null>(null);
@@ -395,10 +424,12 @@ export default function AdminUsers({
                             id="users-role"
                             label={t('projects.roles')}
                             value={filters.role}
-                            options={['admin', ...roles].map((value) => ({
-                                value,
-                                label: t(`roles.${value}`),
-                            }))}
+                            options={['admin', 'view_all', ...roles].map(
+                                (value) => ({
+                                    value,
+                                    label: t(`roles.${value}`),
+                                }),
+                            )}
                             onChange={(role) => f.apply({ role })}
                         />
                     </FilterBar>
@@ -446,6 +477,9 @@ export default function AdminUsers({
                                                         {u.name}
                                                         {u.is_admin && (
                                                             <RolePill role="admin" />
+                                                        )}
+                                                        {u.can_view_all && (
+                                                            <RolePill role="view_all" />
                                                         )}
                                                     </span>
                                                     <span className="break-all text-[var(--muted)]">
@@ -538,6 +572,7 @@ export default function AdminUsers({
                                                                     'common.actions',
                                                                 )}
                                                                 data-test={`user-actions-${u.id}`}
+                                                                data-tour="user-actions"
                                                             >
                                                                 <MoreHorizontal />
                                                             </Button>
@@ -558,6 +593,35 @@ export default function AdminUsers({
                                                                     <Mail />
                                                                     {t(
                                                                         'admin.users.resend',
+                                                                    )}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            {!u.is_admin && (
+                                                                <DropdownMenuItem
+                                                                    data-test="user-view-all"
+                                                                    onSelect={() =>
+                                                                        u.can_view_all
+                                                                            ? setViewAll(
+                                                                                  u.id,
+                                                                                  false,
+                                                                              )
+                                                                            : setConfirming(
+                                                                                  {
+                                                                                      action: 'grant_view_all',
+                                                                                      user: u,
+                                                                                  },
+                                                                              )
+                                                                    }
+                                                                >
+                                                                    {u.can_view_all ? (
+                                                                        <EyeOff />
+                                                                    ) : (
+                                                                        <Eye />
+                                                                    )}
+                                                                    {t(
+                                                                        u.can_view_all
+                                                                            ? 'admin.users.revoke_view_all'
+                                                                            : 'admin.users.grant_view_all',
                                                                     )}
                                                                 </DropdownMenuItem>
                                                             )}
@@ -655,15 +719,20 @@ export default function AdminUsers({
                     })}
                     confirm={t(`admin.users.${confirming.action}`)}
                     variant={
-                        confirming.action === 'make_admin'
+                        confirming.action === 'make_admin' ||
+                        confirming.action === 'grant_view_all'
                             ? 'success'
                             : 'destructive'
                     }
                     onClose={() => setConfirming(null)}
                     onConfirm={() => {
-                        post(
-                            `/admin/users/${confirming.user.id}/toggle-${confirming.action === 'disable' ? 'disabled' : 'admin'}`,
-                        );
+                        if (confirming.action === 'grant_view_all') {
+                            setViewAll(confirming.user.id, true);
+                        } else {
+                            post(
+                                `/admin/users/${confirming.user.id}/toggle-${confirming.action === 'disable' ? 'disabled' : 'admin'}`,
+                            );
+                        }
                         setConfirming(null);
                     }}
                 />

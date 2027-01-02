@@ -1,4 +1,4 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Boxes,
     FileText,
@@ -300,6 +300,7 @@ export default function ProjectsIndex({
 }) {
     const t = useT();
     const locale = useLocale();
+    const isAdmin = Boolean(usePage().props.auth.user?.is_admin);
     const [query, setQuery] = useState('');
     const shown = projects.filter((p) =>
         matches(query, p.code, p.name, p.namespace, p.description),
@@ -428,6 +429,11 @@ export default function ProjectsIndex({
                                             ),
                                         )}
                                     </dl>
+                                    {p.my_roles.length === 0 && !isAdmin && (
+                                        <span className="pill pill-no-dot pill-teal self-start justify-self-start">
+                                            {t('projects.view_only')}
+                                        </span>
+                                    )}
                                     {p.my_roles.length > 0 && (
                                         <div className="flex flex-wrap gap-2">
                                             {p.my_roles.map((r) => (

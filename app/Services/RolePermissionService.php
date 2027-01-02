@@ -19,7 +19,7 @@ use Spatie\Permission\PermissionRegistrar;
 class RolePermissionService
 {
     /** Tên trong mã không dùng cho vai trò tự tạo: trùng khoá dịch roles.* */
-    private const RESERVED = ['admin'];
+    private const RESERVED = ['admin', 'view_all'];
 
     /**
      * Vai trò có sẵn đứng trước theo thứ tự trong enum, rồi tới vai trò tự tạo theo tên.

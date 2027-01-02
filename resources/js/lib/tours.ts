@@ -356,6 +356,11 @@ function pageTour(component: string): TourStep[] {
             title: 'tour.users.roles_title',
             text: 'tour.users.roles_text',
         },
+        {
+            el: '[data-tour="user-actions"]',
+            title: 'tour.users.actions_title',
+            text: 'tour.users.actions_text',
+        },
         // Quản trị → Đăng nhập SSO
         {
             el: '[data-tour="sso-google"]',
