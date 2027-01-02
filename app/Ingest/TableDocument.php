@@ -462,8 +462,8 @@ abstract class TableDocument extends Document
 
             $base = 'REQ-'.substr($code, 6, (int) strrpos($code, '-') - 6).'-';
 
-            foreach (self::numbers($row['cells']['REQ bao phủ'] ?? '') as $number) {
-                $this->storyOfRequirement[$base.$number] = $code;
+            foreach (self::covered($row['cells']['REQ bao phủ'] ?? '', $base) as $id) {
+                $this->storyOfRequirement[$id] = $code;
             }
         }
     }
@@ -572,25 +572,26 @@ abstract class TableDocument extends Document
     }
 
     /**
-     * "REQ-LOGIN-01 → 05 · **36** · **37**" → 01, 02, 03, 04, 05, 36, 37 (giữ số chữ số như trong tài liệu).
+     * "REQ-LOGIN-01 → 05 · **36** · **37**" → REQ-LOGIN-01 … 05, 36, 37 (giữ số chữ số như trong tài liệu). Chỉ ghi số thì theo prefix của
+     * Story; ghi đủ mã thì đúng mã đó, vì Story có thể bao phủ requirement của module khác.
      *
      * @return list<string>
      */
-    private static function numbers(string $cell): array
+    private static function covered(string $cell, string $base): array
     {
         $cell = (string) preg_replace('/\([^)]*\)/u', '', MarkdownTables::plain($cell));
-        $numbers = [];
-        preg_match_all('/(?:REQ(?:-[A-Z0-9]*[A-Z][A-Z0-9]*)+-)?(\d+)(?:\s*(?:→|->|–)\s*(?:REQ(?:-[A-Z0-9]*[A-Z][A-Z0-9]*)+-)?(\d+))?/u', $cell, $matches, PREG_SET_ORDER);
+        $ids = [];
+        preg_match_all('/(REQ(?:-[A-Z0-9]*[A-Z][A-Z0-9]*)+-)?(\d+)(?:\s*(?:→|->|–)\s*(?:REQ(?:-[A-Z0-9]*[A-Z][A-Z0-9]*)+-)?(\d+))?/u', $cell, $matches, PREG_SET_ORDER);
 
         foreach ($matches as $m) {
-            $to = (int) ($m[2] ?? $m[1]);
+            $to = (int) ($m[3] ?? $m[2]);
 
-            for ($n = (int) $m[1]; $n <= min($to, (int) $m[1] + 999); $n++) {
-                $numbers[] = str_pad((string) $n, strlen($m[1]), '0', STR_PAD_LEFT);
+            for ($n = (int) $m[2]; $n <= min($to, (int) $m[2] + 999); $n++) {
+                $ids[] = ($m[1] === '' ? $base : $m[1]).str_pad((string) $n, strlen($m[2]), '0', STR_PAD_LEFT);
             }
         }
 
-        return $numbers;
+        return $ids;
     }
 
     /** @param  array<int, string>  $headings */
@@ -636,7 +637,14 @@ abstract class TableDocument extends Document
             $round = 'V'.$m[1][0];
         }
 
-        $heading = MarkdownTables::plain((string) reset($headings));
+        $raw = (string) reset($headings);
+
+        // file do TestManagement xuất, nhóm có mã hay tên mà cách viết thường không đọc lại được: mã nằm trong dấu `…`, "-" là không có mã
+        if (preg_match('/^Nhóm\s+`([^`]{1,10})`(?:\s+-\s+(.+))?$/u', $raw, $m)) {
+            return [$m[1] === '-' ? null : $m[1], isset($m[2]) ? mb_substr($m[2], 0, 255) : null, $round];
+        }
+
+        $heading = MarkdownTables::plain($raw);
 
         if (preg_match('/^Nhóm\s+([A-Z]{1,3}\d?)\s*[—–-]\s*(.+)$/u', $heading, $m)) {
             return [$m[1], mb_substr($m[2], 0, 255), $round];

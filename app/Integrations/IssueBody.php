@@ -4,7 +4,9 @@ namespace App\Integrations;
 
 use App\Enums\WorkItemType;
 use App\Ingest\SecretScanner;
+use App\Models\Project;
 use App\Models\WorkItem;
+use Illuminate\Support\Str;
 
 /** Nội dung ticket gửi sang nơi khác, dạng Markdown, đã che giá trị trông như bí mật. */
 final class IssueBody
@@ -58,5 +60,19 @@ final class IssueBody
         $parts[] = __('integrations.body.from', ['link' => "[{$item->key()}](".url("/projects/{$item->project->code}/ticket/{$item->key()}").')']);
 
         return SecretScanner::redact(implode("\n\n", array_filter($parts)));
+    }
+
+    /** Số ticket mà issue được tạo ra từ đó, đọc ở dòng cuối do for() ghi; issue chỉ nhắc tới ticket thì không tính */
+    public static function source(Project $project, string $body): ?int
+    {
+        foreach (['vi', 'en'] as $locale) {
+            $start = preg_quote(Str::before(__('integrations.body.from', [], $locale), ':link'), '~');
+
+            if (preg_match("~{$start}.{0,10}?\\b".preg_quote($project->code, '~').'-(\d+)\b[^\n]*\s*$~u', $body, $m)) {
+                return (int) $m[1];
+            }
+        }
+
+        return null;
     }
 }

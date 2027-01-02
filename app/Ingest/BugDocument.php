@@ -54,7 +54,8 @@ class BugDocument extends TableDocument
             'attributes' => [
                 'severity' => Severity::fromCell($info['Severity'] ?? '')?->value,
                 'priority' => preg_match('/\bP([1-4])\b/', $info['Priority'] ?? '', $m) ? ['critical', 'high', 'medium', 'low'][(int) $m[1] - 1] : null,
-                'platform' => $this->platform?->value,
+                // file do TestManagement xuất mà không có dòng Nền tảng: bug chưa ghi nền tảng, thư mục web/ chỉ là chỗ để file
+                'platform' => isset($info['Ticket']) && ! isset($info['Nền tảng']) && $platform === null ? null : $this->platform?->value,
                 'environment' => self::short($info['Môi trường'] ?? null, 500),
                 'build' => self::short($info['Build / Version'] ?? $info['Build'] ?? null, 255),
                 'found_on' => self::date($info['Ngày phát hiện'] ?? ''),
@@ -152,7 +153,7 @@ class BugDocument extends TableDocument
             if ($current === 'Thông tin chung') {
                 preg_match('/^\s*[-*]\s+\*\*(.+?):?\*\*:?\s*(.*)$/u', $line, $m) && $info[trim($m[1])] = trim($m[2]);
             } elseif ($current !== null) {
-                $sections[$current] = ($sections[$current] ?? '').$line."\n";
+                $sections[$current] = ($sections[$current] ?? '').preg_replace('/^\\\\(\\\\*##\s)/u', '$1', $line)."\n"; // BugMarkdown::inside
             }
         }
 

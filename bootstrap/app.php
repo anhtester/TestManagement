@@ -3,6 +3,7 @@
 use App\Http\Middleware\ApplyGeneralSettings;
 use App\Http\Middleware\AuthorizeApiToken;
 use App\Http\Middleware\CanonicalItemKey;
+use App\Http\Middleware\EndOtherSessions;
 use App\Http\Middleware\EnsureDatabaseReady;
 use App\Http\Middleware\EnsureProjectMember;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -18,6 +19,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -50,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [RedirectToInstaller::class]);
 
         $middleware->web(append: [
+            EndOtherSessions::class,
             CanonicalItemKey::class,
             EnsureUserIsActive::class,
             EnsureProjectMember::class,
@@ -63,6 +66,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*', 'mcp') || $request->expectsJson(),
         );
+        // địa chỉ có bộ lọc không còn đúng (loại ticket vừa bị xoá, link cũ): mặc định Laravel quay về trang trước, mà trang trước lại là
+        // chính nó nên trình duyệt chuyển vòng mãi. Bỏ bộ lọc và mở trang đó
+        $exceptions->render(fn (ValidationException $e, Request $request) => $request->isMethod('GET') && ! $request->expectsJson()
+            && $request->getQueryString() !== null && url()->previous() === $request->fullUrl() ? redirect($request->url()) : null);
         // token hết hạn, bị thu hồi hay sai: nói rõ để người dùng (và agent) biết phải làm gì
         $exceptions->render(fn (AuthenticationException $e, Request $request) => $request->is('api/*', 'mcp')
             ? response()->json(['message' => ApiTokenService::refusal($request->bearerToken())], 401, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)

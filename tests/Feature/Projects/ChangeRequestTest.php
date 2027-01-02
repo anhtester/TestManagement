@@ -134,6 +134,17 @@ class ChangeRequestTest extends TestCase
         $this->assertSame(0, ChangeRequest::count());
     }
 
+    public function test_an_impact_report_with_a_row_inserted_in_the_middle_is_unchanged_the_second_time()
+    {
+        $send = fn (string $content) => $this->actingAs($this->qa)->post('/projects/CRM/imports', ['files' => [['path' => 'docs/requirements/projects/impact/impact_PO-2026-09-19.md', 'content' => $content]]])->assertSessionHasNoErrors();
+        $send(self::IMPACT);
+        // thứ tự dòng trong CSDL khác file không phải là thay đổi
+        $more = str_replace('| CRM_PRJ_TC_031 |', "| CRM_PRJ_TC_050 | REQ-PRJ-42 | ⚠️ Review & sửa | Xem lại |\n| CRM_PRJ_TC_031 |", self::IMPACT);
+        $send($more);
+        $send($more);
+        $this->assertSame(2, IngestBatch::count());
+    }
+
     /** L-80: gói của cả dự án nhập vào dự án trống; theo tên file thì impact/ đứng trước web/ */
     public function test_impact_report_in_the_same_import_as_its_module_is_not_blocked()
     {

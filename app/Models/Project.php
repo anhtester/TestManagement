@@ -134,4 +134,18 @@ class Project extends Model
     {
         return 'code';
     }
+
+    /** @var list<int>|null */
+    private ?array $sharedBugSeconds = null;
+
+    /**
+     * Giây có từ hai bug chưa có mã BUG_… cùng tạo: mã trong file xuất phải kèm số ticket (BugMarkdown::code). Hỏi một lần cho cả dự án.
+     *
+     * @return list<int>
+     */
+    public function sharedBugSeconds(): array
+    {
+        return $this->sharedBugSeconds ??= array_values(WorkItem::withTrashed()->where('project_id', $this->id)->where('type', 'bug')->whereNull('external_code')->whereNotNull('created_at')
+            ->toBase()->groupBy('created_at')->havingRaw('count(*) > 1')->pluck('created_at')->map(fn (string $at): int => now()->parse($at)->getTimestamp())->all());
+    }
 }

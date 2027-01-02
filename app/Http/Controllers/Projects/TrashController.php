@@ -219,7 +219,7 @@ class TrashController extends Controller
         $problem = match (true) {
             $item instanceof WorkItemComment => WorkItem::query()->whereKey($item->work_item_id)->exists() ? null : self::text('trash.restore_ticket_first'),
             $item instanceof Attachment => $item->attachable()->exists() ? null : self::text('trash.restore_owner_first'),
-            default => Label::query()->where('project_id', $project->id)->where('name', $item->name)->exists() ? self::text('trash.label_taken', ['name' => $item->name]) : null,
+            default => Label::named($project->id, (string) $item->name) !== null ? self::text('trash.label_taken', ['name' => $item->name]) : null,
         };
 
         if ($problem !== null) {

@@ -139,6 +139,18 @@ class SsoTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_signing_in_with_a_second_account_does_not_replace_the_linked_one()
+    {
+        $this->turnOn('google');
+        $user = User::factory()->create(['email' => 'lan@example.com']);
+        SocialAccount::query()->create(['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'rieng']);
+        Socialite::fake('google', $this->social('cong-ty', 'lan@example.com', ['email_verified' => true]));
+
+        $this->get('/auth/google/callback')->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('rieng', SocialAccount::query()->sole()->provider_id);
+    }
+
     public function test_a_self_managed_gitlab_signs_people_in_through_its_own_address()
     {
         $page = ['google' => ['on' => false], 'microsoft' => ['on' => false], 'github' => ['on' => false], 'gitlab' => ['on' => true, 'client_id' => 'abc123', 'secret' => 'FAKE-secret-0000', 'host' => 'gitlab.congty.test/'], 'domains' => ''];

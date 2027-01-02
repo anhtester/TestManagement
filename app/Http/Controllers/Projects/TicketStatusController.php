@@ -55,7 +55,8 @@ class TicketStatusController extends Controller
             // tên trùng tên mặc định theo ngôn ngữ thì để trống, đổi ngôn ngữ vẫn đúng
             $default = WorkItemStatus::tryFrom($status->key) && $data['name'] === __("tickets.status.{$status->key}");
             $status->update([...$data, 'name' => $default ? null : $data['name']]);
-            $this->settle($project, [$status->key], $wasClosed, $status->category === 'done');
+            $ids = DB::table('work_items')->where('project_id', $project->id)->where('status', $status->key)->pluck('id')->all();
+            $this->settle($project, $ids, $wasClosed, $status->category === 'done');
         });
         $this->log($request, $project, 'status_updated', ['status' => $status->label()], ['status' => $old]);
 
@@ -100,8 +101,9 @@ class TicketStatusController extends Controller
 
         DB::transaction(function () use ($project, $status, $target): void {
             if ($target !== null) {
+                $moving = DB::table('work_items')->where('project_id', $project->id)->where('status', $status->key)->pluck('id')->all();
                 DB::table('work_items')->where('project_id', $project->id)->where('status', $status->key)->update(['status' => $target->key]);
-                $this->settle($project, [$target->key], $status->category === 'done', $target->category === 'done');
+                $this->settle($project, $moving, $status->category === 'done', $target->category === 'done');
             }
 
             $status->delete();
@@ -145,19 +147,23 @@ class TicketStatusController extends Controller
     }
 
     /**
-     * Ticket chuyển sang / ra khỏi nhóm Xong cùng lúc (xoá cột, đổi nhóm): ngày xong theo nhóm mới.
+     * Ticket chuyển sang / ra khỏi nhóm Xong cùng lúc (xoá cột, đổi nhóm): ngày xong theo nhóm mới; bug mở lại thì bỏ kết luận cũ,
+     * như khi mở lại từng bug (WorkItemService::update).
      *
-     * @param  list<string>  $keys
+     * @param  array<int, mixed>  $ids
      */
-    private function settle(Project $project, array $keys, bool $wasClosed, bool $closed): void
+    private function settle(Project $project, array $ids, bool $wasClosed, bool $closed): void
     {
         if ($wasClosed === $closed) {
             return;
         }
 
-        DB::table('work_items')->where('project_id', $project->id)->whereIn('status', $keys)
-            ->when($closed, fn ($q) => $q->whereNull('resolved_at'))
-            ->update(['resolved_at' => $closed ? now() : null]);
+        foreach (array_chunk($ids, 1000) as $part) {
+            DB::table('work_items')->where('project_id', $project->id)->whereIn('id', $part)
+                ->when($closed, fn ($q) => $q->whereNull('resolved_at'))
+                ->update(['resolved_at' => $closed ? now() : null]);
+            $closed || DB::table('bug_details')->whereIn('work_item_id', $part)->update(['resolution' => null]);
+        }
     }
 
     /** Khoá đọc được cho API: "Chờ deploy" → cho_deploy; trùng thì thêm số */

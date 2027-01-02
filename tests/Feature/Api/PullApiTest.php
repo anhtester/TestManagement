@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Ingest\JsonDocument;
 use App\Ingest\TableDocument;
 use App\Models\Project;
 use App\Models\TestCase as TestCaseModel;
@@ -200,5 +201,51 @@ class PullApiTest extends TestCase
         foreach (['../.env', 'docs/../../x.md', 'src/a.md', 'docs\\a.md'] as $bad) {
             $this->api('POST', 'projects/CRM/pull', ['files' => [['path' => $bad, 'content' => '']]])->assertStatus(422);
         }
+    }
+
+    public function test_changing_the_group_on_the_web_moves_the_row_and_the_next_push_keeps_it()
+    {
+        $file = $this->file([$this->row(1, 'Mở trang'), $this->row(2, 'Đăng nhập đúng')]);
+        $this->push($file);
+        $edit = fn (array $data) => $this->actingAs($this->qa)->patch('/projects/CRM/test-cases/CRM_LOGIN_TC_001', ['platform' => 'web', 'scenario' => 'Mở trang', 'req_ids' => ['REQ-LOGIN-01'], 'risk_level' => 'high', 'steps' => '1. Mở trang',
+            'expected_result' => 'Vào trang chủ', 'priority' => 'high', 'automation' => 'no', 'tags' => ['@Smoke'], 'group_code' => 'A', 'group_name' => 'Giao diện', ...$data])->assertSessionHasNoErrors();
+        $edit(['group_code' => 'B', 'group_name' => 'Bảo mật', 'round' => 'V2']);
+
+        $plan = $this->plan($file);
+        $this->assertSame('updated', $plan['items']['CRM_LOGIN_TC_001']['result']);
+        $this->assertStringContainsString("## Vòng 2\n\n### Nhóm B - Bảo mật\n", $plan['content']);
+        $this->assertSame(1, substr_count($plan['content'], 'CRM_LOGIN_TC_001'));
+        $this->api('POST', 'projects/CRM/pull/ack', ['items' => [array_intersect_key($plan['items']['CRM_LOGIN_TC_001'], ['type' => 1, 'key' => 1, 'version' => 1])]])->assertOk();
+        $this->push($plan['content']);
+        $case = TestCaseModel::query()->where('tc_id', 'CRM_LOGIN_TC_001')->sole();
+        $this->assertSame(['B', 'Bảo mật', 'V2'], [$case->group_code, $case->group_name, $case->round]);
+    }
+
+    public function test_bold_and_escaped_pipes_typed_on_the_web_reach_the_file()
+    {
+        $file = $this->file([$this->row(1, 'Mở trang')]);
+        $this->push($file);
+        $this->actingAs($this->qa)->patch('/projects/CRM/test-cases/CRM_LOGIN_TC_001', ['platform' => 'web', 'scenario' => 'Mở **trang**', 'req_ids' => ['REQ-LOGIN-01'], 'risk_level' => 'high', 'steps' => 'Gõ a\\|b', 'expected_result' => 'Vào trang chủ',
+            'priority' => 'high', 'automation' => 'no', 'tags' => ['@Smoke'], 'group_code' => 'A', 'group_name' => 'Giao diện'])->assertSessionHasNoErrors();
+        $content = $this->plan($file)['content'];
+        $this->assertStringContainsString('| Mở **trang** |', $content);
+        $this->push($content);
+        $this->assertSame('Gõ a\\|b', TestCaseModel::query()->sole()->steps);
+    }
+
+    public function test_a_platform_changed_on_the_web_is_left_for_a_person_and_not_marked_as_pulled()
+    {
+        $file = $this->file([$this->row(1, 'Mở trang')]);
+        $this->push($file);
+        TestCaseModel::query()->sole()->applyVersioned(['platform' => 'mobile'], 'web', $this->qa);
+        $plan = $this->plan($file);
+        $this->assertSame(['conflict', $file], [$plan['items']['CRM_LOGIN_TC_001']['result'], $plan['content']]);
+    }
+
+    public function test_an_empty_required_name_never_erases_the_current_one()
+    {
+        $this->push($this->file([$this->row(1, 'Mở trang')]));
+        $entry = (new JsonDocument(['test_cases' => [['tc_id' => 'CRM_LOGIN_TC_001', 'scenario' => '']]]))->testCases[0];
+        $this->assertStringContainsString('scenario', (string) $entry['error']);
     }
 }

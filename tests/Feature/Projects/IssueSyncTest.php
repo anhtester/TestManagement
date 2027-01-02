@@ -364,6 +364,36 @@ class IssueSyncTest extends TestCase
         $this->get("/projects/CRM/ticket/{$bug->key()}")->assertInertia(fn ($p) => $p->where('issues.0.error', 'no_transition')->where('issues.0.key', 'SHOP-1')->where('trackers.0.provider', 'jira'));
     }
 
+    public function test_an_issue_created_before_the_connection_dropped_joins_its_own_ticket_when_importing(): void
+    {
+        $tracker = $this->connect(data: ['import_issues' => true]);
+        $bug = $this->ticket();
+        $this->cutAfterCreate = true;
+        $this->sync($tracker);
+        $this->cutAfterCreate = false;
+        $this->sync($tracker);
+
+        $this->assertSame([1, 1], [WorkItem::count(), count($this->issues)]);
+        $this->assertSame([$bug->id, 'pushed'], [IssueLink::sole()->work_item_id, IssueLink::sole()->origin]);
+    }
+
+    public function test_reconnecting_the_same_project_keeps_tickets_matched_to_their_issues(): void
+    {
+        $tracker = $this->connect(data: ['import_issues' => true]);
+        $this->issues['SHOP-1'] = ['id' => '1001', 'key' => 'SHOP-1', 'title' => 'Issue bên Jira', 'state' => 'new'];
+        $this->sync($tracker);
+        $this->ticket();
+        $this->sync($tracker);
+        $this->assertSame([2, 2], [WorkItem::count(), IssueLink::count()]);
+
+        $this->actingAs($this->pm)->delete('/projects/CRM/integrations/jira')->assertSessionHasNoErrors();
+        $this->assertSame(0, IssueLink::count());
+        $tracker = $this->connect(data: ['import_issues' => true]);
+        $this->sync($tracker);
+
+        $this->assertSame([2, 2, 0], [WorkItem::count(), IssueLink::count(), DB::table('issue_link_archives')->count()]);
+    }
+
     public function test_a_ticket_is_sent_or_linked_by_hand_and_every_mistake_is_explained(): void
     {
         $this->connect('gitlab', ['push_bugs' => false]);

@@ -7,6 +7,7 @@ use App\Models\Module;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\WorkItems\Statuses;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -166,17 +167,32 @@ class TestSelection
         }
 
         $covered = array_unique(array_merge([], ...array_column($picked, 'reqs')));
-        $withCases = array_unique(array_merge([], ...$cases->map(fn (TestCase $t) => $t->req_ids ?? [])->all()));
+        $reqs = fn (Collection $of): array => array_unique(array_merge([], ...array_values($of->map(fn (TestCase $t): array => $t->req_ids ?? [])->all())));
+        // ngừng dùng thì coi như chưa có; có ở nền tảng khác thì không phải là chưa viết test case
+        $here = $reqs($cases->where('is_deprecated', false));
+        $anywhere = $platform === null ? $here : $reqs(TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->get(['id', 'req_ids']));
         $mustMinutes = array_sum(array_column(array_filter($picked, fn (array $c) => $c['tier'] === 0), 'minutes'));
 
         return [
             'changed' => $changed, 'budget' => $budget, 'minutes' => round($used, 1), 'must_minutes' => round($mustMinutes, 1),
-            'picked' => $picked, 'skipped' => $skipped, 'personal' => $personal, 'excluded' => $excluded,
+            'picked' => self::shown($picked), 'skipped' => self::shown($skipped), 'personal' => self::shown($personal), 'excluded' => $excluded,
             'uncovered' => array_values(array_diff($changed, $covered)),
-            'no_case' => array_values(array_diff($changed, $withCases)),
+            'no_case' => array_values(array_diff($changed, $anywhere)),
+            'other_platform' => array_values(array_diff(array_intersect($changed, $anywhere), $here)),
             'dependent' => Module::query()->whereIn('id', $dependent)->pluck('prefix')->all(),
-            'estimates' => $minutes,
+            'estimates' => array_map(fn (float $m): float => round($m, 2), $minutes),
         ];
+    }
+
+    /**
+     * Số phút để hiện: làm tròn sau khi đã cộng đủ.
+     *
+     * @param  list<Pick>  $picks
+     * @return list<Pick>
+     */
+    private static function shown(array $picks): array
+    {
+        return array_map(fn (array $p): array => [...$p, 'minutes' => round($p['minutes'], 2)], $picks);
     }
 
     /**
@@ -204,7 +220,7 @@ class TestSelection
      * Phút / test case trung bình của các lần chạy trước, theo module × nền tảng: thời gian đo của từng test case nếu có,
      * không thì giờ bắt đầu và kết thúc của lần chạy chia số test case.
      *
-     * @return array<string, float>
+     * @return array<string, float> giữ đủ số lẻ: test API chỉ vài giây, làm tròn 0,1 phút trước khi cộng thì thành 0 và quỹ thời gian mất tác dụng
      */
     private static function minutes(Project $project): array
     {
@@ -230,12 +246,12 @@ class TestSelection
             }
         }
 
-        $minutes = array_map(fn (array $v) => round(array_sum($v) / count($v), 1), $rates);
+        $minutes = array_map(fn (array $v): float => array_sum($v) / count($v), $rates);
 
         // thời gian đo được của từng test case (đồng hồ khi chấm trên web, hoặc agent gửi) đáng tin hơn giờ đầu - cuối của cả lần chạy
         foreach ($measured as $unit => [$seconds, $timed]) {
             if ($timed > 0) {
-                $minutes[$unit] = round($seconds / $timed / 60, 1);
+                $minutes[$unit] = $seconds / $timed / 60;
             }
         }
 

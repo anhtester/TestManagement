@@ -103,7 +103,7 @@ async (page) => {
     const save = async () => { await test('save-case').click(); await test('case-form').waitFor({ state: 'detached' }); };
     await open();
     await page.locator('#c-steps').click();
-    await page.keyboard.press('Control+End');
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End');
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
     await page.keyboard.type('1');
     await page.fill('#c-tags', '@smoke');
@@ -743,8 +743,31 @@ async (page) => {
     await go(P);
   });
 
+  await step('Phím tắt trong ô soạn thảo: in đậm không thu thanh bên; mục đang mở luôn thấy trong thanh bên', async () => {
+    const mac = process.platform === 'darwin';
+    const size = page.viewportSize();
+    await page.goto(`${BASE}/projects/CRM/plans/new`);
+    const editor = page.locator('.editor .ProseMirror').first();
+    await editor.click();
+    await page.keyboard.type('abc');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('ControlOrMeta+b');
+    await editor.locator('strong').waitFor();
+    if (await page.locator('[data-slot=sidebar][data-state=collapsed]').count()) throw new Error('in đậm làm thanh bên thu lại');
+    await page.locator('.editor__tool').nth(1).hover();
+    const tip = await page.locator('[data-slot=tooltip-content]').first().innerText();
+    if (tip.includes('Ctrl') === mac) throw new Error(`gợi ý phím tắt sai máy: ${tip}`);
+    page.once('dialog', (d) => d.accept());
+    await page.setViewportSize({ width: 1280, height: 620 }); // cửa sổ trên MacBook Air
+    await page.goto(`${BASE}/projects/CRM/trash`);
+    await page.waitForTimeout(300);
+    const seen = await page.evaluate(() => { const a = document.querySelector('[data-sidebar=content] [aria-current=page]').getBoundingClientRect(), b = document.querySelector('[data-sidebar=content]').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom; });
+    await page.setViewportSize(size);
+    if (!seen) throw new Error('mục đang mở nằm khuất trong thanh bên');
+  });
+
   await step('Tìm nhanh', async () => {
-    await page.keyboard.press('Control+k');
+    await page.keyboard.press('ControlOrMeta+k');
     await page.locator('[data-test=palette] input').fill('smoke');
     await page.locator('[data-test=palette]').getByText('Việc smoke').first().waitFor();
     await page.keyboard.press('Escape');
@@ -775,7 +798,7 @@ async (page) => {
 
   await step('Tìm nhanh mở được trang của dự án khi đứng ngoài dự án', async () => {
     await go('/dashboard');
-    await page.keyboard.press('Control+k');
+    await page.keyboard.press('ControlOrMeta+k');
     await page.locator('[data-test=palette] input').fill('test case');
     await page.locator('[data-test=palette] [data-url="/projects/CRM/test-cases"]').first().click();
     await page.waitForURL('**/projects/CRM/test-cases');
@@ -795,9 +818,9 @@ async (page) => {
     await test('move-calendar').click();
     await test('to-1-1').click();
     await test('cell-1-1').locator('[data-test=widget-calendar]').waitFor();
-    await test('layout-save').click();
+    // chờ lưu xong mới rời trang: networkidle trả lời ngay vì trang đã từng yên, rời sớm là huỷ luôn lệnh lưu
+    await Promise.all([page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith('/preferences')), test('layout-save').click()]);
     await test('calendar').waitFor();
-    await page.waitForLoadState('networkidle');
     await go('/dashboard');
     await test('dash-row-1').locator('[data-test=calendar] .agenda__day').first().waitFor();
     if (await test('my-work').count()) throw new Error('widget đã ẩn vẫn hiện');

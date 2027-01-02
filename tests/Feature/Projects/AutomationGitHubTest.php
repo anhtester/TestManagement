@@ -3,6 +3,7 @@
 namespace Tests\Feature\Projects;
 
 use App\Models\AuditLog;
+use App\Models\AutomationFetch;
 use App\Models\AutomationRun;
 use App\Models\AutomationSource;
 use App\Models\Project;
@@ -209,6 +210,19 @@ class AutomationGitHubTest extends TestCase
             $this->assertSame(['log.txt', 'trace.zip'], $r->attachments->pluck('original_name')->all());
             $this->assertSame("log của {$r->tc_key}", Storage::disk('local')->get($r->attachments[0]->path));
         }
+    }
+
+    public function test_artifacts_left_out_are_reported_instead_of_silently_missing()
+    {
+        $this->ghRun(10);
+        $this->artifact(10, 1, ['junit.xml' => $this->junit(['CRM_LOGIN_TC_001' => 'pass'])]);
+        $this->artifact(10, 2, ['junit.xml' => $this->junit(['CRM_LOGIN_TC_002' => 'fail'])], ['size_in_bytes' => 9 * 1024 ** 3]);
+        $this->connect();
+        $this->artisan('automation:fetch')->assertSuccessful();
+
+        $fetch = AutomationFetch::query()->sole();
+        $this->assertSame('imported', $fetch->status);
+        $this->assertStringContainsString('1 artifact', (string) $fetch->message);
     }
 
     public function test_the_scheduler_takes_each_run_once_and_a_rerun_only_uses_its_own_artifacts()

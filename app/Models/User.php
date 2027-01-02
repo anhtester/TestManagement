@@ -7,6 +7,7 @@ use App\Support\SecureUpload;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Appends;
@@ -281,6 +282,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function wantsNotification(string $kind): bool
     {
         return ! in_array($kind, $this->muted_notifications ?? [], true);
+    }
+
+    /** Nút Gửi lại ở trang xác minh email: mail hỏng thì không văng lỗi 500 */
+    public function sendEmailVerificationNotification(): void
+    {
+        rescue(fn () => $this->notify(new VerifyEmail));
     }
 
     /** Mail hỏng thì không văng lỗi 500 (lỗi 500 cũng làm lộ email nào có tài khoản); lý do nằm trong Nhật ký hoạt động */

@@ -40,12 +40,12 @@ class MarkdownExport
             $lines = ["# Test Cases - Module {$first->module->name} (`{$first->module->prefix}`) · ".self::PLATFORM[$platform]." - {$group->count()} TC", ''];
             // chưa chia nhóm đứng trước, chưa có cả vòng thì trước hết: đặt sau một tiêu đề nhóm hay vòng thì sẽ thành của nhóm, vòng đó
             $sections = $group->groupBy(fn (TestCase $t) => (string) json_encode([$t->round, $t->group_code, $t->group_name]))
-                ->sortBy(fn (Collection $rows) => $rows->first()?->group_name !== null ? 2 : ($rows->first()->round === null ? 0 : 1));
+                ->sortBy(fn (Collection $rows) => $rows->first()?->group_name !== null || $rows->first()?->group_code !== null ? 2 : ($rows->first()->round === null ? 0 : 1));
             $round = null;
 
             foreach ($sections as $rows) {
                 $t = $rows->firstOrFail();
-                $heading = $t->group_code === null ? (string) $t->group_name : "Nhóm {$t->group_code} - {$t->group_name}";
+                $heading = self::groupHeading($t->group_code, $t->group_name);
                 $inName = $t->round !== null && str_contains($heading, 'Vòng '.substr($t->round, 1));
 
                 // vòng không nằm trong tên nhóm thì là mục cha, để không đổi tên nhóm
@@ -70,6 +70,22 @@ class MarkdownExport
         }
 
         return $files;
+    }
+
+    /**
+     * Tiêu đề nhóm, viết sao cho TableDocument::group() đọc lại đúng mã và tên đó. Cách viết của repo skills ("Nhóm A - Tên") chỉ
+     * nhận mã một tới ba chữ cái kèm tên; còn lại ghi mã trong dấu `…`.
+     */
+    public static function groupHeading(?string $code, ?string $name): string
+    {
+        $name = trim((string) $name);
+
+        return match (true) {
+            $code === null && $name === '' => '',
+            $code === null => preg_match('/^(?:Vòng\s*[1-4]|[\d.]+\s|Nhóm\s)/u', $name) ? "Nhóm `-` - {$name}" : $name,
+            $name !== '' && preg_match('/^[A-Z]{1,3}\d?$/', $code) === 1 => "Nhóm {$code} - {$name}",
+            default => "Nhóm `{$code}`".($name === '' ? '' : " - {$name}"),
+        };
     }
 
     /**

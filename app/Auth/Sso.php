@@ -161,7 +161,10 @@ final class Sso
             $user->forceFill(['invitation_accepted_at' => now(), 'email_verified_at' => $user->email_verified_at ?? now()])->save();
         }
 
-        self::link($user, $provider, $social);
+        // đã nối một tài khoản khác của cùng nhà cung cấp thì giữ nguyên: vào được nhờ khớp email, không thay tài khoản người dùng tự nối
+        if ($account !== null || ! $user->socialAccounts()->where('provider', $provider)->exists()) {
+            self::link($user, $provider, $social);
+        }
 
         return [$user, null];
     }

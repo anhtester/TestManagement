@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import {
@@ -15,6 +16,25 @@ export function AppSidebar() {
 
     const t = useT();
     const { url } = usePage();
+    const content = useRef<HTMLDivElement>(null);
+    const path = url.split(/[?#]/)[0];
+
+    // màn thấp (MacBook): mục đang mở nằm dưới mép thì cuộn thanh bên tới, không cuộn trang
+    useEffect(() => {
+        const box = content.current;
+        const item = box?.querySelector('[aria-current="page"]');
+
+        if (!box || !item) {
+            return;
+        }
+
+        const view = box.getBoundingClientRect();
+        const at = item.getBoundingClientRect();
+
+        if (at.bottom > view.bottom || at.top < view.top) {
+            box.scrollTop += at.top - view.top - (view.height - at.height) / 2;
+        }
+    }, [path]);
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">
@@ -38,7 +58,7 @@ export function AppSidebar() {
                 </Link>
             </SidebarHeader>
 
-            <SidebarContent className="px-1">
+            <SidebarContent ref={content} className="px-1">
                 <NavMain groups={navGroups} />
             </SidebarContent>
         </Sidebar>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\RunEnvironment;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,8 +18,14 @@ class RunEnvironmentController extends Controller
         $this->authorize('manageRuns', $project);
         $data = $request->validate([
             'kind' => ['required', Rule::in(RunEnvironment::KINDS)],
-            'name' => ['required', 'string', 'max:120', Rule::unique('run_environments', 'name')->where('project_id', $project->id)->where('kind', $request->string('kind'))],
-        ], ['name.unique' => __('runs.config_exists', ['name' => trim($request->string('name'))])], ['name' => __('runs.config_name')]);
+            'name' => ['required', 'string', 'max:120', function (string $attribute, mixed $value, Closure $fail) use ($request, $project): void {
+                // so ở PHP: MySQL coi "Máy thật" và "May that" là một
+                $name = mb_strtolower(trim((string) $value));
+                $same = RunEnvironment::query()->where('project_id', $project->id)->where('kind', (string) $request->string('kind'))->pluck('name')
+                    ->contains(fn (string $n): bool => mb_strtolower($n) === $name);
+                $same && $fail(__('runs.config_exists', ['name' => trim((string) $value)]));
+            }],
+        ], [], ['name' => __('runs.config_name')]);
 
         RunEnvironment::create([...$data, 'name' => trim($data['name']), 'project_id' => $project->id,
             'position' => (int) RunEnvironment::query()->where('project_id', $project->id)->max('position') + 1]);

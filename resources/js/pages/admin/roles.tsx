@@ -123,9 +123,19 @@ export default function AdminRoles({
         });
         const warn = (e: BeforeUnloadEvent) => e.preventDefault();
         window.addEventListener('beforeunload', warn);
+        // nút Back của trình duyệt: LeaveGuard hỏi trang còn gì chưa lưu không
+        const draft = (e: Event) => e.preventDefault();
+        const discard = () => {
+            allowLeave.current = true;
+            setEdits({});
+        };
+        window.addEventListener('tm:has-draft', draft);
+        window.addEventListener('tm:discard-draft', discard);
 
         return () => {
             stop();
+            window.removeEventListener('tm:has-draft', draft);
+            window.removeEventListener('tm:discard-draft', discard);
             window.removeEventListener('beforeunload', warn);
         };
     }, [dirty]);

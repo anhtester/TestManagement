@@ -61,11 +61,13 @@ class UserManagementTest extends TestCase
 
         // chưa vào dự án nào vẫn đăng nhập và mở được app, chỉ không thấy dự án
         $other = User::where('email', 'ke.toan@example.com')->firstOrFail();
+        $this->flushSession(); // người khác, phiên khác: phiên gắn với mật khẩu của người đăng nhập (EndOtherSessions)
         $this->actingAs($other)->get('/dashboard')->assertOk();
         $this->get('/projects')->assertOk()->assertInertia(fn ($p) => $p->count('projects', 0));
 
         // thêm vào dự án sau
         $project = $this->project();
+        $this->flushSession();
         $this->actingAs($admin)->put("/admin/users/{$ceo->id}/projects", ['projects' => [['id' => $project->id, 'roles' => ['ba']]]])->assertSessionHasNoErrors();
         $this->assertSame(['ba'], $ceo->fresh()->rolesInProject($project));
     }

@@ -23,6 +23,7 @@ use App\WorkItems\WorkItemService;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -52,6 +53,9 @@ class IssueSync
 
     /** Mã trả về khi bên kia chê nội dung của riêng bug đó, không phải lỗi của cả kết nối */
     private const REJECTED = [400, 413, 422];
+
+    /** Cột của liên kết được cất lại khi gỡ kết nối */
+    private const KEPT = ['work_item_id', 'unlinked_work_item_id', 'external_id', 'external_key', 'url', 'origin', 'remote_status', 'remote_group', 'local_group', 'synced_at'];
 
     /** Lỗi của cả kết nối: dừng, lần sau thử lại */
     private const FATAL = ['token_invalid', 'rate_limited', 'connection', 'not_api', 'failed'];
@@ -127,6 +131,7 @@ class IssueSync
         $tracker->updated_at = now(); // bấm Lưu mà không đổi gì cũng là sửa: bug từng bị từ chối được gửi lại
         $tracker->save();
         $tracker->setRelation('project', $project)->setRelation('editor', $user);
+        $current === null && $this->restoreLinks($tracker);
         $this->log($tracker, $user, $current === null ? 'tracker_connected' : 'tracker_updated');
 
         return $tracker;
@@ -138,11 +143,48 @@ class IssueSync
         $this->log($tracker, $user, $on ? 'tracker_resumed' : 'tracker_paused');
     }
 
-    /** Gỡ kết nối: xoá token và liên kết, ticket và issue hai bên giữ nguyên */
+    /**
+     * Gỡ kết nối: xoá token, ticket và issue hai bên giữ nguyên. Liên kết cất lại để nối lại đúng nơi này thì khớp như cũ, không thì
+     * lần nhập đầu biến mọi issue đang mở thành ticket thứ hai.
+     */
     public function disconnect(IssueTracker $tracker, User $user): void
     {
-        $tracker->delete();
+        DB::transaction(function () use ($tracker): void {
+            $links = $tracker->links()->get(self::KEPT)->map->getAttributes()->all();
+            $links === [] || DB::table('issue_link_archives')->insert([
+                'project_id' => $tracker->project_id, 'provider' => $tracker->provider, 'base_url' => $tracker->base_url, 'target' => $tracker->target, 'remote_id' => $tracker->remote_id,
+                'since' => $tracker->since, 'imported_at' => $tracker->imported_at, 'links' => json_encode($links), 'created_at' => now(),
+            ]);
+            $tracker->delete();
+        });
         $this->log($tracker, $user, 'tracker_disconnected');
+    }
+
+    /** Nối lại nơi đã từng nối: lấy lại các liên kết của ticket còn trong hệ thống, đồng bộ tiếp từ lần cuối */
+    private function restoreLinks(IssueTracker $tracker): void
+    {
+        $archive = DB::table('issue_link_archives')->where('project_id', $tracker->project_id)->where('provider', $tracker->provider)->orderByDesc('id')->get()
+            ->first(fn (object $a): bool => $a->base_url === $tracker->base_url && ($a->remote_id !== null && $tracker->remote_id !== null
+                ? $a->remote_id === $tracker->remote_id : strcasecmp((string) $a->target, $tracker->target) === 0));
+
+        if ($archive === null) {
+            return;
+        }
+
+        /** @var list<array<string, mixed>> $links */
+        $links = json_decode((string) $archive->links, true) ?: [];
+        $alive = array_flip(WorkItem::withTrashed()->where('project_id', $tracker->project_id)->pluck('id')->all());
+
+        foreach ($links as $link) {
+            // ticket đã xoá vĩnh viễn: vẫn nhớ issue đó, người dùng đã bỏ thì không nhập lại
+            $tracker->links()->create([
+                ...$link, 'work_item_id' => isset($alive[$link['work_item_id'] ?? 0]) ? $link['work_item_id'] : null,
+                'unlinked_work_item_id' => isset($alive[$link['unlinked_work_item_id'] ?? 0]) ? $link['unlinked_work_item_id'] : null,
+            ]);
+        }
+
+        $tracker->forceFill(['since' => $archive->since ?? $tracker->since, 'imported_at' => $tracker->import_issues ? $archive->imported_at : null])->save();
+        DB::table('issue_link_archives')->where('id', $archive->id)->delete();
     }
 
     /**
@@ -393,6 +435,16 @@ class IssueSync
         // số ticket tăng theo thứ tự issue
         foreach ($first ? array_reverse($issues) : $issues as $issue) {
             if ($issue->group === 'done' || in_array($issue->id, $known, true)) {
+                continue;
+            }
+
+            // issue do hệ thống này tạo mà chưa kịp nối (đứt mạng lúc tạo): nối lại với đúng ticket, không tạo ticket thứ hai
+            if (($number = IssueBody::source($tracker->project, $issue->description)) !== null
+                && ($mine = WorkItem::withTrashed()->where('project_id', $tracker->project_id)->where('number', $number)->first()) !== null
+                && ! $tracker->links()->where('work_item_id', $mine->id)->exists()) {
+                $mine->trashed() || $this->attach($tracker, $mine->setRelation('project', $tracker->project), $issue, 'pushed', $owner);
+                Cache::forget(self::unsure($tracker, $mine));
+
                 continue;
             }
 

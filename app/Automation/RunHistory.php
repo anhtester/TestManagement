@@ -75,7 +75,7 @@ class RunHistory
             $byCase[$key][$run] = AutomationStatus::merge($byCase[$key][$run] ?? null, (string) $r->result, (bool) $r->is_flaky);
         }
 
-        $known = DB::table('test_cases')->join('modules', 'modules.id', '=', 'test_cases.module_id')->where('test_cases.project_id', $project->id)
+        $known = DB::table('test_cases')->join('modules', 'modules.id', '=', 'test_cases.module_id')->where('test_cases.project_id', $project->id)->whereNull('test_cases.deleted_at')
             ->get(['tc_id', 'scenario', 'modules.prefix'])->keyBy('tc_id');
         $summary = ['cases' => 0, 'failed' => 0, 'flaky' => 0];
         $rows = [];

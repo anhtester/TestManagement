@@ -33,16 +33,20 @@ final class BugMarkdown
         $suffix = $tc !== null && preg_match('/_(TC_?\d+)$/', $tc, $m) ? '_'.str_replace('_', '', $m[1]) : '';
 
         // mã bug chỉ gồm chữ, số, gạch dưới: thư mục module có gạch nối (user-profile) phải đổi, không thì đọc lại bị cắt cụt
-        return 'BUG_'.str_replace('-', '_', self::folder($bug)).'_'.($bug->created_at?->getTimestamp() ?? $bug->id).$suffix;
+        // tên file theo hợp đồng của repo skills; nhiều bug tạo cùng một giây (API, đồng bộ issue) thì kèm số ticket để không đè lên nhau
+        $number = in_array($bug->created_at?->getTimestamp(), $bug->project->sharedBugSeconds(), true) ? "_n{$bug->number}" : '';
+
+        return 'BUG_'.str_replace('-', '_', self::folder($bug)).'_'.($bug->created_at?->getTimestamp() ?? $bug->id).$number.$suffix;
     }
 
     /**
      * Mã trong file có đúng là của bug tạo trên web này không. Số ticket thôi chưa đủ: dự án khác cùng mã dự án cũng có CRM-12.
-     * So thời điểm tạo, vì thư mục module và test case của bug có thể đã đổi sau khi xuất.
+     * So thời điểm tạo, vì thư mục module và test case của bug có thể đã đổi sau khi xuất. Số ticket trong mã chỉ có khi nhiều bug tạo cùng một giây.
      */
     public static function isCodeOf(WorkItem $bug, string $code): bool
     {
-        return preg_match('/_(\d+)(?:_TC\d+)?$/', $code, $m) === 1 && (int) $m[1] === ($bug->created_at?->getTimestamp() ?? $bug->id);
+        return preg_match('/_(\d+)(?:_n(\d+))?(?:_TC\d+)?$/', $code, $m) === 1 && (int) $m[1] === ($bug->created_at?->getTimestamp() ?? $bug->id)
+            && (($m[2] ?? '') === '' || (int) $m[2] === $bug->number);
     }
 
     /** docs/bugs/<module>/<nền tảng>/BUG_….md như cây thư mục của repo skills */
@@ -101,7 +105,7 @@ final class BugMarkdown
 
         foreach (['Steps to Reproduce' => $d?->steps, 'Expected Result' => $d?->expected, 'Actual Result' => $d?->actual, ...$sections] as $name => $text) {
             if (trim((string) $text) !== '') {
-                $L = [...$L, '', "## {$name}", '', trim((string) $text)];
+                $L = [...$L, '', "## {$name}", '', self::inside(trim((string) $text))];
             }
         }
 
@@ -162,6 +166,12 @@ final class BugMarkdown
         }
 
         return [$info, $sections];
+    }
+
+    /** Tiêu đề cấp hai trong nội dung: file dùng `## ` để chia mục nên viết thành `\\## `, BugDocument đọc lại thì bỏ dấu đó */
+    private static function inside(string $text): string
+    {
+        return (string) preg_replace('/^(\\\\*)(##\\s)/mu', '\\\\$1$2', $text);
     }
 
     private static function folder(WorkItem $bug): string

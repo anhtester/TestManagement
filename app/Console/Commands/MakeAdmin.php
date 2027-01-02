@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Models\UserInvitation;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -29,8 +30,17 @@ class MakeAdmin extends Command
         $user = User::query()->where('email', $email)->first();
 
         if ($user !== null) {
-            $user->forceFill(['is_admin' => true, 'can_view_all' => false])->save();
-            $this->info("Đã nâng {$email} lên Admin hệ thống. Mật khẩu giữ nguyên.");
+            // đây là đường cứu hộ khi không ai vào được: mở luôn những gì đang chặn tài khoản này đăng nhập
+            $waiting = $user->invited_at !== null && $user->invitation_accepted_at === null;
+            $password = $waiting ? Str::password(20) : null;
+            $locked = $user->disabled_at !== null;
+            $user->forceFill([
+                'is_admin' => true, 'can_view_all' => false, 'disabled_at' => null, 'email_verified_at' => $user->email_verified_at ?? now(),
+                ...($waiting ? ['password' => $password, 'invitation_accepted_at' => now()] : []),
+            ])->save();
+            $waiting && UserInvitation::query()->where('user_id', $user->id)->whereNull('accepted_at')->whereNull('revoked_at')->update(['revoked_at' => now()]);
+            $this->info("Đã nâng {$email} lên Admin hệ thống.".($locked ? ' Đã mở khoá tài khoản.' : '').($waiting ? '' : ' Mật khẩu giữ nguyên.'));
+            $waiting && $this->line("Tài khoản chưa nhận lời mời nên được đặt mật khẩu tạm (chỉ hiện lần này): {$password}");
 
             return self::SUCCESS;
         }

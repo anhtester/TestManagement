@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Enums\WorkItemStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Models\SavedFilter;
 use App\Models\TicketType;
 use App\WorkItems\TicketTypes;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +54,9 @@ class TicketTypeController extends Controller
         $count = DB::transaction(function () use ($project, $type): int {
             $count = DB::table('work_items')->where('project_id', $project->id)->where('custom_type', $type->key)->update(['custom_type' => null]);
             $type->delete();
+            // bộ lọc đã lưu theo loại này: bỏ điều kiện đó, giữ các điều kiện khác
+            SavedFilter::query()->where('project_id', $project->id)->get()->filter(fn (SavedFilter $f) => ($f->filters['type'] ?? null) === $type->key)
+                ->each(fn (SavedFilter $f) => ($left = array_diff_key($f->filters, ['type' => 1])) === [] ? $f->delete() : $f->update(['filters' => $left]));
 
             return $count;
         });

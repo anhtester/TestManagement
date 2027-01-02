@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Label;
 use App\Models\Project;
 use App\Support\Undo;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /** Nhãn ticket của project: người có quyền quản lý module (docs/PLAN.md mục 9.1). */
 class LabelController extends Controller
@@ -18,7 +18,7 @@ class LabelController extends Controller
         $this->authorize('manageModules', $project);
         $data = $this->validated($request, $project);
         // nhãn cùng tên đang ở thùng rác: tạo lại là bỏ hẳn bản cũ, khỏi vướng tên trùng
-        Label::onlyTrashed()->where('project_id', $project->id)->where('name', $data['name'])->forceDelete();
+        Label::named($project->id, $data['name'], trashed: true)?->forceDelete();
         $label = Label::create([...$data, 'project_id' => $project->id]);
         $this->log($request, $project, 'label_created', ['label' => $label->name]);
 
@@ -31,7 +31,7 @@ class LabelController extends Controller
         abort_unless($label->project_id === $project->id, 404);
         $old = $label->name;
         $data = $this->validated($request, $project, $label);
-        Label::onlyTrashed()->where('project_id', $project->id)->where('name', $data['name'])->forceDelete();
+        Label::named($project->id, $data['name'], trashed: true)?->forceDelete();
         $label->update($data);
         $this->log($request, $project, 'label_updated', ['label' => $label->name], ['label' => $old]);
 
@@ -54,7 +54,10 @@ class LabelController extends Controller
     private function validated(Request $request, Project $project, ?Label $label = null): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:50', Rule::unique('labels', 'name')->where('project_id', $project->id)->whereNull('deleted_at')->ignore($label?->id)],
+            'name' => ['required', 'string', 'max:50', function (string $attribute, mixed $value, Closure $fail) use ($project, $label): void {
+                $same = Label::named($project->id, (string) $value);
+                $same !== null && $same->id !== $label?->id && $fail(__('validation.unique'));
+            }],
             'color' => ['required', 'string', 'regex:/^('.implode('|', Label::COLORS).'|#[0-9A-Fa-f]{6})$/D'],
         ]);
 

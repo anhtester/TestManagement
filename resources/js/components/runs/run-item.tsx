@@ -288,8 +288,13 @@ export default function RunItemPanel({
 
     const save = (
         result: Outcome | null,
-        options: { next?: boolean; accept?: boolean } = {},
+        options: {
+            next?: boolean;
+            accept?: boolean;
+            steps?: StepResults;
+        } = {},
     ) => {
+        const marks = options.steps ?? steps;
         // nút Lưu, Ctrl+Enter không phát sự kiện submit
         markSubmitted(form.current);
         router.patch(
@@ -299,7 +304,7 @@ export default function RunItemPanel({
                 failed_step: draft.failed_step || null,
                 actual: draft.actual || null,
                 note: draft.note || null,
-                step_results: Object.keys(steps).length ? steps : null,
+                step_results: Object.keys(marks).length ? marks : null,
                 ...(result
                     ? {
                           duration: Math.round(
@@ -320,7 +325,7 @@ export default function RunItemPanel({
                 },
                 onError: setErrors,
                 onSuccess: () => {
-                    saved.current = values;
+                    saved.current = { ...values, steps: marks };
 
                     if (options.next) {
                         onNextUntested();
@@ -339,7 +344,12 @@ export default function RunItemPanel({
 
         // Pass không cần ghi thêm gì: lưu luôn. Loại khác cần lý do nên chờ gõ xong rồi bấm Lưu.
         if (result === 'pass') {
-            save('pass', { next: item.result === null });
+            // bước từng đánh dấu hỏng không còn hỏng nữa
+            const passed = Object.fromEntries(
+                Object.entries(steps).filter(([, step]) => step !== 'fail'),
+            ) as StepResults;
+            setSteps(passed);
+            save('pass', { next: item.result === null, steps: passed });
         } else {
             setPicked(true);
         }
@@ -369,7 +379,7 @@ export default function RunItemPanel({
                 e.metaKey ||
                 e.altKey ||
                 target.closest(
-                    'input, textarea, select, [contenteditable=true], [role=dialog], [role=listbox], [role=combobox]',
+                    'input, textarea, select, [contenteditable=true], [role=dialog], [role=listbox], [role=combobox], [role=menu]',
                 ) ||
                 document.querySelector('[role=dialog]')
             ) {
@@ -736,15 +746,11 @@ export default function RunItemPanel({
                                     disabled={busy}
                                     data-test="clear-result"
                                     onClick={() => {
-                                        setOutcome(null);
-                                        setSteps({});
                                         const blank = {
                                             failed_step: '',
                                             actual: '',
                                             note: '',
                                         };
-                                        setDraft(blank);
-                                        saved.current = { ...blank, steps: {} };
                                         router.patch(
                                             url,
                                             { result: null, note: null },
@@ -757,6 +763,25 @@ export default function RunItemPanel({
                                                     'stats',
                                                     'item',
                                                 ],
+                                                // đang bỏ kết quả thì chưa sang mục khác; lỗi thì chữ đã ghi còn nguyên
+                                                onStart: () => {
+                                                    setBusy(true);
+                                                    onSaving(true);
+                                                },
+                                                onError: setErrors,
+                                                onSuccess: () => {
+                                                    setOutcome(null);
+                                                    setSteps({});
+                                                    setDraft(blank);
+                                                    saved.current = {
+                                                        ...blank,
+                                                        steps: {},
+                                                    };
+                                                },
+                                                onFinish: () => {
+                                                    setBusy(false);
+                                                    onSaving(false);
+                                                },
                                             },
                                         );
                                     }}
@@ -767,7 +792,10 @@ export default function RunItemPanel({
                             )}
                             {(needsForm || (dirty && outcome !== null)) && (
                                 <Button
-                                    disabled={busy || !dirty}
+                                    // test case đã đổi sau lần chấm: lưu lại đúng kết quả cũ là đã chạy lại
+                                    disabled={
+                                        busy || (!dirty && !item.changed_since)
+                                    }
                                     data-test="save-result"
                                     onClick={() => save(outcome)}
                                 >

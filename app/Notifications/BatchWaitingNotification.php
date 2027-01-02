@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\IngestBatch;
+use App\Models\User;
 use App\WorkItems\Mentions;
 use Illuminate\Notifications\Notification;
 
@@ -14,13 +15,15 @@ class BatchWaitingNotification extends Notification
 {
     public function __construct(private IngestBatch $batch) {}
 
-    /** Báo cho người có quyền duyệt trong dự án */
+    /** Báo cho người có quyền duyệt trong dự án; dự án chưa có ai duyệt được (chưa chỉ định Project Manager) thì báo Admin */
     public static function send(IngestBatch $batch): void
     {
         $project = $batch->project;
 
-        foreach (Mentions::members($project) as $user) {
-            if (! $user->canInProject($project, 'batch.review') || ! $user->wantsNotification('batch_waiting')
+        $reviewers = Mentions::members($project)->filter(fn (User $user): bool => $user->canInProject($project, 'batch.review'));
+
+        foreach ($reviewers->isEmpty() ? User::activeAdmins()->get() : $reviewers as $user) {
+            if (! $user->wantsNotification('batch_waiting')
                 || $user->unreadNotifications()->where('data->kind', 'batch_waiting')->where('data->project_id', $project->id)->exists()) {
                 continue;
             }

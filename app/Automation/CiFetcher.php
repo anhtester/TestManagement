@@ -36,7 +36,7 @@ class CiFetcher
     /** GitHub giữ artifact tối đa 90 ngày: lượt cũ hơn không còn gì để lấy */
     private const MAX_DAYS = 90;
 
-    private const MAX_ARTIFACTS = 20;
+    private const MAX_ARTIFACTS = 60;
 
     /** Số lần thử một lượt chạy không tải được, rồi bỏ qua để các lượt sau không phải chờ */
     private const TRIES = 3;
@@ -265,7 +265,7 @@ class CiFetcher
      */
     private function import(CiClient $ci, AutomationSource $source, User $owner, array $run): array
     {
-        [$artifacts, $reason] = $this->artifacts($ci, $source, $run);
+        [$artifacts, $reason, $leftOut] = $this->artifacts($ci, $source, $run);
 
         if ($artifacts === []) {
             return ['status' => 'skipped', 'reason' => $reason];
@@ -332,14 +332,18 @@ class CiFetcher
             $this->reports->attach($stored['run'], $reader->report, $owner);
         }
 
-        return ['status' => 'imported', 'automation_run_id' => $stored['run']->id, 'kept' => count($report->tests), 'dropped' => $dropped];
+        return [
+            'status' => 'imported', 'automation_run_id' => $stored['run']->id, 'kept' => count($report->tests), 'dropped' => $dropped,
+            // bỏ bớt mà không nói thì người xem tưởng đủ, có khi thiếu đúng phần Fail
+            'message' => $leftOut > 0 ? Str::of(__('automation.fetch_left_out', ['count' => $leftOut, 'max' => self::MAX_ARTIFACTS]))->value() : null,
+        ];
     }
 
     /**
      * Artifact đáng tải của lượt này. Chạy lại thì GitHub trả cả artifact của lần trước: bỏ cái tạo trước khi lần này bắt đầu.
      *
      * @param  array<string, mixed>  $run
-     * @return array{0: list<array<string, mixed>>, 1: string} danh sách, và lý do nếu trống
+     * @return array{0: list<array<string, mixed>>, 1: string, 2: int} danh sách, lý do nếu trống, và số artifact không đọc
      */
     private function artifacts(CiClient $ci, AutomationSource $source, array $run): array
     {
@@ -350,9 +354,11 @@ class CiFetcher
         $alive = array_filter($named, fn (array $a): bool => ! ($a['expired'] ?? false));
         $fit = array_filter($alive, fn (array $a): bool => (int) ($a['size_in_bytes'] ?? 0) <= $max);
 
-        return [array_slice(array_values($fit), 0, self::MAX_ARTIFACTS), match (true) {
+        $taken = array_slice(array_values($fit), 0, self::MAX_ARTIFACTS);
+
+        return [$taken, match (true) {
             $named === [] => 'no_artifact', $alive === [] => 'expired', default => 'too_big'
-        }];
+        }, count($alive) - count($taken)];
     }
 
     /**

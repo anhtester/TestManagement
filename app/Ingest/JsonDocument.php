@@ -384,6 +384,8 @@ class JsonDocument extends Document
      */
     private function entry(string $type, mixed $key, int $line, mixed $title, ?string $story, array $attributes, ?string $error, array $required): array
     {
+        $blank = array_values(array_filter($required, fn (string $field): bool => array_key_exists($field, $attributes) && $attributes[$field] === null && $field !== 'platform'));
+
         return [
             'type' => $type,
             'key' => is_string($key) ? mb_substr($key, 0, 60) : '',
@@ -391,7 +393,8 @@ class JsonDocument extends Document
             'title' => is_string($title) ? mb_substr(MarkdownTables::plain($title), 0, 200) : '',
             'story' => $story,
             'attributes' => $attributes,
-            'error' => $error,
+            // gửi tên rỗng khác với không gửi: nhận thì mất tên đang có
+            'error' => $error ?? ($blank === [] ? null : Message::get('required', ['fields' => implode(', ', $blank)])),
             'warnings' => [],
             'required' => array_values(array_filter($required, fn ($field) => ($attributes[$field] ?? null) === null)),
         ];

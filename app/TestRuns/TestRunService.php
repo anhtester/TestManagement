@@ -116,8 +116,10 @@ class TestRunService
     /** @param  array<string, mixed>  $data */
     public function update(TestRun $run, User $user, array $data): void
     {
-        $this->checkModule($run->project, $data);
-        $this->checkMilestone($run->project, $data);
+        // giữ nguyên module, mốc đang ở thùng rác thì được; đổi sang thì phải là mục đang dùng
+        $moved = array_filter($data, fn (mixed $value, string $field): bool => ! in_array($field, ['module_id', 'milestone_id'], true) || (string) $value !== (string) $run->getAttribute($field), ARRAY_FILTER_USE_BOTH);
+        $this->checkModule($run->project, $moved);
+        $this->checkMilestone($run->project, $moved);
         $run->fill(array_intersect_key($data, array_flip(self::FIELDS)));
 
         if ($run->isDirty()) {
@@ -233,6 +235,11 @@ class TestRunService
                 $result->fill(['failed_step' => null, 'actual' => null]);
             }
 
+            // chấm lại thành Pass sau khi sửa lỗi: bước từng đánh dấu hỏng không còn hỏng
+            if ($result->result === TestOutcome::Pass && $result->step_results !== null) {
+                $result->step_results = array_filter($result->step_results, fn (mixed $step): bool => $step !== 'fail') ?: null;
+            }
+
             // đưa về chưa chạy: bước đã chấm cũng bỏ, trừ khi người chấm đang gửi kết quả từng bước
             if ($result->result === null && ! isset($data['step_results'])) {
                 $result->step_results = null;
@@ -241,7 +248,10 @@ class TestRunService
             $after = $this->snapshot($result);
             $changed = array_values(array_filter(self::RESULT_FIELDS, fn (string $f) => $after[$f] !== $before[$f]));
 
-            if ($changed === [] && ($origin['again'] ?? false)) {
+            // trên web: test case đã đổi sau lần chấm trước mà bấm lại đúng kết quả cũ là đã chạy lại theo bản mới
+            $newer = $origin['source'] === 'web' && isset($data['result']) && $result->testCase !== null && $result->test_case_version !== $result->testCase->version;
+
+            if ($changed === [] && (($origin['again'] ?? false) || $newer)) {
                 $changed = ['executed_at'];
             }
 
@@ -251,7 +261,7 @@ class TestRunService
 
             // trên web và khi nhập lại file, chỉ đổi ghi chú hay actual là chữa câu chữ, không phải chạy lại: giữ người chạy, giờ chạy, thời gian.
             // Không giữ thì lần chạy cũ bỗng thành kết quả mới nhất trong mọi báo cáo.
-            if (in_array($origin['source'], ['web', 'import'], true) && $result->executed_at !== null && array_intersect($changed, ['result', 'failed_step', 'step_results']) === []) {
+            if (in_array($origin['source'], ['web', 'import'], true) && $result->executed_at !== null && $changed !== ['executed_at'] && array_intersect($changed, ['result', 'failed_step', 'step_results']) === []) {
                 $result->save();
                 $log && $this->logResult($result, $user, $changed, $before, $after);
 

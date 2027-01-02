@@ -46,6 +46,8 @@ type Result = {
     excluded: { tc: string; why: string }[];
     uncovered: string[];
     no_case: string[];
+    /** Chỉ có test case ở nền tảng khác nền tảng đang chọn */
+    other_platform: string[];
     dependent: string[];
 };
 type Input = {
@@ -424,6 +426,18 @@ export default function SelectPage({
                                 <CodeText
                                     text={t('reports.select_no_case', {
                                         reqs: result.no_case
+                                            .map((r) => `\`${r}\``)
+                                            .join(', '),
+                                    })}
+                                />
+                            </div>
+                        )}
+                        {result.other_platform.length > 0 && (
+                            <div className="callout callout-amber">
+                                <TriangleAlert className="i" aria-hidden />
+                                <CodeText
+                                    text={t('reports.select_other_platform', {
+                                        reqs: result.other_platform
                                             .map((r) => `\`${r}\``)
                                             .join(', '),
                                     })}

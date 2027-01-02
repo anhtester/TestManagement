@@ -152,7 +152,7 @@ class ChangeService
         $after = ['title' => $c['title'], 'description' => $c['description'], 'changed_on' => $c['changed_on'], 'requirements' => $c['requirements'], 'cases' => $cases];
         $trashed = $change?->deleted_at !== null;
 
-        if ($change !== null && $before == $after && ! $trashed) {
+        if ($before !== null && self::sameContent($before, $after) && ! $trashed) {
             return [[[...$row, 'result' => 'unchanged'], ['id' => $change->id, 'module' => $module?->id]]];
         }
 

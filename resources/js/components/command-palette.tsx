@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { useNavGroups } from '@/hooks/use-nav-groups';
 import { useT } from '@/lib/i18n';
+import { commandKey, isMac } from '@/lib/keys';
 import { findPages, projectPages } from '@/lib/pages';
 import type { PageEntry } from '@/lib/pages';
 import type { PageAbilities } from '@/lib/project-tabs';
@@ -325,16 +326,13 @@ function Palette({ onClose }: { onClose: () => void }) {
 export default function CommandPalette() {
     const t = useT();
     const [open, setOpen] = useState(false);
-    const mac =
-        typeof navigator !== 'undefined' &&
-        /Mac|iPhone|iPad/.test(navigator.userAgent);
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
             // Chrome tự điền mật khẩu thì phát keydown không có key
             if (
                 e.key?.toLowerCase() !== 'k' ||
-                !(e.ctrlKey || e.metaKey) ||
+                !commandKey(e) ||
                 e.altKey ||
                 e.shiftKey
             ) {
@@ -360,14 +358,14 @@ export default function CommandPalette() {
                 type="button"
                 className="search"
                 aria-label={t('search.open')}
-                aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}
+                aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
                 data-test="open-search"
                 onClick={() => setOpen(true)}
             >
                 <Search className="size-5 shrink-0" aria-hidden="true" />
                 <span className="hidden lg:inline">{t('search.open')}</span>
                 <span className="kbd !hidden lg:!inline-flex">
-                    {mac ? '⌘ K' : 'Ctrl K'}
+                    {isMac ? '⌘ K' : 'Ctrl K'}
                 </span>
             </button>
             <Dialog open={open} onOpenChange={setOpen}>

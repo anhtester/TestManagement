@@ -1109,6 +1109,8 @@ button.tick > span > svg { width: 14px; height: 14px; stroke-width: 3; }
 
 /* Thông tin ngắn của một mục: nhãn trên, giá trị dưới */
 .facts { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); margin: 0; }
+/* Có TC ID, REQ ID: cột đủ rộng cho một mã nằm trọn một dòng */
+.facts:has(> div > dd :is(.item-link, .text-link.font-mono)) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
 .facts-roomy { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 .facts > div { display: grid; gap: 2px; align-content: start; }
 .facts > .is-wide { grid-column: 1 / -1; }

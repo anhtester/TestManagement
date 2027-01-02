@@ -595,13 +595,22 @@ class TicketController extends Controller
      */
     private function cards(Builder $query, WorkItemAccess $access): array
     {
-        // mô tả có thể rất dài, thẻ không cần. Chọn cột trước withCount: gọi sau (hay ở get) thì Laravel vẫn đọc mọi cột
+        // mô tả có thể rất dài, thẻ không cần
         $items = $query->select(array_map(fn (string $c): string => "work_items.{$c}", ['id', 'project_id', 'number', 'type', 'custom_type', 'title', 'status', 'priority', 'parent_id', 'assignee_id', 'due_date', 'created_by', 'source']))
-            ->with(['parent.parent', 'assignee', 'labels', 'bug'])
-            ->withCount(['comments', 'children as subtasks_count' => fn ($q) => $q->where('type', WorkItemType::Subtask),
-                'children as subtasks_done' => fn ($q) => $q->where('type', WorkItemType::Subtask)->closed()])
-            ->withExists(['watchers as watching' => fn ($q) => $q->whereKey($access->user->id)])
-            ->get();
+            ->with(['parent.parent', 'assignee', 'labels', 'bug'])->get();
+        $ids = $items->modelKeys();
+        // đếm gộp cho các thẻ vừa lấy: đếm bằng câu con thì CSDL chạy lại cho từng ticket của cột, dự án vài nghìn ticket mất nửa giây
+        $comments = DB::table('work_item_comments')->whereIn('work_item_id', $ids)->whereNull('deleted_at')->groupBy('work_item_id')->pluck(DB::raw('count(*)'), 'work_item_id');
+        $subtasks = DB::table('work_items')->whereIn('parent_id', $ids)->where('type', WorkItemType::Subtask->value)->whereNull('deleted_at')
+            ->groupBy('parent_id', 'status')->get(['parent_id', 'status', DB::raw('count(*) as total')])->groupBy('parent_id');
+        $watching = array_flip(DB::table('work_item_watchers')->whereIn('work_item_id', $ids)->where('user_id', $access->user->id)->pluck('work_item_id')->all());
+        $closed = Statuses::for($access->project)->closedKeys();
+
+        foreach ($items as $item) {
+            $own = $subtasks->get($item->id, collect());
+            $item->setAttribute('comments_count', (int) ($comments[$item->id] ?? 0))->setAttribute('watching', isset($watching[$item->id]))
+                ->setAttribute('subtasks_count', (int) $own->sum('total'))->setAttribute('subtasks_done', (int) $own->whereIn('status', $closed)->sum('total'));
+        }
 
         return array_values($items->map(fn (WorkItem $i) => $this->card($i, $access))->all());
     }

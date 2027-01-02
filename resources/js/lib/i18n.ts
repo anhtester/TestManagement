@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { useCallback, useMemo } from 'react';
+import { keyText } from '@/lib/keys';
 import { useWords } from '@/lib/words';
 import type { Locale } from '@/types/preferences';
 
@@ -34,7 +35,7 @@ export function translate(
     key: string,
     params?: Record<string, string | number>,
 ): string {
-    let text = dict[key] ?? key;
+    let text = keyText(dict[key] ?? key);
 
     if (params) {
         text = singular(text, params);

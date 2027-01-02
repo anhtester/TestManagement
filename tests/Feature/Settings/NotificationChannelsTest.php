@@ -85,6 +85,24 @@ class NotificationChannelsTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/admin/notifications')->assertForbidden();
     }
 
+    public function test_switching_to_another_bot_asks_everyone_to_link_again()
+    {
+        $this->turnOn('telegram');
+        $user = User::factory()->create();
+        $this->link($user, 'telegram', '42');
+        $bot = 'tm_test_bot';
+        Http::fake(['api.telegram.org/*' => function () use (&$bot) {
+            return Http::response(['ok' => true, 'result' => ['id' => 1, 'username' => $bot]]);
+        }]);
+        $save = fn () => $this->actingAs($this->admin())->put('/admin/notifications', ['email' => true, 'telegram' => true, 'slack' => false, 'telegram_token' => self::TOKEN])->assertSessionHasNoErrors();
+
+        $save(); // cấp lại token của chính bot đó: liên kết còn nguyên
+        $this->assertSame(1, UserChannel::query()->count());
+        $bot = 'bot_khac';
+        $save();
+        $this->assertSame(0, UserChannel::query()->count());
+    }
+
     public function test_admin_enters_the_mail_server_and_the_password_stays_on_the_server()
     {
         $admin = $this->admin();

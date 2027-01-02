@@ -223,9 +223,10 @@ class PullService
 
     /**
      * @param  list<Item>  $items
+     * @param  array<string, true>  $byHand  mục có phần sửa mà dòng bảng không ghi được (nền tảng nằm ở đường dẫn): để người dùng sửa tay
      * @return array{0: string, 1: list<array<string, mixed>>}
      */
-    private function planFile(Project $project, string $path, ?string $content, array $items, bool $theirs): array
+    private function planFile(Project $project, string $path, ?string $content, array $items, bool $theirs, array $byHand = []): array
     {
         $original = $content ??= '';
         $content = MarkdownTables::repair($content, compact: true); // ghi lại đúng bảng mà bộ nhập đã hiểu
@@ -239,6 +240,13 @@ class PullService
             $entries[$entry['type'].'|'.$entry['key']] ??= $entry;
         }
 
+        // nhóm, vòng của test case nằm ở tiêu đề phía trên bảng
+        $groups = [];
+
+        foreach ($document->testCases as $entry) {
+            $groups[$entry['line']] = self::groupOf($entry['attributes']);
+        }
+
         $edits = $results = $inserts = $fresh = [];
 
         foreach ($items as $item) {
@@ -247,6 +255,11 @@ class PullService
             assert($model instanceof TestCase || $model instanceof Requirement || $model instanceof ModuleNote);
             $current = $this->cells($item['type'], $model, null);
             [$result, $message] = $this->decide($model, $item, $entry, $theirs);
+            $group = $model instanceof TestCase ? self::groupOf($model->getAttributes()) : null;
+
+            if ($result === 'updated' && isset($byHand[$item['key']])) {
+                [$result, $message] = ['conflict', Message::get('pull.by_hand')];
+            }
 
             if ($result === 'removed') {
                 $edits[] = ['line' => $entry['line'], 'remove' => true];
@@ -255,6 +268,7 @@ class PullService
                 $row = $table['rows'][(int) array_search($entry['line'], array_column($table['rows'], 'line'), true)]; // tableAt() đã chắc là có dòng này
                 $base = ($snapshot = $model->fileBase()) === null ? [] : $this->cells($item['type'], $model, $snapshot);
                 $cells = [];
+                $named = $current;
 
                 // chỉ thay ô có nội dung đổi, ô khác giữ nguyên cách viết của người viết file
                 $names = Columns::map($item['type'], $table['headers']);
@@ -264,20 +278,20 @@ class PullService
                     // dòng lệch cột không biết ô nào là ô nào: viết lại cả dòng theo bản web
                     $mine = $row['cells'][$header] ?? ($row['error'] === null ? '' : $current[$name] ?? '');
                     $changed = array_key_exists($name, $current) && ($base[$name] ?? null) !== $current[$name];
-                    $cells[] = $changed && $this->plainCell($mine) !== $this->plainCell($current[$name]) ? $current[$name] : $mine;
+                    // biết bản cũ thì so đúng từng chữ: chỉ thêm in đậm trên web cũng là sửa
+                    $other = isset($base[$name]) ? $mine !== $current[$name] : $this->plainCell($mine) !== $this->plainCell($current[$name]);
+                    $cells[] = $named[$name] = $changed && $other ? $current[$name] : $mine;
                 }
 
-                $edits[] = ['line' => $entry['line'], 'replace' => $this->line($cells)];
-            } elseif ($result === 'added') {
-                $table = $this->lastTable($tables, $item['type']);
-
-                if ($table === null) {
-                    $fresh[$item['type']][] = $current;
+                if ($group !== null && $group !== ($groups[$entry['line']] ?? $group)) {
+                    // đổi nhóm, vòng trên web: dòng chuyển sang bảng của nhóm đó
+                    $edits[] = ['line' => $entry['line'], 'remove' => true];
+                    $this->place($tables, $groups, $item['type'], $group, $named, $inserts, $fresh);
                 } else {
-                    $after = $table['rows'] === [] ? $table['line'] + 1 : (int) end($table['rows'])['line'];
-                    $names = Columns::map($item['type'], $table['headers']);
-                    $inserts[$after][] = $this->line(array_map(fn (string $h) => $current[$names[$h] ?? $h] ?? '', $table['headers']));
+                    $edits[] = ['line' => $entry['line'], 'replace' => $this->line($cells)];
                 }
+            } elseif ($result === 'added') {
+                $this->place($tables, $groups, $item['type'], $group, $current, $inserts, $fresh);
             }
 
             $results[] = [...$item, 'result' => $result, 'message' => $message, 'line' => $entry['line'] ?? null];
@@ -288,8 +302,8 @@ class PullService
             $edits[] = ['line' => $after, 'insert' => $rows];
         }
 
-        foreach ($fresh as $type => $rows) {
-            $edits[] = ['line' => PHP_INT_MAX, 'append' => $this->newTable($type, $rows), 'type' => $type];
+        foreach ($fresh as ['type' => $type, 'group' => $group, 'rows' => $rows]) {
+            $edits[] = ['line' => PHP_INT_MAX, 'append' => $this->newTable($type, $rows, $group), 'type' => $type];
         }
 
         if ($edits === []) {
@@ -317,7 +331,75 @@ class PullService
 
         $new = implode($eol, $lines);
 
+        // đọc lại file vừa ghép: phần nằm ngoài bảng (nền tảng theo đường dẫn) vẫn khác bản web thì không được báo là đã kéo về, không thì
+        // lần đẩy sau ghi đè mất bản sửa trên web mà không ai biết
+        if ($byHand === [] && ($left = $this->notWritten($project, $path, $new, $results)) !== []) {
+            return $this->planFile($project, $path, $original, $items, $theirs, $left);
+        }
+
         return [$content === '' && $new !== '' ? $new.$eol : $new, $results];
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array{0: string|null, 1: string|null, 2: string|null} vòng, mã nhóm, tên nhóm
+     */
+    private static function groupOf(array $attributes): array
+    {
+        $text = fn (string $field): ?string => ($value = trim((string) ($attributes[$field] ?? ''))) === '' ? null : $value;
+
+        return [$text('round'), $text('group_code'), $text('group_name')];
+    }
+
+    /**
+     * Xếp một dòng mới vào bảng đúng nhóm, vòng; chưa có bảng của nhóm đó thì mở một mục mới ở cuối file. Mục không thuộc nhóm nào
+     * thì vào bảng cuối như trước.
+     *
+     * @param  list<array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>, error: string|null}>}>  $tables
+     * @param  array<int, array{0: string|null, 1: string|null, 2: string|null}>  $groups
+     * @param  array{0: string|null, 1: string|null, 2: string|null}|null  $group
+     * @param  array<string, string>  $row
+     * @param  array<int, list<string>>  $inserts
+     * @param  array<string, array{type: string, group: array{0: string|null, 1: string|null, 2: string|null}|null, rows: list<array<string, string>>}>  $fresh
+     */
+    private function place(array $tables, array $groups, string $type, ?array $group, array $row, array &$inserts, array &$fresh): void
+    {
+        $own = array_values(array_filter($tables, fn (array $t): bool => array_any($t['rows'], fn (array $r): bool => $group !== null && ($groups[$r['line']] ?? null) === $group)));
+        $table = $own !== [] ? end($own) : ($group === null || $group === [null, null, null] ? $this->lastTable($tables, $type) : null);
+
+        if ($table === null) {
+            $key = $type.'|'.json_encode($group);
+            $fresh[$key] ??= ['type' => $type, 'group' => $group, 'rows' => []];
+            $fresh[$key]['rows'][] = $row;
+
+            return;
+        }
+
+        $after = $table['rows'] === [] ? $table['line'] + 1 : (int) end($table['rows'])['line'];
+        $names = Columns::map($type, $table['headers']);
+        $inserts[$after][] = $this->line(array_map(fn (string $h) => $row[$names[$h] ?? $h] ?? '', $table['headers']));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $results
+     * @return array<string, true> mã của mục đã ghi mà nhóm, vòng, nền tảng trong file vẫn khác bản web
+     */
+    private function notWritten(Project $project, string $path, string $content, array $results): array
+    {
+        $document = ImportFiles::document(['path' => $path, 'content' => $content]);
+        $left = [];
+
+        foreach ([...$document->requirements, ...$document->testCases] as $entry) {
+            $written = array_any($results, fn (array $r): bool => $r['result'] === 'updated' && $r['type'] === $entry['type'] && $r['key'] === $entry['key']);
+            $model = ! $written || $entry['attributes'] === [] ? null : $this->query($project, $entry['type'])->where(self::TYPES[$entry['type']][1], $entry['key'])->first();
+            $outside = array_intersect_key($entry['attributes'], array_flip(['platform', 'platforms', 'round', 'group_code', 'group_name']));
+
+            if (($model instanceof TestCase || $model instanceof Requirement) && ! $model->matchesSnapshot($outside, $model->versionSnapshot())) {
+                $left[$entry['key']] = true;
+            }
+        }
+
+        return $left;
     }
 
     /**
@@ -390,7 +472,7 @@ class PullService
     /** @param  list<string>  $cells */
     private function line(array $cells): string
     {
-        return '| '.implode(' | ', array_map(fn (string $c) => (string) preg_replace('/(?<!\\\\)\|/', '\\|', $c), $cells)).' |';
+        return '| '.implode(' | ', array_map(fn (string $c) => str_replace('|', '\\|', $c), $cells)).' |';
     }
 
     /**
@@ -429,9 +511,10 @@ class PullService
 
     /**
      * @param  list<array<string, string>>  $rows
+     * @param  array{0: string|null, 1: string|null, 2: string|null}|null  $group
      * @return list<string>
      */
-    private function newTable(string $type, array $rows): array
+    private function newTable(string $type, array $rows, ?array $group = null): array
     {
         $columns = match ($type) {
             'test_case' => TableDocument::TEST_CASE_COLUMNS,
@@ -441,7 +524,13 @@ class PullService
         };
         $heading = ['ambiguity' => '## Ambiguities', 'risk' => '## Risks'][$type] ?? null;
 
-        return [...($heading === null ? [] : [$heading, '']), $this->line($columns), '|'.str_repeat('---|', count($columns)),
+        if ($group !== null && $group !== [null, null, null]) {
+            $name = MarkdownExport::groupHeading($group[1], $group[2]);
+            $round = $group[0] === null || str_contains($name, 'Vòng '.substr($group[0], 1)) ? null : '## Vòng '.substr($group[0], 1);
+            $heading = implode("\n\n", array_filter([$round, $name === '' ? null : ($round === null ? '## ' : '### ').$name]));
+        }
+
+        return [...($heading === null ? [] : [...explode("\n", $heading), '']), $this->line($columns), '|'.str_repeat('---|', count($columns)),
             ...array_map(fn (array $row) => $this->line(array_map(fn (string $c) => $row[$c] ?? '', $columns)), $rows)];
     }
 

@@ -30,7 +30,7 @@ final class TicketExporter
     ];
 
     /** Quan hệ cần nạp để dựng một dòng hoặc một BUG_*.md */
-    public const WITH = ['parent', 'module', 'milestone', 'assignee', 'reporter', 'labels', 'bug.testCase.module', 'bug.testResult.run', 'retests.testResult.run'];
+    public const WITH = ['project', 'parent', 'module', 'milestone', 'assignee', 'reporter', 'labels', 'bug.testCase.module', 'bug.testResult.run', 'retests.testResult.run'];
 
     /** @param  bool  $cases  người xuất xem được test case; không thì bỏ TC ID, kịch bản khỏi file */
     public function __construct(private readonly Project $project, private readonly bool $cases = true) {}

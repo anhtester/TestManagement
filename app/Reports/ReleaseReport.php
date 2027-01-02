@@ -264,11 +264,7 @@ class ReleaseReport
      */
     private static function coverage(Project $project, array $scope): array
     {
-        $rows = Traceability::requirements($project, array_values(array_unique(array_column($scope, 'module_id'))));
-        $in = array_filter($rows, fn (array $r) => $r['coverage'] !== 'excluded');
-        $missing = array_filter($in, fn (array $r) => $r['test_cases'] === []);
-
-        return ['total' => count($in), 'covered' => count($in) - count($missing), 'missing' => array_slice(array_column($missing, 'key'), 0, 50)];
+        return Traceability::covered($project, array_values(array_unique(array_column($scope, 'module_id'))));
     }
 
     /**

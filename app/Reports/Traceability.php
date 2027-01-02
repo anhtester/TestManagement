@@ -80,6 +80,35 @@ class Traceability
     }
 
     /**
+     * Chỉ đếm requirement đã có test case, cùng kết quả với đếm từ requirements(): trang mốc release và Tổng quan chỉ cần con số,
+     * không cần kết quả chạy, automation và bug của từng test case (dự án lớn thì riêng phần đó mất nửa giây).
+     *
+     * @param  list<int>  $moduleIds
+     * @return array{total: int, covered: int, missing: list<string>}
+     */
+    public static function covered(Project $project, array $moduleIds): array
+    {
+        $in = fn () => Requirement::query()->where('project_id', $project->id)->whereIn('module_id', $moduleIds);
+        $linked = array_flip(array_map(intval(...), DB::table('requirement_test_case')->whereIn('requirement_id', $in()->select('id'))
+            ->whereIn('test_case_id', TestCase::query()->where('project_id', $project->id)->where('is_deprecated', false)->select('id'))
+            ->distinct()->pluck('requirement_id')->all()));
+        [$total, $missing] = [0, []];
+
+        foreach ($in()->orderByRaw('length(req_id)')->orderBy('req_id')->toBase()->get(['id', 'req_id', 'status']) as $r) {
+            $has = isset($linked[(int) $r->id]);
+
+            if (! $has && self::coverage(RequirementStatus::from((string) $r->status), [], 0) === 'excluded') {
+                continue;
+            }
+
+            $total++;
+            $has || $missing[] = (string) $r->req_id;
+        }
+
+        return ['total' => $total, 'covered' => $total - count($missing), 'missing' => array_slice($missing, 0, 50)];
+    }
+
+    /**
      * Test case đang dùng, mỗi cái tính một lần dù gắn nhiều requirement. order: thứ tự theo mã; open: bug đang mở.
      *
      * @return array<int, array{order: int, row: CaseRow, open: array<int, array{number: int, key: string, severity: string|null}>}> theo id test case

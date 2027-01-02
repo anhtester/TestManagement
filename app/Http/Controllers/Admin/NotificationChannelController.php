@@ -75,6 +75,9 @@ class NotificationChannelController extends Controller
                 throw ValidationException::withMessages(['telegram_token' => __("notify.error.{$e->reason}")]);
             }
 
+            // bot khác: mọi người phải bấm Start với bot mới, giữ liên kết cũ thì trang báo đã nối mà tin không tới
+            $old = SystemSetting::get('telegram.bot');
+            $old !== null && $old !== (string) $me['username'] && UserChannel::query()->where('channel', 'telegram')->delete();
             SystemSetting::putSecret('telegram.token', $data['telegram_token']);
             SystemSetting::put('telegram.bot', (string) $me['username']);
             SystemSetting::put('telegram.token_hint', '…'.substr($data['telegram_token'], -4));

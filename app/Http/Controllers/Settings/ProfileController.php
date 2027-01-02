@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\Runner;
 use App\Models\User;
 use App\Runners\RunnerService;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -39,17 +42,39 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user()->fill($request->validated());
+        $newEmail = $user->isDirty('email');
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        // Admin tự chịu trách nhiệm với email của mình: bắt xác minh lại mà máy chủ chưa gửi được mail là khoá luôn người duy nhất
+        // sửa được máy chủ mail
+        if (! $newEmail || $user->is_admin) {
+            $user->save();
+        } else {
+            $this->changeEmail($user);
         }
-
-        $request->user()->save();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 
         return to_route('profile.edit');
+    }
+
+    /**
+     * Email mới phải xác minh mới vào được hệ thống, nên chỉ đổi khi thư xác minh gửi đi được: không gửi được mà vẫn đổi là tự
+     * khoá mình ở ngoài.
+     */
+    private function changeEmail(User $user): void
+    {
+        try {
+            throw_if(config('mail.default') === 'log', new RuntimeException('Chưa cấu hình máy chủ gửi mail.'));
+            DB::transaction(function () use ($user): void {
+                $user->forceFill(['email_verified_at' => null])->save();
+                $user->notify(new VerifyEmail);
+            });
+        } catch (Throwable $e) {
+            report($e);
+
+            throw ValidationException::withMessages(['email' => __('settings.profile.email_needs_mail')]);
+        }
     }
 
     /**

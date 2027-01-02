@@ -26,6 +26,16 @@ class Label extends Model
     /** Tên màu của .pill trong UI Kit; ngoài ra nhận màu tự chọn dạng #RRGGBB */
     public const COLORS = ['blue', 'teal', 'purple', 'indigo', 'pink', 'orange', 'amber', 'red'];
 
+    /**
+     * Nhãn mang đúng tên này, không phân biệt hoa thường. So ở PHP: MySQL coi "Bán hàng" và "Bàn hàng" là một.
+     */
+    public static function named(int $projectId, string $name, bool $trashed = false): ?self
+    {
+        $name = mb_strtolower(trim($name));
+
+        return ($trashed ? self::onlyTrashed() : self::query())->where('project_id', $projectId)->get()->first(fn (self $l): bool => mb_strtolower($l->name) === $name);
+    }
+
     /** @return BelongsToMany<WorkItem, $this> */
     public function workItems(): BelongsToMany
     {

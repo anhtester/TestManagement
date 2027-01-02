@@ -514,7 +514,8 @@ class RunController extends Controller
     /** @return array<string, mixed> các ô của form sửa, giá trị đang lưu */
     private static function values(TestRun $run): array
     {
-        return [...$run->only(['name', 'environment', 'build', 'device', 'note']), 'module_id' => $run->module?->id, 'milestone_id' => $run->milestone?->id];
+        // id đang lưu, kể cả khi mốc hay module đang ở thùng rác: phục hồi mốc thì lần chạy vẫn thuộc mốc đó
+        return $run->only(['name', 'environment', 'build', 'device', 'note', 'module_id', 'milestone_id']);
     }
 
     /** @param  array<string, mixed>  $data */

@@ -524,7 +524,7 @@ Người dùng yêu cầu 24-12-2026: tiện kết nối nhiều bên, dễ dùn
 | Bên kia từ chối một bug | Các bug khác vẫn gửi; lý do ở Lịch sử của bug, sửa bug hoặc lưu lại kết nối thì gửi lại |
 | Đứt mạng lúc đang tạo issue | Không tự gửi lại, để không thành hai issue; người dùng quyết định |
 
-Bảng: `issue_trackers` (kết nối, token mã hoá), `issue_links` (ticket ↔ issue, trạng thái lần đồng bộ trước của hai bên).
+Bảng: `issue_trackers` (kết nối, token mã hoá), `issue_links` (ticket ↔ issue, trạng thái lần đồng bộ trước của hai bên), `issue_link_archives` (liên kết của kết nối đã gỡ: nối lại đúng nơi đó thì khớp như cũ, không tạo ticket trùng, 03-01-2027).
 
 ## 7. Công nghệ
 
@@ -740,6 +740,9 @@ Bộ quyền mặc định khai ở `App\Enums\ProjectRole`, nạp sẵn cho 4 v
 | Gán thành viên | Project Manager | Thêm **người đã có tài khoản** vào project của mình với vai trò Developer, BA, QA |
 | Phân quyền chi tiết | Project Manager | **Vai trò là bộ quyền mặc định.** PM bật thêm hoặc tắt bớt **từng quyền** cho từng thành viên trong project của mình; ghi đè theo người, chỉ có hiệu lực trong project đó |
 | Giới hạn của PM | - | Không nâng ai lên Admin; không gán vai trò PM; **không cấp quyền mà chính PM không có**; không sửa quyền của mình; không đụng project khác |
+| Đổi email của mình | Mọi người | Email mới phải xác minh mới vào được, nên chỉ đổi khi thư xác minh gửi đi được. Admin không phải xác minh lại: máy chủ chưa gửi được mail thì Admin là người duy nhất sửa được (03-01-2027) |
+| Đổi mật khẩu | Mọi người | Mọi thiết bị khác phải đăng nhập lại, kể cả thiết bị đã ghi nhớ đăng nhập (`EndOtherSessions`, 03-01-2027) |
+| Cứu hộ khi không ai vào được | Người có quyền vào máy chủ | `php artisan tm:admin <email>`: cấp Admin, mở khoá, xác minh email; chưa nhận lời mời thì in mật khẩu tạm |
 | Khoá tài khoản | Admin | Khoá thay cho xoá: người bị khoá không đăng nhập được, token hết tác dụng, lịch sử giữ nguyên |
 | Audit log | - | Mọi thao tác tạo tài khoản, gửi và gửi lại lời mời, nhận lời mời, khoá tài khoản, đổi vai trò, bật / tắt quyền đều ghi: ai làm, cho ai, project nào, quyền nào, trước và sau |
 

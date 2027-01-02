@@ -14,6 +14,7 @@ import EditorToolbar from '@/components/editor/toolbar';
 import PersonRow from '@/components/person-row';
 import MentionTextarea from '@/components/tickets/mention-textarea';
 import { fromEditor, toEditor } from '@/lib/editor-markdown';
+import { commandKey } from '@/lib/keys';
 import { useT } from '@/lib/i18n';
 import { LinkFollowsText } from '@/lib/link-text';
 import { applyMarkdownTool } from '@/lib/markdown-tools';
@@ -225,7 +226,7 @@ export default function RichEditor({
             data-test={`editor-${id}`}
             onKeyDown={(e) => {
                 const tool =
-                    raw && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey
+                    raw && commandKey(e) && !e.shiftKey && !e.altKey
                         ? RAW_KEYS[e.key.toLowerCase()]
                         : undefined;
 

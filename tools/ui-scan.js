@@ -14,7 +14,7 @@
   target (nút, link icon nhỏ hơn 24×24px mà không có khoảng trống quanh nó, theo WCAG 2.5.8),
   name (nút, link, ô nhập, hộp thoại không có tên cho trình đọc màn hình),
   key (mã dịch lộ ra màn hình, vd activity.type.checklist: thiếu chữ trong lang/*.json),
-  squeezed (chữ bị bẻ dọc từng ký tự vì cột quá hẹp: một từ, một mã nằm trên 3 dòng trở lên, mỗi dòng chưa tới 5 ký tự),
+  squeezed (chữ bị bẻ dọc từng ký tự vì cột quá hẹp: một từ, một mã nằm trên 3 dòng trở lên, mỗi dòng chưa tới 5 ký tự; TC ID bị bẻ giữa chừng),
   column (trang chia cột mà phần chính hẹp hơn cột bên cạnh, vd chi tiết hẹp hơn danh sách),
   uneven (thẻ cùng hàng, cùng chiều cao mà hàng nút cuối thẻ không ngang nhau).
   Xem rule .claude/rules/giao-dien.md mục "Kiểm tra giao diện".
@@ -66,6 +66,8 @@ window.__scan = function () {
       const lines = new Set([...rg.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size;
       if (lines > 2 && m[0].length / lines < 5) { squeezed.push('"' + m[0].slice(0, 30) + '" bẻ thành ' + lines + ' dòng'); break; }
     }
+    // TC ID bẻ làm hai dòng ("DEMO_CART_TC_0" / "04", gặp 03-01-2027): dấu _ không phải chỗ ngắt dòng, bẻ được là do khung cho ngắt bất kỳ đâu
+    if (rects.length > 1 && /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(txt.trim()) && new Set(rects.map(r => Math.round(r.top))).size > 1) squeezed.push('mã "' + txt.trim() + '" bẻ dòng');
     if (rects.length) texts.push({ el, first: rects[0], last: rects[rects.length - 1], txt: txt.trim().slice(0, 24) });
   }
   for (let i = 0; i < texts.length; i++) for (let j = 0; j < texts.length; j++) {

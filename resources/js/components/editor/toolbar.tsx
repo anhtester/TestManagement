@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/tooltip';
 import { returnFocusForKeyboard } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
+import { keyText } from '@/lib/keys';
 import { applyMarkdownTool } from '@/lib/markdown-tools';
 import type { MarkdownTool } from '@/lib/markdown-tools';
 
@@ -81,7 +82,7 @@ function Tool({
                 </button>
             </TooltipTrigger>
             <TooltipContent>
-                {keys ? `${label} (${keys})` : label}
+                {keys ? `${label} (${keyText(keys)})` : label}
             </TooltipContent>
         </Tooltip>
     );
