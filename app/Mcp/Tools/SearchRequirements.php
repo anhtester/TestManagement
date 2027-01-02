@@ -24,7 +24,7 @@ class SearchRequirements extends TmTool
             'module' => $schema->string()->description('Module prefix, for example LOGIN.'),
             'status' => $schema->string()->enum(RequirementStatus::class),
             'platform' => $schema->string()->enum(Platform::class),
-            'covered' => $schema->string()->enum(['yes', 'no'])->description('no: requirements without any test case in use.'),
+            'covered' => $schema->string()->enum(['yes', 'no'])->description('no: requirements without any test case in use. Deprecated and unverified ones are left out unless you also filter by status.'),
             'page' => $schema->integer()->min(1),
         ];
     }

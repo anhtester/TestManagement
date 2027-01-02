@@ -13,6 +13,7 @@ use App\Models\TestCase as TestCaseModel;
 use App\Models\TestSuite;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Reports\ReleaseReport;
 use App\TestRuns\TestRunService;
 use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -153,6 +154,29 @@ class ReportNumbersTest extends TestCase
             foreach (['pass', 'fail', 'blocked', 'skipped', 'untested'] as $result) {
                 $this->same($m['counts'][$result], 'test-cases', ['module' => $m['prefix'], 'result' => $result]);
             }
+        }
+    }
+
+    /** Độ phủ requirement: Tổng quan, trang Requirement, Báo cáo và go / no-go cùng một con số (người dùng chốt 03-01-2027) */
+    public function test_requirement_coverage_is_the_same_everywhere()
+    {
+        // LOGIN-03 đã gỡ nhưng còn test case: tính; LOGIN-04 chưa kiểm chứng, chưa có test case: không tính
+        $expected = ['total' => 5, 'covered' => 4];
+        $this->assertSame($expected, $this->props('')['coverage']);
+        $this->assertSame($expected, $this->props('requirements')['coverage']);
+        $this->assertSame($expected, json_decode((string) json_encode($this->get('/dashboard')->viewData('page')['props']), true)['projects'][0]['coverage']);
+        $report = $this->props('reports')['overall'];
+        $this->assertSame($expected, ['total' => $report['in_scope'], 'covered' => $report['covered']]);
+        $release = ReleaseReport::build($this->project, Milestone::query()->sole())['coverage'];
+        $this->assertSame([...$expected, 'missing' => ['REQ-CART-02']], $release);
+
+        $this->same(1, 'requirements', ['covered' => 'no']);
+        $this->same(4, 'requirements', ['covered' => 'yes']);
+        $this->same(1, 'requirements', ['covered' => 'no', 'status' => 'unverified']); // lọc đúng trạng thái thì vẫn xem được
+
+        foreach (['LOGIN', 'CART'] as $module) {
+            $row = collect($this->props('reports')['summary'])->firstWhere('prefix', $module);
+            $this->assertSame(['total' => $row['in_scope'], 'covered' => $row['covered']], $this->props("requirements?module={$module}")['coverage'], $module);
         }
     }
 

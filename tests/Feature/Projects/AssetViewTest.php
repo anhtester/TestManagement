@@ -196,7 +196,7 @@ class AssetViewTest extends TestCase
         $this->tc('CRM_LOGIN_TC_002', ['is_deprecated' => true])->requirements()->attach([$a->id, $b->id]);
 
         $props = $this->props('requirements', ['open' => 'REQ-LOGIN-01']);
-        $this->assertSame(['total' => 2, 'covered' => 1], $props['coverage']);
+        $this->assertSame(['total' => 3, 'covered' => 2], $props['coverage']); // REQ-LOGIN-03 đã gỡ nhưng còn test case: vẫn tính, như Báo cáo
         $this->assertSame([1, 0, 1], array_column($props['items']['data'], 'test_cases'));
         $this->assertSame(['CRM_LOGIN_TC_001', 'CRM_LOGIN_TC_002'], array_column($props['item']['test_cases'], 'key'));
         $this->assertSame([[(string) $story->id, 1], ['none', 2]], array_map(fn ($g) => [$g['key'], $g['count']], $props['tree'][0]['groups']));
@@ -204,8 +204,8 @@ class AssetViewTest extends TestCase
         $this->assertSame(['REQ-LOGIN-01'], $this->keys('requirements', ['group' => $story->id]));
         $this->assertSame(['REQ-LOGIN-02', 'REQ-LOGIN-03'], $this->keys('requirements', ['group' => 'none']));
         $this->assertSame(['REQ-LOGIN-02'], $this->keys('requirements', ['covered' => 'no']));
-        // cùng cách đếm với độ phủ: requirement Deprecated chỉ hiện khi lọc đúng trạng thái đó
-        $this->assertSame(['REQ-LOGIN-01'], $this->keys('requirements', ['covered' => 'yes']));
+        // cùng cách đếm với độ phủ
+        $this->assertSame(['REQ-LOGIN-01', 'REQ-LOGIN-03'], $this->keys('requirements', ['covered' => 'yes']));
         $this->assertSame(['REQ-LOGIN-03'], $this->keys('requirements', ['covered' => 'yes', 'status' => 'deprecated']));
         $this->assertSame(['REQ-LOGIN-01'], $this->keys('requirements', ['platform' => 'mobile']));
         $this->assertSame(['REQ-LOGIN-02'], $this->keys('requirements', ['status' => 'changed']));

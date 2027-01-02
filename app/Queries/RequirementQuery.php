@@ -73,10 +73,30 @@ class RequirementQuery extends AssetQuery
             ->when(ctype_digit($f('group')), fn ($q) => $q->where('requirements.story_id', (int) $f('group')))
             ->when($f('status') !== '', fn ($q) => $q->where('requirements.status', $f('status')))
             ->when($f('platform') !== '', fn ($q) => $q->whereJsonContains('requirements.platforms', $f('platform')))
-            // độ phủ chỉ tính requirement còn hiệu lực, cùng cách đếm với thẻ ở Tổng quan
-            ->when($f('covered') !== '' && $f('status') === '', fn ($q) => $q->where('requirements.status', '!=', RequirementStatus::Deprecated))
+            // cùng phạm vi với độ phủ ở Tổng quan và Báo cáo; lọc đúng một trạng thái thì theo người dùng
+            ->when($f('covered') !== '' && $f('status') === '', self::inScope(...))
             ->when($f('covered') === 'yes', fn ($q) => $q->whereHas('testCases', self::inUse(...)))
             ->when($f('covered') === 'no', fn ($q) => $q->whereDoesntHave('testCases', self::inUse(...)));
+    }
+
+    /**
+     * Requirement tính vào độ phủ, một quy tắc cho Tổng quan, trang Requirement, Báo cáo (Traceability::coverage) và go / no-go
+     * (người dùng chốt 03-01-2027 theo cách của Báo cáo): đã gỡ hay chưa kiểm chứng mà chưa có test case thì bỏ ra ngoài.
+     *
+     * @param  Builder<Requirement>  $query
+     */
+    public static function inScope(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNotIn('requirements.status', RequirementStatus::EXCUSED)->orWhereHas('testCases', self::inUse(...)));
+    }
+
+    /**
+     * @param  Builder<Requirement>  $query
+     * @return array{total: int, covered: int} requirement trong phạm vi và số đã có test case
+     */
+    public static function coverage(Builder $query): array
+    {
+        return ['total' => (clone $query)->tap(self::inScope(...))->count(), 'covered' => $query->whereHas('testCases', self::inUse(...))->count()];
     }
 
     /**

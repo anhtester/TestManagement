@@ -169,7 +169,7 @@ class Traceability
 
         return match (true) {
             // đã gỡ, hoặc chưa làm / chưa kiểm chứng: tài liệu đã nói lý do không có test case
-            $cases === [] && in_array($status, [RequirementStatus::Deprecated, RequirementStatus::Unverified], true) => 'excluded',
+            $cases === [] && in_array($status, RequirementStatus::EXCUSED, true) => 'excluded',
             $cases === [] => $checklistItems > 0 ? 'checklist' : 'none',
             $scripts === 0 => 'manual',
             $scripts < count($cases) => 'partial',

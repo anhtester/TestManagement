@@ -360,7 +360,7 @@
           {
             "name": "covered",
             "in": "query",
-            "description": "Đã có test case phủ chưa",
+            "description": "Đã có test case phủ chưa. no: bỏ qua requirement đã gỡ và chưa kiểm chứng, trừ khi lọc kèm status",
             "schema": {
               "type": "string",
               "enum": [

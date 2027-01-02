@@ -2,7 +2,6 @@
 
 namespace App\Queries;
 
-use App\Enums\RequirementStatus;
 use App\Enums\WorkItemType;
 use App\Models\Module;
 use App\Models\Project;
@@ -56,12 +55,10 @@ class ProgressQuery
         ];
     }
 
-    /** @return array{total: int, covered: int} requirement đang dùng và số đã có test case */
+    /** @return array{total: int, covered: int} requirement trong phạm vi và số đã có test case, cùng số với Báo cáo */
     public static function coverage(Project $project): array
     {
-        $query = Requirement::query()->where('project_id', $project->id)->where('status', '!=', RequirementStatus::Deprecated);
-
-        return ['total' => (clone $query)->count(), 'covered' => $query->whereHas('testCases', RequirementQuery::inUse(...))->count()];
+        return RequirementQuery::coverage(Requirement::query()->where('project_id', $project->id));
     }
 
     /** @return array{total: int, severity: array<string, int>} */

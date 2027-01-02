@@ -10,6 +10,9 @@ enum RequirementStatus: string
     case Deprecated = 'deprecated';
     case Unverified = 'unverified';
 
+    /** Chưa có test case cũng không tính là thiếu: đã gỡ, hoặc chưa kiểm chứng. Có test case rồi thì vẫn tính vào độ phủ. */
+    public const EXCUSED = [self::Deprecated, self::Unverified];
+
     public static function fromCell(?string $cell): self
     {
         $cell = (string) $cell;

@@ -214,10 +214,7 @@ class RequirementController extends Controller
      */
     private function coverage(Project $project, array $filters): array
     {
-        $query = RequirementQuery::filtered($project, ['module' => $filters['module'], 'group' => $filters['group']])
-            ->where('requirements.status', '!=', RequirementStatus::Deprecated);
-
-        return ['total' => (clone $query)->count(), 'covered' => $query->whereHas('testCases', RequirementQuery::inUse(...))->count()];
+        return RequirementQuery::coverage(RequirementQuery::filtered($project, ['module' => $filters['module'], 'group' => $filters['group']]));
     }
 
     /**

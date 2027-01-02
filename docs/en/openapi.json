@@ -360,7 +360,7 @@
           {
             "name": "covered",
             "in": "query",
-            "description": "Whether test cases cover it",
+            "description": "Whether test cases cover it. no: leaves out deprecated and unverified requirements unless you also filter by status",
             "schema": {
               "type": "string",
               "enum": [
