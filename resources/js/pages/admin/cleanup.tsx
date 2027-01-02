@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import {
     ChartPie,
     FileQuestion,
@@ -129,16 +130,8 @@ export default function Cleanup({
     });
     const sum = total(chosen);
     const all = chosen.length === available.length && available.length > 0;
-    const apply = (next: Partial<Filters>) =>
-        router.get(
-            URL,
-            Object.fromEntries(
-                Object.entries({ ...filters, ...next }).filter(
-                    ([, value]) => value !== '',
-                ),
-            ),
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
+    const visit = useFilterVisit();
+    const apply = (next: Partial<Filters>) => visit(URL, filters, next);
     const toggle = (group: Group) =>
         setPicked(
             chosen.includes(group)
@@ -329,11 +322,14 @@ export default function Cleanup({
             {asking && (
                 <ConfirmDialog
                     title={t('admin.cleanup.confirm_title', words)}
-                    description={t('admin.cleanup.confirm_help', {
-                        groups: chosen
-                            .map((g) => t(`admin.cleanup.group.${g}`))
-                            .join(', '),
-                    })}
+                    description={`${t('admin.cleanup.project')}: ${filters.project || t('audit.all')}. ${t(
+                        'admin.cleanup.confirm_help',
+                        {
+                            groups: chosen
+                                .map((g) => t(`admin.cleanup.group.${g}`))
+                                .join(', '),
+                        },
+                    )}`}
                     confirm={t('admin.cleanup.clean')}
                     disabled={busy}
                     onClose={() => setAsking(false)}

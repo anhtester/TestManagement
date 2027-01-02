@@ -69,7 +69,8 @@ class ReleaseReport
         $criteria = self::criteria($milestone, [
             'critical_bugs' => $bugs['severity']['critical'] ?? 0,
             'major_bugs' => $bugs['severity']['major'] ?? 0,
-            'high_pass' => self::rate($high),
+            // có test case High / Critical mà chưa chạy mục nào là chưa đạt, không phải thiếu dữ liệu
+            'high_pass' => self::rate($high) ?? ($high['total'] > 0 ? 0.0 : null),
             'pass' => self::rate($total),
             'blocked' => $done === 0 ? null : ceil(round($total['blocked'] / $done * 1000, 6)) / 10, // tối đa cho phép: làm tròn lên, 5,04% không được qua ngưỡng 5%
             'critical_requirements' => $critical['total'] === 0 ? null : self::percent($critical['passed'], $critical['total']),

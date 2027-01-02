@@ -18,7 +18,7 @@ import {
 } from '@dnd-kit/sortable';
 import { Head, Link, router } from '@inertiajs/react';
 import { ChevronsLeftRight, ChevronsRightLeft, EyeOff } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import HScroll from '@/components/h-scroll';
 import ColumnActions from '@/components/tickets/column-actions';
@@ -290,6 +290,9 @@ export default function TicketBoard({
         setView({ from: columns, order: orderOf(columns) });
     };
 
+    /** Cột đã gửi lên của thẻ đang chờ server trả lời */
+    const sending = useRef(new Map<number, TicketStatus>());
+
     const onDragEnd = ({ active, over }: DragEndEvent) => {
         const id = Number(active.id);
         const card = cards.get(id);
@@ -303,11 +306,13 @@ export default function TicketBoard({
 
         // đóng bug cần quyền riêng: báo rõ thay vì để server từ chối
         const closing = status(target).category === 'done';
+        // vừa kéo xong, server chưa trả lời: thẻ đang ở cột của lần kéo đó chứ không phải cột ghi trong trang
+        const from = sending.current.get(id) ?? card.status;
 
         if (
             card.type === 'bug' &&
             closing &&
-            status(card.status).category !== 'done' &&
+            status(from).category !== 'done' &&
             !context.closeBug
         ) {
             toast.error(t('tickets.error.close_bug'));
@@ -327,7 +332,7 @@ export default function TicketBoard({
         setOrder({ ...order, [target]: sorted });
 
         if (
-            target === card.status &&
+            target === from &&
             // cột Xong xếp theo lúc xong: kéo trong cột không đổi gì
             (closing || before?.map((c) => c.id).join() === sorted.join())
         ) {
@@ -342,14 +347,20 @@ export default function TicketBoard({
                   below: sorted[at + 1] ?? null,
               };
 
+        sending.current.set(id, target);
         router.post(
             `/projects/${project.code}/ticket/${project.code}-${card.number}/move`,
             // cùng cột thì chỉ đổi thứ tự: thẻ ở đây có thể còn trạng thái cũ
-            { ...(target === card.status ? {} : { status: target }), ...place },
+            { ...(target === from ? {} : { status: target }), ...place },
             {
                 preserveScroll: true,
                 preserveState: true,
                 only: ['columns', 'unread'],
+                onFinish: () => {
+                    if (sending.current.get(id) === target) {
+                        sending.current.delete(id);
+                    }
+                },
                 // không ghi được: trả thẻ về chỗ cũ
                 onError: reset,
                 onHttpException: reset,

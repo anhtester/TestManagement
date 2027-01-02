@@ -6,6 +6,8 @@ use App\Enums\ProjectRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Ingest\PushService;
+use App\Models\IngestBatch;
 use App\Models\Project;
 use App\Models\Runner;
 use App\Models\User;
@@ -80,7 +82,7 @@ class ProfileController extends Controller
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request, RunnerService $runners): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, RunnerService $runners, PushService $push): RedirectResponse
     {
         $user = $request->user();
         $problem = $this->lastKeeper($user);
@@ -92,8 +94,10 @@ class ProfileController extends Controller
         Auth::logout();
 
         // gỡ runner trước: máy của người đã rời đi không nhận việc nữa, job đang dở báo hỏng cho người giao, lịch sử job còn nguyên
-        DB::transaction(function () use ($user, $runners): void {
+        DB::transaction(function () use ($user, $runners, $push): void {
             Runner::query()->where('user_id', $user->id)->whereNull('revoked_at')->get()->each(fn (Runner $r) => $runners->revoke($r, $user));
+            // lô chờ duyệt ghi dưới tên người gửi: không còn người thì không duyệt được nữa
+            IngestBatch::query()->where('user_id', $user->id)->where('status', 'pending_review')->get()->each(fn (IngestBatch $b) => $push->reject($b, $user));
             $user->delete();
         });
 
@@ -115,8 +119,10 @@ class ProfileController extends Controller
         }
 
         $managers = fn (Project $project) => $project->members()->where('roles.name', ProjectRole::ProjectManager->value);
+        // người bị khoá, người chưa nhận lời mời không quản lý được gì: không tính là còn người
         $alone = Project::query()->orderBy('code')->get()
-            ->filter(fn (Project $p) => $managers($p)->where('users.id', $user->id)->exists() && $managers($p)->where('users.id', '!=', $user->id)->doesntExist());
+            ->filter(fn (Project $p) => $managers($p)->where('users.id', $user->id)->exists() && $managers($p)->where('users.id', '!=', $user->id)->whereNull('users.disabled_at')
+                ->where(fn ($q) => $q->whereNull('users.invited_at')->orWhereNotNull('users.invitation_accepted_at'))->doesntExist());
 
         return $alone->isEmpty() ? null : ['settings.delete.last_manager', ['projects' => $alone->pluck('code')->implode(', ')]];
     }

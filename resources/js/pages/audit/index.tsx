@@ -1,5 +1,6 @@
 import DateTime from '@/components/date-time';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { useFilterVisit } from '@/hooks/use-filter-visit';
 import {
     ChevronDown,
     History,
@@ -311,15 +312,13 @@ export default function AuditIndex({
     const locale = useLocale();
     const url = project ? `/projects/${project.code}/audit` : '/admin/audit';
     const sort = useSort();
+    const filterVisit = useFilterVisit();
     const visit = (next: Partial<Filters>) =>
-        router.get(
+        filterVisit(
             url,
-            { ...toQuery({ ...filters, ...next }), ...sort.params },
-            {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
+            { ...toQuery(filters), ...sort.params },
+            // ô vừa xoá trống vẫn phải gửi đi để bỏ khỏi bộ lọc
+            next,
         );
     const search = useSearchBox(filters.q, (q) => visit({ q }));
     const q = search.q;

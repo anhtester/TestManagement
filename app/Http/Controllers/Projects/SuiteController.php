@@ -24,7 +24,7 @@ class SuiteController extends PlanController
     public function index(Request $request, Project $project): Response
     {
         $this->authorize('viewRuns', $project);
-        $suites = TestSuite::query()->where('project_id', $project->id)->with(['creator', 'testCases:id,is_deprecated'])->orderBy('name')->get();
+        $suites = TestSuite::query()->where('project_id', $project->id)->with(['creator', 'testCases:id,is_deprecated,platform'])->orderBy('name')->get();
         $latest = $suites->isEmpty() ? collect() : LatestResults::for($project);
 
         return Inertia::render('projects/plans/suites', [
@@ -32,7 +32,7 @@ class SuiteController extends PlanController
             'suites' => $suites->map(function (TestSuite $s) use ($latest): array {
                 $stats = ProgressQuery::EMPTY;
 
-                foreach ($s->testCases->where('is_deprecated', false) as $case) {
+                foreach ($s->testCases->where('is_deprecated', false)->where('platform', $s->platform) as $case) {
                     $stats[$latest->get($case->id)->result ?? 'untested']++;
                     $stats['total']++;
                 }
@@ -99,16 +99,18 @@ class SuiteController extends PlanController
             'test_cases' => ['required', 'array', 'min:1', 'max:'.TestRunService::MAX_CASES], 'test_cases.*' => ['integer'],
         ]);
         $this->checkText($request, array_intersect_key($data, array_flip(['name', 'description'])));
-        $ids = array_values(array_unique(array_map(intval(...), $data['test_cases'])));
+        // mục form không hiện (thùng rác, Deprecated, đã đổi nền tảng) vẫn ở trong bộ; đổi nền tảng của bộ thì làm lại danh sách
+        $hidden = $suite->exists && $suite->platform->value === $data['platform'] ? $suite->hiddenIds() : [];
+        $ids = array_values(array_diff(array_unique(array_map(intval(...), $data['test_cases'])), $hidden));
 
         if (TestCase::query()->where('project_id', $project->id)->where('platform', $data['platform'])->whereIn('id', $ids)->count() !== count($ids)) {
             throw ValidationException::withMessages(['test_cases' => __('runs.error.cases')]);
         }
 
-        DB::transaction(function () use ($suite, $data, $ids, $request): void {
+        DB::transaction(function () use ($suite, $data, $ids, $hidden, $request): void {
             $suite->fill(array_intersect_key($data, array_flip(['name', 'platform', 'description'])));
             $suite->forceFill(['updated_by' => $request->user()->id, 'created_by' => $suite->created_by ?? $request->user()->id])->save();
-            $changes = $suite->testCases()->sync($ids);
+            $changes = $suite->testCases()->sync([...$ids, ...$hidden]);
 
             if (! $suite->wasRecentlyCreated && ($changes['attached'] !== [] || $changes['detached'] !== [])) {
                 $suite->touch();
@@ -126,18 +128,18 @@ class SuiteController extends PlanController
             ...$this->shared($request, $project), 'tags' => self::tags($project), 'max' => TestRunService::MAX_CASES,
             'copy' => $copy === null ? null : [
                 'name' => mb_substr(__('runs.copy_name', ['name' => $copy->name]), 0, 255), 'description' => $copy->description, 'platform' => $copy->platform->value,
-                'test_cases' => $copy->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id) => (int) $id),
+                'test_cases' => $copy->runnable()->pluck('test_cases.id')->map(fn ($id) => (int) $id),
             ],
             'suite' => $suite === null ? null : [
                 ...$suite->only(['id', 'name', 'description']), 'platform' => $suite->platform->value,
-                'test_cases' => $suite->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id) => (int) $id),
+                'test_cases' => $suite->runnable()->pluck('test_cases.id')->map(fn ($id) => (int) $id),
             ],
             'seen' => $suite === null ? null : EditGuard::marks(self::values($suite)),
         ]);
     }
 
     /**
-     * Các ô của form, giá trị đang lưu. Test case tính cả mục Deprecated: chỉ sửa tên bộ test thì không được bỏ chúng ra.
+     * Các ô của form, giá trị đang lưu. Test case tính cả mục form không hiện: chỉ sửa tên bộ test thì không được bỏ chúng ra.
      *
      * @return array<string, mixed>
      */
@@ -145,7 +147,7 @@ class SuiteController extends PlanController
     {
         return [
             ...$suite->only(['name', 'description']), 'platform' => $suite->platform->value,
-            'test_cases' => $suite->testCases()->pluck('test_cases.id')->map(fn ($id) => (int) $id)->sort()->values()->all(),
+            'test_cases' => $suite->memberIds(),
         ];
     }
 

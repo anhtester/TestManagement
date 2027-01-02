@@ -131,7 +131,12 @@ export default function SelectPage({
     can: ProjectAbilities;
     input: Input;
     result: Result | null;
-    changes: { id: number; code: string; title: string }[];
+    changes: {
+        id: number;
+        code: string;
+        title: string;
+        module: string | null;
+    }[];
     modules: { prefix: string; name: string }[];
     defaultMinutes: number;
 }) {
@@ -139,10 +144,13 @@ export default function SelectPage({
     const locale = useLocale();
     const n = (v: number) => formatNumber(v, locale);
     const url = `/projects/${project.code}/reports/select`;
+    // mã chỉ duy nhất trong một module: hai module trùng mã thì ghi kèm module để phân biệt
+    const nameOf = (c: (typeof changes)[number]) =>
+        changes.some((x) => x.id !== c.id && x.code === c.code)
+            ? `${c.code} · ${c.module ?? '-'}`
+            : c.code;
     const [form, setForm] = useState({
-        change: changes
-            .filter((c) => input.change.includes(c.id))
-            .map((c) => c.code),
+        change: changes.filter((c) => input.change.includes(c.id)).map(nameOf),
         req: input.req,
         module: input.module,
         platform: input.platform,
@@ -156,7 +164,7 @@ export default function SelectPage({
             url,
             {
                 change: changes
-                    .filter((c) => form.change.includes(c.code))
+                    .filter((c) => form.change.includes(nameOf(c)))
                     .map((c) => c.id),
                 req: form.req,
                 module: form.module,
@@ -233,16 +241,24 @@ export default function SelectPage({
                                 value={form.change}
                                 complete={/\S/}
                                 suggestions={changes.map((c) => ({
-                                    value: c.code,
+                                    value: nameOf(c),
                                     label: c.title,
                                 }))}
-                                normalize={(v) =>
-                                    changes.find(
-                                        (c) =>
-                                            c.code.toLowerCase() ===
-                                            v.trim().toLowerCase(),
-                                    )?.code ?? ''
-                                }
+                                normalize={(v) => {
+                                    const typed = v.trim().toLowerCase();
+                                    const found =
+                                        changes.find(
+                                            (c) =>
+                                                nameOf(c).toLowerCase() ===
+                                                typed,
+                                        ) ??
+                                        changes.find(
+                                            (c) =>
+                                                c.code.toLowerCase() === typed,
+                                        );
+
+                                    return found ? nameOf(found) : '';
+                                }}
                                 onChange={(change) =>
                                     setForm({ ...form, change })
                                 }

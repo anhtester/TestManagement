@@ -358,7 +358,11 @@ function StartForm({
                     errors.workflow ??
                     errors.options ??
                     errors.cases ??
-                    errors.test_cases
+                    errors.test_cases ??
+                    errors.configs ??
+                    errors.environments ??
+                    errors.environment ??
+                    errors.secret
                 }
             />
             <DialogFooter className="gap-2">
@@ -422,7 +426,13 @@ function QuickForm({
                     <CodeText text={t('jobs.environments_help')} />
                 </p>
                 <InputError
-                    message={errors.configs ?? errors.workflow ?? errors.secret}
+                    message={
+                        errors.configs ??
+                        errors.workflow ??
+                        errors.environment ??
+                        errors.secret ??
+                        errors.environments
+                    }
                 />
             </div>
             {children(

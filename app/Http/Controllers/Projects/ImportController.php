@@ -156,6 +156,8 @@ class ImportController extends Controller
                 'reviewed_by' => $batch->reviewedBy?->name,
                 'reviewed_at' => $batch->reviewed_at?->toIso8601String(),
                 'can_review' => $batch->status === 'pending_review' && $user->can('reviewBatches', $project),
+                // người gửi đã xoá tài khoản: không còn ai đứng tên để ghi, chỉ từ chối được
+                'orphan' => $batch->status === 'pending_review' && $batch->user === null,
                 'messages' => $batch->messages ?? [],
                 'reverted_by' => $batch->revertedBy?->name,
                 'reverted_at' => $batch->reverted_at?->toIso8601String(),
@@ -269,7 +271,22 @@ class ImportController extends Controller
     private function canRevert(User $user, Project $project, IngestBatch $batch): bool
     {
         return $user->canInProject($project, 'batch.revert_any')
-            || ($batch->user_id === $user->id && $user->can('import', $project));
+            || ($batch->user_id === $user->id && $this->mayWrite($user, $project, $batch));
+    }
+
+    /** Còn quyền ghi loại dữ liệu của lô: người đã bị hạ quyền thì không đổi dữ liệu bằng cách hoàn tác lô cũ */
+    private function mayWrite(User $user, Project $project, IngestBatch $batch): bool
+    {
+        $needed = match ($batch->kind) {
+            'comments' => ['comment.create'],
+            'work_items' => ['epic_story.edit', 'task.create', 'task.edit_any', 'bug.create', 'bug.edit'],
+            'test_cases' => ['test_case.edit', 'test_case.import'],
+            'requirements', 'stories', 'notes', 'documents', 'change_request' => ['requirement.edit', 'requirement.import'],
+            'trash' => ['requirement.delete', 'test_case.delete', 'bug.delete', 'task.delete_any', 'epic_story.delete', 'task.create', 'test_run.manage', 'plan.manage'],
+            default => null,
+        };
+
+        return $user->can('import', $project) || ($needed !== null && collect($needed)->contains(fn (string $p): bool => $user->canInProject($project, $p)));
     }
 
     private function authorizeBatch(Request $request, Project $project, IngestBatch $batch): void

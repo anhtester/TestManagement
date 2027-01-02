@@ -23,7 +23,7 @@ class GetRequirement extends TmTool
     protected function run(Request $request): array
     {
         $ids = $request->validate(['req_ids' => ['required', 'array', 'min:1', 'max:20'], 'req_ids.*' => ['string', 'max:60']])['req_ids'];
-        $found = Requirement::query()->where('project_id', $this->project()->id)->whereIn('req_id', $ids)->with(['module', 'story', 'testCases'])->orderBy('req_id')->get();
+        $found = Requirement::query()->where('project_id', $this->project()->id)->whereIn('req_id', $ids)->with(['module', 'story', 'testCases' => fn ($q) => $q->where('is_deprecated', false)])->orderBy('req_id')->get();
         $showCases = $this->user()->canInProject($this->project(), 'test_case.view');
 
         return [

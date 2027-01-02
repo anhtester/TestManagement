@@ -333,7 +333,7 @@ class ExecutionIngest
         if ($new !== []) {
             $last = RetestResult::from((string) $new[count($new) - 1]['result']);
             $data += match (true) {
-                $last === RetestResult::Fixed => ['status' => $ticket->statuses()->closed(), 'resolution' => 'fixed'],
+                $last === RetestResult::Fixed => ['status' => $ticket->isClosed() ? $ticket->status : $ticket->statuses()->closed(), 'resolution' => 'fixed'],
                 $last !== RetestResult::CannotVerify && ! WorkItemService::stillWorking($ticket) => ['status' => $ticket->statuses()->initial()],
                 default => [],
             };

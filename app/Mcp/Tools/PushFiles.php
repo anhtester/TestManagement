@@ -18,7 +18,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 #[IsIdempotent]
 class PushFiles extends TmWriteTool
 {
-    protected const PERMISSIONS = ['requirement.import', 'test_case.import', 'test_run.manage', 'plan.manage', 'requirement.edit'];
+    protected const PERMISSIONS = ['requirement.import', 'test_case.import', 'test_run.manage', 'plan.manage', 'bug.edit'];
 
     /** Ít hơn REST: nội dung đi qua ngữ cảnh của model */
     public const MAX_FILES = 20;

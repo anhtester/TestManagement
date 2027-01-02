@@ -8,6 +8,7 @@ use App\Enums\WorkItemStatus;
 use App\Enums\WorkItemType;
 use App\Models\BugDetail;
 use App\Models\BugRetest;
+use App\Models\IssueLink;
 use App\Models\Label;
 use App\Models\Milestone;
 use App\Models\Project;
@@ -113,9 +114,9 @@ class WorkItemService
      * @param  list<int>  $mentions
      * @return list<string> các trường thật sự đổi
      */
-    public function update(WorkItem $item, User $user, array $data, array $mentions = []): array
+    public function update(WorkItem $item, User $user, array $data, array $mentions = [], ?string $via = null): array
     {
-        return DB::transaction(function () use ($item, $user, $data, $mentions): array {
+        return DB::transaction(function () use ($item, $user, $data, $mentions, $via): array {
             $isBug = $item->type === WorkItemType::Bug;
             $bug = $isBug ? $this->bugData($item->project, $data) : [];
 
@@ -184,10 +185,10 @@ class WorkItemService
 
             $this->notify($item, $user, [
                 'mentioned' => in_array('description', $changed, true)
-                    ? array_diff(Mentions::find($item->project, $item->description, $mentions), $mentionedBefore) : [],
+                    ? self::newlyMentioned(Mentions::find($item->project, $item->description, $mentions), $mentionedBefore, $mentions) : [],
                 'assigned' => in_array('assignee_id', $changed, true) ? [$item->assignee_id] : [],
                 'status' => in_array('status', $changed, true) ? $this->watcherIds($item) : [],
-            ]);
+            ], via: $via);
 
             return $changed;
         });
@@ -228,10 +229,18 @@ class WorkItemService
         return $statuses->resolve($value) ?? throw ValidationException::withMessages(['status' => __('tickets.error.status', ['status' => $value])]);
     }
 
-    /** Ticket đang chờ làm hoặc đang sửa: retest chưa đạt thì không cần mở lại */
+    /**
+     * Ticket đang chờ làm hoặc đang sửa: retest chưa đạt thì không cần mở lại. Cột đang sửa là In Progress; dự án đã bỏ cột đó thì là
+     * cột đầu của nhóm đang làm. Issue bên kia đã đóng là Dev báo sửa xong, dù dự án không có cột chờ test riêng.
+     */
     public static function stillWorking(WorkItem $item): bool
     {
-        return $item->statuses()->category($item->status) === 'todo' || $item->status === WorkItemStatus::InProgress->value;
+        $statuses = $item->statuses();
+        $waiting = [WorkItemStatus::InReview->value, WorkItemStatus::Testing->value, WorkItemStatus::Blocked->value];
+        $fixing = $statuses->get(WorkItemStatus::InProgress->value) ?? $statuses->all->where('category', 'doing')->whereNotIn('key', $waiting)->first();
+
+        return $statuses->category($item->status) === 'todo'
+            || ($item->status === $fixing?->key && ! IssueLink::query()->where('work_item_id', $item->id)->where('remote_group', 'done')->exists());
     }
 
     /** @param  list<int>  $mentions */
@@ -248,10 +257,24 @@ class WorkItemService
 
             $this->log($item, $user, 'comment_added', ['comment' => $body]);
             $this->watch($item, [$user->id, ...$mentioned]);
-            $this->notify($item, $user, ['mentioned' => $mentioned, 'commented' => $others], $comment->id);
+            // agent nhắc tên chính người sở hữu token: nó đang cần người đó, phải báo
+            $this->notify($item, $user, ['mentioned' => $mentioned, 'commented' => $others], $comment->id, toActor: $source === 'ai' ? ['mentioned'] : []);
 
             return $comment;
         });
+    }
+
+    /**
+     * Người mới được nhắc khi sửa chữ. Hai người trùng tên: chữ không phân biệt được, nên ai vừa chọn trong ô gợi ý thì luôn tính.
+     *
+     * @param  list<int>  $now
+     * @param  list<int>  $before
+     * @param  list<int>  $picked
+     * @return list<int>
+     */
+    private static function newlyMentioned(array $now, array $before, array $picked): array
+    {
+        return array_values(array_unique([...array_diff($now, $before), ...array_intersect($now, $picked)]));
     }
 
     /** @param  list<int>  $mentions */
@@ -265,7 +288,7 @@ class WorkItemService
             $item = $comment->workItem;
             $old = $comment->body;
             $comment->update(['body' => $body, 'edited_at' => now()]);
-            $mentioned = array_values(array_diff(Mentions::find($item->project, $body, $mentions), Mentions::find($item->project, $old)));
+            $mentioned = self::newlyMentioned(Mentions::find($item->project, $body, $mentions), Mentions::find($item->project, $old), $mentions);
 
             $this->log($item, $user, 'comment_updated', ['comment' => $body], ['comment' => $old]);
             $this->watch($item, $mentioned);
@@ -376,7 +399,7 @@ class WorkItemService
     {
         DB::transaction(function () use ($item, $user, $reason): void {
             $this->comment($item, $user, $reason);
-            $this->update($item, $user, ['status' => $item->statuses()->closed(), 'resolution' => Resolution::NotABug->value]);
+            $this->update($item, $user, ['status' => $item->isClosed() ? $item->status : $item->statuses()->closed(), 'resolution' => Resolution::NotABug->value]);
         });
     }
 
@@ -397,7 +420,7 @@ class WorkItemService
             ]);
             $this->log($item, $user, 'bug_retested', array_filter(['retest' => $result->value, 'build' => $retest->build, 'note' => $retest->note]));
             $changed = $this->update($item, $user, match ($result) {
-                RetestResult::Fixed => ['status' => $item->statuses()->closed(), 'resolution' => 'fixed'],
+                RetestResult::Fixed => ['status' => $item->isClosed() ? $item->status : $item->statuses()->closed(), 'resolution' => 'fixed'],
                 // chưa sửa xong: đang chờ làm hoặc đang sửa thì để yên, còn lại (đang review, chờ test, đã đóng) mở lại
                 RetestResult::NotFixed, RetestResult::Partial => self::stillWorking($item) ? [] : ['status' => $item->statuses()->initial()],
                 RetestResult::CannotVerify => [],
@@ -600,8 +623,10 @@ class WorkItemService
      * cũng không báo cho người đã rời project.
      *
      * @param  array<'assigned'|'mentioned'|'commented'|'status'|'retested', array<int, int|null>>  $recipients
+     * @param  string|null  $via  thay đổi đến từ Jira, GitLab, GitHub: $actor chỉ là người đã nối, người đó cũng cần được báo
+     * @param  list<string>  $toActor  loại vẫn báo cho chính $actor
      */
-    private function notify(WorkItem $item, User $actor, array $recipients, ?int $commentId = null): void
+    private function notify(WorkItem $item, User $actor, array $recipients, ?int $commentId = null, ?string $via = null, array $toActor = []): void
     {
         $kinds = [];
 
@@ -611,14 +636,20 @@ class WorkItemService
             }
         }
 
-        unset($kinds[$actor->id]);
+        if ($via === null && isset($kinds[$actor->id])) {
+            $kinds[$actor->id] = array_values(array_intersect($kinds[$actor->id], $toActor));
+
+            if ($kinds[$actor->id] === []) {
+                unset($kinds[$actor->id]);
+            }
+        }
 
         foreach ($kinds === [] ? [] : User::query()->whereKey(array_keys($kinds))->whereNull('disabled_at')->get() as $user) {
             // tắt loại đứng trước thì còn loại sau: tắt "nhắc tên" vẫn được báo có comment mới
             $kind = array_find($kinds[$user->id], $user->wantsNotification(...));
 
             if ($kind !== null && ($user->is_admin || $user->isMemberOf($item->project_id))) {
-                $user->notify(new WorkItemNotification($item, $actor, $kind, $commentId));
+                $user->notify(new WorkItemNotification($item, $actor, $kind, $commentId, $via));
             }
         }
     }

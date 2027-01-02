@@ -67,6 +67,12 @@ class Preferences
 
     public const TEXT_SIZE_MAX = 24;
 
+    /** Ngôn ngữ của người nhận thư, thông báo: chưa chọn thì theo mặc định của hệ thống, không theo người đang bấm gửi */
+    public static function langOf(User $user): string
+    {
+        return (string) ($user->preferences['lang'] ?? self::defaults()['lang']);
+    }
+
     /** @return array{lang: string, theme: string, primary: string, accent: string, sidebar: string, density: string, text_size: int, text_weight: string, per_page: int, ticket_view: string, dashboard: array<string, mixed>|null, columns: array<string, mixed>} */
     public static function defaults(): array
     {

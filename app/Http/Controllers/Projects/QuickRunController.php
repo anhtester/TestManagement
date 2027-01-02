@@ -60,8 +60,8 @@ class QuickRunController extends Controller
         $environments = array_values(array_unique($data['environments'] ?? []));
         TicketText::check($request, ['environment' => implode("\n", $environments)]);
         $suite = isset($data['suite']) ? TestSuite::query()->where('project_id', $project->id)->findOrFail((int) $data['suite']) : null;
-        $cases = ($suite === null ? TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', array_unique($data['test_cases'])) : $suite->testCases())
-            ->where('is_deprecated', false)->orderBy('tc_id')->get(['test_cases.id', 'tc_id', 'scenario', 'platform']);
+        $cases = ($suite === null ? TestCase::query()->where('project_id', $project->id)->whereIn('tc_id', array_unique($data['test_cases'])) : $suite->runnable())
+            ->where('test_cases.is_deprecated', false)->orderBy('tc_id')->get(['test_cases.id', 'tc_id', 'scenario', 'platform']);
 
         if ($cases->isEmpty()) {
             throw ValidationException::withMessages(['workflow' => __('jobs.fail.no_picks')]);

@@ -63,8 +63,9 @@ class PlanPushService extends BatchWriter
                 }
 
                 $old = $suite === null ? null : $this->suiteSnapshot($suite);
-                $ids = array_key_exists('tc_ids', $data) && $data['tc_ids'] !== null ? $this->caseIds($project, $platform, $data['tc_ids']) : ($old['cases'] ?? []);
-                $ids = array_values(array_diff([...$ids, ...$this->caseIds($project, $platform, $data['add'] ?? [])], $this->caseIds($project, $platform, $data['remove'] ?? [])));
+                // thay cả danh sách vẫn giữ mục ở thùng rác, Deprecated: agent không thấy chúng khi tìm test case để gửi lại
+                $ids = array_key_exists('tc_ids', $data) && $data['tc_ids'] !== null ? [...$this->caseIds($project, $platform, $data['tc_ids']), ...($suite?->hiddenIds() ?? [])] : ($old['cases'] ?? []);
+                $ids = array_values(array_diff([...$ids, ...$this->caseIds($project, $platform, $data['add'] ?? [])], $this->caseIds($project, null, $data['remove'] ?? [])));
                 $ids = array_values(array_unique($ids));
                 sort($ids);
 
@@ -203,10 +204,7 @@ class PlanPushService extends BatchWriter
     /** @return array{description: string|null, cases: list<int>} */
     private function suiteSnapshot(TestSuite $suite): array
     {
-        $ids = $suite->testCases()->pluck('test_cases.id')->map(fn ($id): int => (int) $id)->all();
-        sort($ids);
-
-        return ['description' => $suite->description, 'cases' => $ids];
+        return ['description' => $suite->description, 'cases' => $suite->memberIds()];
     }
 
     /** @return array<string, mixed> */
@@ -219,10 +217,11 @@ class PlanPushService extends BatchWriter
     }
 
     /**
+     * @param  string|null  $platform  null: không kiểm nền tảng, để bỏ được test case đã đổi nền tảng
      * @param  list<string>  $tcIds
      * @return list<int>
      */
-    private function caseIds(Project $project, string $platform, array $tcIds): array
+    private function caseIds(Project $project, ?string $platform, array $tcIds): array
     {
         if ($tcIds === []) {
             return [];
@@ -235,7 +234,7 @@ class PlanPushService extends BatchWriter
             $this->fail('runs.error.unknown_cases', ['ids' => implode(', ', array_slice($missing, 0, 10))]);
         }
 
-        if ($found->contains(fn (TestCase $c) => $c->platform->value !== $platform)) {
+        if ($platform !== null && $found->contains(fn (TestCase $c) => $c->platform->value !== $platform)) {
             $this->fail('runs.error.cases');
         }
 

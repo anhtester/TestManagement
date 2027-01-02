@@ -202,7 +202,7 @@ class ReportFile
      */
     private function separateRepeats(): void
     {
-        $same = [];
+        $same = $copies = [];
 
         foreach ($this->origins as $i => [$host]) {
             $test = $this->tests[$i];
@@ -218,7 +218,15 @@ class ReportFile
                     $test = $this->tests[$i];
                     $file = $this->origins[$i][1];
                     $nth = $seen[$file][$test['result']] = ($seen[$file][$test['result']] ?? -1) + 1;
-                    $n = $slots[$test['result']][$nth] ??= $count++;
+
+                    // bản chép của file khác: bỏ hẳn, giữ lại thì bị đếm thành một lần chạy lại
+                    if (isset($slots[$test['result']][$nth])) {
+                        $copies[$i] = true;
+
+                        continue;
+                    }
+
+                    $n = $slots[$test['result']][$nth] = $count++;
                     $test['variant'] = count($byHost) > 1 && $host !== '' ? mb_substr((string) $host, 0, 100) : null;
 
                     if ($n > 0) {
@@ -229,6 +237,9 @@ class ReportFile
                 }
             }
         }
+
+        $this->tests = array_values(array_diff_key($this->tests, $copies));
+        $this->origins = [];
     }
 
     private function suite(SimpleXMLElement $node, ?int $at, string $host): void
@@ -291,7 +302,7 @@ class ReportFile
 
         foreach (PlaywrightReport::data($html) as $json) {
             if (isset($json['files'])) { // report.json: bản tóm tắt của mọi file
-                $this->startedAt = is_numeric($json['startTime'] ?? null) ? (int) $json['startTime'] : $this->startedAt;
+                $this->startedAt = is_numeric($json['startTime'] ?? null) ? min($this->startedAt ?? PHP_INT_MAX, (int) $json['startTime']) : $this->startedAt;
                 $this->durationMs += (int) ($json['duration'] ?? 0);
 
                 continue;
@@ -452,7 +463,13 @@ class ReportFile
         $this->format = 'allure';
         usort($results, fn ($a, $b) => ($a['start'] ?? 0) <=> ($b['start'] ?? 0)); // chạy lại nằm sau
 
-        $devices = [];
+        $devices = $hosts = [];
+        $label = fn (array $r, string $name): ?string => array_column(array_filter((array) ($r['labels'] ?? []), fn ($l) => ($l['name'] ?? '') === $name), 'value')[0] ?? null;
+        $same = fn (array $r): string => (string) json_encode([$r['fullName'] ?? null, $r['name'] ?? null, $r['parameters'] ?? []]);
+
+        foreach ($results as $r) {
+            $hosts[$same($r)][(string) $label($r, 'host')] = true;
+        }
 
         foreach ($results as $r) {
             $labels = [];
@@ -467,8 +484,8 @@ class ReportFile
             [$project, $params, $dataset] = $this->parameters((array) ($r['parameters'] ?? []));
             $this->add([
                 'title' => (string) ($r['name'] ?? $r['fullName'] ?? ''), 'file' => (string) ($r['fullName'] ?? '') ?: ($labels['suite'][0] ?? null),
-                // tên máy chỉ dùng khi không còn gì khác: mỗi lượt CI là một máy mới
-                'variant' => $labels['browser'][0] ?? $labels['device'][0] ?? $project ?? $labels['host'][0] ?? null,
+                // tên máy chỉ dùng khi một test có mặt ở nhiều máy trong cùng báo cáo: chạy lại trên CI là một máy mới, không phải biến thể mới
+                'variant' => $labels['browser'][0] ?? $labels['device'][0] ?? $project ?? (count($hosts[$same($r)]) > 1 ? ($labels['host'][0] ?? null) : null),
                 'result' => match ($status) {
                     'passed' => 'pass', 'skipped', 'unknown' => 'skipped', default => 'fail'
                 },

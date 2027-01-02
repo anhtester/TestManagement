@@ -35,6 +35,7 @@ use App\Queries\LatestResults;
 use App\Queries\RelatedItems;
 use App\Queries\RequirementQuery;
 use App\Queries\WorkItemQuery;
+use App\Support\EditGuard;
 use App\Support\ListPage;
 use App\Support\Preferences;
 use App\Support\Search;
@@ -145,6 +146,7 @@ class TicketController extends Controller
             'ticket' => fn () => [
                 ...$this->card($item, $access),
                 'description' => $item->description,
+                'seen' => EditGuard::marks(self::values($item)),
                 'external_code' => $item->external_code,
                 'source' => $item->source,
                 'agent' => $item->batch?->agent,
@@ -211,6 +213,9 @@ class TicketController extends Controller
         $access = $this->access($request, $project);
         $item = $this->find($project, $number);
         $types = TicketTypes::for($project);
+        // ô chữ dài: người khác hay AI vừa sửa thì không ghi đè, ticket không có phiên bản để lấy lại
+        $item->loadMissing('bug');
+        EditGuard::merge($request, array_intersect_key(self::values($item), $request->all()), $item->key(), $item->updated_by);
         $data = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:500'],
             // Task và loại tự thêm đổi qua lại được; loại khác có quyền, phân cấp riêng nên không đổi
@@ -232,6 +237,17 @@ class TicketController extends Controller
         $this->tickets->update($item, $request->user(), $data, $this->mentions($request));
 
         return back();
+    }
+
+    /** @return array<string, mixed> các ô của hai form sửa (nội dung ticket, thông tin bug), giá trị đang lưu */
+    private static function values(WorkItem $item): array
+    {
+        $bug = $item->type === WorkItemType::Bug ? $item->bug : null;
+
+        return [
+            ...$item->only(['title', 'description']), ...($bug?->only(['steps', 'expected', 'actual', 'environment', 'build']) ?? array_fill_keys(['steps', 'expected', 'actual', 'environment', 'build'], null)),
+            'platform' => $bug?->platform?->value, 'found_on' => $bug?->found_on?->format('Y-m-d'),
+        ];
     }
 
     /** Kéo thả trên Kanban hoặc backlog. above, below: id hai ticket nằm sát nó sau khi thả. */
@@ -641,7 +657,7 @@ class TicketController extends Controller
             'watching' => (bool) ($item->getAttributes()['watching'] ?? false),
             'can' => ['edit' => $access->edit($item), 'delete' => $access->delete($item), 'watch' => $access->participates()],
             'severity' => $item->type === WorkItemType::Bug ? $item->bug?->severity?->value : null,
-            'unconfirmed' => $item->type === WorkItemType::Bug && $item->source === 'ai' && $item->bug?->confirmed_at === null && $item->bug?->resolution === null,
+            'unconfirmed' => $item->type === WorkItemType::Bug && $item->source === 'ai' && $item->bug?->confirmed_at === null && $item->bug?->resolution === null && ! $item->isClosed(),
         ];
     }
 
@@ -764,14 +780,15 @@ class TicketController extends Controller
         // kết quả chạy gần nhất của mọi test case thuộc Story: qua requirement và gắn thẳng
         $viaRequirements = $requirements === null || ! $seesCases ? collect() : DB::table('requirement_test_case')
             ->whereIn('requirement_id', $requirements->modelKeys())->whereIn('test_case_id', TestCase::query()->where('is_deprecated', false)->select('id'))->get();
-        $direct = $seesCases ? $item->testCases()->pluck('test_cases.id') : collect();
-        $caseIds = $viaRequirements->pluck('test_case_id')->merge($direct)->map(fn ($id): int => (int) $id)->unique()->values();
+        $direct = $seesCases ? $item->testCases()->pluck('is_deprecated', 'test_cases.id') : collect();
+        $caseIds = $viaRequirements->pluck('test_case_id')->merge($direct->keys())->map(fn ($id): int => (int) $id)->unique()->values();
         $latest = $caseIds->isEmpty() ? collect() : LatestResults::for($access->project, array_values($caseIds->all()));
+        $counted = $caseIds->reject(fn (int $id) => (bool) $direct->get($id)); // gắn thẳng mà đã Deprecated: vẫn hiện trong danh sách, không tính vào số
         $count = fn (Collection $ids): array => [...array_fill_keys(['pass', 'fail', 'blocked', 'skipped'], 0),
             ...$ids->map(fn ($id) => $latest->get((int) $id)?->result)->filter()->countBy()->all(), 'total' => $ids->count()];
 
         return [
-            'results' => $caseIds->isEmpty() ? null : $count($caseIds),
+            'results' => $counted->isEmpty() ? null : $count($counted),
             'requirements' => $requirements?->map(fn (Requirement $r) => [
                 'id' => $r->id, 'key' => $r->req_id, 'title' => $r->title, 'status' => $r->status->value, 'test_cases' => $r->test_cases_count,
                 'results' => $count($viaRequirements->where('requirement_id', $r->id)->pluck('test_case_id')),

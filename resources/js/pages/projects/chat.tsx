@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { toast } from 'sonner';
 import {
     Ban,
     Bot,
@@ -1088,6 +1089,8 @@ function ThreadView({
                             {},
                             {
                                 preserveScroll: true,
+                                onError: (e) =>
+                                    toast.error(Object.values(e)[0]),
                                 onFinish: () => setClosing(false),
                             },
                         )

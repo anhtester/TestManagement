@@ -121,10 +121,7 @@ class RunPushService extends BatchWriter
         $result = TestResult::query()->firstOrCreate(['test_run_id' => $run->id, 'test_case_id' => $case->id], ['test_case_version' => $case->version, 'source' => $origin['source']]);
         $isNew = $result->wasRecentlyCreated;
         $result->setRelation('run', $run)->setRelation('testCase', $case);
-        $old = [
-            ...$this->runs->snapshot($result), 'executed_by' => $result->executed_by, 'executed_at' => $result->executed_at?->toDateTimeString(),
-            'source' => $result->source, 'agent' => $result->agent, 'test_case_version' => $result->test_case_version, 'duration_seconds' => $result->duration_seconds,
-        ];
+        $old = $this->fullSnapshot($result);
         $changed = $this->runs->record($result, $user, [...array_fill_keys(['failed_step', 'actual', 'note', 'step_results'], null), ...array_diff_key($data, ['tc_id' => 1])], $origin, log: false);
 
         if ($changed === [] && ! $isNew) {
@@ -133,7 +130,16 @@ class RunPushService extends BatchWriter
 
         return [
             'result' => $isNew ? 'created' : 'updated', 'id' => $result->id,
-            'before' => ['old' => $isNew ? null : $old, 'new' => $this->runs->snapshot($result)],
+            'before' => ['old' => $isNew ? null : $old, 'new' => $this->fullSnapshot($result)],
+        ];
+    }
+
+    /** @return array<string, mixed> kết quả kèm ai chạy, lúc nào, theo bản nào của test case */
+    private function fullSnapshot(TestResult $result): array
+    {
+        return [
+            ...$this->runs->snapshot($result), 'executed_by' => $result->executed_by, 'executed_at' => $result->executed_at?->toDateTimeString(),
+            'source' => $result->source, 'agent' => $result->agent, 'test_case_version' => $result->test_case_version, 'duration_seconds' => $result->duration_seconds,
         ];
     }
 
@@ -165,7 +171,8 @@ class RunPushService extends BatchWriter
 
         $new = (array) ($row->before['new'] ?? []);
 
-        foreach ($this->runs->snapshot($result) as $field => $value) {
+        // lô ghi trước 03-01-2027 không có giờ chạy, người chạy: chỉ so các trường nó có
+        foreach ($this->fullSnapshot($result) as $field => $value) {
             if (array_key_exists($field, $new) && $value != $new[$field]) { // MySQL sắp lại khoá trong JSON
                 return Message::get('revert.changed');
             }
@@ -213,7 +220,7 @@ class RunPushService extends BatchWriter
                 $this->fail('runs.error.cases');
             }
 
-            return array_values($suite->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id): int => (int) $id)->all());
+            return array_values($suite->runnable()->pluck('test_cases.id')->map(fn ($id): int => (int) $id)->all());
         }
 
         if (($data['filter'] ?? []) === []) {

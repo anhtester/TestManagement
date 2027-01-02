@@ -20,7 +20,8 @@ class BatchWaitingNotification extends Notification
     {
         $project = $batch->project;
 
-        $reviewers = Mentions::members($project)->filter(fn (User $user): bool => $user->canInProject($project, 'batch.review'));
+        // chưa nhận lời mời thì chưa đăng nhập được, báo cũng không tới
+        $reviewers = Mentions::members($project)->filter(fn (User $user): bool => $user->canInProject($project, 'batch.review') && ! $user->awaitsInvitation());
 
         foreach ($reviewers->isEmpty() ? User::activeAdmins()->get() : $reviewers as $user) {
             if (! $user->wantsNotification('batch_waiting')

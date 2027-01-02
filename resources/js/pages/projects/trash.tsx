@@ -1,5 +1,6 @@
 import DateTime from '@/components/date-time';
 import { Head, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { ArchiveRestore, SearchX, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import CodeText from '@/components/code-text';
@@ -93,11 +94,15 @@ export default function ProjectTrash({
     const payload = (list: Row[]) =>
         list.map(({ type: kind, itemId }) => ({ type: kind, id: itemId }));
 
+    const refused = (errors: Record<string, string>) =>
+        toast.error(Object.values(errors)[0]);
+
     const purge = () => {
         const options = {
             preserveScroll: true,
             onStart: () => setBusy(true),
             onFinish: () => setBusy(false),
+            onError: refused,
             onSuccess: () => {
                 setPicked([]);
                 setPurging(null);
@@ -125,6 +130,7 @@ export default function ProjectTrash({
                 preserveScroll: true,
                 onStart: () => setBusy(true),
                 onFinish: () => setBusy(false),
+                onError: refused,
                 onSuccess: () => setPicked([]),
             },
         );

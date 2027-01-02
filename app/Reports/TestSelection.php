@@ -38,12 +38,16 @@ class TestSelection
     public static function build(Project $project, array $changeIds, array $reqIds, array $modules, ?string $platform, ?float $budget): array
     {
         $changed = array_fill_keys($reqIds, true);
+        $removed = [];
 
         foreach (DB::table('change_request_requirements')->join('change_requests', 'change_requests.id', '=', 'change_request_requirements.change_request_id')
-            ->where('change_requests.project_id', $project->id)->whereIn('change_requests.id', $changeIds)->pluck('req_key') as $key) {
-            $changed[(string) $key] = true;
+            ->where('change_requests.project_id', $project->id)->whereIn('change_requests.id', $changeIds)->get(['req_key', 'kind']) as $row) {
+            $changed[(string) $row->req_key] = true;
+            $removed[(string) $row->req_key] = ($removed[(string) $row->req_key] ?? true) && $row->kind === 'removed';
         }
 
+        // requirement đã gỡ không cần test case nữa; gõ tay hay change request khác còn đổi nó thì vẫn nhắc
+        $needed = array_values(array_diff(array_keys($changed), array_diff(array_keys(array_filter($removed)), $reqIds)));
         $changed = array_keys($changed);
         $cases = TestCase::query()->where('project_id', $project->id)->when($platform, fn ($q) => $q->where('platform', $platform))
             ->with('module:id,prefix')->get(['id', 'tc_id', 'scenario', 'module_id', 'platform', 'req_ids', 'risk_level', 'priority', 'tags', 'is_deprecated']);
@@ -176,9 +180,9 @@ class TestSelection
         return [
             'changed' => $changed, 'budget' => $budget, 'minutes' => round($used, 1), 'must_minutes' => round($mustMinutes, 1),
             'picked' => self::shown($picked), 'skipped' => self::shown($skipped), 'personal' => self::shown($personal), 'excluded' => $excluded,
-            'uncovered' => array_values(array_diff($changed, $covered)),
-            'no_case' => array_values(array_diff($changed, $anywhere)),
-            'other_platform' => array_values(array_diff(array_intersect($changed, $anywhere), $here)),
+            'uncovered' => array_values(array_diff($needed, $covered)),
+            'no_case' => array_values(array_diff($needed, $anywhere)),
+            'other_platform' => array_values(array_diff(array_intersect($needed, $anywhere), $here)),
             'dependent' => Module::query()->whereIn('id', $dependent)->pluck('prefix')->all(),
             'estimates' => array_map(fn (float $m): float => round($m, 2), $minutes),
         ];

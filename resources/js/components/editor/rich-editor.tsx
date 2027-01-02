@@ -19,7 +19,7 @@ import { useT } from '@/lib/i18n';
 import { LinkFollowsText } from '@/lib/link-text';
 import { applyMarkdownTool } from '@/lib/markdown-tools';
 import type { MarkdownTool } from '@/lib/markdown-tools';
-import { cellToMarkdown } from '@/lib/markdown';
+import { cellToMarkdown, keepSigns } from '@/lib/markdown';
 import { personNote } from '@/lib/people';
 import { cn } from '@/lib/utils';
 
@@ -57,8 +57,11 @@ export default function RichEditor({
 }: RichTextProps & { labelId: string }) {
     const t = useT();
     // dữ liệu nhập từ bảng của repo skills xuống dòng bằng <br>; cả file thì <br> trong ô bảng phải còn nguyên
-    const load = (markdown: string) =>
-        toEditor(exact ? markdown : cellToMarkdown(markdown));
+    const load = (markdown: string) => {
+        const lines = exact ? markdown : cellToMarkdown(markdown);
+
+        return toEditor(basic ? keepSigns(lines) : lines);
+    };
     const [mention, setMention] = useState<MentionState | null>(null);
     /** Bản Markdown trình soạn thảo vừa báo ra, để biết khi nào value bị đổi từ bên ngoài */
     const emitted = useRef(value);
@@ -103,7 +106,7 @@ export default function RichEditor({
     const [extensions] = useState(() => [
         StarterKit.configure({
             underline: false, // Markdown không có gạch chân
-            heading: { levels: [1, 2, 3] },
+            heading: { levels: [1, 2, 3, 4, 5, 6] }, // thanh công cụ chỉ có 3 cấp, nội dung viết sẵn có thể sâu hơn
             link: { openOnClick: false, autolink: true },
         }),
         TableKit.configure({ table: { resizable: false } }),

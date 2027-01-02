@@ -101,10 +101,20 @@ class PushService
         if (! $dryRun) {
             foreach ($reasons as $path => $reason) {
                 $plan = $reports[$path];
+                $hash = hash('sha256', $path."\n".($filesByPath[$path]['content'] ?? ''));
+                $waiting = IngestBatch::query()->where('project_id', $project->id)->where('token_id', $token->id)->where('status', 'pending_review')->where('payload_hash', $hash)->first();
+
+                // đẩy lại đúng file đang chờ duyệt: trả lại lô đó, không xếp thêm một lô y hệt
+                if ($waiting !== null) {
+                    $reports[$path] = [...$plan, 'batch' => $waiting->code];
+
+                    continue;
+                }
+
                 $blocked = array_column(array_filter($plan['rows'], fn ($row) => $row['result'] === 'blocked'), 'line');
                 $payload = ['file' => ImportFiles::parkable($filesByPath[$path], $blocked)];
                 $batch = $this->park($project, $owner, IngestService::kind($byPath[$path]), $payload, $plan, $origin, $reason);
-                $batch->update(['file_name' => mb_substr($path, -255), 'platform' => $byPath[$path]->platform?->value]);
+                $batch->update(['payload_hash' => $hash, 'file_name' => mb_substr($path, -255), 'platform' => $byPath[$path]->platform?->value]);
                 $reports[$path] = [...$plan, 'batch' => $batch->code];
             }
 
@@ -155,7 +165,8 @@ class PushService
         return DB::transaction(function () use ($batch, $reviewer): IngestBatch {
             $batch = $this->lockPending($batch);
             $owner = $batch->user;
-            abort_if($owner === null || ! is_array($batch->payload), 422);
+            abort_if($owner === null, 422, __('imports.owner_gone'));
+            abort_if(! is_array($batch->payload), 422);
 
             $origin = new Origin($batch->source, $batch->token, $batch->agent, $batch->model, $batch->idempotency_key, $batch->payload_hash, $batch);
             $report = isset($batch->payload['trash'])

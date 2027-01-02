@@ -181,7 +181,9 @@ final class AssetEditor
 
         // tên người dùng gõ là tiêu đề của file, để tải về hay đẩy lại vẫn ra đúng tên đó
         $text = preg_match('/^#\s+/', ltrim($content)) ? $content : "# {$title}\n\n{$content}";
-        $this->saveDocument($project, $user, $path, $text, $acceptSuspects);
+        $document = new TextDocument($path, $text);
+        $document->pickedModule = $module?->prefix;
+        $this->writeDocument($project, $user, $document, $acceptSuspects);
 
         return $path;
     }

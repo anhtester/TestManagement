@@ -99,8 +99,6 @@ abstract class TableDocument extends Document
         $extra = array_values(array_filter(array_diff($table['headers'], array_keys($map)), fn (string $h) => $h !== '' && ! preg_match('/^(?:#\d*|stt|no\.?|số thứ tự)$/iu', $h)));
 
         if (in_array($type, ['test_case', 'requirement'], true)) {
-            $extra = array_slice($extra, 0, (int) config('formats.max_extra'));
-
             // cột cả bảng không có chữ nào thì không có gì để nhắc
             $this->columns['extra'] += array_fill_keys(array_filter($extra, fn (string $h) => array_filter($table['rows'], fn (array $row) => trim($row['cells'][$h] ?? '') !== '') !== []), true);
         }
@@ -109,7 +107,7 @@ abstract class TableDocument extends Document
             $cells = [];
 
             foreach ($row['cells'] as $header => $cell) {
-                $cells[$map[$header] ?? $header] = $cell;
+                $cells[$map[$header] ?? $header] = (string) preg_replace('/<br\s*\/>/i', '<br>', $cell); // <br/> và <br> là một: Excel chỉ giữ được xuống dòng
             }
 
             $table['rows'][$i]['cells'] = $cells;
@@ -261,6 +259,11 @@ abstract class TableDocument extends Document
             if (self::text($cells[$column] ?? '') !== null) {
                 $out[mb_substr($column, 0, 100)] = $cells[$column];
             }
+
+            // giới hạn tính trên từng mục: file xuất gộp cột của mọi mục nên có thể nhiều cột hơn
+            if (count($out) === (int) config('formats.max_extra')) {
+                break;
+            }
         }
 
         return ['extra' => $out ?: null];
@@ -308,8 +311,9 @@ abstract class TableDocument extends Document
     /** Nền tảng theo tên file rồi tới thư mục: test_cases_login_web.md, …/web/… */
     protected function platformFromPath(): ?Platform
     {
-        foreach (['/(?:^|_)(web|mobile|api)(?:_|\.(?:md|xlsx)$)/' => basename($this->path), '~/(web|mobile|api)/~' => $this->path] as $pattern => $text) {
-            if (preg_match($pattern, $text, $m) && $found = self::platform($m[1])) {
+        // tên file có hai chữ như vậy (test_cases_web_mobile.xlsx, hệ thống tên WEB) thì nền tảng là chữ đứng sau
+        foreach (['/(?<=^|_)(web|mobile|api)(?=_|\.(?:md|xlsx)$)/' => basename($this->path), '~/(web|mobile|api)(?=/)~' => $this->path] as $pattern => $text) {
+            if (preg_match_all($pattern, $text, $m) > 0 && $found = self::platform((string) end($m[1]))) {
                 return $found;
             }
         }
@@ -517,8 +521,11 @@ abstract class TableDocument extends Document
      */
     private function ambiguity(array $c, array &$warnings): array
     {
-        // ô Trạng thái = ký hiệu (Markdown) hoặc chữ (Excel) + ghi chú; ghi chú là phần còn lại
-        $status = trim((string) preg_replace(['/[❓✅⏭]\x{FE0F}?/u', '/^\s*(open|answered|skipped)\b/iu'], '', MarkdownTables::plain($c['Trạng thái'] ?? '')));
+        // ô Trạng thái = ký hiệu (Markdown) hoặc chữ (Excel) + ghi chú; ghi chú là phần còn lại. Đã có ký hiệu thì chữ đứng đầu thường là
+        // ghi chú ("❓ answered by email"), chỉ bỏ khi nó đứng riêng ("✅ Answered", "✅ Answered: …")
+        $status = trim(MarkdownTables::plain($c['Trạng thái'] ?? ''));
+        $word = preg_match('/[❓✅⏭]/u', $status) === 1 ? '/^\s*(open|answered|skipped)\b(?=\s*(?:$|[-:,·(–]))/iu' : '/^\s*(open|answered|skipped)\b/iu';
+        $status = trim((string) preg_replace(['/[❓✅⏭]\x{FE0F}?/u', $word], '', $status));
 
         return [
             ...self::pick($c, ['impact' => ['Nguy cơ', self::text(...)], 'assumption' => ['Assumption tạm', self::text(...)]]),
@@ -592,6 +599,24 @@ abstract class TableDocument extends Document
         }
 
         return $ids;
+    }
+
+    /**
+     * Mã User Story ghi ở tiêu đề gần bảng nhất: bảng requirement nằm dưới tiêu đề nào thì thuộc Story đó.
+     *
+     * @param  array<int, string>  $headings
+     */
+    public static function storyOf(array $headings): ?string
+    {
+        krsort($headings);
+
+        foreach ($headings as $heading) {
+            if (preg_match(self::STORY, $heading, $m)) {
+                return $m[0];
+            }
+        }
+
+        return null;
     }
 
     /** @param  array<int, string>  $headings */

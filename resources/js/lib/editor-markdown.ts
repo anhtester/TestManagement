@@ -38,7 +38,7 @@ export function toEditor(markdown: string): string {
 export function fixLinks(markdown: string): string {
     return outsideCode(markdown, (part) =>
         part.replace(
-            /(?<!!)\[((?:\\.|[^\]\\])+)\]\(((?:https?:\/\/|mailto:)[^\s()]+)\)/g,
+            /(?<![!\\])\[((?:\\.|[^\]\\])+)\]\(((?:https?:\/\/|mailto:)[^\s()]+)\)/g,
             (link, label: string, url: string) => {
                 const text = label.replace(/\\(.)/g, '$1');
 

@@ -1,3 +1,4 @@
+import type { Seen } from '@/lib/changed-fields';
 import type { Level, Platform, RequirementStatus } from '@/types/asset';
 import type { Outcome, RunStats, Severity } from '@/types/run';
 
@@ -141,6 +142,8 @@ export type TicketAttachment = {
 
 export type TicketDetail = Card & {
     description: string | null;
+    /** Dấu vết các ô chữ dài lúc tải trang (EditGuard) */
+    seen: Seen;
     external_code: string | null;
     source: 'web' | 'import' | 'api' | 'ai';
     agent: string | null;

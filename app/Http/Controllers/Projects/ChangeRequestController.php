@@ -172,12 +172,16 @@ class ChangeRequestController extends PlanController
             throw ValidationException::withMessages(['requirements' => __('changes.error.requirements', ['ids' => implode(', ', array_slice($unknown, 0, 10))])]);
         }
 
-        $change->fill([...array_intersect_key($data, array_flip(['code', 'title', 'module_id', 'changed_on', 'description'])), 'work_item_id' => $ticket?->id]);
+        // ticket đang ở thùng rác thì form hiện ô trống: giữ liên kết, phục hồi ticket là nối lại
+        $hiddenTicket = $ticket === null && $change->ticket === null ? $change->work_item_id : null;
+        $change->fill([...array_intersect_key($data, array_flip(['code', 'title', 'module_id', 'changed_on', 'description'])), 'work_item_id' => $ticket->id ?? $hiddenTicket]);
         $change->forceFill(['updated_by' => $request->user()->id, 'created_by' => $change->created_by ?? $request->user()->id])->save();
         // việc do impact report của repo skills kể ra thì giữ, chỉ thêm việc tính được từ requirement
-        $own = $change->source === 'import' ? array_values($change->cases()->get()->map(fn (ChangeRequestCase $c) => ['tc_key' => $c->tc_key, 'action' => $c->action, 'requirements' => $c->requirements, 'reason' => $c->reason])->all()) : [];
+        // requirement đang ở thùng rác thì không tính lại được: giữ việc đã có của nó
+        $trashed = Requirement::onlyTrashed()->where('project_id', $project->id)->whereIn('req_id', array_keys($data['requirements']))->pluck('req_id')->all();
+        $own = array_values($change->cases()->get()->filter(fn (ChangeRequestCase $c) => $change->source === 'import' || array_intersect(explode(', ', (string) $c->requirements), $trashed) !== [])->map(fn (ChangeRequestCase $c) => ['tc_key' => $c->tc_key, 'action' => $c->action, 'requirements' => $c->requirements, 'reason' => $c->reason])->all());
         $have = array_filter(array_column($own, 'tc_key'));
-        $impact = array_filter($this->service->impact($project, $data['requirements']), fn (array $row) => ! in_array($row['tc_key'], $have, true) && ($row['tc_key'] !== null || $own === []));
+        $impact = array_filter($this->service->impact($project, array_diff_key($data['requirements'], array_flip($trashed))), fn (array $row) => ! in_array($row['tc_key'], $have, true) && ($row['tc_key'] !== null || $change->source !== 'import' || $own === []));
         $this->service->save($change, $data['requirements'], [...$own, ...array_values($impact)]);
         $this->toast('changes.toast.saved', ['code' => $change->code]);
 

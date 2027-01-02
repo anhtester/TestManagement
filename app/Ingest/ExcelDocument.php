@@ -3,6 +3,7 @@
 namespace App\Ingest;
 
 use App\Enums\Platform;
+use DateInterval;
 use DateTimeInterface;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Cell\ErrorCell;
@@ -23,6 +24,9 @@ class ExcelDocument extends TableDocument
 
     /** Số dòng tối đa đọc từ một file */
     private const MAX_ROWS = 20000;
+
+    /** Số ký tự nhiều nhất Excel giữ trong một ô */
+    private const MAX_CELL = 32767;
 
     protected bool $hasSections = false;
 
@@ -105,11 +109,13 @@ class ExcelDocument extends TableDocument
             }
 
             $extra = implode('', array_slice($values, $count)) !== '';
+            // Excel cắt ô dài hơn mức này lúc xuất: nhập lại là mất phần đuôi
+            $cut = array_any($values, fn (string $v): bool => mb_strlen(str_ireplace('<br>', "\n", $v)) >= self::MAX_CELL);
             $values = array_slice(array_pad($values, $count, ''), 0, $count);
             $table['rows'][] = [
                 'line' => (int) $number,
                 'cells' => $extra ? [$table['headers'][0] => $values[0]] : array_combine($table['headers'], $values),
-                'error' => $extra ? Message::get('extra_cells') : null,
+                'error' => $extra ? Message::get('extra_cells') : ($cut ? Message::get('cell_cut', ['max' => number_format(self::MAX_CELL, 0, ',', '.')]) : null),
                 'repaired' => false,
             ];
         }
@@ -124,7 +130,11 @@ class ExcelDocument extends TableDocument
         $text = match (true) {
             $cell instanceof ErrorCell, $value === null => '',
             is_bool($value) => $value ? 'TRUE' : 'FALSE',
-            $value instanceof DateTimeInterface => $value->format('d-m-Y'),
+            // ô chỉ có giờ: Excel lưu ở ngày 0 (30-12-1899 hoặc 1-1-1904)
+            $value instanceof DateTimeInterface => $value->format(match (true) {
+                (int) $value->format('Y') < 1905 => 'H:i', $value->format('H:i:s') !== '00:00:00' => 'd-m-Y H:i', default => 'd-m-Y'
+            }),
+            $value instanceof DateInterval => sprintf('%d:%02d', (is_int($value->days) ? $value->days : $value->d) * 24 + $value->h, $value->i),
             is_scalar($value) => (string) $value,
             default => '',
         };

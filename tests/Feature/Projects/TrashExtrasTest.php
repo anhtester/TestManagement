@@ -9,6 +9,7 @@ use App\Models\TestCase as TestCaseModel;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\WorkItemComment;
+use App\Trash\TrashPurger;
 use App\WorkItems\WorkItemService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -172,5 +173,27 @@ class TrashExtrasTest extends TestCase
         $this->assertSame(['Còn dùng', 'Dự án khác'], [$live->refresh()->title, WorkItem::withTrashed()->findOrFail($theirs->id)->title]);
         $this->assertDatabaseHas('activity_log', ['event' => 'trash_emptied', 'causer_id' => $this->pm->id]);
         $this->actingAs($this->pm)->delete('/projects/BK/trash')->assertForbidden();
+    }
+
+    public function test_every_type_in_the_trash_has_a_name()
+    {
+        foreach (['vi', 'en'] as $lang) {
+            $words = (array) json_decode((string) file_get_contents(lang_path("{$lang}.json")), true);
+
+            foreach ([...array_keys(TrashPurger::MODELS), ...TrashPurger::EXTRA] as $type) {
+                $this->assertArrayHasKey("trash.type.{$type}", $words, $lang);
+            }
+        }
+    }
+
+    public function test_select_all_restores_more_than_500_items()
+    {
+        $module = $this->project->modules()->create(['prefix' => 'LOGIN', 'name' => 'Login']);
+        $now = now()->toDateTimeString();
+        TestCaseModel::query()->insert(array_map(fn (int $n): array => ['project_id' => $this->project->id, 'module_id' => $module->id, 'tc_id' => "CRM_LOGIN_TC_{$n}", 'platform' => 'web',
+            'scenario' => 's', 'deleted_at' => $now, 'deleted_by' => $this->pm->id, 'created_at' => $now, 'updated_at' => $now], range(1, 501)));
+        $items = TestCaseModel::onlyTrashed()->pluck('id')->map(fn ($id): array => ['type' => 'test_case', 'id' => $id])->all();
+        $this->actingAs($this->pm)->post('/projects/CRM/trash/restore', ['items' => $items])->assertSessionHasNoErrors();
+        $this->assertSame(501, TestCaseModel::query()->count());
     }
 }

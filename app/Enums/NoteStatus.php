@@ -15,6 +15,7 @@ enum NoteStatus: string
         return match (true) {
             str_contains($cell, '✅') => self::Answered,
             str_contains($cell, '⏭') => self::Skipped,
+            str_contains($cell, '❓') => self::Open, // chữ phía sau là ghi chú
             // Excel, CSV ghi bằng chữ: "Answered", "Skipped kèm ghi chú…"
             default => self::tryFrom(strtolower((string) preg_replace('/^\W*(\w+).*$/su', '$1', $cell))) ?? self::Open,
         };

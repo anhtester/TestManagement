@@ -163,7 +163,8 @@ class JsonDocument extends Document
             }
         }
 
-        return $this->entry('requirement', $row['req_id'] ?? null, $line, $row['title'] ?? null, $row['story'] ?? null, $attributes, $error, ['title']);
+        return $this->entry('requirement', $row['req_id'] ?? null, $line, $row['title'] ?? null,
+            array_key_exists('story', $row) ? ($row['story'] ?? '') : null, $attributes, $error, ['title']); // story null: gỡ khỏi Story
     }
 
     /** @return Entry */

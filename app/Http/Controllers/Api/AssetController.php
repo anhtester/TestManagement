@@ -101,7 +101,7 @@ class AssetController extends Controller
 
         return $this->content([
             ...Payload::requirement($r),
-            'test_cases' => $request->user()->can('viewTestCases', $project) ? $r->testCases()->orderBy('tc_id')->pluck('tc_id') : [],
+            'test_cases' => $request->user()->can('viewTestCases', $project) ? $r->testCases()->where('is_deprecated', false)->orderBy('tc_id')->pluck('tc_id') : [],
         ]);
     }
 

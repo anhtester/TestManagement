@@ -44,6 +44,9 @@ abstract class Document
     /** @var array<string, string> REQ ID => mã Story */
     public array $storyOfRequirement = [];
 
+    /** Prefix module người dùng đã chọn khi tạo tài liệu: hai module chung thư mục thì đường dẫn không nói được là module nào */
+    public ?string $pickedModule = null;
+
     /** @var array{code: string, line: int, type: string|null, title: string, scope: string|null, items: list<array{line: int, no: int, error: string|null, attributes: array<string, mixed>}>, error: string|null}|null checklist_*.md */
     public ?array $checklist = null;
 

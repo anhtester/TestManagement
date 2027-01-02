@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\TestCase;
 use App\Models\User;
+use App\Models\WorkItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -89,7 +90,8 @@ class PullService
             [$content, $results] = $this->planFile($project, $path, $local[$path], $items, $theirs);
             array_push($out['items'], ...$results);
 
-            if ($content !== $local[$path]) {
+            // file chưa có ở máy mà không ghi được gì: đừng bảo máy tester tạo một file trống
+            if ($content !== ($local[$path] ?? '')) {
                 $out['files'][] = ['path' => $path, 'content' => $content];
             }
         }
@@ -254,7 +256,9 @@ class PullService
             $entry = $entries[$item['type'].'|'.$item['key']] ?? null;
             assert($model instanceof TestCase || $model instanceof Requirement || $model instanceof ModuleNote);
             $current = $this->cells($item['type'], $model, null);
-            [$result, $message] = $this->decide($model, $item, $entry, $theirs);
+            $story = $model instanceof Requirement ? $model->story?->external_code : null;
+            $fileStory = $model instanceof Requirement ? self::fileStory($document, $entry) : null;
+            [$result, $message] = $this->decide($model, $item, $entry, $theirs, $fileStory);
             $group = $model instanceof TestCase ? self::groupOf($model->getAttributes()) : null;
 
             if ($result === 'updated' && isset($byHand[$item['key']])) {
@@ -287,9 +291,15 @@ class PullService
                     // đổi nhóm, vòng trên web: dòng chuyển sang bảng của nhóm đó
                     $edits[] = ['line' => $entry['line'], 'remove' => true];
                     $this->place($tables, $groups, $item['type'], $group, $named, $inserts, $fresh);
+                } elseif ($fileStory !== null && $fileStory !== $story) {
+                    // đổi User Story trên web: dòng chuyển sang mục của Story đó
+                    $edits[] = ['line' => $entry['line'], 'remove' => true];
+                    $this->placeRequirement($tables, $story, $named, $inserts, $fresh);
                 } else {
                     $edits[] = ['line' => $entry['line'], 'replace' => $this->line($cells)];
                 }
+            } elseif ($result === 'added' && $model instanceof Requirement) {
+                $this->placeRequirement($tables, $story, $current, $inserts, $fresh);
             } elseif ($result === 'added') {
                 $this->place($tables, $groups, $item['type'], $group, $current, $inserts, $fresh);
             }
@@ -303,7 +313,7 @@ class PullService
         }
 
         foreach ($fresh as ['type' => $type, 'group' => $group, 'rows' => $rows]) {
-            $edits[] = ['line' => PHP_INT_MAX, 'append' => $this->newTable($type, $rows, $group), 'type' => $type];
+            $edits[] = ['line' => PHP_INT_MAX, 'append' => $this->newTable($project, $type, $rows, $group), 'type' => $type];
         }
 
         if ($edits === []) {
@@ -375,9 +385,56 @@ class PullService
             return;
         }
 
+        $this->insert($table, $type, $row, $inserts);
+    }
+
+    /**
+     * Xếp requirement vào bảng nằm dưới tiêu đề của đúng User Story; chưa có thì mở mục mới. Để nhầm mục thì lần đẩy sau đổi Story của nó.
+     *
+     * @param  list<array{line: int, headers: list<string>, headings: array<int, string>, rows: list<array{line: int, cells: array<string, string>, error: string|null}>}>  $tables
+     * @param  string|null  $story  null: chưa gắn Story, hoặc Story tạo trên web nên không có mã để ghi
+     * @param  array<string, string>  $row
+     * @param  array<int, list<string>>  $inserts
+     * @param  array<string, array{type: string, group: array{0: string|null, 1: string|null, 2: string|null}|null, rows: list<array<string, string>>}>  $fresh
+     */
+    private function placeRequirement(array $tables, ?string $story, array $row, array &$inserts, array &$fresh): void
+    {
+        $own = array_values(array_filter($tables, fn (array $t): bool => in_array('REQ ID', Columns::map('requirement', $t['headers']), true)));
+        $same = array_values(array_filter($own, fn (array $t): bool => TableDocument::storyOf($t['headings']) === $story));
+
+        if ($same !== []) {
+            $this->insert(end($same), 'requirement', $row, $inserts);
+
+            return;
+        }
+
+        // file chia theo Story thì mục chưa gắn cũng cần tiêu đề riêng, không thì nằm dưới tiêu đề của Story cuối
+        $split = $story !== null || $own !== [] || array_any($fresh, fn (array $f): bool => $f['type'] === 'requirement' && $f['group'] !== null);
+        $key = 'requirement|'.($story ?? '');
+        $fresh[$key] ??= ['type' => 'requirement', 'group' => $split ? [null, $story, null] : null, 'rows' => []];
+        $fresh[$key]['rows'][] = $row;
+    }
+
+    /**
+     * @param  array{line: int, headers: list<string>, rows: list<array{line: int, cells: array<string, string>, error: string|null}>}  $table
+     * @param  array<string, string>  $row
+     * @param  array<int, list<string>>  $inserts
+     */
+    private function insert(array $table, string $type, array $row, array &$inserts): void
+    {
         $after = $table['rows'] === [] ? $table['line'] + 1 : (int) end($table['rows'])['line'];
         $names = Columns::map($type, $table['headers']);
         $inserts[$after][] = $this->line(array_map(fn (string $h) => $row[$names[$h] ?? $h] ?? '', $table['headers']));
+    }
+
+    /**
+     * User Story của requirement theo file: tiêu đề phía trên bảng, không có thì bảng Phân rã Story. null: file không nói.
+     *
+     * @param  array<string, mixed>|null  $entry
+     */
+    private static function fileStory(Document $document, ?array $entry): ?string
+    {
+        return $entry === null ? null : ($entry['story'] ?? $document->storyOfRequirement[$entry['key']] ?? null);
     }
 
     /**
@@ -393,8 +450,10 @@ class PullService
             $written = array_any($results, fn (array $r): bool => $r['result'] === 'updated' && $r['type'] === $entry['type'] && $r['key'] === $entry['key']);
             $model = ! $written || $entry['attributes'] === [] ? null : $this->query($project, $entry['type'])->where(self::TYPES[$entry['type']][1], $entry['key'])->first();
             $outside = array_intersect_key($entry['attributes'], array_flip(['platform', 'platforms', 'round', 'group_code', 'group_name']));
+            $story = $model instanceof Requirement ? self::fileStory($document, $entry) : null;
 
-            if (($model instanceof TestCase || $model instanceof Requirement) && ! $model->matchesSnapshot($outside, $model->versionSnapshot())) {
+            if (($model instanceof TestCase || $model instanceof Requirement) && (! $model->matchesSnapshot($outside, $model->versionSnapshot())
+                || ($model instanceof Requirement && $story !== null && $story !== $model->story?->external_code))) {
                 $left[$entry['key']] = true;
             }
         }
@@ -407,7 +466,7 @@ class PullService
      * @param  array<string, mixed>|null  $entry
      * @return array{0: string, 1: string|null} kết quả: updated | added | removed | unchanged | conflict
      */
-    private function decide(Model $model, array $item, ?array $entry, bool $theirs): array
+    private function decide(Model $model, array $item, ?array $entry, bool $theirs, ?string $fileStory = null): array
     {
         /** @var TestCase|Requirement|ModuleNote $model */
         $base = $model->fileBase();
@@ -415,6 +474,12 @@ class PullService
         $mine = $entry === null || ($entry['error'] !== null && $entry['attributes'] === []) ? null : $entry['attributes'];
         $sameAsWeb = $mine !== null && $model->matchesSnapshot($mine, $model->versionSnapshot());
         $sameAsBase = $mine !== null && $base !== null && $model->matchesSnapshot($mine, $base);
+
+        // User Story nằm ở tiêu đề phía trên bảng chứ không ở dòng: phải so riêng
+        if ($model instanceof Requirement && $fileStory !== null) {
+            $sameAsWeb = $sameAsWeb && $fileStory === $model->story?->external_code;
+            $sameAsBase = $sameAsBase && $fileStory === WorkItem::withTrashed()->whereKey($base['story_id'] ?? 0)->value('external_code');
+        }
 
         if ($item['deleted']) {
             return match (true) {
@@ -511,10 +576,10 @@ class PullService
 
     /**
      * @param  list<array<string, string>>  $rows
-     * @param  array{0: string|null, 1: string|null, 2: string|null}|null  $group
+     * @param  array{0: string|null, 1: string|null, 2: string|null}|null  $group  requirement: [null, mã User Story, null]
      * @return list<string>
      */
-    private function newTable(string $type, array $rows, ?array $group = null): array
+    private function newTable(Project $project, string $type, array $rows, ?array $group = null): array
     {
         $columns = match ($type) {
             'test_case' => TableDocument::TEST_CASE_COLUMNS,
@@ -524,7 +589,10 @@ class PullService
         };
         $heading = ['ambiguity' => '## Ambiguities', 'risk' => '## Risks'][$type] ?? null;
 
-        if ($group !== null && $group !== [null, null, null]) {
+        if ($type === 'requirement' && $group !== null) {
+            $title = $group[1] === null ? null : WorkItem::withTrashed()->where('project_id', $project->id)->where('external_code', $group[1])->value('title');
+            $heading = $group[1] === null ? '## Chưa gắn User Story' : "## {$title} ({$group[1]})";
+        } elseif ($group !== null && $group !== [null, null, null]) {
             $name = MarkdownExport::groupHeading($group[1], $group[2]);
             $round = $group[0] === null || str_contains($name, 'Vòng '.substr($group[0], 1)) ? null : '## Vòng '.substr($group[0], 1);
             $heading = implode("\n\n", array_filter([$round, $name === '' ? null : ($round === null ? '## ' : '### ').$name]));

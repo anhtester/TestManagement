@@ -86,7 +86,7 @@ class WorkItemQuery
         $f = fn (string $key) => $filters[$key] ?? '';
         $query = WorkItem::query()->where('work_items.project_id', $project->id)
             ->when($f('type') !== '', fn ($q) => TicketTypes::for($project)->filter($q, $f('type')))
-            ->when($f('status') !== '', fn ($q) => $q->where('status', $f('status')))
+            ->when($f('status') !== '', fn ($q) => $q->where('status', Statuses::for($project)->resolve($f('status')) ?? $f('status')))
             ->when($f('priority') !== '', fn ($q) => $q->where('priority', $f('priority')))
             ->when($f('assignee') === self::NONE, fn ($q) => $q->whereNull('assignee_id'))
             ->when($f('assignee') === self::ME, fn ($q) => $q->where('assignee_id', $user->id))
@@ -95,8 +95,8 @@ class WorkItemQuery
             ->when($f('severity') === self::NONE, fn ($q) => $q->where('type', WorkItemType::Bug)->whereDoesntHave('bug', fn ($b) => $b->whereNotNull('severity')))
             ->when(! in_array($f('severity'), ['', self::NONE], true), fn ($q) => $q->whereHas('bug', fn ($b) => $b->where('severity', $f('severity'))))
             ->when($f('platform') !== '', fn ($q) => $q->whereHas('bug', fn ($b) => $b->where(fn ($w) => $w->whereNull('platform')->orWhere('platform', $f('platform')))))
-            ->when($f('confirm') !== '', fn ($q) => $q->where('type', WorkItemType::Bug)->where('source', 'ai')->whereHas('bug', fn ($b) => $b->whereNull('confirmed_at')->whereNull('resolution')))
-            ->when($f('milestone') === self::NONE, fn ($q) => $q->whereNull('milestone_id'))
+            ->when($f('confirm') !== '', fn ($q) => $q->where('type', WorkItemType::Bug)->where('source', 'ai')->whereHas('bug', fn ($b) => $b->whereNull('confirmed_at')->whereNull('resolution'))->open())
+            ->when($f('milestone') === self::NONE, fn ($q) => $q->whereDoesntHave('milestone')) // mốc ở thùng rác: trang ticket cũng hiện là không có mốc
             ->when(! in_array($f('milestone'), ['', self::NONE], true), fn ($q) => $q->whereIn('milestone_id', Milestone::query()->where('project_id', $project->id)->where('slug', $f('milestone'))->select('id')))
             ->when($f('state') !== '', fn ($q) => $f('state') === 'open' ? $q->open() : $q->closed())
             // "hôm nay" theo giờ của đội, như nhãn Quá hạn trên màn hình

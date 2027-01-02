@@ -53,6 +53,36 @@ class TestSuite extends Model
         return $this->belongsToMany(TestCase::class);
     }
 
+    /**
+     * Test case chạy được của bộ: còn dùng, đúng nền tảng của bộ (test case có thể đã đổi nền tảng sau khi vào bộ).
+     *
+     * @return BelongsToMany<TestCase, $this>
+     */
+    public function runnable(): BelongsToMany
+    {
+        return $this->testCases()->where('test_cases.is_deprecated', false)->where('test_cases.platform', $this->platform);
+    }
+
+    /**
+     * Mọi test case đang nằm trong bộ, kể cả mục ở thùng rác: phục hồi thì vẫn thuộc bộ.
+     *
+     * @return list<int>
+     */
+    public function memberIds(): array
+    {
+        return array_values($this->testCases()->withTrashed()->pluck('test_cases.id')->map(fn ($id): int => (int) $id)->sort()->values()->all());
+    }
+
+    /**
+     * Mục trong bộ mà form và agent không thấy để chọn lại (thùng rác, Deprecated, đã đổi nền tảng): ghi lại danh sách thì phải giữ.
+     *
+     * @return list<int>
+     */
+    public function hiddenIds(): array
+    {
+        return array_values(array_diff($this->memberIds(), $this->runnable()->pluck('test_cases.id')->map(fn ($id): int => (int) $id)->all()));
+    }
+
     public function key(): string
     {
         return $this->name;

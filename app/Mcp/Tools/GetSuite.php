@@ -34,7 +34,7 @@ class GetSuite extends TmTool
         $props = function (TestSuite $s) use ($latest): array {
             $stats = ProgressQuery::EMPTY;
 
-            foreach ($s->testCases->where('is_deprecated', false) as $case) {
+            foreach ($s->testCases->where('is_deprecated', false)->where('platform', $s->platform) as $case) {
                 $stats[$latest->get($case->id)->result ?? 'untested']++;
                 $stats['total']++;
             }

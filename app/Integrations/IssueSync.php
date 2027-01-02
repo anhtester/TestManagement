@@ -120,8 +120,12 @@ class IssueSync
         $sameProject = $sameHost && ($oldId !== null && $tracker->remote_id !== null ? $oldId === $tracker->remote_id : $sameName || $tracker->target === $oldTarget);
 
         // sang project khác: issue cũ không còn thuộc kết nối này
+        // (cất lại như lúc gỡ kết nối: chuyển nhầm rồi chuyển về thì không tạo issue, ticket thứ hai)
         if ($current !== null && ! $sameProject) {
-            $current->links()->delete();
+            DB::transaction(function () use ($current): void {
+                $this->archive($current);
+                $current->links()->delete();
+            });
             $tracker->fill(['imported_at' => null, 'since' => now()]);
         }
 
@@ -131,7 +135,7 @@ class IssueSync
         $tracker->updated_at = now(); // bấm Lưu mà không đổi gì cũng là sửa: bug từng bị từ chối được gửi lại
         $tracker->save();
         $tracker->setRelation('project', $project)->setRelation('editor', $user);
-        $current === null && $this->restoreLinks($tracker);
+        $sameProject || $this->restoreLinks($tracker);
         $this->log($tracker, $user, $current === null ? 'tracker_connected' : 'tracker_updated');
 
         return $tracker;
@@ -150,14 +154,23 @@ class IssueSync
     public function disconnect(IssueTracker $tracker, User $user): void
     {
         DB::transaction(function () use ($tracker): void {
-            $links = $tracker->links()->get(self::KEPT)->map->getAttributes()->all();
-            $links === [] || DB::table('issue_link_archives')->insert([
-                'project_id' => $tracker->project_id, 'provider' => $tracker->provider, 'base_url' => $tracker->base_url, 'target' => $tracker->target, 'remote_id' => $tracker->remote_id,
-                'since' => $tracker->since, 'imported_at' => $tracker->imported_at, 'links' => json_encode($links), 'created_at' => now(),
-            ]);
+            $this->archive($tracker);
             $tracker->delete();
         });
         $this->log($tracker, $user, 'tracker_disconnected');
+    }
+
+    /** Cất liên kết theo nơi đang lưu trong cơ sở dữ liệu (form có thể đã điền nơi mới vào $tracker) */
+    private function archive(IssueTracker $tracker): void
+    {
+        $links = $tracker->links()->get(self::KEPT)->map->getAttributes()->all();
+        $saved = DB::table('issue_trackers')->where('id', $tracker->id)->first(['base_url', 'target', 'remote_id', 'since', 'imported_at']);
+
+        if ($links !== [] && $saved !== null) {
+            DB::table('issue_link_archives')->insert([
+                'project_id' => $tracker->project_id, 'provider' => $tracker->provider, ...(array) $saved, 'links' => json_encode($links), 'created_at' => now(),
+            ]);
+        }
     }
 
     /** Nối lại nơi đã từng nối: lấy lại các liên kết của ticket còn trong hệ thống, đồng bộ tiếp từ lần cuối */
@@ -379,7 +392,7 @@ class IssueSync
         $changes = $follows !== $item->status;
 
         if ($changes) {
-            $this->tickets->update($item, $owner, ['status' => $follows]);
+            $this->tickets->update($item, $owner, ['status' => $follows], via: $link->tracker->name());
             $this->tickets->log($item, $owner, 'issue_synced', ['issue' => "{$issue->key} · {$issue->status}"]);
         }
 

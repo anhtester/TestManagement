@@ -180,6 +180,7 @@ class UploadService
         }
 
         abort_unless($target instanceof TestResult || $target instanceof WorkItem, 404);
+        abort_if($target instanceof TestResult && $target->run === null, 404); // lần chạy vừa vào thùng rác
         $file = new UploadedFile(Storage::disk(config('uploads.disk'))->path($upload->path()), $upload->name, null, null, true);
 
         $check = Validator::make(['file' => $file], ['file' => [new SafeFile(html: true)]]);

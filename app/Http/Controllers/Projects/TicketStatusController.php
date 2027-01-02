@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Projects;
 use App\Enums\WorkItemStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Models\SavedFilter;
 use App\Models\TicketStatus;
 use App\WorkItems\Statuses;
 use Illuminate\Http\RedirectResponse;
@@ -106,6 +107,12 @@ class TicketStatusController extends Controller
                 $this->settle($project, $moving, $status->category === 'done', $target->category === 'done');
             }
 
+            // bộ lọc đã lưu theo cột này: theo ticket sang cột mới, không có ticket nào thì bỏ điều kiện
+            SavedFilter::query()->where('project_id', $project->id)->get()->filter(fn (SavedFilter $f) => ($f->filters['status'] ?? null) === $status->key)
+                ->each(function (SavedFilter $f) use ($target): void {
+                    $left = [...array_diff_key($f->filters, ['status' => 1]), ...($target === null ? [] : ['status' => $target->key])];
+                    $left === [] ? $f->delete() : $f->update(['filters' => $left]);
+                });
             $status->delete();
         });
         $this->log($request, $project, 'status_deleted', ['status' => $target?->label(), 'tickets' => $count], ['status' => $status->label()]);

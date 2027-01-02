@@ -42,6 +42,8 @@ export default function ImportShow({
         reverted_at: string | null;
         can_revert: boolean;
         can_review: boolean;
+        /** Người gửi đã xoá tài khoản: chỉ từ chối được */
+        orphan: boolean;
         review_reason: string | null;
         reviewed_by: string | null;
         reviewed_at: string | null;
@@ -148,15 +150,17 @@ export default function ImportShow({
                                     <X />
                                     {t('imports.reject')}
                                 </Button>
-                                <Button
-                                    variant="success"
-                                    disabled={busy}
-                                    data-test="approve"
-                                    onClick={() => act('approve')}
-                                >
-                                    {busy ? <Spinner /> : <Check />}
-                                    {t('imports.approve')}
-                                </Button>
+                                {!batch.orphan && (
+                                    <Button
+                                        variant="success"
+                                        disabled={busy}
+                                        data-test="approve"
+                                        onClick={() => act('approve')}
+                                    >
+                                        {busy ? <Spinner /> : <Check />}
+                                        {t('imports.approve')}
+                                    </Button>
+                                )}
                             </span>
                         )}
                     </div>
@@ -172,6 +176,11 @@ export default function ImportShow({
                                     ),
                             )}
                         </dl>
+                    )}
+                    {batch.orphan && (
+                        <div className="callout callout-amber">
+                            {t('imports.owner_gone')}
+                        </div>
                     )}
                     {batch.review_reason && (
                         <div className="callout callout-amber">

@@ -164,8 +164,8 @@ class ReportController extends PlanController
         return Inertia::render('projects/reports/select', [
             ...$this->shared($request, $project), 'input' => $input,
             'result' => $asked ? TestSelection::build($project, $input['change'], $input['req'], $input['module'], $input['platform'] ?: null, $input['budget']) : null,
-            'changes' => fn () => ChangeRequest::query()->where('project_id', $project->id)->orderByDesc('id')->limit(200)->get(['id', 'code', 'title'])
-                ->map(fn (ChangeRequest $c) => ['id' => $c->id, 'code' => $c->code, 'title' => $c->title])->all(),
+            'changes' => fn () => ChangeRequest::query()->where('project_id', $project->id)->orderByDesc('id')->limit(200)->with('module:id,prefix')->get(['id', 'code', 'title', 'module_id'])
+                ->map(fn (ChangeRequest $c) => ['id' => $c->id, 'code' => $c->code, 'title' => $c->title, 'module' => $c->module?->prefix])->all(),
             'modules' => fn () => $project->modules()->has('testCases')->get(['prefix', 'name'])->map(fn (Module $m) => ['prefix' => $m->prefix, 'name' => $m->name])->all(),
             'defaultMinutes' => TestSelection::DEFAULT_MINUTES,
         ]);

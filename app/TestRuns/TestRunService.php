@@ -248,8 +248,8 @@ class TestRunService
             $after = $this->snapshot($result);
             $changed = array_values(array_filter(self::RESULT_FIELDS, fn (string $f) => $after[$f] !== $before[$f]));
 
-            // trên web: test case đã đổi sau lần chấm trước mà bấm lại đúng kết quả cũ là đã chạy lại theo bản mới
-            $newer = $origin['source'] === 'web' && isset($data['result']) && $result->testCase !== null && $result->test_case_version !== $result->testCase->version;
+            // test case đã đổi sau lần chấm trước mà chấm lại đúng kết quả cũ (trên web hay agent) là đã chạy lại theo bản mới; nhập lại file thì không
+            $newer = $origin['source'] !== 'import' && isset($data['result']) && $result->testCase !== null && $result->test_case_version !== $result->testCase->version;
 
             if ($changed === [] && (($origin['again'] ?? false) || $newer)) {
                 $changed = ['executed_at'];
@@ -370,7 +370,7 @@ class TestRunService
      *
      * @param  Builder<TestCase>  $query
      */
-    private static function inUse(Builder $query): void
+    public static function inUse(Builder $query): void
     {
         $query->whereNull('test_cases.deleted_at')->where('is_deprecated', false);
     }

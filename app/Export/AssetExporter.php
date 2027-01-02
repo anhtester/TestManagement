@@ -2,6 +2,7 @@
 
 namespace App\Export;
 
+use App\Enums\Platform;
 use App\Ingest\TableDocument;
 use App\Models\ModuleNote;
 use App\Models\Project;
@@ -28,12 +29,20 @@ class AssetExporter
 
     public function __construct(private readonly Project $project) {}
 
+    /** Mã dự án trong tên file. Dự án tên WEB, MOBILE, API: thêm chữ để lúc nhập lại không bị hiểu là nền tảng */
+    private function code(): string
+    {
+        $code = strtolower($this->project->code);
+
+        return Platform::tryFrom($code) === null ? $code : "project-{$code}";
+    }
+
     /** @param  array<string, string>  $filters */
     public function testCases(array $filters, string $format): Response
     {
         $ids = TestCaseQuery::page(new Request, $this->project, $filters, PHP_INT_MAX)->items();
         $cases = $this->load($ids, fn (array $chunk) => TestCase::query()->whereIn('id', $chunk)->with('module')->get());
-        $code = strtolower($this->project->code);
+        $code = $this->code();
         $this->log('test_case', $format, $cases->count(), $filters);
 
         if ($format === 'csv') {
@@ -62,7 +71,7 @@ class AssetExporter
     {
         $ids = RequirementQuery::page(new Request, $this->project, $filters, PHP_INT_MAX)->items();
         $requirements = $this->load($ids, fn (array $chunk) => Requirement::query()->whereIn('id', $chunk)->with(['module', 'story'])->get());
-        $code = strtolower($this->project->code);
+        $code = $this->code();
         $this->log('requirement', $format, $requirements->count(), $filters);
 
         $extra = Cells::extraColumns($requirements);
@@ -103,7 +112,7 @@ class AssetExporter
 
         // giữ đúng thứ tự của danh sách
         $rows = collect($ids)->map(fn (int $id) => $notes[$id] ?? null)->filter()->values();
-        $code = strtolower($this->project->code);
+        $code = $this->code();
         [$name, $sheet, $columns] = $kind === 'risk' ? ['risks', 'Risks', TableDocument::RISK_COLUMNS] : ['ambiguities', 'Ambiguities', TableDocument::AMBIGUITY_ALL_COLUMNS];
         $cells = fn (ModuleNote $n): array => $kind === 'risk' ? Cells::risk($n) : Cells::ambiguity($n, text: true);
         $this->log('requirement', $format, $rows->count(), [...$filters, 'kind' => $kind]);

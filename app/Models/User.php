@@ -222,6 +222,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->where(fn (Builder $q) => $q->whereNull('invited_at')->orWhereNotNull('invitation_accepted_at'));
     }
 
+    /** Được mời mà chưa đặt mật khẩu: chưa vào được hệ thống */
+    public function awaitsInvitation(): bool
+    {
+        return $this->invited_at !== null && $this->invitation_accepted_at === null;
+    }
+
     public function isDisabled(): bool
     {
         return $this->disabled_at !== null;

@@ -9,8 +9,14 @@ import { toEditor as keepTags } from '@/lib/editor-markdown';
 import { hrefOf } from '@/lib/href';
 import { highlight } from '@/lib/highlight';
 import { rehypeItemLinks } from '@/lib/item-links';
-import { cellToMarkdown, isBlank, keepDashes } from '@/lib/markdown';
-import { rehypeFitColumns } from '@/lib/markdown-table';
+import {
+    cellToMarkdown,
+    isBlank,
+    keepDashes,
+    keepSigns,
+    markCellBreaks,
+} from '@/lib/markdown';
+import { rehypeCellBreaks, rehypeFitColumns } from '@/lib/markdown-table';
 import { cn } from '@/lib/utils';
 
 /** Bảng, ô tick, ~~gạch ngang~~; một dấu ~ vẫn là chữ thường */
@@ -215,7 +221,9 @@ export default function Markdown({
     }
 
     // <TOKEN>, <b>… trong nội dung là chữ người viết gõ, phải hiện ra chứ không được mất
-    const content = keepTags(keepDashes(cellToMarkdown(text)));
+    const lines = keepDashes(cellToMarkdown(text));
+    // chữ của repo skills (không phải bài viết có định dạng): > và [x]: đầu dòng là chữ thường
+    const content = keepTags(markCellBreaks(rich ? lines : keepSigns(lines)));
 
     return (
         <div className={cn('md', className)}>
@@ -225,6 +233,7 @@ export default function Markdown({
                     rehypeSanitize,
                     [rehypeItemLinks, at],
                     rehypeFitColumns,
+                    rehypeCellBreaks,
                 ]}
                 components={rich ? RICH : BLOCK}
             >

@@ -34,7 +34,7 @@ class VersionController extends Controller
 
         // requirement lưu Story bằng số: đổi ra mã để đọc được
         $stories = WorkItem::withTrashed()->where('project_id', $project->id)
-            ->whereIn('id', $versions->pluck('snapshot.story_id')->filter()->unique())->pluck('external_code', 'id');
+            ->whereIn('id', $versions->pluck('snapshot.story_id')->filter()->unique())->get(['id', 'number', 'external_code'])->mapWithKeys(fn (WorkItem $w) => [$w->id => $w->external_code ?? "{$project->code}-{$w->number}"]);
 
         return response()->json(['data' => $versions->map(fn ($v) => [
             'version' => $v->version,

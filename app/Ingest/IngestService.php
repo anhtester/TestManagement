@@ -548,13 +548,16 @@ class IngestService
             return $blocked(Message::get('in_trash'));
         }
 
-        [$module, $problem] = $isDocument ? [$this->moduleOfPath($entry['key']), null] : $this->module($prefix, $d);
+        [$module, $problem] = $isDocument ? [$this->modules[$d->pickedModule ?? ''] ?? $this->moduleOfPath($entry['key'], $model?->getAttribute('module_id')), null] : $this->module($prefix, $d);
 
         if ($module === null && ! $isDocument) {
             return $blocked((string) $problem);
         }
 
-        $attributes = [...$entry['attributes'], 'project_id' => $this->project->id, 'module_id' => $module?->id, ...($d->path === '' ? [] : ['source_file' => mb_substr($d->path, -255)])];
+        $source = mb_substr($d->path, -255);
+        // file Excel, file lẻ nhập trên web không phải nơi mục này nằm trong repo skills: giữ đường dẫn docs/… để tm sync pull tìm đúng file
+        $elsewhere = $source === '' || (! str_starts_with($source, 'docs/') && str_starts_with((string) $model?->getAttribute('source_file'), 'docs/'));
+        $attributes = [...$entry['attributes'], 'project_id' => $this->project->id, 'module_id' => $module?->id, ...($elsewhere ? [] : ['source_file' => $source])];
 
         if ($model === null && $entry['type'] === 'ambiguity') {
             $attributes += ['status' => NoteStatus::Open->value]; // nguồn không nói gì thì là chưa trả lời
@@ -566,6 +569,11 @@ class IngestService
             // file không nói REQ thuộc Story nào thì giữ liên kết đang có (có thể đã gắn tay trên web)
             if ($story !== null && $story->purged_at === null) {
                 $attributes['story_id'] = $story->id ?? 0; // xem trước: Story sẽ tạo, chưa có số
+            } elseif ($entry['story'] === '' && $model instanceof Requirement && $model->story?->external_code !== null) {
+                // API gửi story null là gỡ. Story tạo trên web không có mã nên API trả về null: gửi lại y nguyên thì không được gỡ nhầm
+                $attributes['story_id'] = null;
+            } elseif (($entry['story'] ?? '') !== '') {
+                $row['warnings'][] = Message::get('story_unknown', ['code' => $entry['story']]);
             }
         }
 
@@ -574,6 +582,8 @@ class IngestService
         $changed = $model->changedBy($attributes);
 
         if ($model->exists && ! $trashed && $changed === []) {
+            $this->follow($model, $attributes);
+
             return [[...$row, 'result' => 'unchanged'], ['id' => $model->id, 'module' => $module?->id]];
         }
 
@@ -582,6 +592,8 @@ class IngestService
             $clash = $model->webConflict($attributes);
 
             if ($clash === 'keep') {
+                $this->follow($model, $attributes);
+
                 return [[...$row, 'result' => 'unchanged', 'warnings' => [...$row['warnings'], Message::get('kept_web')]], ['id' => $model->id, 'module' => $module?->id]];
             }
 
@@ -603,6 +615,24 @@ class IngestService
             [...$row, 'result' => $before === null ? 'created' : 'updated', 'changed' => $before === null ? [] : $changed],
             ['id' => $model->id, 'module' => $module?->id, 'before' => $before, 'after' => $model->version, 'fields' => $trashed ? ['trashed' => true] : null],
         ];
+    }
+
+    /**
+     * Nội dung không đổi nhưng file đã chuyển chỗ trong repo, hoặc tài liệu nay mới có module: ghi lại nơi chứa, không thêm phiên bản.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function follow(TestCase|Requirement|ModuleNote|ProjectDocument $model, array $attributes): void
+    {
+        $place = array_filter([
+            'source_file' => str_starts_with((string) ($attributes['source_file'] ?? ''), 'docs/') ? $attributes['source_file'] : null,
+            'module_id' => $model instanceof ProjectDocument && $model->module_id === null ? $attributes['module_id'] : null,
+        ]);
+
+        if ($this->write && $place !== []) {
+            $model->forceFill($place);
+            $model->isDirty() && $model->saveQuietly();
+        }
     }
 
     /**
@@ -690,17 +720,13 @@ class IngestService
     }
 
     /** Module của tài liệu theo tên thư mục trong đường dẫn: docs/user-guides/login/… → LOGIN. Không khớp module nào thì là tài liệu chung. */
-    private function moduleOfPath(string $path): ?Module
+    private function moduleOfPath(string $path, ?int $current = null): ?Module
     {
         $folders = array_map(strtolower(...), array_slice(explode('/', $path), 0, -1));
+        $fits = array_filter($this->modules, fn (Module $module): bool => $module->exists && in_array(strtolower($module->folder ?: $module->prefix), $folders, true));
 
-        foreach ($this->modules as $module) {
-            if ($module->exists && in_array(strtolower($module->folder ?: $module->prefix), $folders, true)) {
-                return $module;
-            }
-        }
-
-        return null;
+        // hai module chung thư mục: tài liệu đang thuộc module nào thì giữ
+        return array_find($fits, fn (Module $module): bool => $module->id === $current) ?? array_values($fits)[0] ?? null;
     }
 
     /**

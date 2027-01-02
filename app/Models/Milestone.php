@@ -7,6 +7,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -44,7 +45,9 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Fillable(['project_id', 'slug', 'name', 'version', 'status', 'starts_on', 'due_on', 'description', 'objectives', 'out_of_scope', 'scope', 'criteria'])]
 class Milestone extends Model
 {
-    use LogsActivity, PlanItem;
+    use LogsActivity, PlanItem {
+        PlanItem::purge as private purgeContent;
+    }
 
     public const STATUSES = ['planned', 'active', 'done'];
 
@@ -75,6 +78,16 @@ class Milestone extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /** Xoá vĩnh viễn thì lần chạy, checklist, ticket không còn thuộc mốc nào; còn trong thùng rác thì vẫn giữ để phục hồi */
+    public function purge(): void
+    {
+        $this->purgeContent();
+
+        foreach (['test_runs', 'automation_runs', 'checklist_runs', 'work_items'] as $table) {
+            DB::table($table)->where('milestone_id', $this->id)->update(['milestone_id' => null]);
+        }
     }
 
     public function key(): string

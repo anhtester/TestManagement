@@ -1,3 +1,5 @@
+import { CELL_BREAK } from '@/lib/markdown';
+
 /** Số chữ của ô dài nhất để coi là cột ngắn; cùng ngưỡng với App\Support\Guide */
 const SHORT = 24;
 
@@ -11,6 +13,33 @@ export type Node = {
 
 const textOf = (node: Node): string =>
     node.value ?? (node.children ?? []).map(textOf).join('');
+
+/** Ký tự đánh dấu xuống dòng trong ô (lib/markdown.ts, markCellBreaks) → <br> thật. Chạy sau rehype-sanitize. */
+export function rehypeCellBreaks() {
+    const split = (node: Node): void => {
+        node.children = node.children?.flatMap((child) => {
+            split(child);
+
+            return child.type === 'text' && child.value?.includes(CELL_BREAK)
+                ? child.value.split(CELL_BREAK).flatMap((value, i): Node[] => [
+                      ...(i === 0
+                          ? []
+                          : [
+                                {
+                                    type: 'element',
+                                    tagName: 'br',
+                                    properties: {},
+                                    children: [],
+                                },
+                            ]),
+                      { type: 'text', value },
+                  ])
+                : [child];
+        });
+    };
+
+    return split;
+}
 
 const find = (node: Node, ...tags: string[]): Node[] =>
     (node.children ?? []).flatMap((child) =>

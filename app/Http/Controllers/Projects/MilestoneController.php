@@ -267,7 +267,9 @@ class MilestoneController extends PlanController
     /** "Release 2.0" → release_2.0 (mã mốc của repo skills) */
     private static function slug(string $name): string
     {
-        return mb_substr(trim((string) preg_replace('/[^a-z0-9.]+/', '_', Str::lower(Str::ascii($name))), '_.'), 0, 60);
+        $slug = (string) preg_replace(['/[^a-z0-9.]+/', '/[._]*_[._]*/', '/\.{2,}/'], ['_', '_', '.'], Str::lower(Str::ascii($name))); // "Sprint 12. Payment" → sprint_12_payment
+
+        return trim(mb_substr(trim($slug, '_.'), 0, 60), '_.');
     }
 
     private function form(Request $request, Project $project, ?Milestone $m): Response

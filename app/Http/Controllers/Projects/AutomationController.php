@@ -169,7 +169,9 @@ class AutomationController extends Controller
         $run = $this->find($project, $number);
         EditGuard::merge($request, self::values($run), $run->key(), $run->updated_by);
         $data = $request->validate([
-            'milestone_id' => ['sometimes', 'nullable', 'integer', Rule::exists('milestones', 'id')->where('project_id', $project->id)->whereNull('deleted_at')],
+            // mốc đang gắn mà nằm ở thùng rác thì giữ: phục hồi mốc thì lần chạy vẫn thuộc mốc đó
+            'milestone_id' => ['sometimes', 'nullable', 'integer', ...($run->milestone_id !== null && $request->integer('milestone_id') === $run->milestone_id ? []
+                : [Rule::exists('milestones', 'id')->where('project_id', $project->id)->whereNull('deleted_at')])],
             'report_url' => ['sometimes', 'nullable', 'url:http,https', 'max:500'],
         ]);
         $run->fill($data)->forceFill(['updated_by' => $request->user()->id])->save();
@@ -191,7 +193,7 @@ class AutomationController extends Controller
     /** @return array<string, mixed> */
     private static function values(AutomationRun $r): array
     {
-        return ['milestone_id' => $r->milestone?->id, 'report_url' => $r->report_url];
+        return ['milestone_id' => $r->milestone_id, 'report_url' => $r->report_url];
     }
 
     /** @return array<string, mixed> */

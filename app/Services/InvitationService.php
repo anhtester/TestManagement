@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserInvitation;
 use App\Notifications\AddedToProjectNotification;
 use App\Notifications\InvitationNotification;
+use App\Support\Preferences;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -50,7 +51,7 @@ class InvitationService
     public function notifyAdded(User $user, Project $project, User $by): void
     {
         try {
-            $user->notify((new AddedToProjectNotification($project, $by))->locale($user->preferences['lang'] ?? config('app.locale')));
+            $user->notify((new AddedToProjectNotification($project, $by))->locale(Preferences::langOf($user)));
         } catch (Throwable $e) {
             report($e);
         }
@@ -77,7 +78,7 @@ class InvitationService
         });
 
         try {
-            $user->notify((new InvitationNotification($token, $by, $project))->locale($user->preferences['lang'] ?? config('app.locale')));
+            $user->notify((new InvitationNotification($token, $by, $project))->locale(Preferences::langOf($user)));
         } catch (Throwable $e) {
             // đã ghi nhật ký (mail_failed); tài khoản vẫn còn, Admin sửa máy chủ mail rồi bấm Gửi lại
             report($e);

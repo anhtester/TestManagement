@@ -5,6 +5,7 @@ namespace App\Notify;
 use App\Models\User;
 use App\Notifications\ChannelMailNotification;
 use App\Support\FailureLog;
+use App\Support\Preferences;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -55,7 +56,7 @@ final class Deliver
     public static function inLocale(User $user, callable $fn): mixed
     {
         $before = App::getLocale();
-        App::setLocale($user->preferences['lang'] ?? (string) config('app.locale'));
+        App::setLocale(Preferences::langOf($user));
 
         try {
             return $fn();

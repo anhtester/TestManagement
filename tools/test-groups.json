@@ -11,17 +11,17 @@
     },
     "quyen": {
       "about": "Vai trò, thành viên, quyền vào dự án, quản lý người dùng",
-      "tests": ["AccessReviewTest", "KnownBugsTest", "ReviewBugsTest", "PermissionCoverageTest", "ViewAllTest", "AccountReviewTest", "FeatureReviewTest", "RolePermissionTest", "MemberPermissionTest", "InviteMemberTest", "TrashExtrasTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
+      "tests": ["RightsReviewTest", "AccessReviewTest", "KnownBugsTest", "ReviewBugsTest", "PermissionCoverageTest", "ViewAllTest", "AccountReviewTest", "FeatureReviewTest", "RolePermissionTest", "MemberPermissionTest", "InviteMemberTest", "TrashExtrasTest", "ProjectAccessTest", "UserManagementTest", "BugSweepTest"],
       "paths": ["app/Policies/", "app/Http/Controllers/Admin/", "app/Http/Middleware/", "app/Enums/ProjectRole.php", "app/Services/", "app/Trash/"]
     },
     "nhap-xuat": {
       "about": "Nhập Markdown / Excel, đồng bộ file, kho Tài liệu, xuất file",
-      "tests": ["FileReviewTest", "KnownBugsTest", "ReviewBugsTest", "ImportTest", "MessyImportTest", "ExecutionImportTest", "DocumentTest", "ExportTest", "PullApiTest", "PushApiTest", "IdAllocatorTest", "ItemKeyTest"],
+      "tests": ["SyncFileReviewTest", "FileReviewTest", "KnownBugsTest", "ReviewBugsTest", "ImportTest", "MessyImportTest", "ExecutionImportTest", "DocumentTest", "ExportTest", "PullApiTest", "PushApiTest", "IdAllocatorTest", "ItemKeyTest"],
       "paths": ["app/Ingest/", "app/Export/", "config/formats.php", "config/ingest.php", "resources/js/pages/projects/imports/", "resources/js/pages/projects/documents.tsx"]
     },
     "requirement": {
       "about": "Requirement, AMB, RISK, change request",
-      "tests": ["EditGuardTest", "EditReviewTest", "RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest", "BugSweepTest", "SortTest"],
+      "tests": ["PlanReviewTest", "EditGuardTest", "EditReviewTest", "RequirementEditTest", "NoteTest", "ChangeRequestTest", "AssetViewTest", "BulkEditTest", "BugSweepTest", "SortTest"],
       "paths": ["app/Changes/", "app/Queries/", "resources/js/pages/projects/requirements.tsx", "resources/js/pages/projects/notes.tsx", "resources/js/pages/projects/change-requests/"]
     },
     "test-case": {
@@ -31,32 +31,32 @@
     },
     "ticket": {
       "about": "Ticket, Kanban, comment, đính kèm",
-      "tests": ["SyncReviewTest", "KnownBugsTest", "ReviewBugsTest", "TicketTest", "TicketStatusTest", "TicketTypeTest", "BugDefaultsTest", "SavedFilterTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "LargeUploadTest", "BugSweepTest", "SortTest"],
+      "tests": ["TicketReviewTest", "SyncReviewTest", "KnownBugsTest", "ReviewBugsTest", "TicketTest", "TicketStatusTest", "TicketTypeTest", "BugDefaultsTest", "SavedFilterTest", "TicketApiTest", "CommentImageTest", "UploadSecurityTest", "LargeUploadTest", "BugSweepTest", "SortTest"],
       "paths": ["app/WorkItems/", "resources/js/pages/projects/tickets/", "resources/js/components/tickets/"]
     },
     "chay-test": {
       "about": "Lần chạy, chấm kết quả, evidence, bộ test, chọn test",
-      "tests": ["EditGuardTest", "ResultsReviewTest", "EditReviewTest", "KnownBugsTest", "ReviewBugsTest", "RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
+      "tests": ["RunReviewTest", "EditGuardTest", "ResultsReviewTest", "EditReviewTest", "KnownBugsTest", "ReviewBugsTest", "RunTest", "RunApiTest", "TestSelectionTest", "ExecutionImportTest", "BugSweepTest", "SortTest"],
       "paths": ["app/TestRuns/", "resources/js/pages/projects/runs/"]
     },
     "ke-hoach": {
       "about": "Mốc release, bộ test, checklist, báo cáo",
-      "tests": ["EditGuardTest", "ResultsReviewTest", "ReviewBugsTest", "PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest", "BugSweepTest"],
+      "tests": ["PlanReviewTest", "EditGuardTest", "ResultsReviewTest", "ReviewBugsTest", "PlanTest", "McpPlanTest", "ReportTest", "ReportNumbersTest", "TestSelectionTest", "BugSweepTest"],
       "paths": ["app/Planning/", "app/Reports/", "resources/js/pages/projects/plans/", "resources/js/pages/projects/reports/"]
     },
     "automation": {
       "about": "Kết quả CI, report Allure, test không ổn định",
-      "tests": ["EditGuardTest", "ResultsReviewTest", "AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "FailurePointTest", "LargeUploadTest", "SortTest"],
+      "tests": ["RunReviewTest", "EditGuardTest", "ResultsReviewTest", "AutomationTest", "AutomationReportTest", "AutomationGitHubTest", "AutomationGitLabTest", "FailurePointTest", "LargeUploadTest", "SortTest"],
       "paths": ["app/Automation/", "resources/js/pages/projects/automation/"]
     },
     "ket-noi": {
       "about": "Đồng bộ issue với Jira, GitLab, GitHub; client GitLab",
-      "tests": ["SyncReviewTest", "IssueSyncTest", "JiraMarkupTest", "AutomationGitLabTest", "AiChatTest"],
+      "tests": ["TicketReviewTest", "SyncReviewTest", "IssueSyncTest", "JiraMarkupTest", "AutomationGitLabTest", "AiChatTest"],
       "paths": ["app/Integrations/", "app/Http/Controllers/Projects/IntegrationController.php", "app/Http/Controllers/Projects/TicketIssueController.php", "resources/js/pages/projects/integrations.tsx", "resources/js/components/tickets/external-issues.tsx"]
     },
     "agent": {
       "about": "REST API, MCP, runner, Chat AI",
-      "tests": ["AccessReviewTest", "McpTest", "McpPlanTest", "PersonalTokenTest", "TokenExpiryTest", "OpenApiTest", "PushApiTest", "PullApiTest", "RunApiTest", "TicketApiTest", "RunnerApiTest", "AiChatTest", "WebSyncTest"],
+      "tests": ["RunReviewTest", "AccessReviewTest", "McpTest", "McpPlanTest", "PersonalTokenTest", "TokenExpiryTest", "OpenApiTest", "PushApiTest", "PullApiTest", "RunApiTest", "TicketApiTest", "RunnerApiTest", "AiChatTest", "WebSyncTest"],
       "paths": ["app/Services/ApiTokenService.php", "resources/js/components/tokens.tsx", "app/Mcp/", "app/Runners/", "app/AiChat/", "app/Http/Controllers/Api/", "routes/api.php", "docs/openapi.json", "docs/en/openapi.json", "config/runner.php"]
     },
     "thong-bao": {

@@ -81,10 +81,27 @@ class MembershipService
             ]);
         }
 
+        $this->keepViewRights($project, $user);
+
         if ($before !== $allowed) {
             activity('member')->causedBy($by)->performedOn($project)->event('permission_changed')
                 ->withProperties(['user_id' => $user->id, 'email' => $user->email, 'permission' => $permission, 'old' => $before, 'attributes' => $allowed])
                 ->log('member');
+        }
+    }
+
+    /** Được bật riêng một quyền thao tác trên requirement, test case thì kèm quyền xem, như quyền của vai trò (RolePermissionService::update) */
+    private function keepViewRights(Project $project, User $user): void
+    {
+        $granted = $this->granted($project, $user);
+
+        foreach (['requirement', 'test_case'] as $area) {
+            $view = "{$area}.view";
+            $needs = collect($granted)->contains(fn (string $p): bool => $p !== $view && str_starts_with($p, "{$area}."));
+
+            if ($needs !== in_array($view, $granted, true)) {
+                $this->inProject($project, fn () => $needs ? $user->givePermissionTo(Permission::findByName($view, 'web')) : $user->revokePermissionTo(Permission::findByName($view, 'web')));
+            }
         }
     }
 

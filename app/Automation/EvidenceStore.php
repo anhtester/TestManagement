@@ -230,7 +230,8 @@ class EvidenceStore
         $latest = AutomationRun::query()->where('project_id', $projectId)->whereNull('milestone_id')
             ->orderByDesc('started_at')->orderByDesc('id')->limit($keep)->pluck('id');
 
-        return self::delete(self::ofRuns(fn ($q) => $q->where('project_id', $projectId)->whereNull('milestone_id')->whereNotIn('id', $latest)));
+        return self::delete(self::ofRuns(fn ($q) => $q->where('project_id', $projectId)->whereNull('milestone_id')
+            ->whereNull('deleted_at')->whereNotIn('id', $latest))); // lần chạy ở thùng rác còn phục hồi được: evidence đi theo nó, bị xoá cùng lúc xoá vĩnh viễn
     }
 
     /** @param  callable(Builder<AutomationRun>): mixed  $runs */

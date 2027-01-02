@@ -40,6 +40,9 @@ class TrashController extends Controller
     private const TYPES = ['requirement' => Requirement::class, 'test_case' => TestCase::class, 'work_item' => WorkItem::class, 'module_note' => ModuleNote::class, 'project_document' => ProjectDocument::class, 'test_run' => TestRun::class, 'automation_run' => AutomationRun::class];
 
     /** Mục của Kế hoạch: mã và tên do model tự nói (Concerns\PlanItem) */
+    /** Số mục mỗi lần chọn: trang liệt kê tới 500 mục mỗi loại nên Chọn tất cả có thể vượt 500 */
+    private const MANY = 5000;
+
     private const PLAN = ['milestone' => Milestone::class, 'test_suite' => TestSuite::class, 'checklist' => Checklist::class, 'change_request' => ChangeRequest::class];
 
     /** Không có mã, không có phiên bản: comment, đính kèm và evidence, nhãn (giữ 30 ngày rồi xoá hẳn) */
@@ -95,7 +98,8 @@ class TrashController extends Controller
     public function restoreMany(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('view', $project);
-        $data = $request->validate(['items' => ['required', 'array', 'min:1', 'max:500'], 'items.*.type' => ['required', 'string', 'max:30'], 'items.*.id' => ['required', 'integer']]);
+        $data = $request->validate(['items' => ['required', 'array', 'min:1', 'max:'.self::MANY], 'items.*.type' => ['required', 'string', 'max:30'], 'items.*.id' => ['required', 'integer']]);
+        set_time_limit(300);
         [$done, $problems] = [0, []];
 
         // cha trước con: ticket trước comment, comment trước đính kèm của nó
@@ -137,7 +141,7 @@ class TrashController extends Controller
     {
         $this->authorize('purgeTrash', $project);
         $data = $request->validate([
-            'items' => ['required', 'array', 'min:1', 'max:500'],
+            'items' => ['required', 'array', 'min:1', 'max:'.self::MANY],
             'items.*.type' => ['required', 'string', Rule::in([...array_keys(TrashPurger::MODELS), ...TrashPurger::EXTRA])],
             'items.*.id' => ['required', 'integer'],
         ]);

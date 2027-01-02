@@ -65,7 +65,8 @@ final class WorkItemAccess
     /** Đổi trạng thái, kéo Kanban. Đưa Bug vào cột nhóm Xong là đóng bug, cần quyền riêng. */
     public function transition(WorkItem $item, ?string $to = null): bool
     {
-        if ($this->closesBug($item->type, $to)) {
+        // bug đã đóng thì chuyển giữa hai cột nhóm Xong không phải là đóng bug
+        if (! $item->isClosed() && $this->closesBug($item->type, $to)) {
             return false;
         }
 

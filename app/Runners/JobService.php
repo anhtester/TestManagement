@@ -17,6 +17,7 @@ use App\Models\TestRun;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Notifications\AgentJobNotification;
+use App\TestRuns\TestRunService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -78,7 +79,7 @@ class JobService
         }
 
         $picks = $target instanceof TestRun ? $this->picks($target, $data) : null;
-        $wanted = ! $target instanceof TestRun ? [] : ($picks ?? $target->results()->whereNull('result')->pluck('id')->map(fn ($id): int => (int) $id)->all());
+        $wanted = ! $target instanceof TestRun ? [] : ($picks ?? $target->results()->whereNull('result')->whereHas('testCase', TestRunService::inUse(...))->pluck('id')->map(fn ($id): int => (int) $id)->all());
 
         $problem = match (true) {
             array_diff_key($given, $options) !== [] => ['options', 'jobs.fail.option'],
@@ -139,7 +140,7 @@ class JobService
             return null;
         }
 
-        $query = $run->results()->whereHas('testCase', fn ($q) => $q->where('is_deprecated', false));
+        $query = $run->results()->whereHas('testCase', TestRunService::inUse(...));
         match (true) {
             $ids !== null => $query->whereIn('id', $ids),
             $scope === 'failed' => $query->whereIn('result', [TestOutcome::Fail, TestOutcome::Blocked]),

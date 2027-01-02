@@ -523,10 +523,18 @@ export default function GeneralSettings({
                                             form.clearErrors('login_image')
                                         }
                                         onRemoved={() =>
-                                            form.setData(
-                                                'login_image',
-                                                samples[0].id,
-                                            )
+                                            // server cũng đưa nền về mặc định khi ảnh đang dùng bị gỡ
+                                            form.setData((data) => ({
+                                                ...data,
+                                                login_image: samples[0].id,
+                                                ...(data.login_image ===
+                                                'upload'
+                                                    ? {
+                                                          login_background:
+                                                              'default',
+                                                      }
+                                                    : {}),
+                                            }))
                                         }
                                     >
                                         <span className="muted">

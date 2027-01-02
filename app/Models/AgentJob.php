@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\TestRuns\TestRunService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -180,7 +181,8 @@ class AgentJob extends Model
             return [];
         }
 
-        $query = TestResult::query()->where('test_run_id', $this->test_run_id);
+        // test case vào thùng rác hay Deprecated giữa chừng: agent không ghi được nữa nên không còn là việc phải làm
+        $query = TestResult::query()->where('test_run_id', $this->test_run_id)->whereHas('testCase', TestRunService::inUse(...));
 
         if ($this->result_ids === null) {
             $query->whereNull('result');

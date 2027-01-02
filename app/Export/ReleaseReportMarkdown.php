@@ -4,6 +4,7 @@ namespace App\Export;
 
 use App\Models\Milestone;
 use App\Models\Project;
+use App\Reports\ReleaseReport;
 
 /**
  * Báo cáo go / no-go của một mốc release ra file Markdown, theo khung "Báo Cáo Tổng Hợp Kiểm Thử" của repo skills
@@ -107,12 +108,16 @@ final class ReleaseReportMarkdown
         if ($b['items'] !== []) {
             $L = [...$L, '', '**Bug đang mở, xếp theo mức ảnh hưởng:**', '', '| Bug | Severity | Module | Tóm tắt | Test case |', '|---|---|---|---|---|',
                 ...array_map(fn (array $i) => '| '.$i['key'].' | '.(self::SEVERITY[$i['severity'] ?? ''] ?? '-').' | '.$cell($i['module']).' | '.$cell($i['title']).' | '.($i['tc_id'] ?? '-').' |', $b['items'])];
+
+            if ($b['total'] > count($b['items'])) {
+                $L = [...$L, '', '…và '.($b['total'] - count($b['items'])).' bug khác, xem danh sách đầy đủ trên hệ thống.'];
+            }
         }
 
         $cov = $r['coverage'];
         $crit = $r['critical_requirements'];
         $L = [...$L, '', '---', '', '## 6. Độ phủ yêu cầu', '', '| Chỉ số | Giá trị |', '|---|---|',
-            '| REQ có ít nhất 1 TC | '.$cov['covered'].'/'.$cov['total'].' = '.$rate($cov['total'] === 0 ? null : round($cov['covered'] / $cov['total'] * 100, 1)).' |',
+            '| REQ có ít nhất 1 TC | '.$cov['covered'].'/'.$cov['total'].' = '.$rate($cov['total'] === 0 ? null : ReleaseReport::percent($cov['covered'], $cov['total'])).' |',
             '| REQ Critical có TC PASS | '.$crit['passed'].'/'.$crit['total'].' |'];
 
         if ($cov['missing'] !== []) {

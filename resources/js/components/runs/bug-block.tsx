@@ -25,6 +25,8 @@ import { Combobox } from '@/components/ui/combobox';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { editMarks } from '@/lib/changed-fields';
+import type { Seen } from '@/lib/changed-fields';
 import { formatDate, useLocale, useT } from '@/lib/i18n';
 import { daysFromToday } from '@/lib/iso-date';
 import { RESOLUTIONS, SEVERITIES } from '@/types/run';
@@ -43,10 +45,12 @@ const TEXTS = ['steps', 'expected', 'actual'] as const;
 function EditBug({
     url,
     bug,
+    seen,
     onDone,
 }: {
     url: string;
     bug: BugInfo;
+    seen: Seen;
     onDone: () => void;
 }) {
     const t = useT();
@@ -60,6 +64,7 @@ function EditBug({
         found_on: bug.found_on ?? '',
         platform: (bug.platform ?? '') as string,
     });
+    const [marks] = useState(seen);
     const form = useForm(initial);
     const errors = form.errors as Record<string, string | undefined>;
     const submit = (accept = false) => {
@@ -71,6 +76,7 @@ function EditBug({
                     )
                     .map(([k, v]) => [k, v || null]),
             ),
+            ...editMarks(initial, data, marks),
             ...(accept ? { accept_secret: true } : {}),
         }));
         if (form.isDirty) {
@@ -151,6 +157,7 @@ function EditBug({
                     />
                 </div>
             </div>
+            <InputError message={errors.form} />
             <SecretWarning
                 message={errors.secret}
                 disabled={form.processing}
@@ -316,6 +323,7 @@ export default function BugBlock({
                     <EditBug
                         url={url}
                         bug={bug}
+                        seen={ticket.seen}
                         onDone={() => setEditing(false)}
                     />
                 ) : (

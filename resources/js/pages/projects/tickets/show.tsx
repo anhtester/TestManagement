@@ -69,6 +69,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { usePreferences } from '@/hooks/use-preferences';
 import ProjectLayout from '@/layouts/project-layout';
+import { editMarks } from '@/lib/changed-fields';
 import { formatDateTime } from '@/lib/audit';
 import { useLocale, useT } from '@/lib/i18n';
 import { personOption } from '@/lib/people';
@@ -113,6 +114,7 @@ function Content({ project, ticket, context }: Props) {
 
     // giá trị lúc bấm Sửa: chỉ gửi ô đã sửa, không ghi đè ô người khác vừa đổi
     const [initial, setInitial] = useState({ title: '', description: '' });
+    const [marks, setMarks] = useState(ticket.seen);
     const submit = (accept = false) => {
         const { title, description, mentions } = form.data;
 
@@ -127,6 +129,7 @@ function Content({ project, ticket, context }: Props) {
             ...(description !== initial.description
                 ? { description: description || null, mentions }
                 : {}),
+            ...editMarks(initial, { title, description }, marks),
             ...(accept ? { accept_secret: true } : {}),
         }));
         form.patch(ticketUrl(project.code, ticket.number), {
@@ -154,6 +157,7 @@ function Content({ project, ticket, context }: Props) {
                                     description: ticket.description ?? '',
                                 };
                                 setInitial(now);
+                                setMarks(ticket.seen);
                                 form.setData({ ...now, mentions: [] });
                                 form.clearErrors();
                                 setEditing(true);
@@ -223,6 +227,7 @@ function Content({ project, ticket, context }: Props) {
                     }))
                 }
             />
+            <InputError message={errors.form} />
             <SecretWarning
                 message={errors.secret}
                 disabled={form.processing}

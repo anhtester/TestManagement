@@ -492,7 +492,7 @@ class RunController extends Controller
             'milestone_id' => isset($data['milestone']) ? (int) $data['milestone'] : null,
             ...($suite === null ? [] : [
                 'name' => $suite->name, 'platform' => $suite->platform->value,
-                'test_cases' => $suite->testCases()->where('is_deprecated', false)->pluck('test_cases.id')->map(fn ($id) => (int) $id),
+                'test_cases' => $suite->runnable()->pluck('test_cases.id')->map(fn ($id) => (int) $id),
             ]),
         ];
     }

@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import {
     CircleAlert,
     Clock,
@@ -252,6 +253,8 @@ function JobView({ project, can, keeps, ...initial }: Props) {
             {
                 preserveScroll: true,
                 onSuccess: after,
+                // việc khác đang giữ đúng mục này, runner đã gỡ…: trang không có ô nào để hiện nên báo ngay
+                onError: (e) => toast.error(Object.values(e)[0]),
                 onFinish: () => setBusy(false),
             },
         );
