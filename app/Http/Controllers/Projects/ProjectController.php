@@ -64,14 +64,14 @@ class ProjectController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'namespace' => ['nullable', 'string', 'max:100', 'regex:/^_[a-z0-9-]+$/'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'manager_ids' => ['required', 'array', 'min:1'], // mỗi project có ít nhất một PM
+            'manager_ids' => ['nullable', 'array'], // để trống thì Admin quản lý, chỉ định PM sau
             'manager_ids.*' => ['integer', Rule::exists('users', 'id')->whereNull('disabled_at')],
         ], ['code.regex' => __('projects.code_format')], ['code' => __('projects.code_name')]);
 
         $project = DB::transaction(function () use ($data, $request) {
             $project = Project::create([...collect($data)->except('manager_ids')->all(), 'created_by' => $request->user()->id]);
 
-            foreach (array_unique($data['manager_ids']) as $id) {
+            foreach (array_unique($data['manager_ids'] ?? []) as $id) {
                 $this->members->setRoles($project, User::query()->findOrFail((int) $id), [ProjectRole::ProjectManager->value], $request->user());
             }
 

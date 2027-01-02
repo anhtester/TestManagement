@@ -1304,7 +1304,13 @@ export default function Dashboard({
                                         <strong className="text-[var(--text)]">
                                             {t('dashboard.empty_title')}
                                         </strong>
-                                        <span>{t('dashboard.empty_text')}</span>
+                                        <span>
+                                            {t(
+                                                auth.user.is_admin
+                                                    ? 'dashboard.empty_text'
+                                                    : 'projects.empty_member',
+                                            )}
+                                        </span>
                                     </div>
                                 </section>
                             </>

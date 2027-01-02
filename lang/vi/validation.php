@@ -227,9 +227,6 @@ return [
         'folder' => [
             'regex' => 'Thư mục chỉ gồm chữ thường không dấu, số và dấu `-`, không có khoảng trắng. VD `login`, `sales-order`.',
         ],
-        'manager_ids' => [
-            'required' => 'Vui lòng chọn ít nhất một Project Manager.',
-        ],
         'module' => [
             'regex' => 'Prefix của module phải bắt đầu bằng chữ cái không dấu, sau đó chỉ gồm chữ cái và số, không có khoảng trắng, viết hoa. VD `LOGIN`.',
         ],
@@ -265,6 +262,7 @@ return [
         ],
         'roles' => [
             'required' => 'Vui lòng chọn ít nhất một vai trò.',
+            'required_with' => 'Vui lòng chọn ít nhất một vai trò.',
         ],
         'runner_id' => [
             'required' => 'Vui lòng chọn runner.',

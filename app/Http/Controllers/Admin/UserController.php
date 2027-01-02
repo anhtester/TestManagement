@@ -92,15 +92,17 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
-            'project_id' => ['required', 'integer', Rule::exists('projects', 'id')->whereNull('deleted_at')],
-            'roles' => ['required', 'array', 'min:1'],
+            // không bắt buộc: có người không thuộc dự án nào (ví dụ CEO), hoặc thêm vào dự án sau
+            'project_id' => ['nullable', 'integer', Rule::exists('projects', 'id')->whereNull('deleted_at')],
+            'roles' => ['required_with:project_id', 'array'],
             'roles.*' => [Rule::in($this->roles->names())],
             'password' => ['nullable', 'string', Password::default()],
         ]);
         $password = $data['password'] ?? null;
 
-        $project = Project::query()->findOrFail((int) $data['project_id']);
-        $user = $this->invitations->createAccount($data['name'], $data['email'], $project, array_values(array_unique($data['roles'])), $request->user(), $password);
+        $project = isset($data['project_id']) ? Project::query()->findOrFail((int) $data['project_id']) : null;
+        $roles = $project === null ? [] : array_values(array_unique($data['roles']));
+        $user = $this->invitations->createAccount($data['name'], $data['email'], $project, $roles, $request->user(), $password);
 
         if ($password !== null) {
             Inertia::flash('toast', ['type' => 'success', 'message' => __('admin.users.created', ['email' => $user->email])]);

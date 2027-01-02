@@ -86,9 +86,8 @@ function CreateUserDialog({
 }) {
     const t = useT();
     const [open, setOpen] = useState(false);
-    const [projectId, setProjectId] = useState(
-        projects[0] ? String(projects[0].id) : '',
-    );
+    // '' là chưa vào dự án nào: thêm sau, hoặc không bao giờ (ví dụ CEO)
+    const [projectId, setProjectId] = useState('');
     const [selected, setSelected] = useState<string[]>(['qa']);
     // có mật khẩu thì tài khoản dùng được ngay; để trống thì gửi email mời
     const [password, setPassword] = useState('');
@@ -96,15 +95,13 @@ function CreateUserDialog({
     const toggle = (next: boolean) => {
         setOpen(next);
         setPassword('');
+        setProjectId('');
     };
 
     return (
         <Dialog open={open} onOpenChange={toggle}>
             <DialogTrigger asChild>
-                <Button
-                    data-test="create-user"
-                    disabled={projects.length === 0}
-                >
+                <Button data-test="create-user">
                     <UserPlus />
                     {t('admin.users.create')}
                 </Button>
@@ -121,7 +118,7 @@ function CreateUserDialog({
                     transform={(data) => ({
                         ...data,
                         project_id: Number(projectId) || null,
-                        roles: selected,
+                        roles: projectId === '' ? [] : selected,
                     })}
                     onSuccess={() => toggle(false)}
                     resetOnSuccess
@@ -164,57 +161,77 @@ function CreateUserDialog({
                                     <InputError message={errors.email} />
                                 </div>
                             </div>
-                            <div className="field">
-                                <Label htmlFor="u-project">
-                                    {t('admin.users.project')}
-                                </Label>
-                                <Combobox
-                                    id="u-project"
-                                    searchable
-                                    value={projectId}
-                                    onChange={setProjectId}
-                                    options={projects.map((p) => ({
-                                        value: String(p.id),
-                                        label: `${p.code} · ${p.name}`,
-                                    }))}
-                                />
-                                <InputError message={errors.project_id} />
-                            </div>
-                            <fieldset className="field">
-                                <legend className="label mb-2">
-                                    {t('projects.roles')}
-                                </legend>
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                    {roles.map((r) => (
-                                        <label key={r} className="check">
-                                            <Checkbox
-                                                checked={selected.includes(r)}
-                                                onCheckedChange={(c) =>
-                                                    setSelected((s) =>
-                                                        c
-                                                            ? [...s, r]
-                                                            : s.filter(
-                                                                  (x) =>
-                                                                      x !== r,
-                                                              ),
-                                                    )
-                                                }
-                                            />
-                                            <span>
-                                                <span className="font-semibold">
-                                                    {t(`roles.${r}`)}
-                                                </span>
-                                                <span className="block text-[var(--muted)]">
-                                                    {t(`roles.${r}_help`)}
-                                                </span>
-                                            </span>
-                                        </label>
-                                    ))}
+                            {projects.length > 0 && (
+                                <div className="field">
+                                    <Label htmlFor="u-project">
+                                        {t('admin.users.project')}{' '}
+                                        <span className="font-normal text-[var(--muted)]">
+                                            ({t('settings.profile.optional')})
+                                        </span>
+                                    </Label>
+                                    <Combobox
+                                        id="u-project"
+                                        searchable
+                                        value={projectId}
+                                        onChange={setProjectId}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: t(
+                                                    'admin.users.no_project',
+                                                ),
+                                            },
+                                            ...projects.map((p) => ({
+                                                value: String(p.id),
+                                                label: `${p.code} · ${p.name}`,
+                                            })),
+                                        ]}
+                                    />
+                                    <InputError message={errors.project_id} />
                                 </div>
-                                <InputError
-                                    message={errors.roles ?? errors['roles.0']}
-                                />
-                            </fieldset>
+                            )}
+                            {projectId !== '' && (
+                                <fieldset className="field">
+                                    <legend className="label mb-2">
+                                        {t('projects.roles')}
+                                    </legend>
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        {roles.map((r) => (
+                                            <label key={r} className="check">
+                                                <Checkbox
+                                                    checked={selected.includes(
+                                                        r,
+                                                    )}
+                                                    onCheckedChange={(c) =>
+                                                        setSelected((s) =>
+                                                            c
+                                                                ? [...s, r]
+                                                                : s.filter(
+                                                                      (x) =>
+                                                                          x !==
+                                                                          r,
+                                                                  ),
+                                                        )
+                                                    }
+                                                />
+                                                <span>
+                                                    <span className="font-semibold">
+                                                        {t(`roles.${r}`)}
+                                                    </span>
+                                                    <span className="block text-[var(--muted)]">
+                                                        {t(`roles.${r}_help`)}
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <InputError
+                                        message={
+                                            errors.roles ?? errors['roles.0']
+                                        }
+                                    />
+                                </fieldset>
+                            )}
                             <div className="field">
                                 <Label htmlFor="u-password">
                                     {t('admin.users.password')}
@@ -269,8 +286,8 @@ function CreateUserDialog({
                                     type="submit"
                                     disabled={
                                         processing ||
-                                        selected.length === 0 ||
-                                        projectId === ''
+                                        (projectId !== '' &&
+                                            selected.length === 0)
                                     }
                                 >
                                     {processing && <Spinner />}
@@ -335,11 +352,6 @@ export default function AdminUsers({
                     }
                 />
                 <section className="card grid gap-4">
-                    {projects.length === 0 && (
-                        <p className="callout callout-amber">
-                            {t('admin.users.need_project')}
-                        </p>
-                    )}
                     <FilterBar
                         id="users"
                         search={{

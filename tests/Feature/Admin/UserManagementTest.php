@@ -48,6 +48,36 @@ class UserManagementTest extends TestCase
         $this->assertDatabaseHas('activity_log', ['event' => 'invited', 'subject_id' => $user->id]);
     }
 
+    public function test_account_can_be_created_before_any_project_exists()
+    {
+        Notification::fake();
+        $admin = $this->admin();
+        $this->actingAs($admin)->post('/admin/users', ['name' => 'CEO', 'email' => 'ceo@example.com', 'project_id' => null, 'roles' => []])->assertSessionHasNoErrors();
+        $this->post('/admin/users', ['name' => 'Kế toán', 'email' => 'ke.toan@example.com', 'password' => 'Mau-thu-12345'])->assertSessionHasNoErrors();
+
+        $ceo = User::where('email', 'ceo@example.com')->firstOrFail();
+        Notification::assertSentTo($ceo, InvitationNotification::class);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $ceo->id]);
+
+        // chưa vào dự án nào vẫn đăng nhập và mở được app, chỉ không thấy dự án
+        $other = User::where('email', 'ke.toan@example.com')->firstOrFail();
+        $this->actingAs($other)->get('/dashboard')->assertOk();
+        $this->get('/projects')->assertOk()->assertInertia(fn ($p) => $p->count('projects', 0));
+
+        // thêm vào dự án sau
+        $project = $this->project();
+        $this->actingAs($admin)->put("/admin/users/{$ceo->id}/projects", ['projects' => [['id' => $project->id, 'roles' => ['ba']]]])->assertSessionHasNoErrors();
+        $this->assertSame(['ba'], $ceo->fresh()->rolesInProject($project));
+    }
+
+    public function test_choosing_a_project_still_needs_a_role()
+    {
+        $project = $this->project();
+        $this->actingAs($this->admin())->post('/admin/users', ['name' => 'X', 'email' => 'x@example.com', 'project_id' => $project->id, 'roles' => []])
+            ->assertSessionHasErrors(['roles' => 'Vui lòng chọn ít nhất một vai trò.']);
+        $this->assertDatabaseMissing('users', ['email' => 'x@example.com']);
+    }
+
     public function test_admin_can_set_a_password_so_the_account_works_right_away()
     {
         Notification::fake();

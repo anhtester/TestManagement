@@ -20,11 +20,11 @@ class InvitationService
     public function __construct(private MembershipService $members) {}
 
     /**
-     * Tài khoản mới cho người được mời, đã vào sẵn dự án; mật khẩu ngẫu nhiên không ai biết, người đó tự đặt qua link.
+     * Tài khoản mới cho người được mời, vào sẵn dự án nếu có chọn; mật khẩu ngẫu nhiên không ai biết, người đó tự đặt qua link.
      *
      * @param  list<string>  $roles
      */
-    public function createAccount(string $name, string $email, Project $project, array $roles, User $by, ?string $password = null): User
+    public function createAccount(string $name, string $email, ?Project $project, array $roles, User $by, ?string $password = null): User
     {
         return DB::transaction(function () use ($name, $email, $project, $roles, $by, $password): User {
             $user = new User;
@@ -36,7 +36,10 @@ class InvitationService
                 'email_verified_at' => $password !== null ? now() : null,
                 'created_by' => $by->id,
             ])->save();
-            $this->members->setRoles($project, $user, $roles, $by);
+
+            if ($project !== null) {
+                $this->members->setRoles($project, $user, $roles, $by);
+            }
 
             return $user;
         });

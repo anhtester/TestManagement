@@ -206,7 +206,10 @@ function CreateProjectDialog({ users }: { users: UserOption[] }) {
 
                             <fieldset className="field">
                                 <legend className="label mb-2">
-                                    {t('projects.managers')}
+                                    {t('projects.managers')}{' '}
+                                    <span className="font-normal text-[var(--muted)]">
+                                        ({t('settings.profile.optional')})
+                                    </span>
                                 </legend>
                                 <p className="help mb-2">
                                     {t('projects.managers_help')}

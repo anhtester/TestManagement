@@ -25,7 +25,7 @@ class ValidationMessageTest extends TestCase
 
         $errors = $this->postJson('/projects', ['code' => 'a b', 'name' => 'X', 'manager_ids' => []])->json('errors');
         $this->assertStringContainsString('`BK`', $errors['code'][0]);
-        $this->assertSame('Vui lòng chọn ít nhất một Project Manager.', $errors['manager_ids'][0]);
+        $this->assertArrayNotHasKey('manager_ids', $errors);
 
         $errors = $this->postJson('/projects', ['code' => $project->code, 'name' => 'X'])->json('errors');
         $this->assertSame('Mã dự án này đã được sử dụng.', $errors['code'][0]);

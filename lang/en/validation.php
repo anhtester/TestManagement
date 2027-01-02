@@ -239,9 +239,6 @@ return [
         'folder' => [
             'regex' => 'The folder may contain only lowercase letters (a–z), digits, and `-`, with no spaces. E.g. `login`, `sales-order`.',
         ],
-        'manager_ids' => [
-            'required' => 'Please choose at least one Project Manager.',
-        ],
         'module' => [
             'regex' => 'The module prefix must start with a letter (A–Z), followed only by letters and digits, with no spaces, in uppercase. E.g. `LOGIN`.',
         ],
@@ -277,6 +274,7 @@ return [
         ],
         'roles' => [
             'required' => 'Please choose at least one role.',
+            'required_with' => 'Please choose at least one role.',
         ],
         'runner_id' => [
             'required' => 'Please choose a runner.',

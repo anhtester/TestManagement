@@ -14,13 +14,16 @@ class ProjectAccessTest extends TestCase
 {
     use ProjectFixtures, RefreshDatabase;
 
-    public function test_only_admin_creates_projects_and_must_name_a_manager()
+    public function test_only_admin_creates_projects_and_manager_is_optional()
     {
         $admin = $this->admin();
         $pmUser = User::factory()->create();
 
-        $this->actingAs($admin)->post('/projects', ['code' => 'BK', 'name' => 'Book API', 'namespace' => '_book-api', 'manager_ids' => []])
-            ->assertSessionHasErrors('manager_ids');
+        // hệ thống mới cài chỉ có Admin: tạo dự án trước, chỉ định PM sau
+        $this->actingAs($admin)->post('/projects', ['code' => 'NEW', 'name' => 'New', 'manager_ids' => []])->assertRedirect('/projects/NEW');
+        $this->get('/projects/NEW')->assertOk();
+        $this->get('/projects/NEW/members')->assertOk();
+        $this->post('/projects', ['code' => 'BAD', 'name' => 'Bad', 'manager_ids' => [999999]])->assertSessionHasErrors('manager_ids.0');
         $this->actingAs($admin)->post('/projects', ['code' => 'BK', 'name' => 'Book API', 'namespace' => '_book-api', 'manager_ids' => [$pmUser->id]])
             ->assertRedirect('/projects/BK');
 
